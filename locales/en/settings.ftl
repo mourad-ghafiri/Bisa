@@ -122,7 +122,7 @@ setting-terminal-status_reporting = Harness status in terminals
     .help = A harness opened in a terminal reports what it is doing to the roster — through its own hooks, an extension, or its event server — so the rail shows its real state and sub-agents. Off, a harness opens as a plain terminal and nothing is added to its command.
 
 setting-terminal-resume_start = Start a resumed harness
-    .help = When a harness continues its latest session in a terminal, the tab types a short nudge once the harness has drawn its prompt, so it picks the work up at once. Off, the resumed session waits for you at its prompt.
+    .help = Off — the default — a harness that continues its latest session in a terminal comes up with its conversation loaded and waits for you at its prompt. On, the tab types a short nudge once the harness has drawn its prompt, so it picks the work up at once — unless you type first.
 
 setting-terminal-confirm_close = Confirm before closing a live shell
     .help = Closing a terminal whose shell is still running asks first — from the tab's ×, its menu, the rail, or ⌘W. Off, a live shell closes at once and its process ends. An exited tab never asks either way.

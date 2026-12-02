@@ -532,9 +532,11 @@ pub static REGISTRY: std::sync::LazyLock<Vec<SettingDef>> = std::sync::LazyLock:
         def!("terminal.restore_scrollback", Bool, json!(true), S::M),
         def!("harness.usage.reads", Bool, json!(true), S::M),
         def!("terminal.status_reporting", Bool, json!(true), S::M),
-        // Whether a resumed harness is nudged into motion is the person's
-        // habit at this machine: machine scope, never synced.
-        def!("terminal.resume_start", Bool, json!(true), S::M),
+        // A harness that continues its latest session waits at its prompt:
+        // a resumed session is the person's to start. Whether the tab
+        // nudges it into motion instead is their habit at this machine —
+        // off until they turn it on, machine scope, never synced.
+        def!("terminal.resume_start", Bool, json!(false), S::M),
         // Whether closing asks first is a fact about the person at this
         // machine, like the grants below: machine scope, never synced.
         def!("terminal.confirm_close", Bool, json!(true), S::M),
@@ -1796,6 +1798,37 @@ mod tests {
             &json!({"save": "ctrl+s"})
         )
         .is_ok());
+    }
+
+    /// A harness that continues its latest session in a terminal waits at
+    /// its prompt: starting it for the person is a switch, off until this
+    /// machine turns it on — a habit at one machine, never the workspace's.
+    #[test]
+    fn a_resumed_harness_waits_unless_this_machine_says_start() {
+        let def = SettingDef::lookup("terminal.resume_start").expect("the key");
+        assert_eq!(
+            def.default,
+            json!(false),
+            "a resumed session waits by default"
+        );
+        assert_eq!(def.kind, Kind::Bool);
+        assert_eq!(def.group(), "terminal");
+        for on in [true, false] {
+            assert!(check_write("terminal.resume_start", Scope::Machine, &json!(on)).is_ok());
+        }
+        for synced in [Scope::Workspace, Scope::Project] {
+            assert!(
+                matches!(
+                    check_write("terminal.resume_start", synced, &json!(true)),
+                    Err(SettingsError::ScopeNotAllowed { .. })
+                ),
+                "this machine's alone"
+            );
+        }
+        assert!(matches!(
+            check_write("terminal.resume_start", Scope::Machine, &json!("yes")),
+            Err(SettingsError::InvalidValue { .. })
+        ));
     }
 
     /// The keys the code reads by a constant are the registry's, and the run

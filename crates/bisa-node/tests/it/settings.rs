@@ -141,6 +141,50 @@ async fn the_registry_is_served_and_every_key_resolves_to_its_default_at_first()
     assert_eq!(find(&resolved, "editor.tab_size")["value"], json!(4));
 }
 
+/// What the desktop reads before it mounts a terminal tab: a harness that
+/// continues its latest session is not started for the person until this
+/// machine says so — and is left waiting again once the switch is unset.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_resumed_harness_is_not_started_until_this_machine_says_so() {
+    let (_dir, socket, _project, _stop) = boot().await;
+    let key = "terminal.resume_start";
+    let (status, resolved) = request(&socket, "GET", "/settings/resolved", None).await;
+    assert_eq!(status, 200);
+    assert_eq!(
+        find(&resolved, key)["value"],
+        json!(false),
+        "waits by default"
+    );
+    assert_eq!(find(&resolved, key)["origin"], json!("default"));
+
+    let (status, v) = request(
+        &socket,
+        "PUT",
+        "/settings/machine",
+        Some(json!({"values": {key: true}})),
+    )
+    .await;
+    assert_eq!(status, 200, "{v}");
+    let (_, resolved) = request(&socket, "GET", "/settings/resolved", None).await;
+    assert_eq!(find(&resolved, key)["value"], json!(true));
+    assert_eq!(find(&resolved, key)["origin"], json!("machine"));
+
+    // The workspace cannot say it for every machine.
+    let (status, v) = request(
+        &socket,
+        "PUT",
+        "/settings/workspace",
+        Some(json!({"values": {key: true}})),
+    )
+    .await;
+    assert_ne!(status, 200, "a habit at one machine never syncs: {v}");
+
+    let (status, v) = request(&socket, "DELETE", &format!("/settings/machine/{key}"), None).await;
+    assert_eq!(status, 200, "{v}");
+    assert_eq!(v["setting"]["value"], json!(false), "back to waiting");
+    assert_eq!(v["setting"]["origin"], json!("default"));
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn a_write_lands_at_its_scope_and_resolution_walks_project_then_workspace() {
     let (_dir, socket, project, _stop) = boot().await;

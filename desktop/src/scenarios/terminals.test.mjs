@@ -1,8 +1,8 @@
 /**
  * A working session's shells, end to end through the models: opened at four
  * kinds of place, reported live, exited, restarted, swept, listed in the
- * footer, checkpointed and restored — and the resume nudge a restored harness
- * gets. The facts asserted are the ones the tab strip, the rail and the
+ * footer, checkpointed and restored — and a resumed harness left waiting at
+ * its prompt, or nudged where the switch is on. The facts asserted are the ones the tab strip, the rail and the
  * footer draw (ide/06). Run with `node --test desktop/src/scenarios/terminals.test.mjs`.
  */
 import { test } from "node:test";
@@ -32,7 +32,7 @@ import {
   terminalTabLabel,
   terminalTitle,
 } from "../shell/terminalsModel.mjs";
-import { START_QUIET_MS, armed, due, onOutput, said } from "../terminal/resumeStartModel.mjs";
+import { RESUME_START_DEFAULT, RESUME_START_KEY, START_QUIET_MS, armed, due, onOutput, readResumeStart, said } from "../terminal/resumeStartModel.mjs";
 import { entryTarget, harnessEntries, launchMenu } from "../shell/launchMenuModel.mjs";
 import { workstreamMenuSpec } from "../views/_workbench/railMenuModel.mjs";
 
@@ -160,7 +160,7 @@ test("a checkpoint restores every tab as unverifiable — never dead — and eac
   assert.equal(at(live, signIn).openedAt, null);
 });
 
-test("a restored harness is nudged to pick its work up once its prompt is drawn — and only once", () => {
+test("a resumed harness waits at its prompt unless the switch is on — and, on, is nudged to pick its work up once its prompt is drawn, and only once", () => {
   let s = emptyTerminals();
   const place = { scope: "workstream", id: "w1", harness: "claude-code" };
   assert.equal(hasLaunched(s.launched, launchKey("claude-code", "workstream", "w1")), false);
@@ -171,7 +171,28 @@ test("a restored harness is nudged to pick its work up once its prompt is drawn 
   const second = openTerminal(s, place, 3);
   assert.equal(second.sessions[1].resume, true, "a second launch in the same place resumes");
 
-  // The nudge: quiet after the first output, said once.
+  // Resumed is not started: the switch is off until this machine turns it
+  // on, and so is the desktop when it could not read the settings at all.
+  assert.equal(RESUME_START_DEFAULT, false, "a resumed session is the person's to start");
+  assert.equal(readResumeStart([]), false, "nothing read: nothing typed");
+  assert.equal(readResumeStart([{ key: RESUME_START_KEY, value: true }]), true, "on, where this machine says so");
+
+  // The chain that makes it so in the window: the panel reads the switch
+  // before any tab mounts, hands it to each terminal, and the terminal arms
+  // the nudge under one guard — a resumed harness, and the switch on.
+  const src = (rel) => readFileSync(new URL(rel, import.meta.url), "utf8");
+  const panel = src("../shell/TerminalPanel.tsx");
+  assert.ok(panel.includes("resumeStart: RESUME_START_DEFAULT,"), "before the settings are read, and when they cannot be, the model's default stands");
+  assert.ok(panel.includes("resumeStart: readResumeStart(r.settings),"), "the switch is read from the resolved settings");
+  assert.ok(panel.includes("{settings.ready && sessions.map((s) => {"), "no tab mounts before the settings answered: a terminal never boots on a guess");
+  assert.ok(panel.includes("startOnResume={settings.resumeStart}"), "and every terminal is handed the switch");
+  const terminal = src("../terminal/Terminal.tsx");
+  assert.ok(terminal.includes("  startOnResume = false,"), "a terminal told nothing starts nothing");
+  assert.ok(terminal.includes("if (harness && !login && (startWords || (resume && startOnResume))) {"), "the one guard: words to type, or a resumed harness with the switch on — never a sign-in shell");
+  assert.equal(terminal.split("armStart(Date.now())").length - 1, 1, "and the one place a fresh prompt is waited for");
+  assert.equal(terminal.split("nudgeText()").length - 1, 1, "the nudge is typed from one line");
+
+  // The switch on — the nudge: quiet after the first output, said once.
   let start = armed(10_000);
   assert.equal(due(start, 10_000 + START_QUIET_MS), false, "nothing drawn yet");
   start = onOutput(start, 10_200);

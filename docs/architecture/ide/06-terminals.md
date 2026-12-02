@@ -456,21 +456,37 @@ previous session"); a custom descriptor's is its own; an `acp:*` or `a2a:*` targ
 interactive form — Copilot CLI, Grok Build and Gemini CLI speak ACP under ids of their own, Muse
 Code its own protocol under its, and each opens by its bare command (`muse`, not `muse-code`).
 
-## A resumed session starts
+## A resumed session waits — and can be started
 
 A resume is one argv word, and every harness comes up with its conversation loaded and **waits at
-its prompt** — the engine's own headless resume sends a first message for the same reason. So the
-tab says something: once the harness has drawn its prompt, it types a short nudge and Enter —
+its prompt**. That is where the tab leaves it: a resumed session is the person's to start, and
+nothing is typed for them. Whether the tab starts it instead is
+**`terminal.resume_start`** — *Start a resumed harness*, Settings › Project IDE › Terminal,
+machine scope, **off by default** — a habit at one machine that never syncs. The panel reads it
+before any tab mounts (`TerminalPanel`'s `ready`), so a terminal never boots on a guess, and where
+the settings cannot be read the desktop's own fallback is the same *off*
+(`RESUME_START_DEFAULT`, held equal to the registry's default by a test): nothing is said to a
+harness that nobody asked to be said.
+
+On, the tab says something — the engine's own headless resume sends a first message for the same
+reason: once the harness has drawn its prompt, it types a short nudge and Enter —
 *Continue where you left off.* — through the same path a keystroke takes
-(`terminal/resumeStartModel.mjs`, tested; `Terminal.tsx` binds it). Typing, not a flag: an opening
+(`terminal/resumeStartModel.mjs`, tested; `Terminal.tsx` binds it under one guard: a resumed
+harness, the switch on, never a sign-in shell). Typing, not a flag: an opening
 message on the command line is a different flag on every tool and none on some, while the
 harness's own input works for all of them, a custom descriptor included. "Has drawn its prompt"
 is read from the PTY — output seen, then quiet for `START_QUIET_MS`; never before a beat after the
 first byte, never after `START_WITHIN_MS` from opening (a harness still signing in is not nudged
 into a login form), never twice, and never once the person has typed, whose words go first. A
-sign-in shell is a form, not a session, and is never nudged. Whether to do it at all is
-**`terminal.resume_start`** (machine scope, on by default) in Settings › Project IDE › Terminal;
-off, the resumed session waits for you at its prompt.
+sign-in shell is a form, not a session, and is never nudged. The switch is read when a tab
+mounts: turning it on or off changes the tabs opened after, never one already running.
+
+Held by: the registry's own test (`bisa-core` `settings.rs` — the default, the kind, this
+machine's scope alone); the node's journey (`bisa-node` `tests/it/settings.rs` — the value the
+desktop reads: *off* by default, *on* once this machine says so, *off* again once unset);
+`terminal/resumeStartModel.test.mjs` (the desktop's fallback equal to the registry's default, the
+nudge's rules); `scenarios/terminals.test.mjs` (the chain in the window: the panel's `ready`, the
+switch handed to every terminal, the one guard that arms the nudge).
 
 ## Start words
 

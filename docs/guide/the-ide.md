@@ -1351,9 +1351,10 @@ harness the node found, with *resume* when that harness has run in that place be
 and *fresh session* beside it — every harness continues its latest session in that directory with
 its own form (Claude Code, Codex, OpenCode, pi, OMP, GitHub Copilot CLI, Grok Build, Gemini CLI, Muse Code,
 Goose and Cursor alike), and a resumed
-harness **starts**: once it has drawn its prompt the tab types *Continue where you left off.* for
-you, unless you type first; **Start a resumed harness** under Settings › Project IDE › Terminal
-turns that off, and the session then waits at its prompt. A terminal opened by the annotation
+harness **waits**: it comes up with the conversation loaded and its prompt is yours — nothing is
+typed for you. **Start a resumed harness** under Settings › Project IDE › Terminal, off by
+default, changes that for this machine: on, once the harness has drawn its prompt the tab types
+*Continue where you left off.* for you, unless you type first. A terminal opened by the annotation
 tray's *To a harness* types your request the same way, as one pasted block, once its harness
 listens — never again after a restart. What the tab then tells the rail is the
 harness's to give: Claude Code, Codex, OpenCode, pi, OMP and GitHub Copilot CLI each report what

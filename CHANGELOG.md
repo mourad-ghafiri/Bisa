@@ -116,6 +116,17 @@ notes (`docs/contributing/release.md`).
   change a person sees) and the Flutter Development skill, which now sends its reader to the
   design skill for what a screen is judged by. An installed copy is yours and is not rewritten:
   *Update from the catalog* brings the new words, and the design skill with the Mobile Developer.
+- **A resumed harness waits at its prompt.** A harness that continues its latest session in a
+  terminal — the menu's *resume*, the rail's *Resume … here*, a second launch where it has run
+  before — comes up with its conversation loaded and is left there: nothing is typed for you.
+  Until now the tab typed *Continue where you left off.* as soon as the prompt was drawn, so a
+  resumed harness set off on its own. The switch is the one that was already there,
+  **Start a resumed harness** (`terminal.resume_start`, Settings › Project IDE › Terminal), and
+  its default moves from on to **off**. A machine that set the switch keeps what it set; one
+  that never did now waits, and turning the switch on brings the nudge back as it was — once
+  the prompt is drawn, once, never after you typed. When the settings cannot be read the
+  desktop starts nothing either. A request handed to a harness by *To a harness* is still
+  typed: you pressed for that one.
 
 ### Fixed
 

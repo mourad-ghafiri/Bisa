@@ -947,8 +947,8 @@ failed stays on screen saying why, and a system notification — *Bisa — still
 you were on your way out (under the **System notifications** master alone: it has no category to
 switch off). The two terminal confirmations — closing a live shell, terminating a
 running harness — are under **Project IDE › Terminal**, each on by default, beside **Start a
-resumed harness** (on by default: a harness that continues its latest session is nudged into
-motion once its prompt is drawn; off, it waits for you).
+resumed harness** (off by default: a harness that continues its latest session comes up with its
+conversation loaded and waits for you; on, it is nudged into motion once its prompt is drawn).
 
 **Network**, after it, is two things. *This Mac* is read, never changed: whether the **internet** is
 reachable — *up*, with how long the probe took and this Mac's **public IP** as the echo service

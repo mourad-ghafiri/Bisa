@@ -72,7 +72,9 @@ export interface TerminalProps {
   sub?: string | null;
   /**
    * A resumed harness is nudged into motion once it has drawn its prompt
-   * (`terminal.resume_start`, read by the panel). Meaningless without `resume`.
+   * (`terminal.resume_start`, read by the panel — off unless this machine
+   * turned it on). Left out or false, a resumed harness waits at its prompt.
+   * Meaningless without `resume`; read once, at mount.
    */
   startOnResume?: boolean;
   /**

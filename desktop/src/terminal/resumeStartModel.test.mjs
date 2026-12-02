@@ -1,5 +1,6 @@
 /**
- * A resumed harness picks its work up. Run with
+ * A resumed harness waits at its prompt, and picks its work up where the
+ * switch is on. Run with
  * `node --test desktop/src/terminal/resumeStartModel.test.mjs`.
  */
 import { readFileSync } from "node:fs";
@@ -8,14 +9,25 @@ import { test } from "node:test";
 
 import { RESUME_START_DEFAULT, RESUME_START_KEY, RESUME_START_WORDS, START_MIN_MS, START_QUIET_MS, START_WITHIN_MS, armed, armedDrawn, due, isTyping, nudgeText, onExit, onInput, onOutput, pending, readResumeStart, said } from "./resumeStartModel.mjs";
 
-test("the switch is a registry key, on by default, read from the resolved settings", () => {
+test("the switch is a registry key, off by default, read from the resolved settings", () => {
   const settings = readFileSync(new URL("../../../crates/bisa-core/src/settings.rs", import.meta.url), "utf8");
   assert.ok(settings.includes(`"${RESUME_START_KEY}",`), "the key is in the registry");
-  assert.equal(RESUME_START_DEFAULT, true);
-  assert.equal(readResumeStart(null), true);
-  assert.equal(readResumeStart([]), true);
+  assert.equal(RESUME_START_DEFAULT, false, "a resumed harness waits at its prompt unless the switch is on");
+  assert.equal(readResumeStart(null), false);
+  assert.equal(readResumeStart([]), false, "settings that could not be read start nothing");
+  assert.equal(readResumeStart([{ key: RESUME_START_KEY, value: true }]), true, "on, where this machine says so");
   assert.equal(readResumeStart([{ key: RESUME_START_KEY, value: false }]), false);
-  assert.equal(readResumeStart([{ key: RESUME_START_KEY, value: "no" }]), true, "anything that is not a boolean is the default");
+  assert.equal(readResumeStart([{ key: RESUME_START_KEY, value: "yes" }]), false, "anything that is not a boolean is the default");
+  assert.equal(readResumeStart([{ key: "terminal.confirm_close", value: true }]), false, "another switch's word is not this one's");
+});
+
+test("the desktop's fallback is the registry's default: the two are one fact, said in two files", () => {
+  const settings = readFileSync(new URL("../../../crates/bisa-core/src/settings.rs", import.meta.url), "utf8");
+  // The registry's own line: `def!("terminal.resume_start", Bool, json!(<default>), S::M)`.
+  const line = settings.match(new RegExp(`def!\\("${RESUME_START_KEY.replace(".", "\\.")}",\\s*Bool,\\s*json!\\((true|false)\\),\\s*S::M\\)`));
+  assert.ok(line, "the registry declares the switch as a boolean of this machine");
+  assert.equal(line[1], String(RESUME_START_DEFAULT), "the desktop's fallback and the registry's default agree");
+  assert.equal(line[1], "false", "and both leave a resumed session waiting");
 });
 
 test("the nudge is due once the prompt is drawn: output seen, then quiet — never before a beat, never twice", () => {

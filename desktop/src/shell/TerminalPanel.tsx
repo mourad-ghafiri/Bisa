@@ -118,15 +118,16 @@ const PANE_HEADER_PX = 30;
  * The `terminal.*` settings the panel applies: machine and workspace scope,
  * no project — a terminal is rooted somewhere but the panel is the shell's,
  * not a project's. `ready` says the first answer landed (or failed, leaving
- * the defaults): a restored tab is not mounted before that, since whether it
- * replays its checkpoint is decided at mount and `terminal.restore_scrollback`
- * has to be known by then.
+ * the defaults): no tab is mounted before that, since whether a restored one
+ * replays its checkpoint (`terminal.restore_scrollback`) and whether a
+ * resumed harness is started (`terminal.resume_start`) are both decided at
+ * mount and have to be known by then.
  */
 function useTerminalSettings(): {
   ready: boolean;
   scrollback: number;
   restore: boolean;
-  /** `terminal.resume_start`: a resumed harness is nudged into motion. */
+  /** `terminal.resume_start`: a resumed harness is nudged into motion — off by default, and when the settings could not be read. */
   resumeStart: boolean;
   fontFamily: string | null;
   fontSize: number | null;

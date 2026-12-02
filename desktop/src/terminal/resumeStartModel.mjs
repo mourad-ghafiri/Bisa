@@ -1,21 +1,24 @@
 /**
- * A resumed harness picks its work up (ide/06 §A resumed session starts).
+ * A resumed harness waits at its prompt — and picks its work up where the
+ * switch is on (ide/06 §A resumed session waits — and can be started).
  *
  * Resuming is one argv word the harness's own catalog names — `--continue`,
  * `resume --last` — and every one of them comes up with the conversation
- * loaded and **waits at its prompt**. Starting it means saying something,
- * and the one way to say something to every harness alike — a custom
- * descriptor included, with no per-harness prompt flag to invent — is the
- * harness's own input: the tab types a short nudge and Enter, once the
- * harness has drawn its prompt.
+ * loaded and **waits at its prompt**. That is where a resumed session is
+ * left: it is the person's to start. Starting it for them is the
+ * `terminal.resume_start` switch, machine-scoped like the other terminal
+ * switches and **off unless this machine turned it on**. On, starting means
+ * saying something, and the one way to say something to every harness alike
+ * — a custom descriptor included, with no per-harness prompt flag to invent
+ * — is the harness's own input: the tab types a short nudge and Enter, once
+ * the harness has drawn its prompt.
  *
  * "Has drawn its prompt" is read from the PTY: output has been seen, and then
  * none for a moment. Never before a beat after the first byte, never after a
  * generous wait (a harness that is still signing in is not nudged into a
  * login form), never twice, and never once the person has typed — their
- * words go first and the nudge is dropped. Whether to do it at all is the
- * `terminal.resume_start` switch, machine-scoped like the other terminal
- * switches. Pure, so every one of those rules is assertable without a PTY.
+ * words go first and the nudge is dropped. Pure, so every one of those rules
+ * is assertable without a PTY.
  *
  * The same machine carries a request into a harness (ide/06 §Start words):
  * into a fresh tab by these rules, and into a live one that listens with the
@@ -29,8 +32,12 @@ import { t } from "../i18n/l10n.mjs";
 
 /** The registry key, spelt once. */
 export const RESUME_START_KEY = "terminal.resume_start";
-/** The registry's default: a resumed harness starts. */
-export const RESUME_START_DEFAULT = true;
+/**
+ * The registry's default (`bisa-core` `settings.rs`; a test holds the two
+ * equal): a resumed harness waits. Also what stands when the settings could
+ * not be read — the safe side, since nothing is then typed for the person.
+ */
+export const RESUME_START_DEFAULT = false;
 /** What the tab says to a resumed harness — neutral, so the harness picks its own work up. */
 export const RESUME_START_WORDS = t("terminal-resume-start-continue-where-left-off");
 
@@ -41,7 +48,7 @@ export const START_MIN_MS = 300;
 /** Never after this much from arming — a harness still signing in is not nudged. */
 export const START_WITHIN_MS = 20_000;
 
-/** Whether resumed harnesses start, from the resolved settings. */
+/** Whether resumed harnesses are started, from the resolved settings — off where nothing says on. */
 export function readResumeStart(resolved) {
   return boolOf(Array.isArray(resolved) ? resolved : [], RESUME_START_KEY, RESUME_START_DEFAULT);
 }
