@@ -584,7 +584,11 @@ test("a device tab id round-trips and is stored like a document (ide/19)", () =>
   assert.deepEqual(parseTabId("device:AAAA-1111"), device);
   assert.equal(parseTabId("device:"), null, "no id, no tab");
   assert.equal(parseTabId("device:a/b"), null, "a path is not a device");
-  assert.equal(tabLabel(device), "Device AAAA-111");
+  assert.equal(tabLabel(device), "Device AAAA-1111");
+  // Until the list names it: a simulator's long identifier is cut to its first group, a short id is whole.
+  assert.equal(tabLabel({ kind: "device", id: "8A6E5F3C-1B2D-4E5F-9A8B-7C6D5E4F3A2B" }), "Device 8A6E5F3C");
+  assert.equal(tabLabel({ kind: "device", id: "emulator-5554" }), "Device emulator-5554", "never every emulator as `Device emulator`");
+  assert.equal(tabLabel({ kind: "device", id: "Pixel_8" }), "Device Pixel_8");
   assert.ok(tabTitle(device).startsWith("Device AAAA-1111 —"));
   const state = openTab(emptyWorkbench(), KEY, device);
   assert.deepEqual(tabsFor(state, KEY), [device], "kept like a document, not a process the store never lists");

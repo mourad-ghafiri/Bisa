@@ -267,6 +267,10 @@ fn main() {
     );
     add!(bisa_engine::mobile_development::Device, "MobileDevice");
     add!(
+        bisa_engine::mobile_development::MobileDevelopmentDevices,
+        "MobileDevelopmentDevices"
+    );
+    add!(
         bisa_engine::mobile_development::MobileDevelopmentShot,
         "MobileDevelopmentShot"
     );
@@ -282,6 +286,12 @@ fn main() {
         bisa_engine::mobile_development::MobileDevelopmentChange,
         "MobileDevelopmentChange"
     );
+    add!(
+        bisa_engine::mobile_development::MobileDevelopmentAppearance,
+        "MobileDevelopmentAppearance"
+    );
+    add!(bisa_engine::mobile_development::Look, "MobileLook");
+    add!(bisa_node::dto::SetDeviceLookBody, "SetDeviceLook");
     add!(bisa_node::dto::CreateSimulatorBody, "CreateSimulator");
     add!(bisa_engine::codehost::AccountChoice, "AccountChoice");
     add!(bisa_node::dto::InspectBody, "Inspect");

@@ -4243,6 +4243,19 @@ pub struct CreateSimulatorBody {
     pub runtime: String,
 }
 
+/// `POST /mobile-development/devices/{id}/look`: the look to give a simulator or an
+/// emulator that is up (ide/19) — either part, or both; a part left out is
+/// left as the device has it.
+#[derive(Deserialize, JsonSchema)]
+#[schemars(rename = "SetDeviceLook")]
+#[serde(deny_unknown_fields)]
+pub struct SetDeviceLookBody {
+    #[serde(default)]
+    pub scheme: Option<bisa_engine::mobile_development::Scheme>,
+    #[serde(default)]
+    pub text_size: Option<bisa_engine::mobile_development::TextSize>,
+}
+
 /// `PUT /settings/{scope}`: the keys to write at that scope.
 #[derive(Deserialize, JsonSchema)]
 #[schemars(rename = "SettingsWrite")]

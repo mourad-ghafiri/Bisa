@@ -8,14 +8,16 @@
 //! each other.
 
 /// The sentence a session reads when mobile development is on here: the
-/// mobile tools, how the app is run, what the guard asks before, and the one
-/// licence to stop.
+/// five mobile tools, how the app is run, what the guard asks before, and
+/// the one licence to stop.
 pub const MOBILE_DEVELOPMENT_NOTE: &str =
     "Mobile apps: this machine develops Flutter apps for phones, and the \
 mobile tools are yours — mobile_development_status says what is installed (Flutter, Xcode, the Android SDK) \
 and what Flutter's doctor found; mobile_development_devices lists the simulators, emulators and phones here \
 with their state; mobile_development_boot boots a simulator or starts an emulator; mobile_development_screenshot captures \
-a device's screen as a PNG and answers the file's path — read that file to see the app. Run the \
+a device's screen as a PNG and answers the file's path — read that file to see the app; \
+mobile_development_appearance sets a simulator's or an emulator's look — light or dark, the size of its \
+text — which stays until it is set again. Run the \
 app yourself: `flutter run -d <device id>` in the checkout, in a terminal, on an id mobile_development_devices \
 listed — never `-d chrome`, which the guard refuses; a Flutter web build goes through `-d \
 web-server` and the browser tools. Hot reload is `r` and hot restart `R` on that terminal. The \
@@ -26,8 +28,8 @@ never work around it.";
 
 /// The sentence the MCP server's instructions carry whatever the machine
 /// has: the tools exist; the workspace says whether they answer.
-pub const MOBILE_DEVELOPMENT_HINT: &str = "Mobile apps: mobile_development_status, mobile_development_devices, mobile_development_boot and \
-mobile_development_screenshot are the mobile tools — Flutter on simulators, emulators and phones — and they \
+pub const MOBILE_DEVELOPMENT_HINT: &str = "Mobile apps: mobile_development_status, mobile_development_devices, mobile_development_boot, \
+mobile_development_screenshot and mobile_development_appearance are the mobile tools — Flutter on simulators, emulators and phones — and they \
 answer only where Settings › Capabilities › Mobile Development is on; run the app with `flutter run -d <id>` in \
 a terminal, never on the machine's browser.";
 
@@ -49,6 +51,7 @@ mod tests {
             "mobile_development_devices",
             "mobile_development_boot",
             "mobile_development_screenshot",
+            "mobile_development_appearance",
         ] {
             assert!(MOBILE_DEVELOPMENT_NOTE.contains(tool), "{tool}");
             assert!(MOBILE_DEVELOPMENT_HINT.contains(tool), "{tool}");

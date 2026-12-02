@@ -5,22 +5,41 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { ERROR_MS, FRAME_MS, MAX_ERRORS, bootDoorWords, drawnRect, markCss, markFromDrag, mirrorCadence } from "./deviceMirrorModel.mjs";
+import { ERROR_MS, FRAME_MS, MAX_ERRORS, NO_PICTURES, bootDoorWords, drawnRect, frameArrived, markCss, markFromDrag, mirrorCadence, mirrorStatus, pictureSources, shownPicture } from "./deviceMirrorModel.mjs";
 
-test("the mirror polls every half second only while the device is up, the window awake and in front, and backs off after an error", () => {
-  const well = { up: true, awake: true, focused: true, errors: 0 };
+test("the mirror polls every half second while the device is up and the window awake — behind another window too — and backs off after an error", () => {
+  const well = { up: true, awake: true, errors: 0 };
   assert.deepEqual(mirrorCadence(well), { poll: true, every: FRAME_MS, reason: null, stopped: false });
   assert.equal(FRAME_MS, 500);
-  assert.equal(mirrorCadence({ ...well, errors: 1 }).every, ERROR_MS, "slower after a failure");
+  // The app is touched in the Simulator window, which takes the focus: a window that is not in front still mirrors.
+  assert.deepEqual(mirrorCadence({ ...well, focused: false }), mirrorCadence(well), "losing the focus is no pause");
+  const missed = mirrorCadence({ ...well, errors: 1 });
+  assert.deepEqual({ poll: missed.poll, every: missed.every, stopped: missed.stopped }, { poll: true, every: ERROR_MS, stopped: false }, "slower after a failure");
+  assert.equal(missed.reason, "the last frame did not arrive — trying again", "and the picture on screen is said to be the last one");
   assert.equal(mirrorCadence({ ...well, errors: MAX_ERRORS }).poll, false, "and it stops after enough");
   assert.ok(mirrorCadence({ ...well, errors: MAX_ERRORS }).reason.includes("stopped answering"));
   // The screen offers *Try again* on the flag — never by reading the reason's words, which are the window's language.
   assert.equal(mirrorCadence({ ...well, errors: MAX_ERRORS }).stopped, true);
-  for (const pause of [{ up: false }, { awake: false }, { focused: false }]) assert.equal(mirrorCadence({ ...well, ...pause }).stopped, false);
+  for (const pause of [{ up: false }, { awake: false }]) assert.equal(mirrorCadence({ ...well, ...pause }).stopped, false);
   assert.equal(mirrorCadence({ ...well, up: false }).poll, false);
   assert.equal(mirrorCadence({ ...well, up: false }).reason, "the device is shut down");
-  assert.equal(mirrorCadence({ ...well, awake: false }).reason, "the window is hidden");
-  assert.equal(mirrorCadence({ ...well, focused: false }).reason, "the window is in the background");
+  assert.deepEqual({ poll: mirrorCadence({ ...well, awake: false }).poll, reason: mirrorCadence({ ...well, awake: false }).reason }, { poll: false, reason: "the window is hidden" });
+});
+
+test("the mirror says one line about itself: a capture, why the picture is not live, or what the wand does — and nothing while it is simply live", () => {
+  const live = { cadence: mirrorCadence({ up: true, awake: true, errors: 0 }), taking: false, inspecting: false, pending: false };
+  assert.equal(mirrorStatus(live), null, "a live mirror says nothing");
+  assert.deepEqual(mirrorStatus({ ...live, taking: true, inspecting: true }), { words: "capturing the screen…", tone: "quiet", drawn: true }, "the capture first: it is what is happening");
+  assert.deepEqual(mirrorStatus({ ...live, cadence: mirrorCadence({ up: true, awake: true, errors: MAX_ERRORS }) }), { words: "The device stopped answering.", tone: "warn", drawn: true });
+  assert.deepEqual(mirrorStatus({ ...live, cadence: mirrorCadence({ up: true, awake: true, errors: 2 }), inspecting: true, hinted: true }), { words: "the last frame did not arrive — trying again", tone: "warn", drawn: true }, "a frozen picture is said before the wand's hint, and always written");
+  assert.equal(mirrorStatus({ ...live, cadence: mirrorCadence({ up: true, awake: false, errors: 0 }) }).words, "the window is hidden");
+  // How to mark: read out when the wand comes on, and written under the picture
+  // only where the tray below is not already saying it.
+  assert.deepEqual(mirrorStatus({ ...live, inspecting: true }), { words: "Drag a rectangle, or click for the whole screen", tone: "quiet", drawn: true });
+  assert.deepEqual(mirrorStatus({ ...live, inspecting: true, hinted: true }), { words: "Drag a rectangle, or click for the whole screen", tone: "quiet", drawn: false }, "said once on screen, not twice in two rows");
+  // A mark waiting for its note is the note box's to say: it holds the keyboard.
+  assert.equal(mirrorStatus({ ...live, inspecting: true, pending: true }), null, "nothing is said over a note being written");
+  assert.equal(mirrorStatus({ ...live, inspecting: true, pending: true, taking: true }).words, "capturing the screen…");
 });
 
 test("a drag maps to device pixels through the picture's drawn box, clamped, and a click is no mark", () => {
@@ -41,10 +60,47 @@ test("a drag maps to device pixels through the picture's drawn box, clamped, and
   assert.equal(markCss({ x: 1, y: 1, width: 1, height: 1 }, { ...box, clientWidth: 0 }), null);
 });
 
-test("the boot door says what to do for a simulator, an emulator and a phone", () => {
+test("the boot door says what to do for a simulator, an emulator and a phone — and offers no boot to one on its way up or not answering", () => {
   assert.deepEqual(bootDoorWords({ name: "iPhone 16", kind: "simulator", state: "shutdown" }).verb, "Boot");
   assert.equal(bootDoorWords({ name: "Pixel 8", kind: "emulator", state: "shutdown" }).verb, "Start");
   const phone = bootDoorWords({ name: "SM G991B", kind: "physical", state: "offline" });
   assert.equal(phone.verb, null);
   assert.ok(phone.title.endsWith("is offline") && phone.hint.includes("trust this computer"));
+  assert.equal(bootDoorWords({ name: "SM G991B", kind: "physical", state: "offline" }, "boot").verb, null, "a phone is never booted");
+  // Booting — pressed here, or seen in the list — is waited for, not pressed again.
+  for (const coming of [bootDoorWords({ name: "iPhone 16", kind: "simulator", state: "shutdown" }, "boot"), bootDoorWords({ name: "iPhone 16", kind: "simulator", state: "booting" })]) {
+    assert.deepEqual(coming, { title: "iPhone 16 is booting", hint: "Its screen appears here once it is up.", verb: null, waiting: true });
+  }
+  // An emulator adb sees and cannot talk to is not booted over by its serial.
+  const stuck = bootDoorWords({ name: "Pixel 8", kind: "emulator", state: "offline" });
+  assert.deepEqual({ title: stuck.title, verb: stuck.verb, waiting: stuck.waiting }, { title: "Pixel 8 is not answering", verb: null, waiting: false });
+  assert.ok(stuck.hint.includes("still starting, or stuck"));
+  assert.equal(bootDoorWords({ name: "iPhone 16", kind: "simulator", state: "shutdown" }).waiting, false);
+});
+
+test("the picture on screen is the last frame that arrived: the next one loads in the other picture, and a frame that fails takes nothing off the screen", () => {
+  // Nothing asked, nothing drawn — a mirror that opens in a hidden window asks for no frame.
+  assert.deepEqual(pictureSources(NO_PICTURES, null), [null, null]);
+  assert.equal(shownPicture(NO_PICTURES), null);
+  // The first frame is asked for out of sight: until it arrives there is no picture, never a broken one.
+  assert.deepEqual(pictureSources(NO_PICTURES, "f1"), [null, "f1"]);
+  assert.equal(shownPicture(NO_PICTURES), null);
+  // It arrived: it is the one shown, and it is not asked for a second time.
+  const one = frameArrived(NO_PICTURES, 1, "f1");
+  assert.equal(shownPicture(one), "f1");
+  assert.deepEqual(pictureSources(one, "f1"), [null, "f1"], "the frame on screen is not fetched again");
+  // The next frame is asked of the other picture; the one shown keeps what it holds.
+  assert.deepEqual(pictureSources(one, "f2"), ["f2", "f1"]);
+  // It failed: nothing arrived, so the screen still shows the last frame — and the retry goes to the same picture.
+  assert.equal(shownPicture(one), "f1", "a missed frame leaves the last one drawn");
+  assert.deepEqual(pictureSources(one, "f3"), ["f3", "f1"]);
+  const two = frameArrived(one, 0, "f3");
+  assert.equal(shownPicture(two), "f3");
+  assert.deepEqual(pictureSources(two, "f3"), ["f3", "f1"], "the picture that left the screen is not asked again for what it held");
+  assert.deepEqual(pictureSources(two, "f4"), ["f3", "f4"]);
+  // Paused — nothing new asked: both keep what they hold, so nothing is fetched.
+  assert.deepEqual(pictureSources(two, null), ["f3", "f1"]);
+  // A load reported by the picture on screen is not an arrival: it changes nothing.
+  assert.equal(frameArrived(two, 0, "f9"), two);
+  assert.ok(Object.isFrozen(NO_PICTURES) && Object.isFrozen(two), "a value, never edited in place");
 });

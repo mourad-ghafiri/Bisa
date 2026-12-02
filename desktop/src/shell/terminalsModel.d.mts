@@ -196,6 +196,7 @@ export declare function mobileDevelopmentOf(mobileDevelopment: unknown): Termina
 export declare function subOf(sub: unknown): string | null;
 export declare function mobileDevelopmentRunSession(sessions: readonly TerminalSessionState[], wid: string, device: string): TerminalSessionState | null;
 export declare function mobileDevelopmentRunSessions(sessions: readonly TerminalSessionState[], wid: string): TerminalSessionState[];
+export declare function mobileDevelopmentRunDevices(sessions: readonly TerminalSessionState[]): string[];
 export declare function openTerminal(state: TerminalsState, target: TerminalTarget, at?: number): TerminalsState;
 export declare function revealTerminal(state: TerminalsState, target: TerminalTarget): TerminalsState;
 export declare function focusTerminal(state: TerminalsState, key: string): TerminalsState;

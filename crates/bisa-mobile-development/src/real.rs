@@ -1,17 +1,18 @@
 //! The programs on this machine, asked through [`Exec`]. Every probe is on
 //! its own: a missing Xcode says nothing about the Android SDK, and a tool
-//! that times out is reported as absent with a log line, never as a failure
-//! of the whole examination. A listing is the same: one platform's tool
-//! failing is said beside the other platform's devices.
+//! that times out or cannot be run is absent **and named**
+//! ([`Toolchain::unanswered`]), never a failure of the whole examination
+//! and never read as "not installed". A listing is the same: one platform's
+//! tool failing is said beside the other platform's devices.
 
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use crate::exec::Exec;
 use crate::{
-    parse, resolve, AndroidSdk, Device, DeviceKind, DeviceState, FlutterInfo, Hint, Hints,
-    ImageFormat, Listing, ListingProblem, MobileDevelopmentError, MobileDevelopmentResult,
-    MobileDevelopmentTools, Platform, ToolInfo, Toolchain, XcodeInfo,
+    parse, resolve, AndroidSdk, Detail, Device, DeviceKind, DeviceState, FlutterInfo, Hint, Hints,
+    ImageFormat, Listing, ListingProblem, Look, MobileDevelopmentError, MobileDevelopmentResult,
+    MobileDevelopmentTools, Platform, Refusal, ToolInfo, Toolchain, XcodeInfo,
 };
 
 /// Flutter's first invocation in a while can take a moment (it checks its
@@ -26,6 +27,9 @@ const XCRUN: &str = "/usr/bin/xcrun";
 const OPEN: &str = "/usr/bin/open";
 /// The exit `simctl boot` answers for a simulator that is already up.
 const ALREADY_BOOTED: i32 = 149;
+/// The emulator by the name Android gives it — a product's name, said as
+/// it is in every language.
+const ANDROID_EMULATOR: &str = "Android Emulator";
 
 #[derive(Debug, Clone)]
 pub struct Real {
@@ -50,10 +54,23 @@ fn args(list: &[&str]) -> Vec<String> {
     list.iter().map(|s| s.to_string()).collect()
 }
 
+/// A question as an examination names it: the program by its name, never
+/// its path, and what it was asked.
+fn question(program: &Path, list: &[&str]) -> String {
+    let name = program
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_else(|| program.display().to_string()); // LCOV_EXCL_LINE a program with no file name is never resolved; by construction
+    std::iter::once(name.as_str())
+        .chain(list.iter().copied())
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
 fn failed(what: impl Into<String>, out: &crate::Output) -> MobileDevelopmentError {
     MobileDevelopmentError::Failed {
         what: what.into(),
-        detail: out.complaint(),
+        detail: Detail::said(&out.complaint()),
     }
 }
 
@@ -82,11 +99,20 @@ impl Real {
     /// crate never raises a window of its own. Where no `xcode-select`
     /// exists there is nothing to ask.
     fn developer_dir(&self) -> Option<String> {
-        let select = self.places.program("xcode-select")?;
-        let out = self.local(&select, &["-p"], &[]).ok()?;
-        out.success()
+        self.developer_dir_asked().ok().flatten()
+    }
+
+    /// The developer directory, or the reason `xcode-select` could not be
+    /// asked — which an examination says, and a call reads as "none".
+    fn developer_dir_asked(&self) -> MobileDevelopmentResult<Option<String>> {
+        let Some(select) = self.places.program("xcode-select") else {
+            return Ok(None);
+        };
+        let out = self.local(&select, &["-p"], &[])?;
+        Ok(out
+            .success()
             .then(|| parse::xcode_select(&out.text()))
-            .flatten()
+            .flatten())
     }
 
     /// `xcrun`, which every simulator question goes through; absent off
@@ -137,9 +163,12 @@ impl Real {
             .run(program, &args(list), env, self.exec.timeouts.local)
     }
 
-    /// One probe's answer, or nothing — a missing or failing tool is absent.
+    /// One probe's answer, or nothing. A tool that is not there is absent;
+    /// one that could not be run, or ran out of its time, is absent and
+    /// named in `missed` — the examination says what it does not know.
     fn probe(
         &self,
+        missed: &mut Vec<String>,
         program: Option<&Path>,
         list: &[&str],
         env: &[(String, String)],
@@ -150,6 +179,9 @@ impl Real {
             Ok(out) => Some(out),
             Err(e) => {
                 tracing::debug!(program = %program.display(), "mobile probe: {e}");
+                if !matches!(e, MobileDevelopmentError::NotInstalled(_)) {
+                    missed.push(question(program, list));
+                }
                 None
             }
         }
@@ -188,6 +220,21 @@ impl Real {
             self.exec.timeouts.local,
         )?;
         Ok(parse::simctl_devices(&out.text()))
+    }
+
+    /// `adb` asked for something it must do: a refusal — its own, or the
+    /// device's — is a failure in the words it was given.
+    fn adb_does(
+        &self,
+        adb: &Path,
+        list: &[&str],
+        env: &[(String, String)],
+    ) -> MobileDevelopmentResult<crate::Output> {
+        let out = self.local(adb, list, env)?;
+        if !out.success() {
+            return Err(failed(format!("adb {}", list.join(" ")), &out));
+        }
+        Ok(out)
     }
 
     /// What `adb` lists, as it lists it.
@@ -293,9 +340,7 @@ impl Real {
             if let Some(code) = window.exited().filter(|code| *code != 0) {
                 return Err(MobileDevelopmentError::Failed {
                     what,
-                    detail: format!(
-                        "the emulator ended before its device came up (exit status {code})"
-                    ),
+                    detail: Detail::EndedEarly { code },
                 });
             }
             let remaining = deadline.saturating_duration_since(Instant::now());
@@ -343,6 +388,7 @@ impl MobileDevelopmentTools for Real {
 
     fn toolchain(&self, hints: &Hints) -> Toolchain {
         let mut t = Toolchain::default();
+        let mut missed = Vec::new();
         let sdk = self.sdk(hints);
         // Flutter is told where the SDK is, as the Android tools are: its
         // doctor then speaks of the same SDK this examination does.
@@ -361,6 +407,7 @@ impl MobileDevelopmentTools for Real {
                 ..FlutterInfo::default()
             };
             if let Some(out) = self.probe(
+                &mut missed,
                 Some(&flutter),
                 &["--version", "--machine"],
                 &env,
@@ -371,16 +418,24 @@ impl MobileDevelopmentTools for Real {
                 t.flutter.channel = v.channel;
                 t.flutter.dart = v.dart;
             }
-            if let Some(out) =
-                self.probe(Some(&flutter), &["doctor"], &env, self.exec.timeouts.doctor)
-            {
+            if let Some(out) = self.probe(
+                &mut missed,
+                Some(&flutter),
+                &["doctor"],
+                &env,
+                self.exec.timeouts.doctor,
+            ) {
                 t.doctor = parse::doctor_lines(&out.text());
             }
         }
-        t.xcode.path = self.developer_dir();
+        match self.developer_dir_asked() {
+            Ok(dir) => t.xcode.path = dir,
+            Err(_) => missed.push("xcode-select -p".to_string()),
+        }
         if t.xcode.path.is_some() {
             t.xcode.version = self
                 .probe(
+                    &mut missed,
                     self.places.program("xcodebuild").as_deref(),
                     &["-version"],
                     &[],
@@ -394,26 +449,28 @@ impl MobileDevelopmentTools for Real {
             ..t.xcode
         };
         if let Some(xcrun) = self.xcrun() {
-            if let Ok(out) = self.simctl_does(
-                &xcrun,
-                &["list", "-j", "runtimes"],
-                self.exec.timeouts.local,
-            ) {
-                t.ios_runtimes = parse::simctl_runtimes(&out.text());
+            const RUNTIMES: [&str; 3] = ["list", "-j", "runtimes"];
+            const DEVICETYPES: [&str; 3] = ["list", "-j", "devicetypes"];
+            match self.simctl_does(&xcrun, &RUNTIMES, self.exec.timeouts.local) {
+                Ok(out) => t.ios_runtimes = parse::simctl_runtimes(&out.text()),
+                Err(_) => missed.push(format!("simctl {}", RUNTIMES.join(" "))),
             }
-            if let Ok(out) = self.simctl_does(
-                &xcrun,
-                &["list", "-j", "devicetypes"],
-                self.exec.timeouts.local,
-            ) {
-                t.ios_devicetypes = parse::simctl_devicetypes(&out.text());
+            match self.simctl_does(&xcrun, &DEVICETYPES, self.exec.timeouts.local) {
+                Ok(out) => t.ios_devicetypes = parse::simctl_devicetypes(&out.text()),
+                Err(_) => missed.push(format!("simctl {}", DEVICETYPES.join(" "))),
             }
         }
         if let Some(pod) = self.places.program("pod") {
             t.cocoapods = ToolInfo {
                 installed: true,
                 version: self
-                    .probe(Some(&pod), &["--version"], &[], self.exec.timeouts.local)
+                    .probe(
+                        &mut missed,
+                        Some(&pod),
+                        &["--version"],
+                        &[],
+                        self.exec.timeouts.local,
+                    )
                     .and_then(|o| parse::pod_version(&o.text())),
             };
         }
@@ -428,6 +485,7 @@ impl MobileDevelopmentTools for Real {
             emulator: emulator.as_ref().map(|p| p.display().to_string()),
             avds: self
                 .probe(
+                    &mut missed,
                     emulator.as_deref(),
                     &["-list-avds"],
                     &env,
@@ -444,10 +502,17 @@ impl MobileDevelopmentTools for Real {
             t.java = ToolInfo {
                 installed: true,
                 version: self
-                    .probe(Some(&java), &["-version"], &[], self.exec.timeouts.local)
+                    .probe(
+                        &mut missed,
+                        Some(&java),
+                        &["-version"],
+                        &[],
+                        self.exec.timeouts.local,
+                    )
                     .and_then(|o| parse::java_version(&o.stderr)),
             };
         }
+        t.unanswered = missed;
         t
     }
 
@@ -514,19 +579,16 @@ impl MobileDevelopmentTools for Real {
                 // Listed by `adb` and not answering: it is running already,
                 // and its id is a serial, not an image to start.
                 if device.state != DeviceState::Shutdown {
-                    return Err(MobileDevelopmentError::Unsupported(format!(
-                        "{} is {}: it is started already and not answering yet",
-                        device.name,
-                        device.state.words()
-                    )));
+                    return Err(MobileDevelopmentError::Unsupported(Refusal::NotAnswering {
+                        name: device.name.clone(),
+                        state: device.state,
+                    }));
                 }
                 let sdk = self.sdk(hints);
                 let emulator = sdk
                     .as_deref()
                     .and_then(resolve::emulator_of)
-                    .ok_or_else(|| {
-                        MobileDevelopmentError::NotInstalled("the Android emulator".into())
-                    })?;
+                    .ok_or_else(|| MobileDevelopmentError::NotInstalled(ANDROID_EMULATOR.into()))?;
                 // Without `adb` nothing would ever say the device is up.
                 let adb = self
                     .adb_program(sdk.as_deref())
@@ -538,11 +600,12 @@ impl MobileDevelopmentTools for Real {
                         .spawn_detached(&emulator, &args(&["-avd", &image]), &env)?;
                 self.await_emulator(&image, &mut window, &adb, &env)
             }
-            _ => Err(MobileDevelopmentError::Unsupported(format!(
-                "{} is a {}: it is not booted from here",
-                device.name,
-                device.kind.words()
-            ))),
+            _ => Err(MobileDevelopmentError::Unsupported(
+                Refusal::NotBootedHere {
+                    name: device.name.clone(),
+                    kind: device.kind,
+                },
+            )),
         }
     }
 
@@ -587,11 +650,12 @@ impl MobileDevelopmentTools for Real {
                     },
                 })
             }
-            _ => Err(MobileDevelopmentError::Unsupported(format!(
-                "{} is a {}: it is not shut down from here",
-                device.name,
-                device.kind.words()
-            ))),
+            _ => Err(MobileDevelopmentError::Unsupported(
+                Refusal::NotShutDownHere {
+                    name: device.name.clone(),
+                    kind: device.kind,
+                },
+            )),
         }
     }
 
@@ -608,11 +672,9 @@ impl MobileDevelopmentTools for Real {
                             .program("open")
                             .filter(|_| self.places.is_sealed())
                     })
-                    .ok_or_else(|| {
-                        MobileDevelopmentError::Unsupported(
-                            "the Simulator's window is brought forward on a Mac alone".into(),
-                        )
-                    })?;
+                    .ok_or(MobileDevelopmentError::Unsupported(
+                        Refusal::WindowOnAMacAlone,
+                    ))?;
                 // `open` answers at once, and says when there is no Simulator.
                 let out = self.local(&open, &["-a", "Simulator"], &[])?;
                 if !out.success() {
@@ -620,9 +682,7 @@ impl MobileDevelopmentTools for Real {
                 }
                 Ok(())
             }
-            Platform::Android => Err(MobileDevelopmentError::Unsupported(
-                "an emulator has a window of its own; a phone has a screen".into(),
-            )),
+            Platform::Android => Err(MobileDevelopmentError::Unsupported(Refusal::NoWindowToShow)),
         }
     }
 
@@ -646,7 +706,7 @@ impl MobileDevelopmentTools for Real {
         if udid.is_empty() {
             return Err(MobileDevelopmentError::Failed {
                 what: format!("simctl create {name}"),
-                detail: "no UDID answered".into(),
+                detail: Detail::Nothing,
             });
         }
         Ok(udid)
@@ -661,11 +721,12 @@ impl MobileDevelopmentTools for Real {
         // Refused in words before any tool is asked: a device that is not
         // up has nothing on its screen.
         if !device.state.is_up() {
-            return Err(MobileDevelopmentError::Unsupported(format!(
-                "{} is {}: nothing is on its screen",
-                device.name,
-                device.state.words()
-            )));
+            return Err(MobileDevelopmentError::Unsupported(
+                Refusal::NothingOnScreen {
+                    name: device.name.clone(),
+                    state: device.state,
+                },
+            ));
         }
         match (device.platform, device.kind) {
             (Platform::Ios, DeviceKind::Simulator) => {
@@ -679,7 +740,7 @@ impl MobileDevelopmentTools for Real {
                     // LCOV_EXCL_START no temporary file to be had; the disk's arm
                     .map_err(|e| MobileDevelopmentError::Failed {
                         what: "screenshot".into(),
-                        detail: format!("temp file: {e}"),
+                        detail: Detail::Said(format!("temp file: {e}")),
                     })?;
                 // LCOV_EXCL_STOP
                 let path = file.path().display().to_string();
@@ -695,7 +756,7 @@ impl MobileDevelopmentTools for Real {
                 // LCOV_EXCL_START the file this call made a moment ago unreadable; the disk's arm
                 std::fs::read(file.path()).map_err(|e| MobileDevelopmentError::Failed {
                     what: "screenshot".into(),
-                    detail: format!("reading the capture: {e}"),
+                    detail: Detail::Said(format!("reading the capture: {e}")),
                 })
                 // LCOV_EXCL_STOP
             }
@@ -710,26 +771,85 @@ impl MobileDevelopmentTools for Real {
                 if !out.success() || out.stdout.is_empty() {
                     return Err(MobileDevelopmentError::Failed {
                         what,
-                        detail: out.stderr.trim().to_string(),
+                        detail: Detail::said(&out.stderr),
                     });
                 }
                 if out.clipped {
                     return Err(MobileDevelopmentError::Failed {
                         what,
-                        detail: format!(
-                            "the capture is larger than {} bytes",
-                            self.exec.limits.stdout
-                        ),
+                        detail: Detail::CaptureTooLarge {
+                            bytes: self.exec.limits.stdout,
+                        },
                     });
                 }
                 Ok(out.stdout)
             }
-            _ => Err(MobileDevelopmentError::Unsupported(format!(
-                "{} is a {}: its screen is not captured from here",
-                device.name,
-                device.kind.words()
-            ))),
+            _ => Err(MobileDevelopmentError::Unsupported(
+                Refusal::NotCapturedHere {
+                    name: device.name.clone(),
+                    kind: device.kind,
+                },
+            )),
         }
+    }
+
+    /// Each part by the command its platform's own tool documents, and
+    /// nothing else: `simctl ui <device> appearance [light | dark]` and
+    /// `content_size <size>` for a simulator (`xcrun simctl help ui`);
+    /// `cmd uimode night [yes|no]` (the command's own help, in Android's
+    /// `UiModeManagerService`) and `settings put system font_scale <float>`
+    /// (developer.android.com/training/tv/accessibility) over `adb shell`
+    /// for an emulator. A tool's exit status is its word; `uimode` also
+    /// prints the mode the device is in, and one that is not the mode asked
+    /// did not take.
+    fn set_look(&self, hints: &Hints, device: &Device, look: &Look) -> MobileDevelopmentResult<()> {
+        // Refused in words before any tool is asked.
+        if let Some(refusal) = crate::look_refusal(device) {
+            return Err(MobileDevelopmentError::Unsupported(refusal));
+        }
+        let local = self.exec.timeouts.local;
+        match device.platform {
+            Platform::Ios => {
+                let xcrun = self.need_xcrun()?;
+                if let Some(scheme) = look.scheme {
+                    let asked = ["ui", &device.id, "appearance", scheme.as_str()];
+                    self.simctl_does(&xcrun, &asked, local)?;
+                }
+                if let Some(size) = look.text_size {
+                    let asked = ["ui", &device.id, "content_size", size.content_size()];
+                    self.simctl_does(&xcrun, &asked, local)?;
+                }
+            }
+            Platform::Android => {
+                let (adb, env) = self.adb(hints)?;
+                if let Some(scheme) = look.scheme {
+                    let night = scheme.night();
+                    let asked = ["-s", &device.id, "shell", "cmd", "uimode", "night", night];
+                    let out = self.adb_does(&adb, &asked, &env)?;
+                    if let Some(now) = parse::night_mode(&out.text()).filter(|now| now != night) {
+                        return Err(MobileDevelopmentError::Failed {
+                            what: format!("adb {}", asked.join(" ")),
+                            detail: Detail::Said(format!("Night mode: {now}")),
+                        });
+                    }
+                }
+                if let Some(size) = look.text_size {
+                    let scale = size.font_scale();
+                    let asked = [
+                        "-s",
+                        &device.id,
+                        "shell",
+                        "settings",
+                        "put",
+                        "system",
+                        "font_scale",
+                        scale,
+                    ];
+                    self.adb_does(&adb, &asked, &env)?;
+                }
+            }
+        }
+        Ok(())
     }
 }
 
@@ -1072,8 +1192,8 @@ esac"#;
         let began = Instant::now();
         let refused = stage.real.boot(&stage.hints(), &image("Broken"));
         assert!(
-            matches!(refused, Err(MobileDevelopmentError::Failed { ref what, ref detail })
-                if what == "emulator -avd Broken" && detail.contains("exit status 1")),
+            matches!(refused, Err(MobileDevelopmentError::Failed { ref what, detail: Detail::EndedEarly { code: 1 } })
+                if what == "emulator -avd Broken"),
             "{refused:?}"
         );
         assert!(
@@ -1118,16 +1238,23 @@ esac"#;
             &serial("emulator-5554", Some("Pixel_8"), DeviceState::Offline),
         );
         assert!(
-            matches!(offline, Err(MobileDevelopmentError::Unsupported(ref why)) if why.contains("offline")),
+            matches!(offline, Err(MobileDevelopmentError::Unsupported(ref why))
+                if why.to_string() == "Pixel 8 is offline: it is started already and not answering yet"),
             "{offline:?}"
         );
         let phone = crate::fake::phone("R58M", "SM G991B", DeviceState::Running);
-        for refused in [
-            stage.real.boot(&hints, &phone).map(|_| ()),
-            stage.real.shutdown(&hints, &phone).map(|_| ()),
+        for (refused, why) in [
+            (
+                stage.real.boot(&hints, &phone).map(|_| ()),
+                "SM G991B is a device: it is not booted from here",
+            ),
+            (
+                stage.real.shutdown(&hints, &phone).map(|_| ()),
+                "SM G991B is a device: it is not shut down from here",
+            ),
         ] {
             assert!(
-                matches!(refused, Err(MobileDevelopmentError::Unsupported(ref why)) if why.contains("SM G991B is a device")),
+                matches!(refused, Err(MobileDevelopmentError::Unsupported(ref said)) if said.to_string() == why),
                 "{refused:?}"
             );
         }
@@ -1151,7 +1278,7 @@ esac"#;
         assert_eq!(
             stage.real.boot(&hints, &image("Pixel_8")),
             Err(MobileDevelopmentError::NotInstalled(
-                "the Android emulator".into()
+                "Android Emulator".into()
             ))
         );
         assert!(stage.calls().is_empty(), "{:?}", stage.calls());
@@ -1318,7 +1445,7 @@ JSON
         .unwrap();
         let unrunnable = stage.real.listing(&hints, Some(Platform::Android));
         assert!(
-            matches!(&unrunnable.problems[..], [ListingProblem { error: MobileDevelopmentError::Failed { detail, .. }, .. }] if detail.starts_with("spawn: ")),
+            matches!(&unrunnable.problems[..], [ListingProblem { error: MobileDevelopmentError::Failed { detail: Detail::Said(said), .. }, .. }] if said.starts_with("spawn: ")),
             "{:?}",
             unrunnable.problems
         );
@@ -1392,7 +1519,7 @@ esac"#,
                 .real
                 .screenshot(&hints, &sim("A", down), ImageFormat::Png);
             assert!(
-                matches!(refused, Err(MobileDevelopmentError::Unsupported(ref why)) if why.contains("nothing is on its screen")),
+                matches!(refused, Err(MobileDevelopmentError::Unsupported(Refusal::NothingOnScreen { state, .. })) if state == down),
                 "{refused:?}"
             );
         }
@@ -1427,6 +1554,15 @@ esac"#,
                 detail: "error: closed".into()
             })
         );
+        // No picture and no word: said as that, never as an empty reason.
+        stage.adb("exit 0");
+        assert_eq!(
+            stage.real.screenshot(&hints, &phone, ImageFormat::Png),
+            Err(MobileDevelopmentError::Failed {
+                what: "adb -s R58M exec-out screencap".into(),
+                detail: Detail::Nothing
+            })
+        );
         let asleep = crate::fake::phone("R58M", "SM G991B", DeviceState::Offline);
         assert!(matches!(
             stage.real.screenshot(&hints, &asleep, ImageFormat::Png),
@@ -1439,8 +1575,261 @@ esac"#,
         };
         let refused = stage.real.screenshot(&hints, &iphone, ImageFormat::Png);
         assert!(
-            matches!(refused, Err(MobileDevelopmentError::Unsupported(ref why)) if why.contains("not captured from here")),
+            matches!(refused, Err(MobileDevelopmentError::Unsupported(ref why))
+                if why.to_string() == "iPhone 16 is a device: its screen is not captured from here"),
             "{refused:?}"
+        );
+    }
+
+    /// A simulator's look is set by `simctl ui`, one command a part, a part
+    /// left out not asked; a refusal of `simctl`'s is a failure in its
+    /// words, and the part set before it stays asked.
+    #[test]
+    fn a_simulator_s_look_is_set_part_by_part_by_simctl() {
+        use crate::{Scheme, TextSize};
+        let stage = Stage::new();
+        let hints = stage.hints();
+        stage.xcode("exit 0");
+        let up = sim("A", DeviceState::Booted);
+        stage
+            .real
+            .set_look(
+                &hints,
+                &up,
+                &Look {
+                    scheme: Some(Scheme::Dark),
+                    text_size: Some(TextSize::Largest),
+                },
+            )
+            .unwrap();
+        assert_eq!(
+            stage.calls(),
+            [
+                "xcrun simctl ui A appearance dark",
+                "xcrun simctl ui A content_size accessibility-extra-extra-extra-large"
+            ]
+        );
+        stage.forget();
+        for (look, asked) in [
+            (
+                Look {
+                    scheme: Some(Scheme::Light),
+                    text_size: None,
+                },
+                "xcrun simctl ui A appearance light",
+            ),
+            (
+                Look {
+                    scheme: None,
+                    text_size: Some(TextSize::Default),
+                },
+                "xcrun simctl ui A content_size large",
+            ),
+            (
+                Look {
+                    scheme: None,
+                    text_size: Some(TextSize::Larger),
+                },
+                "xcrun simctl ui A content_size extra-extra-extra-large",
+            ),
+        ] {
+            stage.real.set_look(&hints, &up, &look).unwrap();
+            assert_eq!(stage.calls(), [asked], "one part asked, one command");
+            stage.forget();
+        }
+        // Nothing asked of the look is nothing asked of the tool.
+        stage.real.set_look(&hints, &up, &Look::default()).unwrap();
+        assert!(stage.calls().is_empty(), "{:?}", stage.calls());
+        // The text size refused: the appearance was asked first, and stays.
+        stage.xcode(
+            r#"case "$*" in *content_size*) echo "Invalid content size category" >&2; exit 22 ;; esac"#,
+        );
+        assert_eq!(
+            stage.real.set_look(
+                &hints,
+                &up,
+                &Look {
+                    scheme: Some(Scheme::Dark),
+                    text_size: Some(TextSize::Larger),
+                },
+            ),
+            Err(MobileDevelopmentError::Failed {
+                what: "simctl ui A content_size extra-extra-extra-large".into(),
+                detail: "Invalid content size category".into()
+            })
+        );
+        assert_eq!(stage.calls().len(), 2);
+        // No Xcode: said by the tool's name.
+        let bare = Stage::new();
+        assert_eq!(
+            bare.real.set_look(
+                &bare.hints(),
+                &up,
+                &Look {
+                    scheme: Some(Scheme::Dark),
+                    text_size: None,
+                },
+            ),
+            Err(MobileDevelopmentError::NotInstalled("xcrun".into()))
+        );
+    }
+
+    /// An emulator's look is set over `adb shell`: night mode by `cmd
+    /// uimode`, whose own answer is read, and the font scale by `settings
+    /// put`. A device that answers another mode did not take it.
+    #[test]
+    fn an_emulator_s_look_is_set_over_adb_and_uimodes_answer_is_read() {
+        use crate::{Scheme, TextSize};
+        let stage = Stage::new();
+        let hints = stage.hints();
+        let up = serial("emulator-5554", Some("Pixel_8"), DeviceState::Running);
+        stage.adb(
+            r#"case "$*" in
+  "-s emulator-5554 shell cmd uimode night yes") echo "Night mode: yes" ;;
+  "-s emulator-5554 shell cmd uimode night no") echo "Night mode: no" ;;
+  "-s emulator-5554 shell settings put system font_scale "*) : ;;
+  *) exit 64 ;;
+esac"#,
+        );
+        stage
+            .real
+            .set_look(
+                &hints,
+                &up,
+                &Look {
+                    scheme: Some(Scheme::Dark),
+                    text_size: Some(TextSize::Largest),
+                },
+            )
+            .unwrap();
+        stage
+            .real
+            .set_look(
+                &hints,
+                &up,
+                &Look {
+                    scheme: Some(Scheme::Light),
+                    text_size: Some(TextSize::Default),
+                },
+            )
+            .unwrap();
+        stage
+            .real
+            .set_look(
+                &hints,
+                &up,
+                &Look {
+                    scheme: None,
+                    text_size: Some(TextSize::Larger),
+                },
+            )
+            .unwrap();
+        assert_eq!(
+            stage.calls(),
+            [
+                "adb -s emulator-5554 shell cmd uimode night yes",
+                "adb -s emulator-5554 shell settings put system font_scale 2.0f",
+                "adb -s emulator-5554 shell cmd uimode night no",
+                "adb -s emulator-5554 shell settings put system font_scale 1.0f",
+                "adb -s emulator-5554 shell settings put system font_scale 1.3f",
+            ]
+        );
+        let dark = Look {
+            scheme: Some(Scheme::Dark),
+            text_size: Some(TextSize::Largest),
+        };
+        // The device says it is in another mode: it did not take, said in
+        // the command's own words — and the text size is not asked after.
+        stage.forget();
+        stage.adb(r#"echo "Night mode: no""#);
+        assert_eq!(
+            stage.real.set_look(&hints, &up, &dark),
+            Err(MobileDevelopmentError::Failed {
+                what: "adb -s emulator-5554 shell cmd uimode night yes".into(),
+                detail: "Night mode: no".into()
+            })
+        );
+        assert_eq!(stage.calls().len(), 1);
+        // A command that says nothing of the mode is taken at its exit status.
+        stage.adb("exit 0");
+        stage.real.set_look(&hints, &up, &dark).unwrap();
+        // `adb`'s own refusal, in its words.
+        stage.adb(r#"echo "adb: device offline" >&2; exit 1"#);
+        assert_eq!(
+            stage.real.set_look(&hints, &up, &dark),
+            Err(MobileDevelopmentError::Failed {
+                what: "adb -s emulator-5554 shell cmd uimode night yes".into(),
+                detail: "adb: device offline".into()
+            })
+        );
+        // The font scale refused, after the mode was taken.
+        stage.adb(
+            r#"case "$*" in *uimode*) echo "Night mode: yes" ;; *) echo "Bad value" >&2; exit 255 ;; esac"#,
+        );
+        assert_eq!(
+            stage.real.set_look(&hints, &up, &dark),
+            Err(MobileDevelopmentError::Failed {
+                what: "adb -s emulator-5554 shell settings put system font_scale 2.0f".into(),
+                detail: "Bad value".into()
+            })
+        );
+        // No adb anywhere: said by its name.
+        let bare = Stage::new();
+        assert_eq!(
+            bare.real.set_look(&Hints::default(), &up, &dark),
+            Err(MobileDevelopmentError::NotInstalled("adb".into()))
+        );
+    }
+
+    /// Whose look is not set from here is refused before any tool is asked:
+    /// a phone of either platform, and a device that is not up.
+    #[test]
+    fn a_look_is_refused_before_any_tool_is_asked_for_a_phone_and_for_a_device_that_is_down() {
+        use crate::Scheme;
+        let stage = Stage::new();
+        let hints = stage.hints();
+        stage.xcode("exit 0");
+        stage.adb("exit 0");
+        let dark = Look {
+            scheme: Some(Scheme::Dark),
+            text_size: None,
+        };
+        let iphone = Device {
+            kind: DeviceKind::Physical,
+            ..sim("PHONE", DeviceState::Booted)
+        };
+        for (device, why) in [
+            (
+                iphone,
+                "iPhone 16 is a device: its look is not set from here",
+            ),
+            (
+                crate::fake::phone("R58M", "SM G991B", DeviceState::Running),
+                "SM G991B is a device: its look is not set from here",
+            ),
+            (
+                sim("A", DeviceState::Shutdown),
+                "iPhone 16 is shut down: its look is set once it is up",
+            ),
+            (
+                image("Pixel_8"),
+                "Pixel 8 is shut down: its look is set once it is up",
+            ),
+            (
+                serial("emulator-5554", Some("Pixel_8"), DeviceState::Offline),
+                "Pixel 8 is offline: its look is set once it is up",
+            ),
+        ] {
+            let refused = stage.real.set_look(&hints, &device, &dark);
+            assert!(
+                matches!(refused, Err(MobileDevelopmentError::Unsupported(ref said)) if said.to_string() == why),
+                "{refused:?}"
+            );
+        }
+        assert!(
+            stage.calls().is_empty(),
+            "nothing asked: {:?}",
+            stage.calls()
         );
     }
 
@@ -1456,7 +1845,13 @@ esac"#,
             .real
             .screenshot(&stage.hints(), &phone, ImageFormat::Png);
         assert!(
-            matches!(refused, Err(MobileDevelopmentError::Failed { ref detail, .. }) if detail == "the capture is larger than 8 bytes"),
+            matches!(
+                refused,
+                Err(MobileDevelopmentError::Failed {
+                    detail: Detail::CaptureTooLarge { bytes: 8 },
+                    ..
+                })
+            ),
             "{refused:?}"
         );
     }
@@ -1470,7 +1865,12 @@ esac"#,
         let hints = stage.hints();
         let device = sim("A", DeviceState::Booted);
         assert!(
-            matches!(stage.real.show(&hints, &device), Err(MobileDevelopmentError::Unsupported(ref why)) if why.contains("on a Mac alone")),
+            matches!(
+                stage.real.show(&hints, &device),
+                Err(MobileDevelopmentError::Unsupported(
+                    Refusal::WindowOnAMacAlone
+                ))
+            ),
             "no `open`, no window"
         );
         stage.bin("open", "exit 0");
@@ -1522,7 +1922,7 @@ esac"#,
         unrunnable("sdk/platform-tools/adb");
         let spawn_failed = |r: MobileDevelopmentResult<()>| {
             assert!(
-                matches!(r, Err(MobileDevelopmentError::Failed { ref detail, .. }) if detail.starts_with("spawn: ")),
+                matches!(r, Err(MobileDevelopmentError::Failed { detail: Detail::Said(ref said), .. }) if said.starts_with("spawn: ")),
                 "{r:?}"
             )
         };
@@ -1579,7 +1979,7 @@ esac"#,
                 .create_simulator(&hints, "T", "iPhone-16", "iOS-18-2"),
             Err(MobileDevelopmentError::Failed {
                 what: "simctl create T".into(),
-                detail: "no UDID answered".into()
+                detail: Detail::Nothing
             })
         );
     }
@@ -1665,6 +2065,11 @@ esac"#,
             }
         );
         assert!(t.unusable_hints.is_empty());
+        assert!(
+            t.is_whole(),
+            "every question was answered: {:?}",
+            t.unanswered
+        );
     }
 
     /// What is absent is absent on its own, and a setting that names
@@ -1726,5 +2131,26 @@ esac"#,
         );
         assert!(t.ios_runtimes.is_empty() && t.ios_devicetypes.is_empty());
         assert!(t.unusable_hints.is_empty());
+        // What was not answered is named, by its question: a doctor that
+        // ran out of its time is not "Flutter has nothing to say", and a
+        // `simctl` that failed is not "no runtime installed". A tool that
+        // answered with a refusal (`xcodebuild`) did answer.
+        assert_eq!(
+            t.unanswered,
+            [
+                "flutter doctor",
+                "simctl list -j runtimes",
+                "simctl list -j devicetypes"
+            ]
+        );
+        assert!(!t.is_whole());
+        // A developer directory nobody could be asked about is named too,
+        // and nothing goes through `xcrun` on its strength.
+        let select = stage.path("bin/xcode-select");
+        std::fs::set_permissions(&select, std::fs::Permissions::from_mode(0o644)).unwrap();
+        stage.bin("flutter", "exit 0");
+        let t = stage.real.toolchain(&Hints::default());
+        assert_eq!(t.unanswered, ["xcode-select -p"]);
+        assert_eq!(t.xcode, XcodeInfo::default());
     }
 }

@@ -576,9 +576,16 @@ fn handle(line: &str, submits: &AtomicU64) -> Value {
                               "android": {}, "doctor": [{"state": "ok", "name": "Flutter"}]}}}),
             Some("devices") => json!({"ok": true, "result": {"devices": []}}),
             Some("boot") => json!({"ok": true, "result": {"device": {"id": "A-1", "name": "iPhone",
-                "platform": "ios", "kind": "simulator", "state": "booted"}}}),
+                "platform": "ios", "kind": "simulator", "state": "booted"},
+                "run": "/opt/flutter/bin/flutter run -d A-1"}}),
             Some("screenshot") => {
                 json!({"ok": true, "result": {"path": "/shots/a.png", "width": 1, "height": 2}})
+            }
+            // The look as the tool sent it, back as the engine answers one.
+            Some("appearance") => {
+                json!({"ok": true, "result": {"device": {"id": req["request"]["device"],
+                "name": "iPhone", "platform": "ios", "kind": "simulator", "state": "booted"},
+                "look": {"scheme": req["request"]["scheme"], "text_size": req["request"]["text_size"]}}})
             }
             _ => json!({"ok": false, "errors": ["unknown action"]}),
         },
@@ -1916,6 +1923,9 @@ fn plain_arguments_for(name: &str, core: bool, conversation: bool) -> Option<Val
         "drawing_erase" => json!({"drawing": "01DRAWING", "ids": ["e1"]}),
         "mobile_development_status" => json!({"fresh": true}),
         "mobile_development_boot" | "mobile_development_screenshot" => json!({"device": "A-1"}),
+        "mobile_development_appearance" => {
+            json!({"device": "A-1", "scheme": "dark", "text_size": "largest"})
+        }
         "ask_human" => json!({"question": "ship it?"}),
         "await_human" => json!({"gate": "gate-1"}),
         "ask_human_and_wait" => json!({"question": "ship it?", "expects": "decision"}),
@@ -2388,12 +2398,26 @@ async fn the_tool_core_refuses_at_its_own_edges_and_words_what_it_reads() {
         .mobile_development(json!({"action": "boot"}))
         .await
         .unwrap();
-    assert!(booted.contains("run: flutter run -d A-1"), "{booted}");
+    assert!(
+        booted
+            .ends_with("run: /opt/flutter/bin/flutter run -d A-1 — in the checkout, in a terminal"),
+        "the engine's own run line, with the Flutter found there: {booted}"
+    );
     let shot = worker
         .mobile_development(json!({"action": "screenshot"}))
         .await
         .unwrap();
     assert!(shot.starts_with("screenshot: /shots/a.png (1×2)"), "{shot}");
+    let looked = worker
+        .mobile_development(
+            json!({"action": "appearance", "device": "A-1", "scheme": "dark", "text_size": null}),
+        )
+        .await
+        .unwrap();
+    assert!(
+        looked.starts_with("- A-1 · iPhone · ios simulator · booted\nlook set: scheme dark — "),
+        "the part that was set, and only it: {looked}"
+    );
     let served = worker.browser_serve(Some("dist".into())).await.unwrap();
     assert!(
         served.starts_with("serving `dist` at http://127.0.0.1:1"),

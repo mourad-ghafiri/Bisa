@@ -739,6 +739,12 @@
     "DeviceState": {
       "$ref": "#/definitions/DeviceState"
     },
+    "MobileDevelopmentDevices": {
+      "$ref": "#/definitions/MobileDevelopmentDevices"
+    },
+    "MobileDevelopmentProblem": {
+      "$ref": "#/definitions/MobileDevelopmentProblem"
+    },
     "MobileDevelopmentShot": {
       "$ref": "#/definitions/MobileDevelopmentShot"
     },
@@ -750,6 +756,21 @@
     },
     "MobileDevelopmentChange": {
       "$ref": "#/definitions/MobileDevelopmentChange"
+    },
+    "MobileDevelopmentAppearance": {
+      "$ref": "#/definitions/MobileDevelopmentAppearance"
+    },
+    "MobileLook": {
+      "$ref": "#/definitions/MobileLook"
+    },
+    "MobileScheme": {
+      "$ref": "#/definitions/MobileScheme"
+    },
+    "MobileTextSize": {
+      "$ref": "#/definitions/MobileTextSize"
+    },
+    "SetDeviceLook": {
+      "$ref": "#/definitions/SetDeviceLook"
     },
     "CreateSimulator": {
       "$ref": "#/definitions/CreateSimulator"
@@ -12996,6 +13017,13 @@
             "$ref": "#/definitions/MobileDevelopmentHint"
           },
           "description": "The paths the workspace names that name nothing on this machine: a\nsetting that is said and wrong is never passed over for another place."
+        },
+        "unanswered": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The questions this examination got no answer to — a program that ran\nout of its time or could not be run — each by its command line\n(`flutter doctor`). A part that is absent for this reason is not\nknown to be missing, and an examination that names any is not one to\nstand for long."
         }
       },
       "required": [
@@ -13034,6 +13062,47 @@
         "booting"
       ],
       "description": "Where a device stands: a simulator is `booted`, `shutdown`, or `booting`\non its way up; an emulator or a phone `adb` sees is `running`, or\n`offline` when it is there but not answering (unauthorized, asleep, still\nstarting); an emulator image nobody started is `shutdown`."
+    },
+    "MobileDevelopmentDevices": {
+      "type": "object",
+      "properties": {
+        "devices": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/MobileDevice"
+          }
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/MobileDevelopmentProblem"
+          }
+        }
+      },
+      "required": [
+        "devices"
+      ],
+      "description": "The devices of the platforms this machine develops for, and what could\nnot be asked: a platform whose tool failed is said beside the other's\ndevices, never read as \"no devices\"."
+    },
+    "MobileDevelopmentProblem": {
+      "type": "object",
+      "properties": {
+        "platform": {
+          "$ref": "#/definitions/MobilePlatform"
+        },
+        "error": {
+          "type": "string"
+        },
+        "text": {
+          "$ref": "#/definitions/Text"
+        }
+      },
+      "required": [
+        "platform",
+        "error",
+        "text"
+      ],
+      "description": "One platform whose devices could not be listed: the sentence in English,\nand the message behind it for a reader in another language."
     },
     "MobileDevelopmentShot": {
       "type": "object",
@@ -13114,6 +13183,94 @@
         "devices"
       ],
       "description": "What changed, for the desktop to read again."
+    },
+    "MobileDevelopmentAppearance": {
+      "type": "object",
+      "properties": {
+        "device": {
+          "$ref": "#/definitions/MobileDevice"
+        },
+        "look": {
+          "$ref": "#/definitions/MobileLook"
+        }
+      },
+      "required": [
+        "device",
+        "look"
+      ],
+      "description": "A device and the look it was just given: the parts that were asked, as\nthey were asked — a part nobody named is not said, because it was not\nread."
+    },
+    "MobileLook": {
+      "type": "object",
+      "properties": {
+        "scheme": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/MobileScheme"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "text_size": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/MobileTextSize"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "description": "The look asked of a device. A part left out is left as the device has\nit: nothing is read first and nothing is put back."
+    },
+    "MobileScheme": {
+      "type": "string",
+      "enum": [
+        "light",
+        "dark"
+      ],
+      "description": "The appearance a device shows its apps: light or dark. Apple's `simctl\nui <device> appearance [light | dark]`; Android's night mode, `cmd uimode\nnight [yes|no]`."
+    },
+    "MobileTextSize": {
+      "type": "string",
+      "enum": [
+        "default",
+        "larger",
+        "largest"
+      ],
+      "description": "How large a device draws its text: three steps both platforms have a\ndocumented value for. Neither platform's own scale is the wire's — an\niOS content size category and an Android font scale are not one unit.\n\n| step | iOS (`simctl ui … content_size`) | Android (`font_scale`) |\n|---|---|---|\n| `default` | `large` — Apple's default | `1.0` |\n| `larger` | `extra-extra-extra-large` — the largest standard size | `1.3` |\n| `largest` | `accessibility-extra-extra-extra-large` — the largest there is | `2.0` — the 200% Android 14 scales to |"
+    },
+    "SetDeviceLook": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "scheme": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/MobileScheme"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "text_size": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/MobileTextSize"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "description": "`POST /mobile-development/devices/{id}/look`: the look to give a simulator or an\nemulator that is up (ide/19) — either part, or both; a part left out is\nleft as the device has it."
     },
     "CreateSimulator": {
       "type": "object",

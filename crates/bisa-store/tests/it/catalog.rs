@@ -276,6 +276,61 @@ fn installing_is_transitive_idempotent_and_never_destructive() {
     let _ = TeamId::new("engineering").unwrap();
 }
 
+/// An agent may come with a skill it does not carry: what the workspace's
+/// word, not the agent's own list, holds its work to. The catalog's Mobile
+/// Developer keeps its six skills and comes with the UI/UX Design skill — the
+/// one its sessions are sent to with `skill_read` — so an install brings the
+/// skill, the row says so before the install, the agent's record never names
+/// it, and an update brings it back where it went missing.
+#[test]
+fn installing_the_mobile_developer_brings_the_design_skill_it_does_not_carry() {
+    let (_d, ws) = ws();
+    let design = SkillId::new(bisa_core::design::DESIGN_SKILL).unwrap();
+    let row = ws
+        .catalog_entry(CatalogKind::Agent, "mobile-developer")
+        .unwrap();
+    assert_eq!(
+        row.requires.last().map(String::as_str),
+        Some(design.as_str()),
+        "what installing it brings: its skills, then what comes with it: {:?}",
+        row.requires
+    );
+    assert_eq!(row.requires.len(), 7, "{:?}", row.requires);
+    let installed = ws.install(CatalogKind::Agent, "mobile-developer").unwrap();
+    assert!(
+        installed.skills.iter().any(|s| s == design.as_str()),
+        "the design skill comes with the agent: {installed:?}"
+    );
+    let id = AgentId::new("mobile-developer").unwrap();
+    let carried = ws.get_agent(&id).unwrap().skills;
+    assert_eq!(carried.len(), 6, "it keeps its six skills: {carried:?}");
+    assert!(
+        !carried.contains(&design),
+        "… and does not carry the seventh"
+    );
+    assert_eq!(
+        differs(&ws, CatalogKind::Agent, "mobile-developer"),
+        Some(false)
+    );
+    // Nobody carries it here, so it can be removed — and an update of the
+    // agent brings it back without touching the agent's own list.
+    ws.remove_skill(&design).unwrap();
+    let updated = ws
+        .update_entry(CatalogKind::Agent, "mobile-developer")
+        .unwrap();
+    assert_eq!(
+        updated.installed.skills,
+        vec![design.to_string()],
+        "{updated:?}"
+    );
+    assert!(!updated.restated, "the agent's own words did not move");
+    assert_eq!(ws.get_agent(&id).unwrap().skills, carried);
+    assert!(ws
+        .install(CatalogKind::Agent, "mobile-developer")
+        .unwrap()
+        .is_empty());
+}
+
 #[test]
 fn installing_a_workflow_brings_its_agents_and_the_templates_it_spawns() {
     let (_d, ws) = ws();
@@ -409,6 +464,8 @@ const WIRE_WORDS: &[&str] = &[
     "for_each",  // the loop step kind
     "max_iterations", // a loop step's bound
     "mobile_development", // a settings group, quoted as `mobile_development.agents`
+    "text_size", // `mobile_development_appearance`'s argument, named in the design and Flutter skills
+    "flutter_test", // Flutter's test library, in the address of its own API pages
     "pull_request", // a project change the Workflow Agent names
 ];
 

@@ -156,6 +156,11 @@ pub struct EngineConfig {
     /// a test that wants the mobile path hands in a `FakeMobileDevelopment`.
     pub mobile_development:
         Option<std::sync::Arc<dyn bisa_mobile_development::MobileDevelopmentTools>>,
+    /// How long the mobile tools' answers stand and are waited for
+    /// (`mobile_development::Budgets`): ten minutes for an examination,
+    /// three for a reader to wait on one, two seconds for the listing a
+    /// mirror's frames read. A test hands in budgets it can wait out.
+    pub mobile_development_budgets: crate::mobile_development::Budgets,
     /// What dials an installed MCP server to check it (06 § MCP servers):
     /// `None` is the real client (`bisa_mcp_probe::RmcpProbe`) — a probe
     /// runs only when a person asks for one, so the default spawns nothing
@@ -219,6 +224,7 @@ impl Default for EngineConfig {
             ssh: None,
             cli: None,
             mobile_development: None,
+            mobile_development_budgets: crate::mobile_development::Budgets::default(),
             mcp_probe: None,
             log: None,
             http: None,

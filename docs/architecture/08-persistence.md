@@ -898,7 +898,8 @@ The three exceptions are permanent objects rather than seed data, and the differ
 cannot be removed. `ensure_*` is idempotent, runs on every open, and is the only mechanism that
 restores them — which is why it, and not a database trigger, is the real guarantee.
 
-An install from the catalog is transitive (a team brings its agents, an agent brings its skills, a
+An install from the catalog is transitive (a team brings its agents, an agent brings its skills —
+the ones it carries and the ones its file names as coming with it —, a
 workflow brings the agents its steps name), idempotent, reports what it *created* rather than what
 it touched, and **refuses a collision by name instead of overwriting**: the definition already
 holding an id is the one somebody chose.

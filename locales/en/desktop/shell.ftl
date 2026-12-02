@@ -153,12 +153,8 @@ shell-close-guard-running-harness = a running harness
 shell-close-guard-switch-question-off-under = Switch this question off under
 shell-close-guard-switch-these-questions-off-under = Switch these questions off under
 shell-close-guard-terminate-harness = Terminate this harness?
-shell-device-launcher-could-not-boot = The device could not be started.
-shell-device-launcher-could-not-shut-down = The device could not be shut down.
 shell-device-launcher-could-not-stop = The run could not be stopped.
 shell-device-launcher-run-device-boot-one-check-setup = Run on a device, boot one, or check the setup
-shell-device-launcher-shut-down = { $after } is shut down
-shell-device-launcher-up = { $after } is up
 shell-device-shots-screen-now = the screen as it is now
 shell-followed-session-words = { $agent } on { $harness }
 shell-footer-sessions-checkout = not in a checkout
@@ -1178,3 +1174,7 @@ shell-stop-outcome-will-stop-children-closed = { $n ->
     [one] The 1 goal it spawned is closed with it.
    *[other] The { $n } goals it spawned are closed with it.
   }
+shell-device-launcher-name = { $up ->
+    [0] Devices — { $main }
+   *[other] Devices, { $up } up — { $main }
+}

@@ -412,13 +412,17 @@ pub fn guard_rules() -> Vec<GuardRule> {
         )),
         // The platform's embedded browser is where an agent browses (ide/18):
         // opening the machine's, or driving a headless one, is refused, and
-        // the refusal names the tools to use instead.
+        // the refusal names the tools to use instead. A browser's name is
+        // read as a word of the line — after a space, a slash, an `=` — and
+        // not as a dotted segment: `com.android.chrome` is an app on a
+        // device (`adb shell am start -n com.android.chrome/…`), not this
+        // machine's browser.
         platform_only(refuse_with_hint(
             "machine_browser",
             "The machine's browser, or a headless one",
             BROWSER_HINT,
             &format!(
-                r#"{START}(?:open|xdg-open|start|gio\s+open)\s+(?:-a\s+\S+\s+)?["']?https?://|{START}open\s+-a\s+["']?(?:Safari|Google\s+Chrome|Chromium|Firefox|Arc|Brave|Microsoft\s+Edge)\b|\b(?:puppeteer|chromium(?:-browser)?|google-chrome|chrome|firefox|msedge|brave(?:-browser)?|safaridriver|chromedriver|geckodriver)\b|--headless\b"#
+                r#"{START}(?:open|xdg-open|start|gio\s+open)\s+(?:-a\s+\S+\s+)?["']?https?://|{START}open\s+-a\s+["']?(?:Safari|Google\s+Chrome|Chromium|Firefox|Arc|Brave|Microsoft\s+Edge)\b|(?:^|[^.\w])(?:puppeteer|chromium(?:-browser)?|google-chrome|chrome|firefox|msedge|brave(?:-browser)?|safaridriver|chromedriver|geckodriver)\b|--headless\b"#
             ),
         )),
         // A harness's own web tools bring text onto the machine that the
@@ -441,17 +445,28 @@ pub fn guard_rules() -> Vec<GuardRule> {
         // A store submission leaves the machine for good — an App Store
         // build under review, a Play release rolling out — and a simulator
         // wipe takes every one with it: both are the person's call (ide/19).
+        //
+        // fastlane's line is read as fastlane writes it: a lane, or an
+        // action, after an optional platform — `fastlane release`,
+        // `fastlane ios release`, `fastlane mac release` — or after `run`
+        // (`fastlane run upload_to_testflight`); `bundle exec` before it
+        // changes nothing. The platforms are fastlane's own three
+        // (`supported_platforms.rb`: ios, mac, android).
         command(
             "store_submission",
             "Submitting to the App Store or Google Play",
             Action::Ask,
-            r"\b(?:xcrun\s+)?(?:altool|notarytool)\b|\biTMSTransporter\b|\bfastlane\s+(?:deliver|pilot|supply|beta|release|upload_to_\w+)\b|\b(?:\./)?gradlew?\s+(?:\S+\s+)*\S*(?:publish|upload)\S*\b",
+            r"\b(?:xcrun\s+)?(?:altool|notarytool)\b|\biTMSTransporter\b|\bfastlane\s+(?:(?:ios|mac|android|run)\s+)?(?:deliver|pilot|supply|beta|release|upload_to_\w+)\b|\b(?:\./)?gradlew?\s+(?:\S+\s+)*\S*(?:publish|upload)\S*\b",
         ),
+        // `simctl` however it was reached — `xcrun simctl`, `xcrun --sdk
+        // <name> simctl`, its own path — and whatever options of its own
+        // stand before the verb (`simctl [--set <path>] [--profiles <path>]
+        // <subcommand>`, by its own help).
         command(
             "simulator_wipe",
             "Erasing or deleting every simulator",
             Action::Ask,
-            r"\bxcrun\s+simctl\s+(?:erase|delete)\s+all\b",
+            r"\bsimctl\s+(?:--\S+\s+\S+\s+)*(?:erase|delete)\s+all\b",
         ),
         command(
             "network_and_remote",
@@ -1088,9 +1103,48 @@ mod tests {
             "store_submission",
         );
         asked("./gradlew publishReleaseBundle", "store_submission");
+        // fastlane's own shapes: a lane after its platform (`fastlane ios
+        // release`, `fastlane mac release`), under Bundler, and one action
+        // run by name (`fastlane run <action>`).
+        for submission in [
+            "fastlane release",
+            "fastlane ios release",
+            "fastlane mac release",
+            "fastlane android beta",
+            "bundle exec fastlane ios release",
+            "bundle exec fastlane beta",
+            "fastlane ios release submit:true",
+            "fastlane run upload_to_testflight",
+            "fastlane ios upload_to_app_store",
+        ] {
+            asked(submission, "store_submission");
+        }
         asked("xcrun simctl erase all", "simulator_wipe");
         asked("xcrun simctl delete all", "simulator_wipe");
+        // `xcrun` takes its options before the tool, and `simctl` its own
+        // before the verb: every simulator is wiped all the same.
+        for wipe in [
+            "xcrun --sdk iphonesimulator simctl erase all",
+            "xcrun -sdk iphonesimulator simctl delete all",
+            "xcrun simctl --set /tmp/devices erase all",
+            "/Applications/Xcode.app/Contents/Developer/usr/bin/simctl erase all",
+            "DEVELOPER_DIR=/Applications/Xcode-beta.app xcrun simctl delete all",
+        ] {
+            asked(wipe, "simulator_wipe");
+        }
         denied("flutter run -d chrome", "machine_browser");
+        // The machine's browser is still the machine's browser, by a path,
+        // by an option's value, and on a later line.
+        for browser in [
+            "/usr/bin/google-chrome --version",
+            "npm test -- --browser=chrome",
+            "cd app\nchromium http://localhost:3000",
+            "firefox http://localhost:3000",
+            "BROWSER=firefox npm start",
+            "node_modules/.bin/chromedriver --port=9515",
+        ] {
+            denied(browser, "machine_browser");
+        }
         for everyday in [
             "flutter run -d 1A2B-3C4D",
             "flutter run -d emulator-5554",
@@ -1107,6 +1161,23 @@ mod tests {
             "adb -s emulator-5554 exec-out screencap -p",
             "pod install",
             "open -a Simulator",
+            // An Android package's name is not this machine's browser: a
+            // dotted segment (`com.android.chrome`) names an app on the
+            // device.
+            "adb shell am start -n com.android.chrome/com.google.android.apps.chrome.Main",
+            "adb shell pm list packages org.mozilla.firefox",
+            "adb -s emulator-5554 shell am force-stop com.brave.browser",
+            "adb shell am start -n com.example.shop/.MainActivity",
+            // A lane that submits nothing, and one whose name only begins
+            // like one that does.
+            "fastlane ios test",
+            "bundle exec fastlane android build",
+            "fastlane ios beta_build_only",
+            "fastlane lanes",
+            // One simulator, or the unavailable ones: not every simulator.
+            "xcrun --sdk iphonesimulator simctl erase 1A2B-3C4D",
+            "xcrun simctl delete unavailable",
+            "xcrun simctl list -j devices all",
         ] {
             falls_through(everyday);
         }

@@ -37,8 +37,6 @@ const EXEMPT = Object.freeze({
   "draw/DrawPanel.tsx": "reads the parked requests on its own cadence (`DRAW_PRESENCE_MS`), bus or no bus; a frame only brings one sooner",
   "shell/NetworkStat.tsx": "reads through `networkStore`, which reads on its own cadence; a frame only brings a read sooner",
   "shell/DeviceLauncher.tsx": "the devices are `devicesStore.useDevices`', which reads again; what it reads by hand goes through `useAsync`",
-  "views/_settings/MobileDevelopmentPanel.tsx": "the devices are `devicesStore.useDevices`', which reads again",
-  "views/_workbench/DeviceDoc.tsx": "the devices are `devicesStore.useDevices`', which reads again",
   "views/_goal/DesigningCard.tsx": "draws the goal page's own read (`guidance`), which reads again; a frame only moves the card ahead of that read",
 });
 

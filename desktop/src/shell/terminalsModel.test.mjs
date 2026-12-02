@@ -37,6 +37,7 @@ import {
   livenessWord,
   mobileDevelopmentOf,
   mobileDevelopmentRunSession,
+  mobileDevelopmentRunDevices,
   mobileDevelopmentRunSessions,
   mountKey,
   noteExit,
@@ -961,10 +962,15 @@ test("a mobile run tab carries its device, dedupes on it, says flutter, survives
   assert.equal(mobileDevelopmentRunSession(state.sessions, "w1", "ZZZZ"), null);
   assert.equal(mobileDevelopmentRunSession(state.sessions, "w2", "AAAA-1"), null, "another checkout's run is not this one's");
   assert.deepEqual(mobileDevelopmentRunSessions(state.sessions, "w1").map((s) => s.mobileDevelopment.device), ["AAAA-1", "Pixel_8"]);
+  // Whichever checkout runs on it: the devices an app is live on, each once.
+  const elsewhere = openTerminal(state, shell("workstream", "w2", { mobileDevelopment: { device: "AAAA-1" }, label: "iPhone 16" }));
+  assert.deepEqual(mobileDevelopmentRunDevices(elsewhere.sessions), ["AAAA-1", "Pixel_8"], "another checkout's run on the same device is the same device");
+  assert.deepEqual(mobileDevelopmentRunDevices([]), []);
   const back = restoreTerminals(JSON.parse(JSON.stringify(serializeTerminals(state))));
   assert.deepEqual(back.sessions[0].mobileDevelopment, { device: "AAAA-1" }, "a mobile run comes back as one");
   assert.equal(back.sessions[2].mobileDevelopment, null);
   assert.equal(mobileDevelopmentRunSession(back.sessions, "w1", "AAAA-1"), null, "a restored tab is not live until it respawns");
+  assert.deepEqual(mobileDevelopmentRunDevices(back.sessions), [], "nor a device it would hold");
 });
 
 test("a tab's liveness and what runs in it are one word each, read by the strip, the rail's row and the footer alike", () => {

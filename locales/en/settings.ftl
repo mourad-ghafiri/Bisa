@@ -173,7 +173,7 @@ setting-draw-enabled = Draw
     .help = The canvas built into the desktop app — the Draw panel, its floating dock and the footer switch. Off, nothing opens, and agents are told the canvas is turned off.
 
 setting-design-agents = Agents follow the UI/UX design skill
-    .help = Who is held to the UI/UX Design skill when work changes what a person sees or does on a screen. Everyone — the default: every session is told, in one sentence, to read the skill with skill_read before such work, and an agent that carries the skill has it as any skill. Assigned: only agents that carry the skill; nobody else is told. Nobody: the skill is left out of every session. The skill is the catalog's UI/UX Design; until it is installed, nothing is said. Settings › Capabilities › Design.
+    .help = Who is held to the UI/UX Design skill when work changes what a person sees or does on a screen. Everyone — the default: every session is told, in one sentence, to read the skill with skill_read before such work and to look at the result in the embedded browser — on a device too, where the mobile tools would answer it — and an agent that carries the skill has it as any skill. Assigned: only agents that carry the skill; nobody else is told. Nobody: the skill is left out of every session. The skill is the catalog's UI/UX Design; until it is installed, nothing is said. Settings › Capabilities › Design.
     .choice-everyone = Everyone
     .choice-assigned = Assigned
     .choice-nobody = Nobody
@@ -227,7 +227,7 @@ setting-mobile_development-platforms = Platforms
     .choice-android = Android
 
 setting-mobile_development-agents = Agents may use the devices
-    .help = Which agents may drive the simulators, emulators and phones through the mobile tools. Everyone: any agent — the default, since the app runs on a device the person can see. Assigned: only agents that carry the Flutter Development skill — the platform's own agents always may. Nobody: the tools refuse.
+    .help = Which agents may drive the simulators, emulators and phones through the mobile tools. Everyone: any agent — the default, since the app runs on a device the person can see. Assigned: only agents that carry the Flutter Development skill or the UI/UX Design skill — the one that builds the app and the one that judges its screens; the platform's own agents always may. Nobody: the tools refuse.
     .choice-everyone = Everyone
     .choice-assigned = Assigned
     .choice-nobody = Nobody

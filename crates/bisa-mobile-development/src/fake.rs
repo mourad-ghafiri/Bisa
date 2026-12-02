@@ -1,19 +1,23 @@
 //! A scripted [`MobileDevelopmentTools`] for tests: a toolchain and devices handed in,
-//! a screenshot's bytes handed in, any call made to fail by name, every call
-//! recorded. No program is spawned and nothing of the person's is read.
+//! a screenshot's bytes handed in, any call made to fail or to take its time
+//! by name, every call recorded. No program is spawned and nothing of the
+//! person's is read.
 //!
 //! It behaves as the real tools do where a caller could tell the difference:
 //! an emulator that boots answers under an `adb` serial and goes back to its
 //! image's name when it is shut down; a device that is not up has no screen
-//! to capture; a phone is neither booted nor shut down from here; only iOS
-//! has a window to bring forward; a listing is in a picker's order.
+//! to capture; a phone is neither booted nor shut down from here, and its
+//! look is not set from here; only iOS has a window to bring forward; a
+//! listing is in a picker's order.
 
 use std::collections::BTreeMap;
 use std::sync::Mutex;
+use std::time::Duration;
 
 use crate::{
-    Device, DeviceKind, DeviceState, Hints, ImageFormat, MobileDevelopmentError,
-    MobileDevelopmentResult, MobileDevelopmentTools, Platform, Toolchain,
+    Device, DeviceKind, DeviceState, Hints, ImageFormat, Listing, ListingProblem, Look,
+    MobileDevelopmentError, MobileDevelopmentResult, MobileDevelopmentTools, Platform, Refusal,
+    Toolchain,
 };
 
 #[derive(Debug, Default)]
@@ -22,7 +26,9 @@ pub struct FakeMobileDevelopment {
     devices: Mutex<Vec<Device>>,
     screenshot: Mutex<Vec<u8>>,
     failing: Mutex<BTreeMap<String, MobileDevelopmentError>>,
+    slow: Mutex<BTreeMap<String, Duration>>,
     calls: Mutex<Vec<String>>,
+    looks: Mutex<BTreeMap<String, Look>>,
 }
 
 /// A PNG of the given size — the signature and an IHDR, which is all a
@@ -102,13 +108,66 @@ impl FakeMobileDevelopment {
     }
 
     /// Make one call — `devices`, `boot`, `shutdown`, `show`,
-    /// `create_simulator`, `screenshot` — answer this error.
+    /// `create_simulator`, `screenshot`, `set_look` — answer this error. One platform's
+    /// listing alone fails as `listing ios` or `listing android`: the other
+    /// platform's devices are still answered, with the problem beside them.
     pub fn failing(self, op: &str, error: MobileDevelopmentError) -> Self {
+        self.fail(op, error);
+        self
+    }
+
+    /// [`Self::failing`], on a fake a test already shares.
+    pub fn fail(&self, op: &str, error: MobileDevelopmentError) {
         self.failing
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .insert(op.to_string(), error);
+    }
+
+    /// Make a call that failed answer again.
+    pub fn mend(&self, op: &str) {
+        self.failing
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .remove(op);
+    }
+
+    /// Make one call — `toolchain`, `listing` — take this long, as a
+    /// machine's own tools do.
+    pub fn slow(self, op: &str, takes: Duration) -> Self {
+        self.slow
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .insert(op.to_string(), takes);
         self
+    }
+
+    /// Replace the toolchain a later examination answers.
+    pub fn set_toolchain(&self, toolchain: Toolchain) {
+        *self.toolchain.lock().unwrap_or_else(|e| e.into_inner()) = toolchain;
+    }
+
+    fn take_time(&self, op: &str) {
+        let takes = self
+            .slow
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .get(op)
+            .copied();
+        if let Some(takes) = takes {
+            std::thread::sleep(takes);
+        }
+    }
+
+    /// The look a device was given, part by part as the calls set it —
+    /// nothing for a device nobody set a look on.
+    pub fn look_of(&self, id: &str) -> Look {
+        self.looks
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .get(id)
+            .copied()
+            .unwrap_or_default()
     }
 
     /// Every call made, as `op` or `op <device id>`, in order.
@@ -177,6 +236,7 @@ impl MobileDevelopmentTools for FakeMobileDevelopment {
 
     fn toolchain(&self, _hints: &Hints) -> Toolchain {
         self.note("toolchain".into());
+        self.take_time("toolchain");
         self.toolchain
             .lock()
             .unwrap_or_else(|e| e.into_inner())
@@ -195,6 +255,39 @@ impl MobileDevelopmentTools for FakeMobileDevelopment {
         Ok(listed)
     }
 
+    /// The devices of the platforms asked, each platform on its own: one
+    /// that fails is a problem beside the other's devices. The call is
+    /// recorded as `listing`, or `listing <platform>` when one was asked.
+    fn listing(&self, _hints: &Hints, only: Option<Platform>) -> Listing {
+        self.note(match only {
+            Some(platform) => format!("listing {}", platform.as_str()),
+            None => "listing".into(),
+        });
+        self.take_time("listing");
+        let mut listing = Listing::default();
+        for platform in [Platform::Ios, Platform::Android] {
+            if only.is_some_and(|o| o != platform) {
+                continue;
+            }
+            let asked = self
+                .fail_if("devices")
+                .and_then(|()| self.fail_if(&format!("listing {}", platform.as_str())));
+            match asked {
+                Ok(()) => listing.devices.extend(
+                    self.devices
+                        .lock()
+                        .unwrap_or_else(|e| e.into_inner())
+                        .iter()
+                        .filter(|d| d.platform == platform)
+                        .cloned(),
+                ),
+                Err(error) => listing.problems.push(ListingProblem { platform, error }),
+            }
+        }
+        crate::sort_for_a_picker(&mut listing.devices);
+        listing
+    }
+
     fn boot(&self, _hints: &Hints, device: &Device) -> MobileDevelopmentResult<Device> {
         self.note(format!("boot {}", device.id));
         self.fail_if("boot")?;
@@ -202,17 +295,19 @@ impl MobileDevelopmentTools for FakeMobileDevelopment {
             DeviceKind::Simulator => DeviceState::Booted,
             DeviceKind::Emulator => DeviceState::Running,
             DeviceKind::Physical => {
-                return Err(MobileDevelopmentError::Unsupported(format!(
-                    "{} is a device: it is not booted from here",
-                    device.name
-                )))
+                return Err(MobileDevelopmentError::Unsupported(
+                    Refusal::NotBootedHere {
+                        name: device.name.clone(),
+                        kind: device.kind,
+                    },
+                ))
             }
         };
         if device.kind == DeviceKind::Emulator && device.state == DeviceState::Offline {
-            return Err(MobileDevelopmentError::Unsupported(format!(
-                "{} is offline: it is started already and not answering yet",
-                device.name
-            )));
+            return Err(MobileDevelopmentError::Unsupported(Refusal::NotAnswering {
+                name: device.name.clone(),
+                state: device.state,
+            }));
         }
         self.moved(&device.id, up)
     }
@@ -221,10 +316,12 @@ impl MobileDevelopmentTools for FakeMobileDevelopment {
         self.note(format!("shutdown {}", device.id));
         self.fail_if("shutdown")?;
         if device.kind == DeviceKind::Physical {
-            return Err(MobileDevelopmentError::Unsupported(format!(
-                "{} is a device: it is not shut down from here",
-                device.name
-            )));
+            return Err(MobileDevelopmentError::Unsupported(
+                Refusal::NotShutDownHere {
+                    name: device.name.clone(),
+                    kind: device.kind,
+                },
+            ));
         }
         self.moved(&device.id, DeviceState::Shutdown)
     }
@@ -234,9 +331,7 @@ impl MobileDevelopmentTools for FakeMobileDevelopment {
         self.fail_if("show")?;
         match device.platform {
             Platform::Ios => Ok(()),
-            Platform::Android => Err(MobileDevelopmentError::Unsupported(
-                "an emulator has a window of its own; a phone has a screen".into(),
-            )),
+            Platform::Android => Err(MobileDevelopmentError::Unsupported(Refusal::NoWindowToShow)),
         }
     }
 
@@ -279,17 +374,45 @@ impl MobileDevelopmentTools for FakeMobileDevelopment {
         self.note(format!("screenshot {} {}", device.id, format.as_str()));
         self.fail_if("screenshot")?;
         if !device.state.is_up() {
-            return Err(MobileDevelopmentError::Unsupported(format!(
-                "{} is {}: nothing is on its screen",
-                device.name,
-                device.state.words()
-            )));
+            return Err(MobileDevelopmentError::Unsupported(
+                Refusal::NothingOnScreen {
+                    name: device.name.clone(),
+                    state: device.state,
+                },
+            ));
         }
         Ok(self
             .screenshot
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .clone())
+    }
+
+    /// Recorded as `set_look <id>` with each part asked (`scheme=dark`,
+    /// `text_size=largest`); a part left out leaves what the device had.
+    fn set_look(
+        &self,
+        _hints: &Hints,
+        device: &Device,
+        look: &Look,
+    ) -> MobileDevelopmentResult<()> {
+        let mut call = format!("set_look {}", device.id);
+        if let Some(scheme) = look.scheme {
+            call.push_str(&format!(" scheme={}", scheme.as_str()));
+        }
+        if let Some(size) = look.text_size {
+            call.push_str(&format!(" text_size={}", size.as_str()));
+        }
+        self.note(call);
+        self.fail_if("set_look")?;
+        if let Some(refusal) = crate::look_refusal(device) {
+            return Err(MobileDevelopmentError::Unsupported(refusal));
+        }
+        let mut looks = self.looks.lock().unwrap_or_else(|e| e.into_inner());
+        let has = looks.entry(device.id.clone()).or_default();
+        has.scheme = look.scheme.or(has.scheme);
+        has.text_size = look.text_size.or(has.text_size);
+        Ok(())
     }
 }
 
@@ -309,7 +432,12 @@ mod tests {
         assert!(
             matches!(
                 fake.screenshot(&hints, &a, ImageFormat::Png),
-                Err(MobileDevelopmentError::Unsupported(ref why)) if why.contains("shut down")
+                Err(MobileDevelopmentError::Unsupported(
+                    Refusal::NothingOnScreen {
+                        state: DeviceState::Shutdown,
+                        ..
+                    }
+                ))
             ),
             "a device that is not up has no screen"
         );
@@ -363,15 +491,23 @@ mod tests {
             .all(|d| d.id != "Pixel_8"));
         assert!(matches!(
             fake.boot(&hints, phone),
-            Err(MobileDevelopmentError::Unsupported(ref why)) if why.contains("Phone")
+            Err(MobileDevelopmentError::Unsupported(Refusal::NotBootedHere {
+                ref name,
+                kind: DeviceKind::Physical
+            })) if name == &phone.name
         ));
         assert!(matches!(
             fake.boot(&hints, offline),
-            Err(MobileDevelopmentError::Unsupported(ref why)) if why.contains("offline")
+            Err(MobileDevelopmentError::Unsupported(Refusal::NotAnswering {
+                state: DeviceState::Offline,
+                ..
+            }))
         ));
         assert!(matches!(
             fake.shutdown(&hints, phone),
-            Err(MobileDevelopmentError::Unsupported(ref why)) if why.contains("not shut down")
+            Err(MobileDevelopmentError::Unsupported(
+                Refusal::NotShutDownHere { .. }
+            ))
         ));
         // Down, it is its image again.
         let down = fake.shutdown(&hints, &up).unwrap();
@@ -398,5 +534,142 @@ mod tests {
             Ok(("emulator-5554".to_string(), DeviceState::Shutdown))
         );
         assert_eq!(fake.calls().last().map(String::as_str), Some("show A"));
+    }
+
+    /// A look is set part by part on a device that is up, a part left out
+    /// left as it was; a phone and a device that is down are refused as the
+    /// real tools refuse them, and a failure is told.
+    #[test]
+    fn a_look_is_kept_part_by_part_and_refused_as_the_real_tools_refuse() {
+        use crate::{Scheme, TextSize};
+        let fake = FakeMobileDevelopment::new();
+        let hints = Hints::default();
+        let up = simulator("A", "iPhone 16", DeviceState::Booted);
+        assert!(fake.look_of("A").is_empty());
+        let dark = Look {
+            scheme: Some(Scheme::Dark),
+            text_size: None,
+        };
+        fake.set_look(&hints, &up, &dark).unwrap();
+        assert_eq!(fake.look_of("A"), dark);
+        fake.set_look(
+            &hints,
+            &up,
+            &Look {
+                scheme: None,
+                text_size: Some(TextSize::Largest),
+            },
+        )
+        .unwrap();
+        assert_eq!(
+            fake.look_of("A"),
+            Look {
+                scheme: Some(Scheme::Dark),
+                text_size: Some(TextSize::Largest)
+            },
+            "the scheme a call did not name is left as it was"
+        );
+        let down = emulator("Pixel_8", "Pixel 8", DeviceState::Shutdown);
+        assert!(matches!(
+            fake.set_look(&hints, &down, &dark),
+            Err(MobileDevelopmentError::Unsupported(Refusal::NoLookYet {
+                state: DeviceState::Shutdown,
+                ..
+            }))
+        ));
+        let owned = phone("serial-1", "Phone", DeviceState::Running);
+        assert!(matches!(
+            fake.set_look(&hints, &owned, &dark),
+            Err(MobileDevelopmentError::Unsupported(
+                Refusal::LookNotSetHere {
+                    kind: DeviceKind::Physical,
+                    ..
+                }
+            ))
+        ));
+        assert!(fake.look_of("Pixel_8").is_empty() && fake.look_of("serial-1").is_empty());
+        let gone = MobileDevelopmentError::NotInstalled("adb".into());
+        fake.fail("set_look", gone.clone());
+        assert_eq!(fake.set_look(&hints, &up, &Look::default()), Err(gone));
+        assert_eq!(
+            fake.calls(),
+            [
+                "set_look A scheme=dark",
+                "set_look A text_size=largest",
+                "set_look Pixel_8 scheme=dark",
+                "set_look serial-1 scheme=dark",
+                "set_look A"
+            ]
+        );
+    }
+
+    /// A listing asks each platform on its own: one that fails is a problem
+    /// beside the other's devices, a platform nobody asked is not read, and
+    /// a failure is switched on and off on a fake a test shares. A call
+    /// told to take its time takes it.
+    #[test]
+    fn a_listing_is_per_platform_and_a_call_takes_the_time_it_is_told() {
+        let fake = FakeMobileDevelopment::new()
+            .with_devices(vec![
+                simulator("A", "iPhone 16", DeviceState::Booted),
+                emulator("Pixel_8", "Pixel 8", DeviceState::Shutdown),
+            ])
+            .slow("toolchain", Duration::from_millis(60));
+        let hints = Hints::default();
+        let both = fake.listing(&hints, None);
+        assert_eq!(both.devices.len(), 2);
+        assert!(both.problems.is_empty());
+        let ios = fake.listing(&hints, Some(Platform::Ios));
+        assert_eq!(ios.devices.len(), 1);
+        assert_eq!(ios.devices[0].id, "A");
+        let offline = MobileDevelopmentError::Timeout {
+            what: "adb devices".into(),
+            secs: 15,
+        };
+        fake.fail("listing android", offline.clone());
+        let half = fake.listing(&hints, None);
+        assert_eq!(half.devices.len(), 1, "iOS is still listed");
+        assert_eq!(
+            half.problems,
+            [ListingProblem {
+                platform: Platform::Android,
+                error: offline
+            }]
+        );
+        assert!(fake
+            .listing(&hints, Some(Platform::Ios))
+            .problems
+            .is_empty());
+        fake.mend("listing android");
+        assert!(fake.listing(&hints, None).problems.is_empty());
+        // Every listing failing is every platform asked failing.
+        fake.fail(
+            "devices",
+            MobileDevelopmentError::NotInstalled("adb".into()),
+        );
+        assert_eq!(fake.listing(&hints, None).problems.len(), 2);
+        assert_eq!(
+            fake.listing(&hints, Some(Platform::Android)).problems.len(),
+            1
+        );
+        assert_eq!(
+            fake.calls(),
+            [
+                "listing",
+                "listing ios",
+                "listing",
+                "listing ios",
+                "listing",
+                "listing",
+                "listing android"
+            ]
+        );
+        let began = std::time::Instant::now();
+        fake.set_toolchain(Toolchain {
+            unanswered: vec!["flutter doctor".into()],
+            ..Toolchain::default()
+        });
+        assert!(!fake.toolchain(&hints).is_whole());
+        assert!(began.elapsed() >= Duration::from_millis(60));
     }
 }

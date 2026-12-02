@@ -71,20 +71,29 @@ tool.\n",
         "Agents",
         agents.len(),
         "Every prompt ends with its tool wiring: what the role reads before it starts, which tool carries its output,\n\
-and when it stops to ask a human. Every agent is `claude-code` with a primary model and a fallback.",
+and when it stops to ask a human. Every agent is `claude-code` with a primary model and a fallback. Where a row says\n\
+*comes with*, an install brings that skill too and the agent does not carry it: its sessions read it with `skill_read`.",
         "| Agent | Slug | For | Tags | Skills |\n|---|---|---|---|---|",
     );
     for a in &agents {
-        let CatalogDetail::Agent { skills } = &a.detail else {
+        let CatalogDetail::Agent { skills, companions } = &a.detail else {
             continue; // LCOV_EXCL_LINE: the generator's arms the catalog's shape decides; by construction
         };
+        // What comes with the agent and is not carried by it, said after
+        // its own skills: an install brings both.
+        let with = if companions.is_empty() {
+            String::new()
+        } else {
+            format!(" — comes with {}", code_list(companions))
+        };
         out.push_str(&format!(
-            "| **{}** | `{}` | {} | {} | {} |\n",
+            "| **{}** | `{}` | {} | {} | {}{} |\n",
             cell(&a.name),
             a.slug,
             cell(&a.description),
             tag_list(&a.tags),
-            code_list(skills)
+            code_list(skills),
+            with
         ));
     } // LCOV_EXCL_LINE: the generator's arms the catalog's shape decides; by construction
 

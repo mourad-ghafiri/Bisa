@@ -2004,58 +2004,20 @@ fn browser_words(result: &serde_json::Value) -> String {
 
 /// A mobile answer as the agent reads it: the toolchain in lines, the
 /// devices one per line with their id first, a booted device with its run
-/// line, a capture with the file to read.
+/// line, a capture with the file to read. The status says every part its
+/// tool's description names — a part that is absent is said as absent, and a
+/// question no program answered is said as unanswered, never as "not
+/// installed"; a listing says what could not be asked; a boot says the line
+/// that runs the app, with the Flutter found here; a look says the parts
+/// that were set, and that they stay.
 fn mobile_development_words(result: &serde_json::Value) -> String {
     let mut out = String::new();
     if let Some(toolchain) = result.get("toolchain") {
-        let flutter = &toolchain["flutter"];
-        out.push_str(&format!(
-            "mobile development: {} · platforms: {}\nflutter: {}",
-            if result["enabled"].as_bool() == Some(true) {
-                "on"
-            } else {
-                "off"
-            },
-            result["platforms"].as_str().unwrap_or("both"),
-            match (flutter["installed"].as_bool(), flutter["version"].as_str()) {
-                (Some(true), Some(v)) => format!(
-                    "{v} ({}) at {}",
-                    flutter["channel"].as_str().unwrap_or("?"),
-                    flutter["path"].as_str().unwrap_or("?")
-                ),
-                (Some(true), None) => "installed".to_string(),
-                _ => "not installed".to_string(),
-            }
-        ));
-        out.push_str(&format!(
-            "\nxcode: {}",
-            match toolchain["xcode"]["version"].as_str() {
-                Some(v) => v.to_string(),
-                None => "not installed".to_string(),
-            }
-        ));
-        out.push_str(&format!(
-            "\nandroid sdk: {}",
-            toolchain["android"]["path"].as_str().unwrap_or("not found")
-        ));
-        if let Some(doctor) = toolchain["doctor"].as_array().filter(|d| !d.is_empty()) {
-            out.push_str("\nflutter doctor:");
-            for line in doctor {
-                out.push_str(&format!(
-                    "\n- [{}] {}{}",
-                    line["state"].as_str().unwrap_or(""),
-                    line["name"].as_str().unwrap_or(""),
-                    line["detail"]
-                        .as_str()
-                        .map(|d| format!(" ({d})"))
-                        .unwrap_or_default()
-                ));
-            }
-        }
+        out.push_str(&mobile_toolchain_words(result, toolchain));
     }
     let device_line = |d: &serde_json::Value| {
         format!(
-            "- {} · {} · {} {} · {}{}",
+            "- {} · {} · {} {} · {}{}{}",
             d["id"].as_str().unwrap_or(""),
             d["name"].as_str().unwrap_or(""),
             d["platform"].as_str().unwrap_or(""),
@@ -2064,28 +2026,70 @@ fn mobile_development_words(result: &serde_json::Value) -> String {
             d["os"]
                 .as_str()
                 .map(|o| format!(" · {o}"))
+                .unwrap_or_default(),
+            // An emulator that runs says which image it is.
+            d["image"]
+                .as_str()
+                .filter(|image| Some(*image) != d["id"].as_str())
+                .map(|image| format!(" · image {image}"))
                 .unwrap_or_default()
         )
     };
+    let problems: Vec<String> = result["problems"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|p| {
+            format!(
+                "- {} could not be listed: {}",
+                p["platform"].as_str().unwrap_or(""),
+                p["error"].as_str().unwrap_or("")
+            )
+        })
+        .collect();
     if let Some(devices) = result["devices"].as_array() {
-        if devices.is_empty() {
-            out.push_str(
-                "no device: boot a simulator with mobile_development_boot, or plug a phone in",
-            );
-        } else {
+        if !out.is_empty() {
+            out.push('\n');
+        }
+        if !devices.is_empty() {
             out.push_str("devices (id · name · platform kind · state):");
             for d in devices {
                 out.push('\n');
                 out.push_str(&device_line(d));
             }
+        } else if problems.is_empty() {
+            out.push_str(
+                "no device: boot a simulator with mobile_development_boot, or plug a phone in",
+            );
+        } else {
+            out.push_str("no device was listed");
+        }
+        for problem in &problems {
+            out.push('\n');
+            out.push_str(problem);
         }
     }
     if let Some(device) = result.get("device").filter(|d| d.is_object()) {
         out.push_str(&device_line(device));
-        out.push_str(&format!(
-            "\nrun: flutter run -d {} in the checkout, in a terminal",
-            device["id"].as_str().unwrap_or("")
-        ));
+        match (result.get("look").filter(|l| l.is_object()), result["run"].as_str()) {
+            // A look that was set: the parts asked, nothing of running.
+            (Some(look), _) => {
+                let parts: Vec<String> = [("scheme", "scheme"), ("text_size", "text size")]
+                    .into_iter()
+                    .filter_map(|(key, said)| look[key].as_str().map(|v| format!("{said} {v}")))
+                    .collect();
+                out.push_str(&format!(
+                    "\nlook set: {} — it stays until it is set again; mobile_development_screenshot shows the screen under it",
+                    parts.join(" · ")
+                ));
+            }
+            (None, Some(line)) => {
+                out.push_str(&format!("\nrun: {line} — in the checkout, in a terminal"))
+            }
+            (None, None) => out.push_str(
+                "\nrun: Flutter was not found on this machine — mobile_development_status says what is installed",
+            ),
+        }
     }
     if let Some(path) = result["path"].as_str() {
         if !out.is_empty() {
@@ -2102,6 +2106,128 @@ fn mobile_development_words(result: &serde_json::Value) -> String {
     } else {
         out
     }
+}
+
+/// The examination, part by part, in the order the tool's description
+/// names them.
+fn mobile_toolchain_words(result: &serde_json::Value, toolchain: &serde_json::Value) -> String {
+    let names = |list: &serde_json::Value, each: &dyn Fn(&serde_json::Value) -> String| {
+        let said: Vec<String> = list.as_array().into_iter().flatten().map(each).collect();
+        if said.is_empty() {
+            "none".to_string()
+        } else {
+            said.join(", ")
+        }
+    };
+    // A tool that is there with the version it says, or not there.
+    let tool =
+        |info: &serde_json::Value| match (info["installed"].as_bool(), info["version"].as_str()) {
+            (Some(true), Some(v)) => v.to_string(),
+            (Some(true), None) => "installed".to_string(),
+            _ => "not installed".to_string(),
+        };
+    let flutter = &toolchain["flutter"];
+    let android = &toolchain["android"];
+    let mut out = format!(
+        "mobile development: {} · platforms: {}\nflutter: {}",
+        if result["enabled"].as_bool() == Some(true) {
+            "on"
+        } else {
+            "off"
+        },
+        result["platforms"].as_str().unwrap_or("both"),
+        match (flutter["installed"].as_bool(), flutter["version"].as_str()) {
+            (Some(true), Some(v)) => format!(
+                "{v} ({}) at {}",
+                flutter["channel"].as_str().unwrap_or("?"),
+                flutter["path"].as_str().unwrap_or("?")
+            ),
+            (Some(true), None) => "installed".to_string(),
+            _ => "not installed".to_string(),
+        }
+    );
+    out.push_str(&format!(
+        "\nxcode: {}",
+        match toolchain["xcode"]["version"].as_str() {
+            Some(v) => v.to_string(),
+            None if toolchain["xcode"]["installed"].as_bool() == Some(true) =>
+                "installed".to_string(),
+            None => "not installed".to_string(),
+        }
+    ));
+    out.push_str(&format!(
+        "\nios runtimes: {}",
+        names(&toolchain["ios_runtimes"], &|r| format!(
+            "{}{}",
+            r["name"].as_str().unwrap_or(""),
+            if r["available"].as_bool() == Some(false) {
+                " (unavailable)"
+            } else {
+                ""
+            }
+        ))
+    ));
+    out.push_str(&format!(
+        "\nios device types: {}",
+        toolchain["ios_devicetypes"].as_array().map_or(0, Vec::len)
+    ));
+    out.push_str(&format!("\ncocoapods: {}", tool(&toolchain["cocoapods"])));
+    out.push_str(&format!(
+        "\nandroid sdk: {}",
+        android["path"].as_str().unwrap_or("not found")
+    ));
+    out.push_str(&format!(
+        "\nadb: {}",
+        android["adb"].as_str().unwrap_or("not found")
+    ));
+    out.push_str(&format!(
+        "\nemulator: {}",
+        android["emulator"].as_str().unwrap_or("not found")
+    ));
+    out.push_str(&format!(
+        "\nandroid images: {}",
+        names(&android["avds"], &|a| a.as_str().unwrap_or("").to_string())
+    ));
+    out.push_str(&format!("\njava: {}", tool(&toolchain["java"])));
+    if let Some(doctor) = toolchain["doctor"].as_array().filter(|d| !d.is_empty()) {
+        out.push_str("\nflutter doctor:");
+        for line in doctor {
+            out.push_str(&format!(
+                "\n- [{}] {}{}",
+                line["state"].as_str().unwrap_or(""),
+                line["name"].as_str().unwrap_or(""),
+                line["detail"]
+                    .as_str()
+                    .map(|d| format!(" ({d})"))
+                    .unwrap_or_default()
+            ));
+        }
+    }
+    if let Some(hints) = toolchain["unusable_hints"]
+        .as_array()
+        .filter(|h| !h.is_empty())
+    {
+        out.push_str(&format!(
+            "\nsettings that name nothing on this machine: {}",
+            names(&serde_json::Value::Array(hints.clone()), &|h| {
+                match h.as_str() {
+                    Some("flutter_path") => "mobile_development.flutter.path".to_string(),
+                    Some("android_sdk") => "mobile_development.android.sdk".to_string(),
+                    other => other.unwrap_or("").to_string(),
+                }
+            })
+        ));
+    }
+    if let Some(unanswered) = toolchain["unanswered"].as_array().filter(|u| !u.is_empty()) {
+        out.push_str(&format!(
+            "\nnot answered: {} — a part these would have told is not known to be missing; `fresh: true` asks again",
+            names(&serde_json::Value::Array(unanswered.clone()), &|u| u
+                .as_str()
+                .unwrap_or("")
+                .to_string())
+        ));
+    }
+    out
 }
 
 fn intake_err(e: IntakeError) -> McpError {
@@ -2590,6 +2716,23 @@ pub struct MobileDevelopmentDeviceParams {
     /// The device's id, as mobile_development_devices printed it — a simulator's UDID,
     /// an emulator's image name or serial, a phone's serial.
     pub device: String,
+}
+
+#[derive(Deserialize, schemars::JsonSchema)]
+pub struct MobileDevelopmentAppearanceParams {
+    /// The device's id, as mobile_development_devices printed it — a simulator's UDID
+    /// or a running emulator's serial.
+    pub device: String,
+    /// `light` or `dark` — the appearance the device shows its apps. Left
+    /// out, it is left as it is.
+    #[serde(default)]
+    pub scheme: Option<String>,
+    /// `default`, `larger` or `largest` — how large the device draws text:
+    /// the platform's default, its largest standard size, and the largest
+    /// there is (the last accessibility size on iOS, 200% on Android). Left
+    /// out, it is left as it is.
+    #[serde(default)]
+    pub text_size: Option<String>,
 }
 
 #[derive(Deserialize, schemars::JsonSchema)]
@@ -3372,7 +3515,7 @@ impl BisaServer {
 
     #[tool(
         name = "mobile_development_status",
-        description = "What this machine has for mobile development: Flutter (version, channel, path), Xcode, the iOS simulator runtimes, CocoaPods, the Android SDK with adb, the emulator and its images, Java, and Flutter's own doctor lines — and whether mobile development is on here and for which platforms. Answers the last look; `fresh: true` examines the machine again."
+        description = "What this machine has for mobile development: Flutter (version, channel, path), Xcode, the iOS simulator runtimes, CocoaPods, the Android SDK with adb, the emulator and its images, Java, and Flutter's own doctor lines — and whether mobile development is on here and for which platforms. A question a program did not answer is listed as not answered, not as missing. Answers the last look; `fresh: true` examines the machine again."
     )]
     async fn mobile_development_status(
         &self,
@@ -3385,7 +3528,7 @@ impl BisaServer {
 
     #[tool(
         name = "mobile_development_devices",
-        description = "The simulators, emulators and phones this machine can reach, of the platforms it develops for: each one's id, name, platform, kind and state (booted, shut down, running, offline). The id is what `flutter run -d <id>` and mobile_development_screenshot take."
+        description = "The simulators, emulators and phones this machine can reach, of the platforms it develops for: each one's id, name, platform, kind and state (booted, shutdown, running, offline, booting), and for an emulator that runs the image it is. A platform whose tool failed is said beside the other's devices. The id is what `flutter run -d <id>` and mobile_development_screenshot take."
     )]
     async fn mobile_development_devices(&self) -> Result<String, McpError> {
         self.core
@@ -3395,7 +3538,7 @@ impl BisaServer {
 
     #[tool(
         name = "mobile_development_boot",
-        description = "Boot a simulator, or start an emulator's image, by the id mobile_development_devices printed; answers once it is up, with the run line. A phone is not booted from here. Then run the app yourself: `flutter run -d <id>` in the checkout, in a terminal."
+        description = "Boot a simulator, or start an emulator's image, by the id mobile_development_devices printed; answers once it is up — an emulator under the id it runs as — with the run line. A phone is not booted from here. Then run the app yourself: the run line it printed, in the checkout, in a terminal."
     )]
     async fn mobile_development_boot(
         &self,
@@ -3416,6 +3559,24 @@ impl BisaServer {
     ) -> Result<String, McpError> {
         self.core
             .mobile_development(serde_json::json!({"action": "screenshot", "device": p.device}))
+            .await
+    }
+
+    #[tool(
+        name = "mobile_development_appearance",
+        description = "Set how a simulator or an emulator that is up shows its apps, by the id mobile_development_devices printed: `scheme` — light or dark — and `text_size` — default, larger or largest. Say either, or both; a part left out is left as it is. Nothing is read first and nothing is put back: the look stays on the device until it is set again, so say what you left it at. A phone's look is its owner's to set. Then mobile_development_screenshot shows the screen under it."
+    )]
+    async fn mobile_development_appearance(
+        &self,
+        Parameters(p): Parameters<MobileDevelopmentAppearanceParams>,
+    ) -> Result<String, McpError> {
+        self.core
+            .mobile_development(serde_json::json!({
+                "action": "appearance",
+                "device": p.device,
+                "scheme": p.scheme,
+                "text_size": p.text_size,
+            }))
             .await
     }
 
@@ -4137,6 +4298,7 @@ mod tests {
         "mobile_development_devices",
         "mobile_development_boot",
         "mobile_development_screenshot",
+        "mobile_development_appearance",
         "_Stop",
     ];
 
@@ -4651,18 +4813,24 @@ mod tests {
             "toolchain": {
                 "flutter": {"installed": true, "path": "/opt/flutter/bin/flutter", "version": "3.24.3", "channel": "stable"},
                 "xcode": {"installed": false},
+                "cocoapods": {"installed": false},
                 "android": {"path": "/Users/me/Library/Android/sdk"},
+                "java": {"installed": false},
                 "doctor": [{"state": "ok", "name": "Flutter", "detail": "Channel stable, 3.24.3"}, {"state": "missing", "name": "Xcode"}]
             }
         });
         let words = mobile_development_words(&status);
         assert!(words.starts_with("mobile development: on · platforms: both\nflutter: 3.24.3 (stable) at /opt/flutter/bin/flutter"), "{words}");
         assert!(
-            words.contains("\nxcode: not installed\nandroid sdk: /Users/me/Library/Android/sdk"),
+            words.contains("\nxcode: not installed\nios runtimes: none\nios device types: 0\ncocoapods: not installed\nandroid sdk: /Users/me/Library/Android/sdk\nadb: not found\nemulator: not found\nandroid images: none\njava: not installed"),
             "{words}"
         );
         assert!(
             words.contains("\n- [ok] Flutter (Channel stable, 3.24.3)\n- [missing] Xcode"),
+            "{words}"
+        );
+        assert!(
+            !words.contains("not answered") && !words.contains("settings that name nothing"),
             "{words}"
         );
         let listed = serde_json::json!({"devices": [
@@ -4677,12 +4845,25 @@ mod tests {
             mobile_development_words(&serde_json::json!({"devices": []}))
                 .contains("mobile_development_boot")
         );
-        let booted = serde_json::json!({"device": {"id": "AAAA-1", "name": "iPhone 16", "platform": "ios", "kind": "simulator", "state": "booted"}});
+        let booted = serde_json::json!({
+            "device": {"id": "AAAA-1", "name": "iPhone 16", "platform": "ios", "kind": "simulator", "state": "booted"},
+            "run": "/opt/flutter/bin/flutter run -d AAAA-1"
+        });
+        assert_eq!(
+            mobile_development_words(&booted),
+            "- AAAA-1 · iPhone 16 · ios simulator · booted\nrun: /opt/flutter/bin/flutter run -d AAAA-1 — in the checkout, in a terminal"
+        );
+        // No Flutter here: the agent is told so, not handed a bare `flutter`.
+        let bare = serde_json::json!({
+            "device": {"id": "AAAA-1", "name": "iPhone 16", "platform": "ios", "kind": "simulator", "state": "booted"},
+            "run": null
+        });
         assert!(
-            mobile_development_words(&booted)
-                .ends_with("\nrun: flutter run -d AAAA-1 in the checkout, in a terminal"),
+            mobile_development_words(&bare).ends_with(
+                "\nrun: Flutter was not found on this machine — mobile_development_status says what is installed"
+            ),
             "{}",
-            mobile_development_words(&booted)
+            mobile_development_words(&bare)
         );
         let shot = serde_json::json!({"path": "/ws/attachments/named/ab/mobile-AAAA1-01X.png", "width": 1170, "height": 2532});
         assert_eq!(
@@ -4690,6 +4871,105 @@ mod tests {
             "screenshot: /ws/attachments/named/ab/mobile-AAAA1-01X.png (1170×2532) — read the file to see the screen"
         );
         assert_eq!(mobile_development_words(&serde_json::json!({})), "done");
+        // A look that was set: the device, then the parts asked — and no
+        // word of running the app, which nobody asked about.
+        let device = serde_json::json!({"id": "AAAA-1", "name": "iPhone 16", "platform": "ios", "kind": "simulator", "state": "booted"});
+        assert_eq!(
+            mobile_development_words(&serde_json::json!({
+                "device": device,
+                "look": {"scheme": "dark", "text_size": "largest"}
+            })),
+            "- AAAA-1 · iPhone 16 · ios simulator · booted\nlook set: scheme dark · text size largest — it stays until it is set again; mobile_development_screenshot shows the screen under it"
+        );
+        let one = mobile_development_words(&serde_json::json!({
+            "device": device,
+            "look": {"text_size": "default"}
+        }));
+        assert!(
+            one.contains("\nlook set: text size default — ") && !one.contains("run:"),
+            "{one}"
+        );
+    }
+
+    /// The status says every part its description names, a part that is
+    /// there with what it is — and what was not answered is said as such.
+    #[test]
+    fn the_examination_s_words_say_every_part_the_description_names() {
+        let status = serde_json::json!({
+            "enabled": false, "platforms": "ios",
+            "toolchain": {
+                "flutter": {"installed": true},
+                "xcode": {"installed": true, "version": "16.2"},
+                "ios_runtimes": [
+                    {"identifier": "com.apple.CoreSimulator.SimRuntime.iOS-18-2", "name": "iOS 18.2", "version": "18.2", "available": true},
+                    {"identifier": "com.apple.CoreSimulator.SimRuntime.iOS-17-0", "name": "iOS 17.0", "version": "17.0", "available": false}
+                ],
+                "ios_devicetypes": [
+                    {"identifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-16", "name": "iPhone 16"},
+                    {"identifier": "com.apple.CoreSimulator.SimDeviceType.iPad-Air", "name": "iPad Air"}
+                ],
+                "cocoapods": {"installed": true, "version": "1.15.2"},
+                "android": {
+                    "path": "/sdk", "adb": "/sdk/platform-tools/adb", "emulator": "/sdk/emulator/emulator",
+                    "avds": ["Pixel_8", "Pixel_Tablet"]
+                },
+                "java": {"installed": true},
+                "unusable_hints": ["flutter_path", "android_sdk", "a_later_one"],
+                "unanswered": ["flutter doctor", "xcode-select -p"]
+            }
+        });
+        assert_eq!(
+            mobile_development_words(&status),
+            "mobile development: off · platforms: ios\n\
+             flutter: installed\n\
+             xcode: 16.2\n\
+             ios runtimes: iOS 18.2, iOS 17.0 (unavailable)\n\
+             ios device types: 2\n\
+             cocoapods: 1.15.2\n\
+             android sdk: /sdk\n\
+             adb: /sdk/platform-tools/adb\n\
+             emulator: /sdk/emulator/emulator\n\
+             android images: Pixel_8, Pixel_Tablet\n\
+             java: installed\n\
+             settings that name nothing on this machine: mobile_development.flutter.path, mobile_development.android.sdk, a_later_one\n\
+             not answered: flutter doctor, xcode-select -p — a part these would have told is not known to be missing; `fresh: true` asks again"
+        );
+        // Xcode there with no version it would say.
+        let bare = serde_json::json!({"toolchain": {"flutter": {}, "xcode": {"installed": true}, "android": {}}});
+        assert!(
+            mobile_development_words(&bare).contains("\nxcode: installed\n"),
+            "{}",
+            mobile_development_words(&bare)
+        );
+    }
+
+    /// A listing says the image a running emulator is, and a platform that
+    /// could not be listed — beside the other's devices, and alone.
+    #[test]
+    fn mobile_device_words_say_the_image_and_what_could_not_be_listed() {
+        let listed = serde_json::json!({
+            "devices": [
+                {"id": "emulator-5554", "name": "Pixel 8", "platform": "android", "kind": "emulator", "state": "running", "os": "Android 14", "image": "Pixel_8"},
+                {"id": "Pixel_Tablet", "name": "Pixel Tablet", "platform": "android", "kind": "emulator", "state": "shutdown", "image": "Pixel_Tablet"}
+            ],
+            "problems": [{"platform": "ios", "error": "simctl list -j devices timed out after 20s", "text": {"id": "error-mobile-development-timeout", "args": {}}}]
+        });
+        assert_eq!(
+            mobile_development_words(&listed),
+            "devices (id · name · platform kind · state):\n\
+             - emulator-5554 · Pixel 8 · android emulator · running · Android 14 · image Pixel_8\n\
+             - Pixel_Tablet · Pixel Tablet · android emulator · shutdown\n\
+             - ios could not be listed: simctl list -j devices timed out after 20s"
+        );
+        let none = serde_json::json!({
+            "devices": [],
+            "problems": [{"platform": "android", "error": "adb devices -l: daemon not running"}]
+        });
+        assert_eq!(
+            mobile_development_words(&none),
+            "no device was listed\n- android could not be listed: adb devices -l: daemon not running",
+            "not told to boot a simulator when the list could not be read"
+        );
     }
 
     #[test]

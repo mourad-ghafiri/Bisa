@@ -10,14 +10,186 @@ notes (`docs/contributing/release.md`).
 
 ### Added
 
+- **A device's look can be set: light or dark, and the size of its text.** A fifth mobile tool,
+  `mobile_development_appearance`, and `POST /mobile-development/devices/{id}/look` set either
+  part or both on a simulator or an emulator that is up — `scheme` is `light` or `dark`,
+  `text_size` is `default`, `larger` or `largest` — so a screen can be looked at the way people
+  with other settings see it. Each part is set by the command its platform's own tool documents
+  (`simctl ui … appearance` and `content_size`; `cmd uimode night` and `settings put system
+  font_scale` over `adb shell`), a part left out is left as the device has it, and nothing is
+  read first or put back: the look stays until it is set again. A phone's look is never set from
+  here, and a device that is not up is refused in words. The tool is on every agent's menu and
+  held to the same word on who may ask as the other four. Additive: no existing route, tool or
+  answer changes.
 - **A device says which emulator image it runs.** `Device` gains `image`, the image's name: a
   shut-down emulator's id is that name and a running one's is its `adb` serial, and `image` is
   what says the two are one device. A simulator on its way up is `booting`. A setting for the
   Flutter or Android SDK path may be written with `~`, and one that names nothing is said by the
   examination (`unusable_hints`) instead of leaving a silent *not installed*. All additive.
+- **A device list says what it could not ask.** `GET /mobile-development/devices` and the
+  `mobile_development_devices` tool answer `problems` beside `devices` — the platform whose tool
+  failed, its sentence and the message behind it — instead of leaving that platform out, and a
+  device of that platform answers the failure rather than *no such device*. The examination
+  names the questions a program did not answer (`toolchain.unanswered`, by command line), so a
+  part absent because Flutter's doctor timed out is not read as *not installed*. Both additive.
+- **The whole screen can be marked from the keyboard.** With the wand on, a strip under a
+  device's mirror offers *Mark the whole screen* as a button, where a capture needed a pointer
+  before; a rectangle is still drawn with one.
+- **A menu item can carry a second line** (`MenuItem.hint`, the kit's `Menu`): what its label
+  does not say, or why it is held — drawn at full strength while a held item's label fades. The
+  Devices menu is its first user.
+- **The mobile tools say what they promise.** `mobile_development_status` prints the iOS
+  runtimes, CocoaPods, `adb`, the emulator and its images and Java — its description named them
+  and its answer did not — with what was not answered and any setting that names nothing here;
+  `mobile_development_boot` answers the run line with the Flutter found on this machine and the id
+  the device runs as, or says that no Flutter was found, where it printed a bare `flutter run`.
+- **Design reaches the device.** The catalog's **UI/UX Design** skill looked at pages only; a
+  mobile app is now looked at where it runs. Its procedure has a device path beside the
+  browser's — `mobile_development_devices`, `mobile_development_boot`, the app run as the Flutter
+  skill says, then `mobile_development_appearance` for light, for dark and for the largest text
+  with a `mobile_development_screenshot` after each, on each platform that is on — and *When a
+  tool refuses* covers the mobile tools refusing, a phone whose look is its owner's, and a
+  session with no platform tools at all. An eleventh reference section, **Native mobile**, is
+  the floor for a mobile screen: the targets a finger finds, text that grows, safe areas and
+  system bars, the navigation the platform owns, dark on a phone, what a screen reader hears,
+  and what a screenshot cannot show — every number the platform's own, from Apple's Human
+  Interface Guidelines, Android's developer documentation and Flutter's API reference, each
+  page named beside it. It says what the tools do not do: they do not tap or type.
+- **A catalog agent can come with a skill it does not carry.** An agent's catalog file may name
+  `companions`: skills an install and *Update from the catalog* bring with the agent, which its
+  record never holds — so they ride no prompt and count toward no cap. A catalog row's
+  `requires` lists the carried skills and then the companions, so the install plan names both.
+  The **Mobile Developer** comes with `ui-ux-design` this way and keeps its six skills; the
+  catalog reference says *comes with* on its row. Additive: no wire shape changes.
+
+### Changed
+
+- **A workflow step nobody is assigned to is not one of the platform's own agents.** Under
+  `mobile_development.agents = assigned` a session whose agent cannot be resolved was counted as
+  the General Agent and admitted to the mobile tools; it is refused now, with the sentence that
+  says to attach the skill or set the policy to *everyone*. Under *everyone*, the default, nothing
+  changes.
+- **Making a simulator of parts this machine does not list is the caller's mistake** — a 400
+  said before `simctl` is asked, where `simctl`'s own refusal came back as a 502: a blank device
+  type or runtime, an identifier the examination does not list, a runtime it lists as
+  unavailable. A name (`iPhone 16`) is still `simctl`'s to read, and an examination that left a
+  question unanswered holds nothing back.
+- **A `mobile_development.*` setting written is announced** — `mobile_development_changed` with
+  `what: toolchain` and with `what: devices` — so an open Settings panel and the Devices list
+  read again without a reload.
+- **A device's mirror keeps running while Bisa's window is behind another.** It paused whenever
+  the window lost the focus — which is what happens the moment the app is touched in the
+  Simulator's window, as the *Window* button tells you to — and showed a frozen picture as if it
+  were live. It pauses now only when the window is hidden, and says one line under the picture
+  whenever what is shown is not the device's screen: a frame that did not arrive, the window
+  hidden, a device that stopped answering.
+- **A device's bar is one row beside the code.** In a pane narrower than its words fit in — a
+  device in half a window — the bar's buttons fold to their glyphs, each still named for the
+  keyboard and on hover, and the title gives way before a button wraps: the OS is left out, then
+  the name shortened. A wide pane reads as before.
+- **The setup shows the command it copies.** A missing component's command is written out whole
+  beside *Copy the command* — wrapped between its words only — so a line pasted into a terminal,
+  Xcode's with `sudo`, is read first.
+- **A device tab left open while Mobile Development is off says so**, with a door to Settings,
+  and asks the node nothing — where it read *This device is not here: it was unplugged*.
+- **The setup's command for Xcode is Xcode's first launch.** The row offered `xcode-select
+  --install`, which installs the Command Line Tools package, not Xcode; it now gives the line
+  Flutter's iOS setup and Apple's page on Xcode components give — select the installed Xcode,
+  then `xcodebuild -runFirstLaunch`. The platforms' hints no longer speak of iPhones, which are
+  not listed from here.
+- **Under `mobile_development.agents = assigned`, the UI/UX Design skill admits an agent as the
+  Flutter Development skill does** — the agent that judges a screen reads it on the device, as
+  the one that builds it does. An installation that set *assigned* admits two more of the
+  catalog's agents than before: the **UI/UX Designer** and the **Developer**, which both carry
+  the design skill. The refusal names both skills now (*this agent carries neither the Flutter
+  Development skill nor the UI/UX Design skill — attach one in Agents…*), and so do the
+  setting's help and the Settings panel's sentence. Under *everyone*, the default, and under
+  *nobody*, nothing changes.
+- **The sentence that sends a session to the design skill names the device where the mobile
+  tools would answer it** — *look at the result in the embedded browser — or on a device,
+  through the mobile tools, when the work is a mobile app* — and the browser alone everywhere
+  else: Mobile Development off, the policy against the agent, a node without the tools. The
+  rule is the one the mobile note is said by, so a prompt never sends an agent to tools that
+  would refuse it.
+- **The catalog's words speak of devices.** The UI/UX Designer's description and prompt, the
+  Design team's purpose, the Mobile Developer's prompt (light, dark and the largest text for a
+  change a person sees) and the Flutter Development skill, which now sends its reader to the
+  design skill for what a screen is judged by. An installed copy is yours and is not rewritten:
+  *Update from the catalog* brings the new words, and the design skill with the Mobile Developer.
 
 ### Fixed
 
+- **A harness with no platform tools is no longer told to look in the embedded browser.** Where
+  the design skill is appended to a prompt — pi, omp, a custom harness — the sentence beside it
+  said to *look at the result in the embedded browser the way it says*, a tool that session does
+  not have. It says now that the session has none of the platform's tools, of the browser or of
+  a device, and sends it to the skill's own word for that: judge from the source and say the
+  rendered check did not run.
+- **The design skill no longer says its sections are files beside it on Claude Code.** That is
+  true only for an agent that carries the skill; a session sent to it by the workspace's word
+  reads it with `skill_read` and has no such files. The body names the tool, and says a file
+  names its own neighbours where the skill arrived as one.
+- **The Flutter Development skill lists all five mobile tools.** Its table stopped at four and
+  left `mobile_development_appearance` out, so its carrier was never told of the tool it has.
+- **Copy the screen copies.** A device's *Copy the screen* wrote to the webview's own clipboard
+  seconds after the click that asked, which the webview refuses; it goes through the shell's
+  clipboard now, as a browser tab's shot does, and says so when the clipboard refuses.
+- **A missed frame leaves the last one on screen.** A frame that did not arrive — a device that
+  stopped answering, a node away for a moment — replaced the mirrored picture with a broken-image
+  mark, though the mirror was said to keep it. The next frame loads out of sight now and takes
+  the screen only once it is whole, so the picture is always the last frame that arrived; a
+  mirror that opens in a hidden window asks for no frame at all.
+- **An emulator keeps its tab and its run across a boot.** Booted from its own document, an
+  emulator's id changed under the tab, which then read *This device is not here*; a tab is kept
+  under the emulator's image now, the Devices button opens the device a boot answered, and the
+  bar, the run terminal and the mirror follow the id it has once it is up.
+- **The device list is the node's, on every surface.** A list refused while the feature was off
+  was kept as if it had been read, so turning the switch on, or a platform, changed nothing until
+  *Look again*; a read asked for while another was out was answered by that one — a list taken
+  before the boot it followed; a failed act and a mirror that stopped never read again. The
+  button, a device document and Settings share one list that is followed while anyone reads it,
+  read again after a refusal, a failure and an act, and never answered from before the ask. A
+  platform whose devices could not be listed, and a list that could not be read, are said where
+  the devices are — in the menu, the document and Settings — instead of *no device here*.
+- **One device does one thing at a time, wherever it was pressed.** *Boot* in Settings and *Boot*
+  in the menu could both run on one device, and Settings greyed every row with nothing saying
+  which was busy. The busy device is busy on all three surfaces, says what is under way, and a
+  second press is answered with it.
+- **An emulator that is not answering is not offered *Boot*** — in the menu, the document's door
+  and Settings; it is said, with what to do. A device on its way up is waited for, not booted
+  twice.
+- **Settings does not shut a device down under a running app**, as the Devices menu never did;
+  the button is held, with the reason.
+- **Reload, Restart and Stop wait for the run's terminal.** Pressed in the moment between *Run*
+  and the shell opening its terminal, each failed with *something unexpected stopped it*; they
+  are held until the terminal takes keys, and a key that cannot be sent says so.
+- **A second mark no longer replaces the one waiting for its note.** A rectangle drawn while the
+  note box was open threw the first capture away without a word; the first stays, drawn where it
+  was made with the number it will take, and the press leaves the keyboard in its note. The
+  wand and a mark waiting for its note survive a tab switch, and the captures already made stay
+  in reach when the device goes down.
+- **A held verb says why.** The Devices menu's reasons — *plug it in, unlock it and trust this
+  computer* for a phone, *stop the app first* for a shutdown — were written and never drawn;
+  each is the item's second line. In a device's bar and in Settings a held button's reason is on
+  an element the keyboard reaches, and each Settings button is named with its device.
+- **The keyboard stays where the work is.** Booting from a device's door, adding or cancelling a
+  note, sending or clearing the tray, and a Settings row whose buttons change after an act each
+  dropped the focus on the page; it is put back in the document or on the row's next verb.
+- **A device's state is said in words.** The bar showed the wire's `offline` and `booting`, and
+  Settings its `physical` and `shutdown` beside translated ones; every state and kind is a
+  message, and one this version does not know is said as that. A capture's label, a chip's
+  detail, the platforms' note off macOS and the trays' names are whole messages rather than
+  pieces joined in code; the panel's words are its own, not other panels'; a terminal's
+  *exited* line is the window's language.
+- **A run that cannot start says the node's reason.** A checkout the node did not know was
+  reported as *mobile development is off, or this checkout has no Flutter app* — neither of
+  which that answer means; the node's own sentence is shown, whatever the status.
+- **The setup mends itself after a slow first read.** A first examination that outlasted the
+  page's read deadline left *timed out* on the panel until *Check again*; the panel reads again
+  when the node says the examination ended, and no longer re-attaches its focus listener on
+  every render.
+- **A device tab with no name yet is not *Device emulator*.** A short id is shown whole; only a
+  simulator's long identifier is cut.
 - **Booting a shut-down iOS simulator works.** The boot was refused — *is a simulator: it is not
   booted from here* — by a check written the wrong way round: only a simulator that was already
   up was booted. Every *Boot* button and the `mobile_development_boot` tool were affected.
@@ -45,6 +217,37 @@ notes (`docs/contributing/release.md`).
   Flutter's doctor flags with a sign this reader does not know is kept.
 - **A device id that cannot be quoted is refused** when the `flutter run` line is composed,
   never written bare.
+- **A project's word on the mobile tools holds for a step running in it.** The agent's request
+  was judged by the workspace's `mobile_development.agents` whenever the session was a workflow
+  step, so a project set to *nobody* was passed over; the project a step is placed in binds it
+  now, as it already did for a conversation about a checkout.
+- **A session is told of the mobile tools only where they would answer it.** The prompt's note
+  was given whenever the switch was on — to an agent the policy refuses, on a node started
+  without the tools, to a harness that cannot call the platform's tools — and each then met a
+  refusal. The Workflow Agent's `Mobile:` line names no tool where none would answer.
+- **The machine is examined once, however many are reading.** Every reader with nothing cached
+  started its own examination — Flutter's doctor, `simctl`, `adb`, each several times at once when
+  a window opened; readers now share the one under way, each waits at most three minutes and is
+  told the machine is still being examined while it goes on, and an examination that left a
+  question unanswered is kept for half a minute instead of ten. One that fell over is said to
+  whoever was waiting and is never joined by the next reader.
+- **A mirrored screen no longer lists every device for every frame.** Each frame ran `simctl`
+  and `adb` to find its device, twice a second; frames read the listing of the last two seconds,
+  and the machine is asked again after a failure or a change. A machine that develops for one
+  platform no longer starts the other's tool for a list.
+- **Refusals and failures of the mobile tools are catalogue messages.** *It is not booted from
+  here*, *nothing is on its screen*, *it answered nothing* and their kin were English sentences
+  passed through a message that only repeated them; each is a message of its own with the
+  device's name, kind and state as arguments. Two refusals an agent hears — *nobody* and *not
+  assigned* — gained the catalogue twins the others had.
+- **Nothing that waits on the machine runs on a request's thread**: a checkout's Flutter facts,
+  the run line and a capture's hashing and writing moved to the blocking pool. A `pubspec.yaml`
+  is read as a regular file and up to a megabyte, so a pipe under that name holds nothing up.
+- **The guard's two mobile rules cover their own cases.** `fastlane ios release`, `fastlane mac
+  release` and `fastlane run upload_to_testflight` are asked like `fastlane release`; so is every
+  simulator erased through `xcrun --sdk <name> simctl erase all`, `simctl --set <path> delete
+  all` or `simctl` by its path. Starting an Android app by its package — `adb shell am start -n
+  com.android.chrome/…` — is no longer refused as *the machine's browser*.
 
 ## [0.9.0] - 2026-11-17
 

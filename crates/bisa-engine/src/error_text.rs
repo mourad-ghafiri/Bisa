@@ -381,38 +381,101 @@ pub fn lsp(e: &bisa_lsp::LspError) -> Text {
     }
 }
 
-/// `MobileDevelopmentError` said to a person (mobile carries no `Text` of its own).
+/// `MobileDevelopmentError` said to a person (mobile carries no `Text` of
+/// its own). A program's own words pass as they are; every reason that is
+/// this platform's is a message of its own, with the device's name and the
+/// wire's words for its kind and state as arguments — never an English
+/// sentence handed through.
 pub fn mobile_development(e: &bisa_mobile_development::MobileDevelopmentError) -> Text {
+    use bisa_mobile_development::{Detail, MobileDevelopmentError as E, Refusal};
     match e {
-        bisa_mobile_development::MobileDevelopmentError::NotInstalled(v0) => {
+        E::NotInstalled(v0) => {
             bisa_core::text!(
                 "error-mobile-development-not-installed",
                 v0 = v0.to_string()
             )
         }
-        bisa_mobile_development::MobileDevelopmentError::Timeout { what, secs, .. } => {
+        E::Timeout { what, secs, .. } => {
             bisa_core::text!(
                 "error-mobile-development-timeout",
                 what = what.to_string(),
                 secs = *secs
             )
         }
-        bisa_mobile_development::MobileDevelopmentError::Failed { what, detail, .. } => {
-            bisa_core::text!(
+        E::Failed { what, detail } => match detail {
+            Detail::Said(said) => bisa_core::text!(
                 "error-mobile-development-failed",
                 what = what.to_string(),
-                detail = detail.to_string()
-            )
-        }
-        bisa_mobile_development::MobileDevelopmentError::NoSuchDevice(v0) => {
+                detail = said.to_string()
+            ),
+            Detail::Nothing => bisa_core::text!(
+                "error-mobile-development-failed-nothing",
+                what = what.to_string()
+            ),
+            Detail::EndedEarly { code } => bisa_core::text!(
+                "error-mobile-development-failed-ended-early",
+                what = what.to_string(),
+                code = *code
+            ),
+            Detail::CaptureTooLarge { bytes } => bisa_core::text!(
+                "error-mobile-development-failed-capture-too-large",
+                what = what.to_string(),
+                bytes = bytes.to_string()
+            ),
+        },
+        E::NoSuchDevice(v0) => {
             bisa_core::text!(
                 "error-mobile-development-no-such-device",
                 v0 = v0.to_string()
             )
         }
-        bisa_mobile_development::MobileDevelopmentError::Unsupported(v0) => {
-            bisa_core::text!("error-mobile-development-unsupported", v0 = v0.to_string())
-        }
+        E::Unsupported(refusal) => match refusal {
+            Refusal::NotAnswering { name, state } => bisa_core::text!(
+                "error-mobile-development-refused-not-answering",
+                name = name.to_string(),
+                state = state.as_str()
+            ),
+            Refusal::NotBootedHere { name, kind } => bisa_core::text!(
+                "error-mobile-development-refused-not-booted-here",
+                name = name.to_string(),
+                kind = kind.as_str()
+            ),
+            Refusal::NotShutDownHere { name, kind } => bisa_core::text!(
+                "error-mobile-development-refused-not-shut-down-here",
+                name = name.to_string(),
+                kind = kind.as_str()
+            ),
+            Refusal::NotCapturedHere { name, kind } => bisa_core::text!(
+                "error-mobile-development-refused-not-captured-here",
+                name = name.to_string(),
+                kind = kind.as_str()
+            ),
+            Refusal::NothingOnScreen { name, state } => bisa_core::text!(
+                "error-mobile-development-refused-nothing-on-screen",
+                name = name.to_string(),
+                state = state.as_str()
+            ),
+            Refusal::LookNotSetHere { name, kind } => bisa_core::text!(
+                "error-mobile-development-refused-look-not-set-here",
+                name = name.to_string(),
+                kind = kind.as_str()
+            ),
+            Refusal::NoLookYet { name, state } => bisa_core::text!(
+                "error-mobile-development-refused-no-look-yet",
+                name = name.to_string(),
+                state = state.as_str()
+            ),
+            Refusal::WindowOnAMacAlone => {
+                bisa_core::text!("error-mobile-development-refused-window-on-a-mac-alone")
+            }
+            Refusal::NoWindowToShow => {
+                bisa_core::text!("error-mobile-development-refused-no-window-to-show")
+            }
+            Refusal::Unquotable(part) => bisa_core::text!(
+                "error-mobile-development-refused-unquotable",
+                part = part.as_str()
+            ),
+        },
     }
 }
 
@@ -608,19 +671,77 @@ mod tests {
             judge(lsp(&e), e.to_string());
         }
         use bisa_mobile_development::MobileDevelopmentError as M;
-        for e in [
+        use bisa_mobile_development::{Detail, DeviceKind, DeviceState, Refusal, RunLinePart};
+        let mut mobile = vec![
             M::NotInstalled("adb".into()),
             M::Timeout {
                 what: "boot".into(),
                 secs: 4,
             },
-            M::Failed {
-                what: "install".into(),
-                detail: "d".into(),
-            },
             M::NoSuchDevice("dev".into()),
-            M::Unsupported("u".into()),
+            M::Unsupported(Refusal::WindowOnAMacAlone),
+            M::Unsupported(Refusal::NoWindowToShow),
+            M::Unsupported(Refusal::Unquotable(RunLinePart::Flutter)),
+            M::Unsupported(Refusal::Unquotable(RunLinePart::Device)),
+        ];
+        // A failure's detail: a program's words, and each reason of ours.
+        for detail in [
+            Detail::Said("d".into()),
+            Detail::Nothing,
+            Detail::EndedEarly { code: 1 },
+            Detail::CaptureTooLarge { bytes: 50_331_648 },
         ] {
+            mobile.push(M::Failed {
+                what: "install".into(),
+                detail,
+            });
+        }
+        // Every kind and every state a refusal can name: the catalogue's
+        // variants are the words `Display` says, each of them.
+        let name = || "Pixel 8".to_string();
+        for kind in [
+            DeviceKind::Simulator,
+            DeviceKind::Emulator,
+            DeviceKind::Physical,
+        ] {
+            mobile.push(M::Unsupported(Refusal::NotBootedHere {
+                name: name(),
+                kind,
+            }));
+            mobile.push(M::Unsupported(Refusal::NotShutDownHere {
+                name: name(),
+                kind,
+            }));
+            mobile.push(M::Unsupported(Refusal::NotCapturedHere {
+                name: name(),
+                kind,
+            }));
+            mobile.push(M::Unsupported(Refusal::LookNotSetHere {
+                name: name(),
+                kind,
+            }));
+        }
+        for state in [
+            DeviceState::Booted,
+            DeviceState::Shutdown,
+            DeviceState::Running,
+            DeviceState::Offline,
+            DeviceState::Booting,
+        ] {
+            mobile.push(M::Unsupported(Refusal::NotAnswering {
+                name: name(),
+                state,
+            }));
+            mobile.push(M::Unsupported(Refusal::NothingOnScreen {
+                name: name(),
+                state,
+            }));
+            mobile.push(M::Unsupported(Refusal::NoLookYet {
+                name: name(),
+                state,
+            }));
+        }
+        for e in mobile {
             judge(mobile_development(&e), e.to_string());
         }
         use bisa_ssh::SshError as S;
@@ -844,7 +965,9 @@ mod tests {
             EngineError::Provider(bisa_decision::ProviderError::Misconfigured("p".into())),
             EngineError::Ssh(bisa_ssh::SshError::Refused("r".into())),
             EngineError::MobileDevelopment(M::NoSuchDevice("d".into())),
-            EngineError::MobileDevelopment(M::Unsupported("u".into())),
+            EngineError::MobileDevelopment(M::Unsupported(
+                bisa_mobile_development::Refusal::NoWindowToShow,
+            )),
         ];
         for e in &refusals {
             assert!(e.is_refusal(), "{e}");

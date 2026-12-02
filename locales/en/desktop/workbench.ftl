@@ -145,7 +145,6 @@ workbench-device-doc-stop-app-q-run-terminal = Stop the app — q to the run ter
 workbench-device-doc-stop-marking-screen = Stop marking the screen
 workbench-device-doc-try-again = Try again
 workbench-device-doc-unplugged-platform-off-settings-capabilities-mobile-development = It was unplugged, or its platform is off — Settings › Capabilities › Mobile Development lists what this machine can reach.
-workbench-device-doc-up = { $after } is up
 workbench-device-doc-window = Window
 workbench-device-mirror-boot-simulator-see-screen-here-run = Boot the simulator to see its screen here and run the app on it.
 workbench-device-mirror-device-shut-down = the device is shut down
@@ -156,28 +155,21 @@ workbench-device-mirror-shut-down = { $device } is shut down
 workbench-device-mirror-start = Start
 workbench-device-mirror-boot = Boot
 workbench-device-mirror-start-emulator-see-screen-here-run = Start the emulator to see its screen here and run the app on it.
-workbench-device-mirror-window-background = the window is in the background
 workbench-device-mirror-window-hidden = the window is hidden
 workbench-devices-app-running-screen-beside-code = The app is running on { $runningDevice } — its screen beside the code
-workbench-devices-app-running-screen-mirrored-beside-code = The app is running on it — the screen mirrored beside the code
 workbench-devices-boot = Boot { $d }
 workbench-devices-boot-2 = Boot { $bootable }
 workbench-devices-boot-then-run-app = Boot the { $kind }, then run the app on it
 workbench-devices-check-setup = Check the setup…
 workbench-devices-every-device-here-platform-off-settings = Every device here is of a platform that is off — Settings › Capabilities › Mobile Development
-workbench-devices-flutter-run-terminal-screen-beside-code = flutter run on { $d }, in a terminal, and the screen beside the code
 workbench-devices-flutter-run-terminal-screen-beside-code-2 = flutter run on { $up }, in a terminal, and the screen beside the code
-workbench-devices-mobile-development-off-machine-turn-settings = Mobile development is off on this machine — turn it on in Settings › Capabilities › Mobile Development
 workbench-devices-no-device-check-setup = No device — check the setup…
-workbench-devices-no-flutter-app-here = No Flutter app here
 workbench-devices-no-simulator-emulator-phone-here-settings = No simulator, emulator or phone here — Settings › Capabilities › Mobile Development says what to install and lets you make a simulator
 workbench-devices-offline = { $d } · offline
 workbench-devices-open-beside-code = Open { $d } beside the code
 workbench-devices-plugged-not-answering-unlock-trust-computer = Plugged in and not answering: unlock it, and trust this computer
 workbench-devices-run = Run on { $d }
 workbench-devices-run-2 = Run on { $up }
-workbench-devices-screen-mirrored-beside-code-without-running = The screen mirrored beside the code, without running the app
-workbench-devices-sends-q-run-terminal = Sends q to its run terminal
 workbench-devices-set-up-mobile-development = Set up mobile development…
 workbench-devices-settings-capabilities-mobile-development-what-installed = Settings › Capabilities › Mobile Development: what is installed, the simulators and emulators, who may use them
 workbench-devices-show = Show { $d }
@@ -734,7 +726,6 @@ workbench-serve-folder-serves-on-port = Serves { $what } on a port of this machi
 workbench-annotation-tray-annotations = annotations
 workbench-capture-tray-captures = captures
 workbench-context-chips-screen = screen
-workbench-devices-no-pubspec-naming-flutter = This checkout has no pubspec.yaml naming Flutter — the Devices button waits for one
 workbench-editor-doc-no-server-installed = { $lspLanguage }: no server installed
 workbench-project-rail-open-goal-born-of = Open the goal it was born of
 workbench-project-rail-open-workflow-step-made = Open the workflow whose step made it
@@ -835,3 +826,55 @@ workbench-lsp-symbol-kind = { $kind ->
     [type-parameter] type parameter
    *[symbol] symbol
   }
+workbench-devices-state-booting = booting
+workbench-devices-state-unknown = in a state this version does not know
+workbench-devices-busy-booting = booting…
+workbench-devices-busy-shutting-down = shutting down…
+workbench-devices-busy-showing = bringing its window forward…
+workbench-devices-facts = { $os_flag ->
+    [yes] { $os } · { $kind } · { $state }
+   *[no] { $kind } · { $state }
+}
+workbench-devices-title = { $name } · { $facts }
+workbench-devices-problem-ios = The iOS devices could not be listed
+workbench-devices-problem-android = The Android devices could not be listed
+workbench-devices-could-not-be-listed = { $what }: { $why }
+workbench-devices-emulator-not-answering = It is there and not answering — still starting, or stuck. Give it a moment; if it stays so, close the emulator's window and boot it again.
+workbench-devices-app-running-on-it = The app is running on it
+workbench-devices-stop-app-first = The app is running on it — stop the app first
+workbench-devices-shutting-down = Shutting { $d } down…
+workbench-devices-booting = Booting { $d }…
+workbench-devices-booting-wait = { $d } is on its way up — the app can run on it once it is
+workbench-devices-hint-held = { $hint } — { $reason }
+workbench-devices-is-up = { $name } is up
+workbench-devices-is-shut-down = { $name } is shut down
+workbench-devices-could-not-boot = { $name } could not be booted.
+workbench-devices-could-not-shut-down = { $name } could not be shut down.
+workbench-devices-could-not-show = The window of { $name } could not be brought forward.
+workbench-devices-already = { $verb ->
+    [boot] { $name } is already booting
+    [shutdown] { $name } is already shutting down
+   *[show] The window of { $name } is already being brought forward
+}
+workbench-device-mirror-frame-missed-trying-again = the last frame did not arrive — trying again
+workbench-device-mirror-note-first = Say what should change in the marked spot, or cancel it, before marking another
+workbench-device-mirror-booting = { $device } is booting
+workbench-device-mirror-screen-appears-once-up = Its screen appears here once it is up.
+workbench-device-mirror-not-answering = { $device } is not answering
+workbench-capture-label = { $n } · { $where } — { $note }
+workbench-context-chips-capture-where = { $where } of { $label }
+workbench-device-doc-off-title = Mobile development is off on this machine
+workbench-device-doc-off-hint = Turn it on in Settings › Capabilities › Mobile Development to see this device's screen here.
+workbench-device-doc-list-not-read = The devices could not be listed: { $why }
+workbench-device-doc-could-not-type = The key could not be sent to the run terminal.
+workbench-device-doc-could-not-capture = The screen could not be captured.
+workbench-device-doc-could-not-copy = The screen could not be copied.
+workbench-device-doc-could-not-save = The screen could not be saved.
+workbench-device-doc-could-not-attach = The screen could not be attached.
+workbench-device-doc-clipboard-refused = The clipboard refused the picture.
+workbench-device-doc-run-starting = The run is starting — its terminal takes keys in a moment
+workbench-device-doc-mark-whole-screen = Mark the whole screen
+workbench-device-doc-status = The mirror's status
+workbench-capture-tray-title = Captures
+workbench-annotation-tray-title = Annotations
+workbench-devices-list-not-read = The devices could not be listed

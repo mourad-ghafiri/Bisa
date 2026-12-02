@@ -144,7 +144,7 @@ core set, and then one set each that the other never receives:
 
 | Tool set | Tools |
 |---|---|
-| **Common** — every session | `list_connectors`, `call_connector` (a read through an installed connector — the operation's host policy, deadline, cap and circuit, the answer redacted and screened as content from outside; a write is refused: it is a `connector` step behind a gate), `get_goal` (refused by name in a workspace run's work item, which has no goal — *orient with `get_run`*), `ask_human`, `await_human`, `ask_human_and_wait`, `add_note`, `spawn_sub_goal`, `emit_signal`, `post_message`, `recall_store`, `recall_get`, `recall_list`, `note_read`, `skill_read` (an installed skill's body, or one of its reference sections by slug or title — [§ Skills](#skills)), `note_append`, `note_write`, `review_notes_list`, `review_note_resolve`, `create_project`, `decide` (typed questions to the Decision-Making Agent, refused in a sentence unless it is switched on for the session's agent — [15](15-decision-making-agent.md)), and the twenty-one browser tools (ide/18) — `browser_open`, `browser_tabs`, `browser_close`, `browser_snapshot`, `browser_read`, `browser_find`, `browser_click`, `browser_fill`, `browser_type`, `browser_press`, `browser_select`, `browser_hover`, `browser_scroll`, `browser_back`, `browser_forward`, `browser_reload`, `browser_wait`, `browser_console`, `browser_eval`, `browser_screenshot`, `browser_emulate`, `browser_serve` — the seven drawing tools ([19](19-drawings.md)) — `drawing_list`, `drawing_read`, `drawing_create`, `drawing_draw`, `drawing_mermaid`, `drawing_erase`, `drawing_snapshot` — and the four mobile development tools (ide/19), on every menu and answered only where mobile development is on — `mobile_development_status`, `mobile_development_devices`, `mobile_development_boot`, `mobile_development_screenshot` |
+| **Common** — every session | `list_connectors`, `call_connector` (a read through an installed connector — the operation's host policy, deadline, cap and circuit, the answer redacted and screened as content from outside; a write is refused: it is a `connector` step behind a gate), `get_goal` (refused by name in a workspace run's work item, which has no goal — *orient with `get_run`*), `ask_human`, `await_human`, `ask_human_and_wait`, `add_note`, `spawn_sub_goal`, `emit_signal`, `post_message`, `recall_store`, `recall_get`, `recall_list`, `note_read`, `skill_read` (an installed skill's body, or one of its reference sections by slug or title — [§ Skills](#skills)), `note_append`, `note_write`, `review_notes_list`, `review_note_resolve`, `create_project`, `decide` (typed questions to the Decision-Making Agent, refused in a sentence unless it is switched on for the session's agent — [15](15-decision-making-agent.md)), and the twenty-one browser tools (ide/18) — `browser_open`, `browser_tabs`, `browser_close`, `browser_snapshot`, `browser_read`, `browser_find`, `browser_click`, `browser_fill`, `browser_type`, `browser_press`, `browser_select`, `browser_hover`, `browser_scroll`, `browser_back`, `browser_forward`, `browser_reload`, `browser_wait`, `browser_console`, `browser_eval`, `browser_screenshot`, `browser_emulate`, `browser_serve` — the seven drawing tools ([19](19-drawings.md)) — `drawing_list`, `drawing_read`, `drawing_create`, `drawing_draw`, `drawing_mermaid`, `drawing_erase`, `drawing_snapshot` — and the five mobile development tools (ide/19), on every menu and answered only where mobile development is on — `mobile_development_status`, `mobile_development_devices`, `mobile_development_boot`, `mobile_development_screenshot`, `mobile_development_appearance` |
 | **Work item** — a session running an `agent` step | `get_run` (the run the item belongs to — its workflow, inputs, steps, work items, journal, budget, and whose goal it is: `null` for a workspace run; the session orients with it, then with `get_goal` when the run is a goal's), `yield_result`, `report_progress` |
 | **Conversation** — a conversation's turn | `pr_reviews_list`, `pr_review_submit`, `pr_thread_reply`, `pr_thread_resolve` — the pull request of the checkout the conversation runs in, a workstream's or a project's primary; off a checkout they refuse |
 | **Goal** — a session designing a goal's workflow, and the Workflow Agent's turn in a goal's thread (launched knowing the goal) | `revise_statement`, `propose_workflow`, `amend_workflow` |
@@ -629,10 +629,22 @@ rides the prompt instead, and nothing under `.claude/skills` is ever deleted, si
 shared by every work item of the goal.
 
 The catalog ships one skill in this shape: **UI/UX Design** (`ui-ux-design`), the UI/UX Designer's own
-and the Developer's — a body of the procedure, and ten reference sections (the craft floor, the modes,
-the review protocol and report, the accessibility checks, responsive and viewports, type, colour and
-space, motion, states and copy, the design record, the stacks), each read whole and kept small. The
-bundle test holds the section titles, so a section a session asks for by name is one that exists.
+and the Developer's — a body of the procedure, and eleven reference sections (the craft floor, the
+modes, the review protocol and report, the accessibility checks, responsive and viewports, native
+mobile, type, colour and space, motion, states and copy, the design record, the stacks), each read
+whole and kept small. The bundle test holds the section titles, so a section a session asks for by
+name is one that exists. The procedure has two places to look — a page in the embedded browser, a
+mobile app on a device through the mobile tools — and *Native mobile* is the floor for the second
+([ide/19 § Design reaches the device](ide/19-mobile-development.md#design-reaches-the-device)).
+
+**A catalog agent can come with a skill it does not carry.** An agent's file may name `companions`
+beside its `skills`: skill slugs an install brings with the agent and that the agent's record never
+holds, so they ride no prompt and count toward no cap. It is for a skill the workspace's word, not
+the agent's own list, holds its work to — the Mobile Developer comes with `ui-ux-design`, which its
+sessions read with `skill_read` where `design.agents` says so. A catalog row's `requires` lists the
+carried skills and then the companions, so the install plan a person is shown names both;
+*Update from the catalog* brings a companion that is missing and leaves the agent's skills as they
+are; the bundle test holds that a companion is a catalog skill the agent does not also carry.
 
 **Who follows the UI/UX Design skill is the workspace's word.** The skill (`ui-ux-design`, the UI/UX
 Designer's own) is the standard for anything that changes what a
@@ -641,7 +653,7 @@ to it once it is installed:
 
 | `design.agents` | an agent that carries the skill | an agent that does not |
 |---|---|---|
-| **everyone** — the default | the skill, as any skill | one sentence in the prompt (`framing::design_note`, `bisa_core::design::DESIGN_NOTE`): the workspace follows the skill, read it with `skill_read` before such work — or, on a harness without the platform's tools, the whole skill appended and a sentence saying so |
+| **everyone** — the default | the skill, as any skill | one sentence in the prompt (`framing::design_note`, `bisa_core::design::DESIGN_NOTE`): the workspace follows the skill, read it with `skill_read` before such work and look at the result in the embedded browser — on a device too (`DESIGN_NOTE_ON_DEVICE`), where the mobile tools would answer this session — or, on a harness without the platform's tools, the whole skill appended and a sentence saying so, and that the session has none of the tools the skill names |
 | **assigned** | the skill, as any skill | nothing |
 | **nobody** | nothing — the skill is dropped from the session's skills (`design::filter_skills`) | nothing |
 

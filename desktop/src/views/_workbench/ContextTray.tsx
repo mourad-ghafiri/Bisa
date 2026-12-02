@@ -47,6 +47,7 @@ export function ContextTray({
   content,
   about,
   noun,
+  title,
   rows,
   harness,
   onSent,
@@ -68,6 +69,8 @@ export function ContextTray({
   about: string;
   /** The rows' noun, plural: *annotations*, *captures*. */
   noun: string;
+  /** The tray's name, as assistive technology reads it: *Annotations*, *Captures* — the caller's own message, never the noun recased in code. */
+  title: string;
   rows: ReactNode;
   /**
    * The rows as a harness should read them (ide/18 §Annotating a page), when
@@ -128,7 +131,7 @@ export function ContextTray({
   };
 
   return (
-    <section aria-label={noun[0].toUpperCase() + noun.slice(1)} className="flex shrink-0 flex-col gap-1.5 border-t border-hairline px-3 py-2 text-2xs">
+    <section aria-label={title} className="flex shrink-0 flex-col gap-1.5 border-t border-hairline px-3 py-2 text-2xs">
       {rows}
       <div className="flex flex-wrap items-center gap-2">
         <TextInput value={message} placeholder={t("workbench-context-tray-word-agent-optional")} aria-label={t("workbench-context-tray-message-send", { noun })} className="min-w-0 flex-1 text-2xs" onChange={(e) => onMessage(e.target.value)} />

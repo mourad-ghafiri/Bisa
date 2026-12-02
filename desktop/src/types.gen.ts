@@ -2328,6 +2328,24 @@ export type DeviceState = "booted" | "shutdown" | "running" | "offline" | "booti
  */
 export type MobileDevelopmentChange = "toolchain" | "devices";
 /**
+ * The appearance a device shows its apps: light or dark. Apple's `simctl
+ * ui <device> appearance [light | dark]`; Android's night mode, `cmd uimode
+ * night [yes|no]`.
+ */
+export type MobileScheme = "light" | "dark";
+/**
+ * How large a device draws its text: three steps both platforms have a
+ * documented value for. Neither platform's own scale is the wire's — an
+ * iOS content size category and an Android font scale are not one unit.
+ *
+ * | step | iOS (`simctl ui … content_size`) | Android (`font_scale`) |
+ * |---|---|---|
+ * | `default` | `large` — Apple's default | `1.0` |
+ * | `larger` | `extra-extra-extra-large` — the largest standard size | `1.3` |
+ * | `largest` | `accessibility-extra-extra-extra-large` — the largest there is | `2.0` — the 200% Android 14 scales to |
+ */
+export type MobileTextSize = "default" | "larger" | "largest";
+/**
  * `bisa_vcs::IdentitySource` on the wire — the same three words.
  */
 export type IdentitySourceView = "local" | "global" | "none";
@@ -4605,10 +4623,17 @@ export interface BisaApi {
   MobilePlatform?: MobilePlatform;
   DeviceKind?: DeviceKind;
   DeviceState?: DeviceState;
+  MobileDevelopmentDevices?: MobileDevelopmentDevices;
+  MobileDevelopmentProblem?: MobileDevelopmentProblem;
   MobileDevelopmentShot?: MobileDevelopmentShot;
   MobileDevelopmentProject?: MobileDevelopmentProject;
   MobileDevelopmentRunCommand?: MobileDevelopmentRunCommand;
   MobileDevelopmentChange?: MobileDevelopmentChange;
+  MobileDevelopmentAppearance?: MobileDevelopmentAppearance;
+  MobileLook?: MobileLook;
+  MobileScheme?: MobileScheme;
+  MobileTextSize?: MobileTextSize;
+  SetDeviceLook?: SetDeviceLook;
   CreateSimulator?: CreateSimulator;
   Inspect?: Inspect;
   MobileDevice?: MobileDevice;
@@ -7040,6 +7065,14 @@ export interface MobileToolchain {
    * setting that is said and wrong is never passed over for another place.
    */
   unusable_hints?: MobileDevelopmentHint[];
+  /**
+   * The questions this examination got no answer to — a program that ran
+   * out of its time or could not be run — each by its command line
+   * (`flutter doctor`). A part that is absent for this reason is not
+   * known to be missing, and an examination that names any is not one to
+   * stand for long.
+   */
+  unanswered?: string[];
   [k: string]: unknown;
 }
 /**
@@ -7116,6 +7149,48 @@ export interface Hints {
   [k: string]: unknown;
 }
 /**
+ * The devices of the platforms this machine develops for, and what could
+ * not be asked: a platform whose tool failed is said beside the other's
+ * devices, never read as "no devices".
+ */
+export interface MobileDevelopmentDevices {
+  devices: MobileDevice[];
+  problems?: MobileDevelopmentProblem[];
+  [k: string]: unknown;
+}
+/**
+ * One device this machine can reach: a simulator's UDID, an emulator's AVD
+ * name or `adb` serial, a phone's serial.
+ */
+export interface MobileDevice {
+  id: string;
+  name: string;
+  platform: MobilePlatform;
+  kind: DeviceKind;
+  state: DeviceState;
+  /**
+   * The OS the device runs, when the program said (`iOS 18.2`).
+   */
+  os?: string | null;
+  /**
+   * The image an emulator runs, by its name (`Pixel_8`). A shut-down
+   * emulator's id is this name; a running one's id is its `adb` serial —
+   * the image is what says the two are one device.
+   */
+  image?: string | null;
+  [k: string]: unknown;
+}
+/**
+ * One platform whose devices could not be listed: the sentence in English,
+ * and the message behind it for a reader in another language.
+ */
+export interface MobileDevelopmentProblem {
+  platform: MobilePlatform;
+  error: string;
+  text: Text;
+  [k: string]: unknown;
+}
+/**
  * A device's screen, stored: the attachment, its named copy's path, and
  * the PNG's size when the bytes said.
  */
@@ -7145,6 +7220,34 @@ export interface MobileDevelopmentRunCommand {
   [k: string]: unknown;
 }
 /**
+ * A device and the look it was just given: the parts that were asked, as
+ * they were asked — a part nobody named is not said, because it was not
+ * read.
+ */
+export interface MobileDevelopmentAppearance {
+  device: MobileDevice;
+  look: MobileLook;
+  [k: string]: unknown;
+}
+/**
+ * The look asked of a device. A part left out is left as the device has
+ * it: nothing is read first and nothing is put back.
+ */
+export interface MobileLook {
+  scheme?: MobileScheme | null;
+  text_size?: MobileTextSize | null;
+  [k: string]: unknown;
+}
+/**
+ * `POST /mobile-development/devices/{id}/look`: the look to give a simulator or an
+ * emulator that is up (ide/19) — either part, or both; a part left out is
+ * left as the device has it.
+ */
+export interface SetDeviceLook {
+  scheme?: MobileScheme | null;
+  text_size?: MobileTextSize | null;
+}
+/**
  * `POST /mobile-development/simulators`: the simulator to make (ide/19) — a device type
  * and a runtime the status lists.
  */
@@ -7160,28 +7263,6 @@ export interface CreateSimulator {
 export interface Inspect {
   url?: string | null;
   path?: string | null;
-}
-/**
- * One device this machine can reach: a simulator's UDID, an emulator's AVD
- * name or `adb` serial, a phone's serial.
- */
-export interface MobileDevice {
-  id: string;
-  name: string;
-  platform: MobilePlatform;
-  kind: DeviceKind;
-  state: DeviceState;
-  /**
-   * The OS the device runs, when the program said (`iOS 18.2`).
-   */
-  os?: string | null;
-  /**
-   * The image an emulator runs, by its name (`Pixel_8`). A shut-down
-   * emulator's id is this name; a running one's id is its `adb` serial —
-   * the image is what says the two are one device.
-   */
-  image?: string | null;
-  [k: string]: unknown;
 }
 /**
  * Whether an account can see a repository, and push to it — read, never

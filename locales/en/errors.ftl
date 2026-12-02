@@ -458,12 +458,61 @@ error-ssh-failed = { $what }: { $detail }
 
 ## mobile-development: crates/bisa-mobile-development
 
-# MobileDevelopmentError
+# MobileDevelopmentError. `$what` is a command line and `$detail` a program's own words: neither is translated. A device's kind and state arrive as the wire spells them.
 error-mobile-development-not-installed = { $v0 } is not installed on this machine
 error-mobile-development-timeout = { $what } timed out after { $secs }s
 error-mobile-development-failed = { $what }: { $detail }
+error-mobile-development-failed-nothing = { $what }: it answered nothing
+error-mobile-development-failed-ended-early = { $what }: the emulator ended before its device came up (exit status { $code })
+error-mobile-development-failed-capture-too-large = { $what }: the capture is larger than { $bytes } bytes
 error-mobile-development-no-such-device = no device { $v0 }
-error-mobile-development-unsupported = { $v0 }
+error-mobile-development-refused-not-answering = { $name } is { $state ->
+    [booted] booted
+    [running] running
+    [booting] booting
+    [shutdown] shut down
+   *[offline] offline
+  }: it is started already and not answering yet
+error-mobile-development-refused-not-booted-here = { $name } is { $kind ->
+    [simulator] a simulator
+    [emulator] an emulator
+   *[physical] a device
+  }: it is not booted from here
+error-mobile-development-refused-not-shut-down-here = { $name } is { $kind ->
+    [simulator] a simulator
+    [emulator] an emulator
+   *[physical] a device
+  }: it is not shut down from here
+error-mobile-development-refused-not-captured-here = { $name } is { $kind ->
+    [simulator] a simulator
+    [emulator] an emulator
+   *[physical] a device
+  }: its screen is not captured from here
+error-mobile-development-refused-nothing-on-screen = { $name } is { $state ->
+    [booted] booted
+    [running] running
+    [booting] booting
+    [offline] offline
+   *[shutdown] shut down
+  }: nothing is on its screen
+error-mobile-development-refused-look-not-set-here = { $name } is { $kind ->
+    [simulator] a simulator
+    [emulator] an emulator
+   *[physical] a device
+  }: its look is not set from here
+error-mobile-development-refused-no-look-yet = { $name } is { $state ->
+    [booted] booted
+    [running] running
+    [booting] booting
+    [offline] offline
+   *[shutdown] shut down
+  }: its look is set once it is up
+error-mobile-development-refused-window-on-a-mac-alone = the Simulator's window is brought forward on a Mac alone
+error-mobile-development-refused-no-window-to-show = an emulator has a window of its own; a phone has a screen
+error-mobile-development-refused-unquotable = { $part ->
+    [flutter] the path to flutter
+   *[device] the device's id
+  } cannot be written on a command line
 
 ## iso: crates/bisa-iso
 
@@ -566,8 +615,10 @@ error-engine-invalid-listening-no-event-start = { $workflow } has no start on an
 error-engine-invalid-listening-not-public-hook = step `{ $step }` is not a public hook start
 error-engine-invalid-listening-start-unresolved = the start `{ $step }` cannot listen with these inputs: { $e }
 error-engine-invalid-listening-unknown-input = { $workflow } declares no input named `{ $name }`
+error-engine-invalid-look-needs-a-part = say what to set: `scheme` (light or dark), `text_size` (default, larger or largest), or both
 error-engine-invalid-lsp-lock = lsp lock
 error-engine-invalid-message-s-author-not-agent-only-agent = the message's author `{ $other }` is not an agent; only an agent speaks for a workflow
+error-engine-invalid-mobile-development-examination-ended = the examination of this machine's mobile tools ended before it answered — check again
 error-engine-invalid-mobile-development-task = mobile task: { $e }
 error-engine-invalid-no-connection-was-started-account-start-first = no connection was started for account { $account } of { $connector }; start it first
 error-engine-invalid-no-held-message = no held message { $event_id }
@@ -620,7 +671,12 @@ error-engine-invalid-saved-layout-not-layout-file = the saved layout of the { $a
 error-engine-invalid-search-pattern-empty = the search pattern is empty
 error-engine-invalid-signal-name = `{ $name }` is not a signal name: dot-separated parts of lowercase letters, digits, `-` and `_`, at most 128 bytes (`report.ready`)
 error-engine-invalid-signal-not-json = signal is not JSON: { $e }
+error-engine-invalid-simulator-device-type-unknown = { $value } is not a device type this machine lists — the status lists them; check again after installing one
+error-engine-invalid-simulator-needs-device-type = a simulator needs a device type
 error-engine-invalid-simulator-needs-name = a simulator needs a name
+error-engine-invalid-simulator-needs-runtime = a simulator needs a runtime
+error-engine-invalid-simulator-runtime-unavailable = { $value } is listed on this machine and not available to it — install it in Xcode, then check again
+error-engine-invalid-simulator-runtime-unknown = { $value } is not a runtime this machine lists — the status lists them; check again after installing one
 error-engine-invalid-ssh-task = ssh task: { $e }
 error-engine-invalid-step-held-until-released-there-nothing = step `{ $step }` of { $home } is held until released; there is nothing to decline
 error-engine-invalid-step-input-holds-no-account-id = step `{ $a0 }`: input `{ $input }` holds no account id
@@ -873,7 +929,7 @@ error-store-invalid-workflow-goal-runs-set-through-set-goal = the workflow a goa
 error-store-invalid-workspace-has-exactly-one-owner-own-keypair = a workspace has exactly one owner: its own keypair
 error-store-invalid-workstream-s-name-must-not-be-blank = a workstream's name must not be blank; clear it to use the branch
 
-## Sentences a person and a model both hear — the model in English from the source, the person from here (crates/bisa-engine/src/mobile.rs holds a test that the two agree); and the store's one refusal of the primary workstream.
+## Sentences a person and a model both hear — the model in English from the source, the person from here (crates/bisa-engine/src/mobile_development.rs holds a test that the two agree); and the store's one refusal of the primary workstream.
 
 error-engine-conflict-mobile-development-off = mobile development is turned off in Settings › Capabilities › Mobile Development
 error-engine-conflict-mobile-development-platform-off = that device's platform is off in Settings › Capabilities › Mobile Development (mobile_development.platforms)
@@ -887,6 +943,9 @@ error-engine-addons-host-refused = { $host } was refused: { $reason }
 error-engine-addons-bad-accept = the Accept header an addon asks with must be printable ASCII
 error-engine-addons-fetch-failed = the fetch failed: { $e }
 error-engine-mobile-development-unavailable-no-tools = the mobile tools are not available — this node was started without them
+error-engine-mobile-development-unavailable-still-examining = this machine's mobile tools are still being examined — more than { $secs }s so far; the examination goes on, read again in a moment
+error-engine-refused-mobile-development-nobody = mobile tools are set to nobody in Settings › Capabilities › Mobile Development
+error-engine-refused-mobile-development-not-assigned = this agent carries neither the Flutter Development skill nor the UI/UX Design skill — attach one in Agents, or set mobile_development.agents to everyone in Settings › Capabilities › Mobile Development
 error-store-invalid-primary-is-the-project = the primary workstream is the project itself; remove the project instead
 error-store-invalid-superseding-goal-unknown = goal { $goal_id } cannot be superseded by { $by }: no such goal
 error-store-problem-orphan-queued-run = run { $run } of goal { $goal } was queued when the last node ended and the goal never recorded it; it is recorded now and starts in its turn

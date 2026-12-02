@@ -875,8 +875,10 @@ async function boot(
       // The shell exited on its own. Say so in the terminal rather than
       // clearing it: whatever went wrong is on the rows above, and a panel
       // that blanks itself at exit destroys the only evidence.
-      const what = mobileDevelopment ? "flutter" : (harness ?? "shell");
-      term.write(`\r\n\x1b[2m[${what} exited${event.code === null ? "" : ` (${event.code})`}]\x1b[0m\r\n`);
+      // A program is named by its own word; a plain shell by the window's language.
+      const what = mobileDevelopment ? "flutter" : (harness ?? t("terminal-terminal-shell"));
+      const said = t("terminal-terminal-exited", { what, code_flag: event.code === null ? "no" : "yes", code: event.code === null ? "" : String(event.code) });
+      term.write(`\r\n\x1b[2m[${said}]\x1b[0m\r\n`);
       live.exited = true;
       if (live.start) live.start = startOnExit(live.start);
       // Words owed go with the shell: nothing to type into, and the tab's

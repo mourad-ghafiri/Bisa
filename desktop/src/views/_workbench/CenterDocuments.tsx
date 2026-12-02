@@ -28,7 +28,7 @@ import { useServing } from "../../shell/useServing";
 import { annotatable } from "./serversModel.mjs";
 import { BrowserDoc } from "./BrowserDoc";
 import { useDevices } from "../../shell/devicesStore";
-import { deviceById, deviceIcon, deviceNote, deviceTitle } from "./devicesModel.mjs";
+import { deviceForTab, deviceIcon, deviceNote, deviceTitle } from "./devicesModel.mjs";
 import {
   closeExitedTerminalTabs,
   focusTerminalTab,
@@ -223,8 +223,9 @@ export function CenterDocuments({
     const isPreview = previews.includes(tid);
     if (t.kind === "device") {
       // A device's name and state from the devices store (ide/19); the id
-      // until the list is read.
-      const d = deviceById(devicesHere, t.id);
+      // until the list is read. The tab is its device's across a boot — an
+      // emulator is kept under its image, which its id leaves when it boots.
+      const d = deviceForTab(devicesHere, t.id);
       return {
         id: tid,
         label: d?.name ?? tabLabel(t),

@@ -1,6 +1,7 @@
 # Built-in skill: Flutter Development — the app on a device this machine can reach, and the
-# mobile tools that list, boot and capture them. Who may use the mobile tools is the workspace's
-# word (`mobile_development.agents`, *everyone* by default); with it at *assigned*, carrying this skill is what
+# mobile tools that list, boot, capture and set the look of them. Who may use the mobile tools is
+# the workspace's word (`mobile_development.agents`, *everyone* by default); with it at *assigned*,
+# carrying this skill — or the UI/UX Design skill, for the agent that judges the screens — is what
 # lets an agent through.
 
 [skill]
@@ -18,7 +19,7 @@ note; you read the screen back with a screenshot. Nothing here needs a window op
 works in a goal that runs unattended too.
 
 Who may use the tools is the workspace's word (`mobile_development.agents`: everyone — the default — agents
-with this skill, or nobody), and which platforms this machine develops for is its own
+with this skill or the UI/UX Design skill, or nobody), and which platforms this machine develops for is its own
 (`mobile_development.platforms`: both, iOS only, Android only). A refusal is a sentence naming why; say it to
 the person and stop rather than working around it.
 
@@ -30,6 +31,7 @@ the person and stop rather than working around it.
 | `mobile_development_devices` | the simulators, emulators and phones here, of the platforms that are on: id, name, platform, kind, state — the id is what `flutter run -d` takes |
 | `mobile_development_boot` | boot a simulator, or start an emulator's image, by id; answers once it is up, with the run line |
 | `mobile_development_screenshot` | a PNG of a device's screen as it is now, saved on this machine; answers the file's path — read the file to see the app |
+| `mobile_development_appearance` | set a simulator's or an emulator's look — `scheme` light or dark, `text_size` default, larger or largest; it stays until it is set again, and a phone's is its owner's to set |
 
 ## The loop
 
@@ -45,7 +47,12 @@ the person and stop rather than working around it.
    it, `q` stops it. A change to a platform folder, a plugin or `pubspec.yaml` needs a restart, and
    a new plugin `flutter pub get` first.
 5. `mobile_development_screenshot` the device and read the file: a layout, a colour, a state, an empty screen
-   where a widget should be. What you cannot see on the screen, you have not finished.
+   where a widget should be. What you cannot see on the screen, you have not finished. When the
+   change is one a person sees, look in light, in dark and at the largest text —
+   `mobile_development_appearance`, a screenshot after each — and leave the device on the default
+   text size. Where the workspace follows the UI/UX Design skill (your prompt says so), that skill
+   is what the screen is judged by: read it with `skill_read`, its Native mobile section before
+   the first edit.
 6. Check with the project's own checks: `flutter analyze`, `flutter test`, and the integration
    tests in their own folder beside `test/`, run with `flutter test` on that folder and `-d <id>`,
    when the project has them. A project's own end-to-end suite on a real device is the person's

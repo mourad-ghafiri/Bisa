@@ -865,7 +865,7 @@ export function tabLabel(tab) {
   if (!tab) return "";
   if (tab.kind === "terminal") return tr("workbench-workbench-terminal", { key: tab.key });
   if (tab.kind === "browser") return tr("workbench-workbench-browser", { key: tab.key });
-  if (tab.kind === "device") return tr("workbench-workbench-device", { tab: tab.id.slice(0, 8) });
+  if (tab.kind === "device") return tr("workbench-workbench-device", { tab: shortDeviceId(tab.id) });
   if (tab.kind === "patch") return `${basenameOf(tab.path)} · ${SIDE_WORD[sideOf(tab)]}`;
   if (tab.kind === "commit") return tab.sha.slice(0, 7);
   if (tab.kind === "artifact") return tab.title || tr("workbench-workbench-artifact-2");
@@ -874,6 +874,17 @@ export function tabLabel(tab) {
   if (tab.kind === "loose") return basenameOf(tab.path);
   if (tab.kind !== "file") return KIND_LABEL[tab.kind] ?? tab.kind;
   return basenameOf(tab.path);
+}
+
+/**
+ * A device's id as a tab can carry it until the list names the device: a
+ * simulator's long identifier cut to its first group, a short one — an
+ * emulator's image, a serial — whole. Cutting `emulator-5554` to eight
+ * letters named every emulator *Device emulator*.
+ * @param {string} id
+ */
+function shortDeviceId(id) {
+  return id.length > 20 ? id.slice(0, 8) : id;
 }
 
 function basenameOf(path) {

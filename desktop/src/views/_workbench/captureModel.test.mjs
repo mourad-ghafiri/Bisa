@@ -5,12 +5,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { EMPTY_CAPTURE_DRAFT, addCapture, captureChips, captureLabel, capturesContent, capturesKey, capturesTarget, markWords, removeCapture, setCaptureMessage } from "./captureModel.mjs";
+import { EMPTY_CAPTURE_DRAFT, addCapture, beginRefusal, captureChips, captureLabel, capturesContent, capturesKey, capturesTarget, markWords, pendingKey, removeCapture, setCaptureMessage } from "./captureModel.mjs";
 import { chipLabel, fitsBudget, sameChip } from "./contextChips.mjs";
 
 const shot = (n) => ({ sha256: String(n).repeat(64).slice(0, 64), name: `mobile-A-${n}.png`, mime: "image/png", size: 1000 });
 
-test("a capture is added with the next number and its picture, removed with the numbers kept, and a note with no words adds nothing", () => {
+test("a capture is added with the next id and its picture, removed with no id reused, and a note with no words adds nothing", () => {
   let draft = addCapture(EMPTY_CAPTURE_DRAFT, { shot: shot(1), mark: { x: 120, y: 340, width: 200, height: 48 }, label: "iPhone 16", width: 1170, height: 2532 }, " make the button blue ");
   assert.equal(draft.captures.length, 1);
   assert.equal(draft.captures[0].id, 1);
@@ -22,7 +22,7 @@ test("a capture is added with the next number and its picture, removed with the 
   assert.equal(draft.captures[1].width, null);
   const fewer = removeCapture(draft, 1);
   assert.deepEqual(fewer.captures.map((c) => c.id), [2]);
-  assert.equal(fewer.seq, 3, "numbers are never reused");
+  assert.equal(fewer.seq, 3, "an id is never reused — the numbers shown follow the list");
   assert.equal(removeCapture(draft, 99), draft);
   assert.equal(setCaptureMessage(draft, "please").message, "please");
 });
@@ -48,6 +48,15 @@ test("the captures become one chip each carrying the picture and the mark, the s
   assert.ok(capturesContent("please", 2).startsWith("please\n\nEach of the 2 captured screens"));
   assert.ok(capturesContent("", 1).includes("Hot reload"));
   assert.equal(capturesKey("workstream:w1", "AAAA-1"), "workstream:w1|captures|AAAA-1");
+  assert.equal(pendingKey("workstream:w1", "AAAA-1"), "workstream:w1|capture-pending|AAAA-1", "the mark waiting for its note is the session's too");
+});
+
+test("a new mark waits for the one before it: a second drag never replaces a capture that has no note yet", () => {
+  const ready = { up: true, taking: false, pending: false };
+  assert.equal(beginRefusal(ready), null);
+  assert.equal(beginRefusal({ ...ready, pending: true }), "pending", "the first mark keeps its picture until it is noted or cancelled");
+  assert.equal(beginRefusal({ ...ready, taking: true, pending: true }), "taking", "a picture being taken is what is happening");
+  assert.equal(beginRefusal({ up: false, taking: true, pending: true }), "down", "a device that went down has no screen to mark");
 });
 
 test("a mark's words name the whole screen or the rectangle", () => {

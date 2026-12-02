@@ -827,9 +827,10 @@ pub struct CatalogEntry {
     pub description: String,
     pub tags: Tags,
     /// What this entry pulls in with it — agent slugs for a team or a channel,
-    /// skill slugs for an agent, and for a workflow the agent slugs its steps
-    /// name plus the templates its `spawn` steps start, spelled
-    /// `workflow:<slug>`. Installing the entry installs these too, so a
+    /// skill slugs for an agent (the ones it carries, then the ones that come
+    /// with it and that it does not carry), and for a workflow the agent
+    /// slugs its steps name plus the templates its `spawn` steps start,
+    /// spelled `workflow:<slug>`. Installing the entry installs these too, so a
     /// picker can say what a choice actually costs before it is made.
     pub requires: Vec<String>,
     /// Whether an object with this id already exists here.
@@ -942,8 +943,12 @@ pub struct CatalogDescription {
 /// What a description says beyond the fields every kind shares.
 #[derive(Clone, Debug, PartialEq)]
 pub enum CatalogDetail {
-    /// The skill slugs the agent carries.
-    Agent { skills: Vec<String> },
+    /// The skill slugs the agent carries, and the ones that come with it
+    /// and that it does not carry.
+    Agent {
+        skills: Vec<String>,
+        companions: Vec<String>,
+    },
     /// The names of the catalog agents that carry the skill, in catalog order.
     Skill { carried_by: Vec<String> },
     /// The members' names, in the team's order.
@@ -1004,7 +1009,10 @@ impl Catalog {
                             a.name,
                             a.description.unwrap_or_default(),
                             a.tags,
-                            CatalogDetail::Agent { skills: a.skills },
+                            CatalogDetail::Agent {
+                                skills: a.skills,
+                                companions: a.companions,
+                            },
                         )
                     }
                     CatalogKind::Skill => {
@@ -1176,11 +1184,31 @@ pub(crate) struct AgentBody {
     /// Skill slugs, which are the skill ids.
     #[serde(default)]
     pub(crate) skills: Vec<String>,
+    /// Skill slugs that come with the agent and that it does not carry:
+    /// what the workspace's word, not the agent's own list, holds its work
+    /// to — the design skill, which a session reads with `skill_read` where
+    /// `design.agents` says so (06 § Skills). An install and an update bring
+    /// them; the agent's record never names them, so they ride no prompt
+    /// and count toward no cap.
+    #[serde(default)]
+    pub(crate) companions: Vec<String>,
     #[serde(default)]
     pub(crate) respond: bisa_core::RespondPolicy,
 }
 
 impl AgentBody {
+    /// What installing the agent brings: the skills it carries, in its
+    /// order, then the ones that come with it.
+    pub(crate) fn requires(&self) -> Vec<String> {
+        let mut out = self.skills.clone();
+        for companion in &self.companions {
+            if !out.contains(companion) {
+                out.push(companion.clone());
+            }
+        }
+        out
+    }
+
     /// The creation record this definition becomes. Provenance is not in it:
     /// the caller states the origin, because a TOML cannot claim one.
     pub(crate) fn into_new_agent(self) -> NewAgent {
@@ -1769,11 +1797,12 @@ impl Workspace {
                     .as_ref()
                     .filter(|stored| this_entrys_agent(&stored.origin, slug))
                     .map(|stored| restated_agent(stored, &a) != *stored);
+                let requires = a.requires();
                 (
                     a.name,
                     a.description.unwrap_or_default(),
                     bundle_tags(&a.tags),
-                    a.skills,
+                    requires,
                     stored.is_some(),
                 )
             }
@@ -3590,10 +3619,11 @@ mod bundle_tests {
 
     /// The one catalog skill with reference sections: the UI/UX Designer's
     /// own, carried by the Developer too, since most screen work is built by
-    /// one and judged by the other. The section list is the skill's table of
-    /// contents — what `skill_read` answers and what the body's index names —
-    /// so a renamed or dropped section is caught here, not by a session that
-    /// asked for a section that is gone.
+    /// one and judged by the other — and the one the Mobile Developer comes
+    /// with. The section list is the skill's table of contents — what
+    /// `skill_read` answers and what the body's index names — so a renamed
+    /// or dropped section is caught here, not by a session that asked for a
+    /// section that is gone.
     #[test]
     fn the_ui_ux_design_skill_is_carried_by_the_designer_and_the_developer_and_splits_into_its_sections(
     ) {
@@ -3623,6 +3653,7 @@ mod bundle_tests {
                 "Review protocol and report",
                 "Accessibility checks",
                 "Responsive and viewports",
+                "Native mobile",
                 "Type, colour, space",
                 "Motion",
                 "States and copy",
@@ -3643,6 +3674,109 @@ mod bundle_tests {
                 section.markdown.len()
             );
         }
+    }
+
+    /// Design reaches the device (ide/19): the skill's procedure has a
+    /// device path beside the browser's, its refusals cover the mobile tools
+    /// and a session with no tools at all, the section an agent reads before
+    /// a mobile screen rests on each platform's own pages, the designer and
+    /// the Mobile Developer name the tools they look with, and the Flutter
+    /// skill sends its reader to the design skill for what to judge.
+    #[test]
+    fn the_design_skill_the_designer_and_the_flutter_skill_reach_the_device() {
+        let skills: HashMap<&str, SkillBody> = parsed_skills().into_iter().collect();
+        let design = bisa_core::skill::parts(&skills[bisa_core::design::DESIGN_SKILL].content);
+        for tool in [
+            "mobile_development_devices",
+            "mobile_development_boot",
+            "mobile_development_appearance",
+            "mobile_development_screenshot",
+        ] {
+            assert!(design.body.contains(tool), "the device path names {tool}");
+        }
+        assert!(
+            design
+                .body
+                .contains("**Native mobile** before the first edit"),
+            "the body says when the section is read"
+        );
+        assert!(
+            design.body.contains("The mobile tools refuse you")
+                && design
+                    .body
+                    .contains("You have none of the platform's tools"),
+            "a refusal by the mobile tools, and a session with no tools, are both covered"
+        );
+        assert!(
+            !design
+                .body
+                .contains("the files under `reference/` beside this one"),
+            "a section is read with the tool wherever the skill arrived; a file is named \
+             only by the file that has them"
+        );
+        let native = design
+            .sections
+            .iter()
+            .find(|s| s.slug == "native-mobile")
+            .expect("the section");
+        for source in [
+            "https://developer.apple.com/design/human-interface-guidelines/",
+            "https://developer.android.com/",
+            "https://api.flutter.dev/",
+        ] {
+            assert!(native.markdown.contains(source), "rests on {source}");
+        }
+        for said in [
+            "44×44 pt",
+            "48×48 dp",
+            "`text_size` `largest`",
+            "They do not tap or type",
+            "What a screenshot cannot show",
+        ] {
+            assert!(native.markdown.contains(said), "says {said:?}");
+        }
+        let agents: HashMap<&str, AgentBody> = parsed_agents().into_iter().collect();
+        for (slug, tools) in [
+            (
+                "ux-designer",
+                &[
+                    "mobile_development_appearance",
+                    "mobile_development_screenshot",
+                ][..],
+            ),
+            (
+                "mobile-developer",
+                &[
+                    "mobile_development_devices",
+                    "mobile_development_boot",
+                    "mobile_development_screenshot",
+                    "mobile_development_appearance",
+                ][..],
+            ),
+        ] {
+            for tool in tools {
+                assert!(
+                    agents[slug].system_prompt.contains(tool),
+                    "agent {slug}: looks with {tool}"
+                );
+            }
+        }
+        assert!(
+            agents["ux-designer"]
+                .description
+                .as_deref()
+                .is_some_and(|d| d.contains("a mobile app on a device")),
+            "the designer's row says where it looks"
+        );
+        let flutter = &skills["flutter-development"].content;
+        assert!(
+            flutter.contains("| `mobile_development_appearance` |"),
+            "the Flutter skill lists the fifth tool"
+        );
+        assert!(
+            flutter.contains("UI/UX Design skill") && flutter.contains("skill_read"),
+            "… and sends its reader to the design skill, read with the tool"
+        );
     }
 
     /// The M5 lesson, kept as a gate: an agent that ships one model is one
@@ -3813,7 +3947,51 @@ suited_for = "quick edits"
                     "agent {slug}: names skill {s:?}, which the catalog does not ship",
                 );
             }
+            // What comes with an agent is a catalog skill it does not carry:
+            // a companion it also carried would be said twice in a plan.
+            for c in &a.companions {
+                assert!(
+                    skills.contains(c.as_str()),
+                    "agent {slug}: comes with skill {c:?}, which the catalog does not ship",
+                );
+                assert!(
+                    !a.skills.contains(c),
+                    "agent {slug}: carries {c:?} and names it as a companion too",
+                );
+            }
         }
+    }
+
+    /// The design skill reaches the Mobile Developer without becoming its
+    /// seventh skill: the agent comes with it, and nothing else in the
+    /// catalog has a companion — the key is for a skill the workspace's
+    /// word holds an agent to, not a second skill list.
+    #[test]
+    fn the_mobile_developer_comes_with_the_design_skill_and_nothing_else_has_a_companion() {
+        for (slug, a) in parsed_agents() {
+            let expected: &[&str] = if slug == "mobile-developer" {
+                &[bisa_core::design::DESIGN_SKILL]
+            } else {
+                &[]
+            };
+            assert_eq!(a.companions, expected, "agent {slug}");
+        }
+        let (_, developer) = parsed_agents()
+            .into_iter()
+            .find(|(slug, _)| *slug == "mobile-developer")
+            .unwrap();
+        assert_eq!(developer.skills.len(), MAX_CATALOG_SKILLS, "its six");
+        assert_eq!(developer.requires().len(), MAX_CATALOG_SKILLS + 1);
+        assert_eq!(
+            developer.requires().last().map(String::as_str),
+            Some(bisa_core::design::DESIGN_SKILL)
+        );
+        // A companion the agent already carries is brought once.
+        let twice = AgentBody {
+            companions: vec!["drawing".into(), "ui-ux-design".into()],
+            ..developer
+        };
+        assert_eq!(twice.requires().len(), MAX_CATALOG_SKILLS + 1);
     }
 
     #[test]
@@ -3895,6 +4073,7 @@ suited_for = "quick edits"
         "mobile_development_devices",
         "mobile_development_boot",
         "mobile_development_screenshot",
+        "mobile_development_appearance",
         // Work-item sessions.
         "get_run",
         "yield_result",

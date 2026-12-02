@@ -481,6 +481,7 @@ fn mobile_development_is_off_until_this_machine_says_otherwise() {
         turn("which devices", "mobile_development_devices", json!({}), "None that I may list."),
         turn("boot one", "mobile_development_boot", json!({"device": "a-device-nobody-has"}), "None that I may boot."),
         turn("the screen", "mobile_development_screenshot", json!({"device": "a-device-nobody-has"}), "None that I may read."),
+        turn("its look", "mobile_development_appearance", json!({"device": "a-device-nobody-has", "scheme": "dark"}), "None that I may set."),
     ]}));
     ws.start();
     let (shelf, _tree) = a_checkout(&ws, "shelf");
@@ -511,6 +512,11 @@ fn mobile_development_is_off_until_this_machine_says_otherwise() {
             "POST",
             "/mobile-development/devices/a-device-nobody-has/screenshot".to_string(),
             None,
+        ),
+        (
+            "POST",
+            "/mobile-development/devices/a-device-nobody-has/look".to_string(),
+            Some(json!({"scheme": "dark"})),
         ),
         (
             "GET",
@@ -559,6 +565,11 @@ fn mobile_development_is_off_until_this_machine_says_otherwise() {
             "read the screen, please",
             "None that I may read.",
             "mobile_development_screenshot",
+        ),
+        (
+            "set its look to dark, please",
+            "None that I may set.",
+            "mobile_development_appearance",
         ),
     ] {
         ws.ok(&["conversation", "post", talk, words]);

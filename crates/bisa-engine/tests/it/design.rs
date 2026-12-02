@@ -4,19 +4,25 @@
 //! `skill_read`, a carrier gets the skill and no sentence, and a harness
 //! without the platform's tools is handed the skill whole and told so; under
 //! *assigned* nobody but a carrier hears of it; under *nobody* the skill
-//! leaves every session. And the agent's role opens every work item.
+//! leaves every session. The sentence names the device beside the browser
+//! only where the mobile tools would answer the session, and the catalog's
+//! Mobile Developer — which comes with the skill and does not carry it —
+//! reads it. And the agent's role opens every work item.
 
-use crate::common::{engine_with, guided, run_spec, yielding};
-use bisa_core::design::{DESIGN_NOTE, DESIGN_NOTE_APPENDED};
+use crate::common::{
+    catalog_with, design_off_config, engine_with, guided, run_spec, workspace, yielding,
+};
+use bisa_core::design::{DESIGN_NOTE, DESIGN_NOTE_APPENDED, DESIGN_NOTE_ON_DEVICE};
 use bisa_core::workitem::{WorkItemSpec, WorkItemState};
 use bisa_core::{
-    Agent, Assignee, Budget, GoalId, HarnessCaps, RespondPolicy, SettingScope, SkillId, ToolTier,
-    WorkItemId,
+    Agent, AgentId, Assignee, Budget, GoalId, HarnessCaps, RespondPolicy, SettingScope, SkillId,
+    ToolTier, WorkItemId,
 };
-use bisa_engine::{Engine, SubmitRequest};
+use bisa_engine::{Engine, EngineConfig, SubmitRequest};
 use bisa_harness::mock::MockAdapter;
 use bisa_harness::SessionSpec;
-use bisa_store::{NewAgent, NewSkill, Workspace};
+use bisa_mobile_development::FakeMobileDevelopment;
+use bisa_store::{CatalogKind, NewAgent, NewSkill, Workspace};
 use serde_json::json;
 use std::sync::{Arc, Mutex};
 use std::time::SystemTime;
@@ -258,6 +264,135 @@ async fn the_note_is_silent_while_the_skill_is_not_installed() {
     assert!(
         !prompt.contains("UI/UX Design") && !prompt.contains("skill_read"),
         "nothing to point at yet:\n{prompt}"
+    );
+    engine.shutdown().await;
+}
+
+/// An engine that holds the mobile tools — a fake's — beside its harnesses.
+fn engine_with_devices(dir: &tempfile::TempDir, adapters: Vec<MockAdapter>) -> Engine {
+    let config = EngineConfig {
+        mobile_development: Some(Arc::new(FakeMobileDevelopment::new())),
+        ..design_off_config()
+    };
+    Engine::start(workspace(dir), catalog_with(adapters), config).unwrap()
+}
+
+fn set(ws: &Workspace, scope: SettingScope, key: &str, value: serde_json::Value) {
+    ws.set_setting(scope, None, key, value).unwrap();
+}
+
+/// Where the mobile tools would answer the session, the sentence sends the
+/// agent to the device as well as the browser; where they would refuse it —
+/// the switch off, the workspace's word against this agent — it names the
+/// browser alone: a session is never sent to tools that would refuse it. A
+/// harness with no platform tools is told it has none, of either kind.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_sentence_names_the_device_only_where_the_mobile_tools_would_answer() {
+    let dir = tempfile::tempdir().unwrap();
+    let adapter = yielding("mock", json!({"ok": true}));
+    let mut toolless = yielding("toolless", json!({"ok": true}));
+    toolless.caps = HarnessCaps::STEER | HarnessCaps::FOLLOW_UP;
+    let (mock, bare) = (Mock::hold(&adapter), Mock::hold(&toolless));
+    let engine = engine_with_devices(&dir, vec![adapter, toolless]);
+    let ws = engine.workspace();
+    install_design(ws);
+    let plain = agent(ws, "Scout", "mock", vec![]);
+    let outsider = agent(ws, "Away", "toolless", vec![]);
+    // Off, as a fresh workspace is: the browser alone.
+    run(&engine, Some(plain.id.as_str()), "mock").await;
+    set(
+        ws,
+        SettingScope::Machine,
+        "mobile_development.enabled",
+        json!(true),
+    );
+    run(&engine, Some(plain.id.as_str()), "mock").await;
+    run(&engine, Some(outsider.id.as_str()), "toolless").await;
+    set(
+        ws,
+        SettingScope::Workspace,
+        "mobile_development.agents",
+        json!("assigned"),
+    );
+    run(&engine, Some(plain.id.as_str()), "mock").await;
+    let prompts = mock.prompts();
+    assert!(
+        prompts[0].contains(DESIGN_NOTE) && !prompts[0].contains(DESIGN_NOTE_ON_DEVICE),
+        "mobile development off: the browser alone:\n{}",
+        prompts[0]
+    );
+    assert!(
+        prompts[1].contains(DESIGN_NOTE_ON_DEVICE) && !prompts[1].contains(DESIGN_NOTE),
+        "on, and everyone may ask: the device beside the browser:\n{}",
+        prompts[1]
+    );
+    assert!(
+        prompts[1].contains("mobile_development_screenshot"),
+        "… in a prompt that names the tools:\n{}",
+        prompts[1]
+    );
+    assert!(
+        prompts[2].contains(DESIGN_NOTE) && !prompts[2].contains(DESIGN_NOTE_ON_DEVICE),
+        "assigned, and this agent carries neither skill: not sent to a device:\n{}",
+        prompts[2]
+    );
+    let prompt = bare.prompts().remove(0);
+    assert!(
+        prompt.contains(DESIGN_NOTE_APPENDED)
+            && !prompt.contains(DESIGN_NOTE_ON_DEVICE)
+            && !prompt.contains("mobile_development_"),
+        "no platform tools: told so, and of no tool of a device:\n{prompt}"
+    );
+    engine.shutdown().await;
+}
+
+/// The catalog's Mobile Developer keeps its six skills and comes with the
+/// design skill: its session reads the sentence — the device's, on a machine
+/// that develops for mobile — and reads the skill with the tool, never as a
+/// seventh skill in its prompt.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_catalogs_mobile_developer_is_sent_to_the_design_skill_and_to_the_device() {
+    let dir = tempfile::tempdir().unwrap();
+    let adapter = yielding("mock", json!({"ok": true}));
+    let mock = Mock::hold(&adapter);
+    let engine = engine_with_devices(&dir, vec![adapter]);
+    let ws = engine.workspace();
+    let installed = ws.install(CatalogKind::Agent, "mobile-developer").unwrap();
+    assert!(
+        installed.skills.iter().any(|s| s == "ui-ux-design"),
+        "the design skill comes with it: {installed:?}"
+    );
+    let stored = ws
+        .get_agent(&AgentId::new("mobile-developer").unwrap())
+        .unwrap();
+    assert!(
+        stored.skills.iter().all(|s| s.as_str() != "ui-ux-design"),
+        "… and it does not carry it: {:?}",
+        stored.skills
+    );
+    // The test's harness stands in for the one the catalog names.
+    let developer = ws
+        .update_agent(Agent {
+            harness: "mock".into(),
+            ..stored
+        })
+        .unwrap();
+    set(
+        ws,
+        SettingScope::Machine,
+        "mobile_development.enabled",
+        json!(true),
+    );
+    run(&engine, Some(developer.id.as_str()), "mock").await;
+    let prompt = mock.prompts().remove(0);
+    assert!(
+        prompt.contains(DESIGN_NOTE_ON_DEVICE),
+        "sent to the skill, and to the device:\n{prompt}"
+    );
+    assert!(
+        prompt.contains("## Skill: Flutter Development")
+            && !prompt.contains("## Skill: UI/UX Design"),
+        "its own six ride the prompt; the design skill is read with the tool:\n{prompt}"
     );
     engine.shutdown().await;
 }

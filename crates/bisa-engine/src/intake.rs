@@ -3827,18 +3827,63 @@ pub enum MobileDevelopmentAction {
     Boot,
     /// A device's screen as a PNG, answered by path.
     Screenshot,
+    /// Set a simulator's or an emulator's look: light or dark, its text size.
+    Appearance,
 }
 
 /// One mobile request, as the tool sent it.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 pub struct MobileDevelopmentRequest {
     pub action: MobileDevelopmentAction,
-    /// The device's id, for `boot` and `screenshot`.
+    /// The device's id, for `boot`, `screenshot` and `appearance`.
     #[serde(default)]
     pub device: Option<String>,
     /// For `status`: examine the machine again rather than answer the last look.
     #[serde(default)]
     pub fresh: Option<bool>,
+    /// For `appearance`: `light` or `dark`.
+    #[serde(default)]
+    pub scheme: Option<String>,
+    /// For `appearance`: `default`, `larger` or `largest`.
+    #[serde(default)]
+    pub text_size: Option<String>,
+}
+
+/// The look an `appearance` request names, in the wire's words. A word that
+/// is none of them is said back, never guessed at; a blank one is a part
+/// left out; a request that names no part is told what it may set.
+fn look_asked(
+    request: &MobileDevelopmentRequest,
+) -> Result<crate::mobile_development::Look, String> {
+    use crate::mobile_development::{Look, Scheme, TextSize};
+    let word = |given: &Option<String>| {
+        given
+            .as_deref()
+            .map(str::trim)
+            .filter(|w| !w.is_empty())
+            .map(str::to_string)
+    };
+    let scheme = match word(&request.scheme) {
+        None => None,
+        Some(w) => {
+            Some(Scheme::parse(&w).ok_or_else(|| format!("scheme is light or dark, not {w:?}"))?)
+        }
+    };
+    let text_size = match word(&request.text_size) {
+        None => None,
+        Some(w) => Some(
+            TextSize::parse(&w)
+                .ok_or_else(|| format!("text_size is default, larger or largest, not {w:?}"))?,
+        ),
+    };
+    let look = Look { scheme, text_size };
+    if look.is_empty() {
+        return Err(
+            "say what to set: scheme (light or dark), text_size (default, larger or largest), or both"
+                .to_string(),
+        );
+    }
+    Ok(look)
 }
 
 async fn mobile_development(
@@ -3848,26 +3893,26 @@ async fn mobile_development(
     agent: Option<String>,
     work_item: Option<WorkItemId>,
 ) -> serde_json::Value {
-    let agent_id = resolve_recall_agent(inner, agent, work_item).unwrap_or_else(AgentId::general);
+    // The agent as it is: a session no agent can be resolved for is
+    // nobody's assignment, and is never counted as the General Agent.
+    let agent_id = resolve_recall_agent(inner, agent, work_item);
     let facts = scope
         .map(|s| crate::conversation::scope_facts(inner, s))
         .unwrap_or_default();
-    let project = facts.project();
+    // The project whose word binds the session: the checkout's for a
+    // conversation about one, the work item's for a step placed in one.
+    let project = crate::browser::project_of(inner, &facts, work_item);
     let access = crate::mobile_development::access(inner, project);
     let has_skill = || {
-        inner
-            .ws
-            .get_agent(&agent_id)
-            .map(|a| {
-                a.skills
-                    .iter()
-                    .any(|s| s.as_str() == crate::mobile_development::MOBILE_DEVELOPMENT_SKILL)
-            })
-            .unwrap_or(false)
+        agent_id
+            .as_ref()
+            .and_then(|id| inner.ws.get_agent(id).ok())
+            .is_some_and(|a| crate::mobile_development::assigned_by(&a.skills))
     };
     // The platform of the device named is checked by the op itself, which
     // reads the list: the policy here is the switch and the agent.
-    if let Some(why) = access.refusal(&agent_id, has_skill, None) {
+    if let Some(why) = access.refusal(agent_id.as_ref(), has_skill, None) {
+        tracing::info!(agent = ?agent_id, action = ?request.action, why, "mobile development request refused by policy");
         return err(why);
     }
     let device = || {
@@ -3887,13 +3932,18 @@ async fn mobile_development(
         }
         MobileDevelopmentAction::Devices => crate::mobile_development::devices(inner, project)
             .await
-            .map(|d| json!({"devices": d}))
+            .map(|d| json!(d))
             .map_err(|e| e.to_string()),
         MobileDevelopmentAction::Boot => match device() {
-            Ok(id) => crate::mobile_development::boot(inner, project, id)
-                .await
-                .map(|d| json!({"device": d}))
-                .map_err(|e| e.to_string()),
+            Ok(id) => match crate::mobile_development::boot(inner, project, id).await {
+                // The line that runs the app on it, with the Flutter found
+                // here — `null` when none was.
+                Ok(d) => {
+                    let run = crate::mobile_development::run_line(inner, &d.id).await;
+                    Ok(json!({"device": d, "run": run}))
+                }
+                Err(e) => Err(e.to_string()),
+            },
             Err(why) => Err(why),
         },
         MobileDevelopmentAction::Screenshot => match device() {
@@ -3901,8 +3951,19 @@ async fn mobile_development(
                 .await
                 .map(|s| json!(s))
                 .map_err(|e| e.to_string()),
-            Err(why) => Err(why), // LCOV_EXCL_LINE an arm no intake journey stages; out by decision
+            Err(why) => Err(why),
         },
+        // What to set is read before the device is looked for: a word that
+        // names no look costs no listing.
+        MobileDevelopmentAction::Appearance => {
+            match look_asked(&request).and_then(|look| device().map(|id| (id, look))) {
+                Ok((id, look)) => crate::mobile_development::set_look(inner, project, id, look)
+                    .await
+                    .map(|a| json!(a))
+                    .map_err(|e| e.to_string()),
+                Err(why) => Err(why),
+            }
+        }
     };
     match result {
         Ok(result) => json!({"ok": true, "result": result}),

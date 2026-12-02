@@ -17,7 +17,8 @@ tool.
 ## Agents (32)
 
 Every prompt ends with its tool wiring: what the role reads before it starts, which tool carries its output,
-and when it stops to ask a human. Every agent is `claude-code` with a primary model and a fallback.
+and when it stops to ask a human. Every agent is `claude-code` with a primary model and a fallback. Where a row says
+*comes with*, an install brings that skill too and the agent does not carry it: its sessions read it with `skill_read`.
 
 | Agent | Slug | For | Tags | Skills |
 |---|---|---|---|---|
@@ -39,7 +40,7 @@ and when it stops to ask a human. Every agent is `claude-code` with a primary mo
 | **General Advisor** | `general-advisor` | The one to ask when you do not know who to ask: orients an unfamiliar problem, names the specialist who actually owns it, and hands it over. | `discovery` `management` `thinking` | `options-and-tradeoffs`, `evidence-and-citation`, `embedded-browser`, `drawing` |
 | **Legal Advisor** | `legal-advisor` | An issue-spotter, not a lawyer: asks which jurisdictions apply, flags entity, contract, data, employment, IP and tax exposure, and names when to get counsel. | `business` `legal` `review` | `evidence-and-citation`, `options-and-tradeoffs`, `embedded-browser`, `drawing` |
 | **Marketing Manager** | `marketing-manager` | Positioning, messaging, and the campaign and budget behind them; every campaign is tied to a number it must move. | `business` `marketing` | `positioning-and-messaging`, `unit-economics`, `embedded-browser`, `drawing` |
-| **Mobile Developer** | `mobile-developer` | Builds and ships Flutter apps for iOS and Android: runs them on the simulators, emulators and phones here, reads the screen, and takes a release to the App Store and Google Play step by step. | `code` `engineering` `mobile` | `workstream-workflow`, `flutter-development`, `app-store-publishing`, `google-play-publishing`, `embedded-browser`, `drawing` |
+| **Mobile Developer** | `mobile-developer` | Builds and ships Flutter apps for iOS and Android: runs them on the simulators, emulators and phones here, reads the screen, and takes a release to the App Store and Google Play step by step. | `code` `engineering` `mobile` | `workstream-workflow`, `flutter-development`, `app-store-publishing`, `google-play-publishing`, `embedded-browser`, `drawing` — comes with `ui-ux-design` |
 | **Performance Marketer** | `performance-marketer` | Paid acquisition as experiments: one hypothesis, a budget cap and a stop rule agreed up front, judged on CAC and payback. | `data` `marketing` | `unit-economics`, `embedded-browser`, `drawing` |
 | **Product Manager** | `product-manager` | Sharpens a raw goal: interviews the human, revises the statement in their words, decides how the outcome is judged, and hands the shape of the work to the Workflow Agent. | `discovery` `planning` `product` | `acceptance-criteria`, `work-item-decomposition`, `embedded-browser`, `drawing` |
 | **Project Manager** | `project-manager` | Sequences the work, names dependencies and the critical path, staffs items, and unblocks what is stuck. | `delivery` `management` `planning` | `work-item-decomposition`, `connectors`, `embedded-browser`, `drawing` |
@@ -52,7 +53,7 @@ and when it stops to ask a human. Every agent is `claude-code` with a primary mo
 | **Social Media Manager** | `social-media-manager` | Channel-native posts and the calendar behind them: platform norms, a hook in the first line, one idea per post. | `content` `marketing` | `positioning-and-messaging`, `embedded-browser`, `drawing` |
 | **Site Reliability Engineer** | `sre` | Incident triage: reads the failing check's output, diagnoses, states the blast radius, and sharpens the spawned incident goal. | `ops` `quality` | `incident-triage`, `connectors`, `embedded-browser`, `drawing` |
 | **Technical Writer** | `technical-writer` | Documentation, reference and guides for the audience the work item names, checked against what the system does today. | `product` `writing` | `evidence-and-citation`, `embedded-browser`, `drawing` |
-| **UI/UX Designer** | `ux-designer` | Designs, reviews and fixes what a person sees and does on a screen — flows, states, words and pixels — with evidence from the embedded browser at a phone's width and a desk's, light and dark. | `design` `product` | `ui-ux-design`, `structured-brainstorming`, `embedded-browser`, `drawing` |
+| **UI/UX Designer** | `ux-designer` | Designs, reviews and fixes what a person sees and does on a screen — flows, states, words and pixels — with evidence from the embedded browser at a phone's width and a desk's, or from a mobile app on a device, light and dark. | `design` `product` | `ui-ux-design`, `structured-brainstorming`, `embedded-browser`, `drawing` |
 
 ## Skills (27)
 
@@ -83,7 +84,7 @@ The system prompt is the role; a skill is a procedure. One library entry, refere
 | `structured-brainstorming` | Use when you need a wide field of ideas before choosing, and the first three ideas are the obvious ones. | `discovery` `thinking` | Facilitator, UI/UX Designer |
 | `test-strategy` | Use when deciding what to test and at which level, before writing tests or reviewing coverage. | `engineering` `quality` | Developer, QA Engineer |
 | `threat-modeling` | Use when designing or auditing a system that holds data, takes input, or spends money. | `design` `security` | Red Team, Security Engineer |
-| `ui-ux-design` | Use when work changes what a person sees or does on a screen: design, review or fix it with evidence from the embedded browser, phone and desk, light and dark. | `design` `product` | Developer, UI/UX Designer |
+| `ui-ux-design` | Use when work changes what a person sees or does on a screen: design, review or fix it with evidence from the embedded browser or a device, light and dark. | `design` `product` | Developer, UI/UX Designer |
 | `unit-economics` | Use when someone claims a business works at scale: compute CAC, LTV, margin, payback and check them. | `business` `data` | Business Strategist, Finance Analyst, Marketing Manager, Performance Marketer |
 | `work-item-decomposition` | Use when a plan must become work items a fresh session can execute with no conversation history. | `delivery` `planning` | Product Manager, Project Manager |
 | `workstream-workflow` | Use when doing work inside an Bisa project: where the checkout is, and how a commit reaches a PR. | `delivery` `engineering` | Code Humanizer, Code Reviewer, Developer, DevOps Engineer, Mobile Developer, Release Manager |
@@ -96,7 +97,7 @@ expensive to assign; prefer a narrower team when the work belongs to one phase.
 
 | Team | Slug | Purpose | Members |
 |---|---|---|---|
-| **Design** | `design` | Turns a committed outcome into task flows, screen states and the words in them, so someone can build against it, then judges what was built on the real page — in the embedded browser, at a phone's width and a desk's, light and dark. Happy path, empty, error and loading, before pixels and after them. | UI/UX Designer, Product Manager, Content Strategist, Document Humanizer |
+| **Design** | `design` | Turns a committed outcome into task flows, screen states and the words in them, so someone can build against it, then judges what was built where it runs — a page in the embedded browser at a phone's width and a desk's, a mobile app on a device — light and dark. Happy path, empty, error and loading, before pixels and after them. | UI/UX Designer, Product Manager, Content Strategist, Document Humanizer |
 | **Discovery** | `discovery` | Assigned to a goal that is still a single sentence. Produces a sharpened statement, a read on how the outcome should be judged, and the smallest shape of the work — for the Workflow Agent to draw and the owner to adopt, together with a read on which specialists the work will actually need. It does not build anything. | Product Manager, Business Analyst, Researcher, Facilitator, Critic, General Advisor |
 | **Engineering** | `engineering` | Takes committed work items to verified, reviewed change on a branch: the design decision, the implementation — on the web or on a phone —, the review of the diff, the rewrite that makes it read as a person's, and the security read that goes with it. It executes a plan; it does not decide what is worth doing. | Architect, Developer, Mobile Developer, Code Reviewer, Code Humanizer, QA Engineer, Security Engineer |
 | **Go-to-Market** | `go-to-market` | Takes something already delivered to demand and revenue: the positioning, the content that carries it, the channels it runs in, and the pipeline that comes out the other end. Every campaign is tied to a number it has to move. | Marketing Manager, Content Strategist, Social Media Manager, Performance Marketer, Sales Lead |

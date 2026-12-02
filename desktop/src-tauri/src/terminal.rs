@@ -533,8 +533,10 @@ pub struct MobileDevelopmentSpec {
 /// The `flutter run` line for a checkout and a device, as the node answers
 /// it (`GET /workstreams/{wid}/mobile-development/run-command?device=`, ide/19): the
 /// resolved `flutter`, quoted, and the device — composed by the engine, run
-/// here through the login shell like the project's run command. A node that
-/// says mobile development is off, or has no Flutter, is the answer.
+/// here through the login shell like the project's run command. A refusal
+/// is the node's own sentence, whatever its status — the switch that is off
+/// (409), a checkout that is not there (404), no Flutter (503) each say
+/// themselves, and none is guessed from the status here.
 fn mobile_development_launch(
     api_base: &str,
     token: &str,
@@ -556,12 +558,6 @@ fn mobile_development_launch(
             encode_segment(device)
         ),
     )?)?;
-    if status == 404 {
-        return Err(
-            "mobile development is off, or this checkout has no Flutter app — Settings › Capabilities › Mobile Development"
-                .to_string(),
-        );
-    }
     if status != 200 {
         return Err(node_error(status, &body));
     }
@@ -3822,8 +3818,15 @@ mod node_wire_tests {
                 200,
                 format!(r#"{{"command":"flutter run -d d1","cwd":"{named}"}}"#),
             ),
-            "/workstreams/w3/mobile-development/run-command?device=d1" => (404, String::new()),
+            "/workstreams/w3/mobile-development/run-command?device=d1" => {
+                (404, r#"{"error":"There is no workstream w3."}"#.to_string())
+            }
             "/workstreams/w4/mobile-development/run-command?device=d1" => (200, "nope".to_string()),
+            "/workstreams/w6/mobile-development/run-command?device=d1" => (
+                409,
+                r#"{"error":"Mobile development is off on this machine."}"#.to_string(),
+            ),
+            "/workstreams/w7/mobile-development/run-command?device=d1" => (404, String::new()),
             _ => (500, r#"{"error":"broken"}"#.to_string()),
         });
         let base = server.base();
@@ -3873,10 +3876,19 @@ mod node_wire_tests {
                 .unwrap_err()
                 .contains("runs from a checkout")
         );
-        assert!(
-            mobile_development_launch(&base, "w", Scope::Workstream, "w3", "d1")
-                .unwrap_err()
-                .contains("mobile development is off")
+        // A refusal is the node's own sentence, whatever its status: a 404 is
+        // a checkout that is not there — never said as the switch being off.
+        assert_eq!(
+            mobile_development_launch(&base, "w", Scope::Workstream, "w3", "d1").unwrap_err(),
+            "There is no workstream w3."
+        );
+        assert_eq!(
+            mobile_development_launch(&base, "w", Scope::Workstream, "w6", "d1").unwrap_err(),
+            "Mobile development is off on this machine."
+        );
+        assert_eq!(
+            mobile_development_launch(&base, "w", Scope::Workstream, "w7", "d1").unwrap_err(),
+            "the node answered 404"
         );
         assert!(
             mobile_development_launch(&base, "w", Scope::Workstream, "w4", "d1")

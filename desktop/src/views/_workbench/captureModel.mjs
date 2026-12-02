@@ -14,8 +14,8 @@
 import { t } from "../../i18n/l10n.mjs";
 
 /**
- * @typedef {{x: number, y: number, width: number, height: number}} Mark
- * @typedef {{sha256: string, name: string, mime: string, size: number}} AttachmentRef
+ * @typedef {import("../../types").Mark} Mark
+ * @typedef {import("../../types").AttachmentRef} AttachmentRef
  * @typedef {{id: number, mark: Mark | null, note: string, shot: AttachmentRef, label: string, width: number | null, height: number | null}} Capture
  * @typedef {{seq: number, captures: Capture[], message: string}} CaptureDraft
  */
@@ -38,7 +38,21 @@ export function addCapture(draft, taken, note) {
   return { seq: draft.seq + 1, captures: [...draft.captures, capture], message: draft.message };
 }
 
-/** Drop one capture; the numbers of the rest follow the list. @param {CaptureDraft} draft @param {number} id */
+/**
+ * Whether a new mark may begin, and if not, why: the device is down, a
+ * picture is being taken, or a mark is still waiting for its note — a
+ * second drag never replaces the first without a word.
+ * @param {{up: boolean, taking: boolean, pending: boolean}} facts
+ * @returns {"down" | "taking" | "pending" | null}
+ */
+export function beginRefusal({ up, taking, pending }) {
+  if (!up) return "down";
+  if (taking) return "taking";
+  if (pending) return "pending";
+  return null;
+}
+
+/** Drop one capture; its id is never reused, and the numbers shown follow the list. @param {CaptureDraft} draft @param {number} id */
 export function removeCapture(draft, id) {
   const captures = draft.captures.filter((c) => c.id !== id);
   return captures.length === draft.captures.length ? draft : { ...draft, captures };
@@ -57,7 +71,7 @@ export function markWords(mark) {
 
 /** A capture's line in the tray: its number, where, what. @param {number} n @param {Capture} c */
 export function captureLabel(n, c) {
-  return `${n} · ${markWords(c.mark)} — ${c.note}`;
+  return t("workbench-capture-label", { n, where: markWords(c.mark), note: c.note });
 }
 
 /**
@@ -97,4 +111,9 @@ export function capturesContent(words, count) {
 /** The session draft's key for a device in a scope. @param {string} scope @param {string} deviceId */
 export function capturesKey(scope, deviceId) {
   return `${scope}|captures|${deviceId}`;
+}
+
+/** The session's key for the mark waiting for its note on a device — kept there, so a tab shown again still has it. @param {string} scope @param {string} deviceId */
+export function pendingKey(scope, deviceId) {
+  return `${scope}|capture-pending|${deviceId}`;
 }

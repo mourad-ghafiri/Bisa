@@ -7,7 +7,7 @@
  */
 
 import { useState } from "react";
-import type { KeyboardEvent } from "react";
+import type { KeyboardEvent, Ref } from "react";
 import { Button, ICON, TextInput, Tooltip, cn } from "../../ui";
 import { captureChips, captureLabel, capturesContent, capturesTarget, markWords, removeCapture, setCaptureMessage } from "./captureModel.mjs";
 import type { CaptureDraft, Mark } from "./captureModel.mjs";
@@ -47,6 +47,7 @@ export function CaptureTray({
       content={capturesContent(draft.message, count)}
       about={t("workbench-capture-tray-app", { label })}
       noun={t("workbench-capture-tray-captures")}
+      title={t("workbench-capture-tray-title")}
       rows={<CaptureRows draft={draft} onDraft={onDraft} />}
       onDone={onDone}
     />
@@ -80,7 +81,20 @@ function CaptureRows({ draft, onDraft }: { draft: CaptureDraft; onDraft: (next: 
 }
 
 /** The note a drawn rectangle waits for: Enter adds, Escape lets it go. */
-export function CaptureNoteBox({ mark, label, onAdd, onClose }: { mark: Mark | null; label: string; onAdd: (note: string) => void; onClose: () => void }) {
+export function CaptureNoteBox({
+  mark,
+  label,
+  inputRef,
+  onAdd,
+  onClose,
+}: {
+  mark: Mark | null;
+  label: string;
+  /** The note's input — a second mark pressed meanwhile puts the keyboard back here. */
+  inputRef?: Ref<HTMLInputElement>;
+  onAdd: (note: string) => void;
+  onClose: () => void;
+}) {
   const [note, setNote] = useState("");
   const words = note.trim();
   const key = (e: KeyboardEvent<HTMLInputElement>) => {
@@ -97,7 +111,7 @@ export function CaptureNoteBox({ mark, label, onAdd, onClose }: { mark: Mark | n
       <span className="text-text-dim">
         {label} · <span className="font-mono">{markWords(mark)}</span>
       </span>
-      <TextInput autoFocus value={note} placeholder={t("workbench-capture-tray-what-should-change-here-2")} aria-label={t("workbench-capture-tray-what-should-change-here")} className="min-w-0 flex-1 text-2xs" onChange={(e) => setNote(e.target.value)} onKeyDown={key} />
+      <TextInput ref={inputRef} autoFocus value={note} placeholder={t("workbench-capture-tray-what-should-change-here-2")} aria-label={t("workbench-capture-tray-what-should-change-here")} className="min-w-0 flex-1 text-2xs" onChange={(e) => setNote(e.target.value)} onKeyDown={key} />
       <Button size="sm" variant="primary" disabled={!words} onClick={() => onAdd(words)}>{t("workbench-capture-tray-add")}</Button>
       <Button size="sm" variant="ghost" onClick={onClose}>{t("workbench-capture-tray-cancel")}</Button>
     </div>

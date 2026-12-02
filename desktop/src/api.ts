@@ -16,6 +16,7 @@ import type {
   CreateSimulator,
   MobileDevice,
   MobileDevelopmentProject,
+  MobileDevelopmentDevices,
   MobileDevelopmentShot,
   MobileDevelopmentStatus,
   ConversationOrigin,
@@ -2168,7 +2169,7 @@ export const api = {
   /// Examine the machine again (*Check again*), and answer the status.
   mobileDevelopmentCheck: (s?: AbortSignal) => post<MobileDevelopmentStatus>(`/mobile-development/status/check`, {}, s),
   /// The simulators, emulators and phones here, of the platforms that are on.
-  mobileDevelopmentDevices: (s?: AbortSignal) => get<{ devices: MobileDevice[] }>(`/mobile-development/devices`, s),
+  mobileDevelopmentDevices: (s?: AbortSignal) => get<MobileDevelopmentDevices>(`/mobile-development/devices`, s),
   /// Boot a simulator or start an emulator; answers the device once up.
   mobileDevelopmentDeviceBoot: (id: string, s?: AbortSignal) => post<MobileDevice>(`/mobile-development/devices/${encodeURIComponent(id)}/boot`, {}, s),
   mobileDevelopmentDeviceShutdown: (id: string, s?: AbortSignal) => post<MobileDevice>(`/mobile-development/devices/${encodeURIComponent(id)}/shutdown`, {}, s),

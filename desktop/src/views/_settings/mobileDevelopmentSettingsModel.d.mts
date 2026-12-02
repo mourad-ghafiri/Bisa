@@ -1,11 +1,13 @@
 /** Types for `mobileDevelopmentSettingsModel.mjs`, plain JavaScript so `node --test` reads it (ide/19). */
 
-import type { MobileDevice, MobileToolchain } from "../../types";
+import type { MobileDevice, MobileToolchain, Platforms } from "../../types";
+import type { DeviceVerb } from "../../shell/devicesStoreModel.mjs";
 
 export declare const ENABLED_KEY: string;
 export declare const PLATFORMS_KEY: string;
 export declare const AGENTS_KEY: string;
-export type Platforms = "both" | "ios" | "android";
+/** `mobile_development.platforms` — the wire's own type. */
+export type { Platforms } from "../../types";
 export type MobileDevelopmentPolicy = "everyone" | "assigned" | "nobody";
 export declare const PLATFORMS: readonly Platforms[];
 export declare const DEFAULT_PLATFORMS: Platforms;
@@ -48,7 +50,13 @@ export interface DeviceRow {
   name: string;
   words: string;
   up: boolean;
-  verbs: ("boot" | "shutdown" | "show")[];
+  verbs: DeviceVerb[];
+  /** The act under way on it, if any. */
+  busy: DeviceVerb | null;
+  /** A verb that is listed and held, with the reason. */
+  held: { shutdown: string } | null;
 }
-export declare function deviceRows(devices: readonly MobileDevice[], platforms: string): DeviceRow[];
+export declare function deviceRows(devices: readonly MobileDevice[], platforms: string, facts?: { running?: readonly string[]; busy?: Readonly<Record<string, DeviceVerb>> }): DeviceRow[];
+export declare function verbWords(verb: DeviceVerb, busy: DeviceVerb | null): string;
+export declare function verbName(verb: DeviceVerb, name: string): string;
 export declare function simulatorProblem(draft: { name: string; devicetype: string; runtime: string }): string | null;

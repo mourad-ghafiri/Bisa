@@ -1415,30 +1415,49 @@ A checkout that holds a Flutter app gets a **Devices** button beside Browser, on
 Capabilities › Mobile Development is on. Its click does the one thing most worth doing — shows the
 device the app is running on, runs on the device that is up, boots a simulator or an emulator, or
 opens the setup — and its menu lists every device this machine can reach with what it can do now:
-*Run on*, *Show*, *Stop the app on*, *Boot*, *Shut down*; a phone that is offline is said, not
-offered; *Check the setup…* opens Settings.
+*Run on*, *Show*, *Stop the app on*, *Boot*, *Shut down*. Whatever cannot be done right now is
+listed with its reason under it — a phone that is offline, an emulator that is not answering, a
+device that is still booting, *Shut down* while the app runs on it — and so is a platform whose
+devices could not be listed; *Check the setup…* opens Settings. A device is busy with one thing
+at a time, wherever you pressed: the button, its document and Settings show the same.
 
 *Run on* opens a terminal labelled *flutter · <device>* with `flutter run` on that device — the
 line is the node's, run in the checkout — and the device's **document** beside the code: a lone
 pane is split and the device takes the new half, so the code stays where it was. The document
-mirrors the device's screen a few times a second while the window is in front; its bar runs the
+mirrors the device's screen a few times a second — also while you are in the Simulator's window;
+it pauses only when Bisa's window is hidden — and says under the picture when it is not live: a
+frame that did not arrive, a device that stopped answering; the picture stays the last one that
+arrived. Its bar — glyphs alone where the pane is narrow, each named on hover — runs the
 app, **hot reloads** (`r`), **restarts** (`R`) and **stops** it (`q`) through that terminal,
 brings the **Simulator window** forward — the mirror is for watching; you touch the app in the
 Simulator or emulator window — and captures the screen: *Copy*, *Save…*, *Attach to the Agent
-panel*. A device that is shut down shows a boot door instead. The tab is saved with the layout.
+panel*. A device that is shut down shows a boot door instead, and an emulator you boot from there
+stays in the same tab. The tab is saved with the layout; while Mobile Development is off it says
+so.
 
 The wand marks the screen for an agent: drag a rectangle over the mirror — or click it for the
 whole screen — and say what should change there. The screen is captured at that moment, so the
 picture is the one you marked; each capture is a numbered badge on the mirror and a line in the
-tray, and the tray's doors are the annotation tray's — **Send** to the agent the chip names, as an
+tray. A mark waits for its note — it stays drawn, and the next one starts once you have said what
+should change or cancelled it — and *Mark the whole screen* under the picture does the same from
+the keyboard. The tray's doors are the annotation tray's — **Send** to the agent the chip names, as an
 edit in this checkout's conversation, or **Attach** to the Agent panel and write the message there.
 The agent gets the picture as a file, the rectangle in device pixels and your note, and answers with
 a screenshot of the same spot once it has hot reloaded.
 
 Agents have the same devices through tools of their own — `mobile_development_status`, `mobile_development_devices`,
-`mobile_development_boot`, `mobile_development_screenshot` — and run the app themselves in a terminal; a build going to
+`mobile_development_boot`, `mobile_development_screenshot`, `mobile_development_appearance` — and run the app themselves in a
+terminal. The last sets how a simulator or an emulator shows the app — light or dark, and text at
+its default, a larger or the largest size — so a screen can be looked at the way people with other
+settings will see it; the look stays on the device until it is set again, and a phone's is never
+touched. A build going to
 the App Store or Google Play is asked of you by the guard first. The **Mobile Developer** in the
-catalog knows Flutter, the devices and both stores ([agents and teams](agents-and-teams.md)).
+catalog knows Flutter, the devices and both stores ([agents and teams](agents-and-teams.md)), and
+installing it installs the **UI/UX Design** skill: where your workspace follows that skill, an
+agent working on a mobile screen is told to read it and to look at the app on a device — in light,
+in dark and at the largest text — as it would look at a page in the browser. The **UI/UX Designer**
+reviews a mobile screen the same way, and is let through to the devices when *Agents may use the
+devices* is set to *assigned*.
 
 ## Links and paths
 

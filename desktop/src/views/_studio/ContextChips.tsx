@@ -25,7 +25,7 @@ function detail(ref: ContextRef): string | null {
       return `${ref.note}\n\n${ref.selector}\n${ref.excerpt}`;
     case "capture":
       // The change wanted, then where on which device's screen, then the picture's name (ide/19).
-      return `${ref.note}\n\n${markWords(ref.mark ?? null)} of ${ref.label}\n${ref.shot.name}`;
+      return `${ref.note}\n\n${t("workbench-context-chips-capture-where", { where: markWords(ref.mark ?? null), label: ref.label })}\n${ref.shot.name}`;
     default:
       return null;
   }

@@ -274,6 +274,15 @@ pub fn avd_name(text: &str) -> Option<String> {
         .map(str::to_string)
 }
 
+/// `adb shell cmd uimode night [yes|no]`: the mode the device says it is in
+/// now, from the command's own `Night mode: yes` — `None` when it printed
+/// no such line.
+pub fn night_mode(text: &str) -> Option<String> {
+    text.lines()
+        .find_map(|l| l.trim().strip_prefix("Night mode:"))
+        .map(|mode| mode.trim().to_string())
+}
+
 /// `xcodebuild -version`: `Xcode 16.0` on the first line.
 pub fn xcodebuild_version(text: &str) -> Option<String> {
     text.lines()
@@ -476,6 +485,16 @@ ABC123                 offline
             Some("Pixel_8_API_34")
         );
         assert_eq!(avd_name("OK\n"), None);
+        assert_eq!(night_mode("Night mode: yes\n").as_deref(), Some("yes"));
+        assert_eq!(
+            night_mode("warning: x\n  Night mode:  custom_schedule \n").as_deref(),
+            Some("custom_schedule")
+        );
+        assert_eq!(
+            night_mode("Error: mode must be 'yes', 'no', or 'auto'\n"),
+            None
+        );
+        assert_eq!(night_mode(""), None);
         assert_eq!(
             xcodebuild_version("Xcode 16.0\nBuild version 16A242d\n").as_deref(),
             Some("16.0")

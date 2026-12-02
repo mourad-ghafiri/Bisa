@@ -9,6 +9,7 @@
  */
 
 import { t as tr } from "../../i18n/l10n.mjs";
+import { deviceFacts, isBootable, isUp, platformAllows } from "../_workbench/devicesModel.mjs";
 
 export const ENABLED_KEY = "mobile_development.enabled";
 export const PLATFORMS_KEY = "mobile_development.platforms";
@@ -31,8 +32,8 @@ const IOS_NEEDS_MAC = tr("settings-mobile-development-settings-ios-needs-xcode-w
  */
 export function platformSegments(mac) {
   return [
-    { id: "both", label: tr("settings-mobile-development-settings-ios-android"), icon: "device", disabled: !mac, hint: mac ? tr("settings-mobile-development-settings-simulators-iphones-emulators-android-phones") : IOS_NEEDS_MAC },
-    { id: "ios", label: "iOS", icon: "simulator", disabled: !mac, hint: mac ? tr("settings-mobile-development-settings-simulators-iphones-alone") : IOS_NEEDS_MAC },
+    { id: "both", label: tr("settings-mobile-development-settings-ios-android"), icon: "device", disabled: !mac, hint: mac ? tr("settings-mobile-development-settings-simulators-emulators-android-phones") : IOS_NEEDS_MAC },
+    { id: "ios", label: "iOS", icon: "simulator", disabled: !mac, hint: mac ? tr("settings-mobile-development-settings-simulators-alone") : IOS_NEEDS_MAC },
     { id: "android", label: tr("settings-mobile-development-settings-android"), icon: "device", disabled: false, hint: tr("settings-mobile-development-settings-emulators-android-phones-alone") },
   ];
 }
@@ -57,9 +58,9 @@ export function platformWords(platforms) {
 /** The policy switch's segments. */
 export function policySegments() {
   return [
-    { id: "everyone", label: tr("settings-browser-settings-everyone"), icon: "agent" },
-    { id: "assigned", label: tr("settings-browser-settings-assigned"), icon: "skill" },
-    { id: "nobody", label: tr("settings-browser-settings-nobody"), icon: "close" },
+    { id: "everyone", label: tr("settings-mobile-development-settings-everyone"), icon: "agent" },
+    { id: "assigned", label: tr("settings-mobile-development-settings-assigned"), icon: "skill" },
+    { id: "nobody", label: tr("settings-mobile-development-settings-nobody"), icon: "close" },
   ];
 }
 
@@ -91,10 +92,20 @@ export function statusWords({ enabled, platforms, flutter }) {
   return { tone: "ok", label: tr("settings-mobile-development-settings-words"), sentence: tr("settings-mobile-development-settings-machine-develops-flutter-apps-devices-below", { platforms: platformWords(platforms) }) };
 }
 
-/** The official way in, per component: where to read, and the command the person runs. */
+/**
+ * The official way in, per component: where to read, and the command the
+ * person runs. Xcode's is the line Flutter's own iOS setup gives
+ * (https://docs.flutter.dev/platform-integration/ios/setup) — select the
+ * Xcode that was installed, then its first launch, as Apple's page on Xcode
+ * components says in that order
+ * (https://developer.apple.com/documentation/xcode/downloading-and-installing-additional-xcode-components).
+ * `xcode-select --install` is not that: it installs the Command Line Tools
+ * package, not Xcode
+ * (https://developer.apple.com/documentation/xcode/installing-the-command-line-tools).
+ */
 export const INSTALL = Object.freeze({
   flutter: { url: "https://docs.flutter.dev/get-started/install", text: tr("settings-mobile-development-settings-install-flutter"), command: "flutter doctor" },
-  xcode: { url: "https://apps.apple.com/app/xcode/id497799835", text: tr("settings-mobile-development-settings-install-xcode"), command: "xcode-select --install && sudo xcodebuild -runFirstLaunch" },
+  xcode: { url: "https://apps.apple.com/app/xcode/id497799835", text: tr("settings-mobile-development-settings-install-xcode"), command: "sudo sh -c 'xcode-select -s /Applications/Xcode.app/Contents/Developer && xcodebuild -runFirstLaunch'" },
   runtime: { url: "https://developer.apple.com/documentation/xcode/installing-additional-simulator-runtimes", text: tr("settings-mobile-development-settings-install-runtime"), command: "xcodebuild -downloadPlatform iOS" },
   cocoapods: { url: "https://guides.cocoapods.org/using/getting-started.html", text: tr("settings-mobile-development-settings-install-cocoapods"), command: "sudo gem install cocoapods" },
   android: { url: "https://developer.android.com/studio", text: tr("settings-mobile-development-settings-install-android"), command: "flutter doctor --android-licenses" },
@@ -148,9 +159,9 @@ export function doctorRows(doctor) {
 
 /** When the machine was last examined, as words. @param {number} checkedAt unix seconds @param {number} now */
 export function checkedWords(checkedAt, now = Date.now() / 1000) {
-  if (!checkedAt) return tr("settings-mcp-health-checked-yet");
+  if (!checkedAt) return tr("settings-mobile-development-settings-checked-yet");
   const ago = Math.max(0, Math.round(now - checkedAt));
-  if (ago < 60) return tr("settings-mcp-health-checked-just-now");
+  if (ago < 60) return tr("settings-mobile-development-settings-checked-just-now");
   if (ago < 3600) return tr("settings-mobile-development-settings-checked-m-ago", { ago: Math.round(ago / 60) });
   if (ago < 86400) return tr("settings-mobile-development-settings-checked-h-ago", { ago: Math.round(ago / 3600) });
   return tr("settings-mobile-development-settings-checked-d-ago", { ago: Math.round(ago / 86400) });
@@ -158,30 +169,54 @@ export function checkedWords(checkedAt, now = Date.now() / 1000) {
 
 /**
  * The devices' rows: each with its words and the verbs its kind and state
- * allow — boot a shut-down simulator or emulator; shut a booted one down and,
- * for a simulator, show its window; a phone is plugged in and unlocked, never
- * booted from here.
+ * allow — boot a simulator or an emulator that is shut down; shut one that
+ * is up down and, for a simulator, show its window; one on its way up, or
+ * there and not answering, has no verb; a phone is plugged in and unlocked,
+ * never booted from here. A device the app runs on is not shut down under
+ * it — the launcher's rule, said here with the reason — and a device with an
+ * act under way says which, its verbs held.
  * @param {readonly import("../../types").MobileDevice[]} devices
  * @param {string} platforms
- * @returns {{id: string, name: string, words: string, up: boolean, verbs: ("boot" | "shutdown" | "show")[]}[]}
+ * @param {{running?: readonly string[], busy?: Readonly<Record<string, "boot" | "shutdown" | "show">>}} [facts]
+ *   `running` the device ids a run terminal is live on, in any checkout; `busy` the act under way per device id
+ * @returns {{id: string, name: string, words: string, up: boolean, verbs: ("boot" | "shutdown" | "show")[], busy: "boot" | "shutdown" | "show" | null, held: {shutdown: string} | null}[]}
  */
-export function deviceRows(devices, platforms) {
+export function deviceRows(devices, platforms, { running = [], busy = {} } = {}) {
   return devices
-    .filter((d) => platforms === "both" || platforms === d.platform)
+    .filter((d) => platformAllows(platforms, d.platform))
     .map((d) => {
-      const up = d.state === "booted" || d.state === "running";
+      const up = isUp(d);
       const verbs = [];
-      if (d.kind !== "physical") {
-        if (!up) verbs.push("boot");
-        else {
-          verbs.push("shutdown");
-          if (d.platform === "ios") verbs.push("show");
-        }
+      if (isBootable(d)) verbs.push("boot");
+      else if (up && d.kind !== "physical") {
+        verbs.push("shutdown");
+        if (d.platform === "ios") verbs.push("show");
       }
-      const kind = d.kind === "physical" ? "device" : d.kind;
-      const state = d.state === "shutdown" ? tr("settings-mobile-development-settings-shut-down") : d.state;
-      return { id: d.id, name: d.name, words: `${d.os ? `${d.os} · ` : ""}${kind} · ${state}`, up, verbs };
+      const held = up && running.includes(d.id) && verbs.includes("shutdown") ? { shutdown: tr("settings-mobile-development-settings-app-runs-stop-first") } : null;
+      return { id: d.id, name: d.name, words: deviceFacts(d), up, verbs, busy: busy[d.id] ?? null, held };
     });
+}
+
+/**
+ * A row's verb as its button says it: the verb, or — while that act is
+ * under way on the device — what is happening.
+ * @param {"boot" | "shutdown" | "show"} verb @param {"boot" | "shutdown" | "show" | null} busy
+ */
+export function verbWords(verb, busy) {
+  if (verb === "boot") return busy === "boot" ? tr("settings-mobile-development-settings-booting") : tr("settings-mobile-development-panel-boot");
+  if (verb === "shutdown") return busy === "shutdown" ? tr("settings-mobile-development-settings-shutting-down") : tr("settings-mobile-development-panel-shut-down");
+  return tr("settings-mobile-development-panel-show");
+}
+
+/**
+ * A row's verb as assistive technology names it: with the device, since a
+ * list of buttons all called *Boot* names nothing.
+ * @param {"boot" | "shutdown" | "show"} verb @param {string} name
+ */
+export function verbName(verb, name) {
+  if (verb === "boot") return tr("settings-mobile-development-settings-boot-named", { name });
+  if (verb === "shutdown") return tr("settings-mobile-development-settings-shut-down-named", { name });
+  return tr("settings-mobile-development-settings-show-named", { name });
 }
 
 /** What keeps a new simulator from being made, in a sentence, or `null`. @param {{name: string, devicetype: string, runtime: string}} draft */

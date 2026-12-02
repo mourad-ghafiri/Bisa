@@ -1277,20 +1277,33 @@ pub async fn run_work_item(inner: Arc<Inner>, mut spec: WorkItemSpec) {
         // on disk.
         first_prompt.push_str(&placement_note(&placement));
         first_prompt.push_str(&crate::framing::browser_note(unattended));
-        // Mobile development, when this machine does it: the tools and the
-        // run line, said only where they would answer.
-        first_prompt.push_str(&crate::framing::mobile_development_note(&inner, project));
-        // The UI/UX Design skill, where the workspace holds every agent to
-        // it and this one does not carry it (`design.agents`): a sentence
-        // pointing at the tool, or the skill itself on a harness without one.
         let platform_tools = inner
             .catalog
             .get(&harness_id)
             .is_some_and(|a| a.caps().contains(bisa_core::HarnessCaps::MCP_SERVERS));
+        let agent_skills = agent_def.as_ref().map_or(&[][..], |d| d.skills.as_slice());
+        // The step's agent as the policies know it: none where nobody is
+        // assigned, which is nobody's assignment.
+        let asking = spec.agent.as_deref().and_then(|a| AgentId::new(a).ok());
+        // Mobile development, when this machine does it: the tools and the
+        // run line, said only where they would answer this session — the
+        // step's agent admitted, the harness able to call them.
+        first_prompt.push_str(&crate::framing::mobile_development_note(
+            &inner,
+            project,
+            asking.as_ref(),
+            agent_skills,
+            platform_tools,
+        ));
+        // The UI/UX Design skill, where the workspace holds every agent to
+        // it and this one does not carry it (`design.agents`): a sentence
+        // pointing at the tool — and at a device, where the mobile tools
+        // would answer — or the skill itself on a harness without one.
         first_prompt.push_str(&crate::framing::design_note(
             &inner,
             project,
-            agent_def.as_ref().map_or(&[], |d| d.skills.as_slice()),
+            asking.as_ref(),
+            agent_skills,
             platform_tools,
         ));
         // The person's context, when there is any: the documents given to

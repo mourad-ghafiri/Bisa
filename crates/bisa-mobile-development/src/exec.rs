@@ -11,7 +11,7 @@ use std::process::{Child, Command, Stdio};
 use std::sync::{mpsc, Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use crate::{MobileDevelopmentError, MobileDevelopmentResult};
+use crate::{Detail, MobileDevelopmentError, MobileDevelopmentResult};
 
 /// Wall-clock budgets: a local question (`simctl list`, `adb devices`), the
 /// doctor's whole examination, a boot, how long an emulator told to end may
@@ -198,7 +198,7 @@ impl Exec {
             // program.
             _ => MobileDevelopmentError::Failed {
                 what: what.to_string(),
-                detail: format!("spawn: {e}"),
+                detail: Detail::Said(format!("spawn: {e}")),
             },
         })
     }
@@ -248,7 +248,7 @@ impl Exec {
                 Err(e) => {
                     return Err(MobileDevelopmentError::Failed {
                         what,
-                        detail: format!("waiting: {e}"),
+                        detail: Detail::Said(format!("waiting: {e}")),
                     })
                 } // LCOV_EXCL_STOP
             }
@@ -290,7 +290,7 @@ impl Exec {
 fn unread(what: &str, pipe: &str, detail: &str) -> MobileDevelopmentError {
     MobileDevelopmentError::Failed {
         what: what.to_string(),
-        detail: format!("reading {pipe}: {detail}"),
+        detail: Detail::Said(format!("reading {pipe}: {detail}")),
     }
 }
 // LCOV_EXCL_STOP
@@ -416,13 +416,13 @@ mod tests {
         for refused in [plain.as_path(), dir.path()] {
             let ran = exec.run(refused, &["x".to_string()], &[], Duration::from_secs(1));
             assert!(
-                matches!(ran, Err(MobileDevelopmentError::Failed { ref what, ref detail })
-                    if what.ends_with(" x") && detail.starts_with("spawn: ")),
+                matches!(ran, Err(MobileDevelopmentError::Failed { ref what, detail: Detail::Said(ref said) })
+                    if what.ends_with(" x") && said.starts_with("spawn: ")),
                 "{ran:?}"
             );
             let started = exec.spawn_detached(refused, &[], &[]);
             assert!(
-                matches!(started, Err(MobileDevelopmentError::Failed { ref detail, .. }) if detail.starts_with("spawn: ")),
+                matches!(started, Err(MobileDevelopmentError::Failed { detail: Detail::Said(ref said), .. }) if said.starts_with("spawn: ")),
                 "{started:?}"
             );
         }

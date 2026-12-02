@@ -290,10 +290,15 @@ standing ([below](#a-claude-code-session-in-a-terminal)). A
 project's own end-to-end suite — `playwright`,
 `cypress`, `wdio`, `selenium` — is **asked** of the person first (`browser_test_runner`): the
 person's suite, not the agent's browser. So is a **store submission** (`store_submission`:
-`altool`, `notarytool`, `iTMSTransporter`, `fastlane deliver`, `pilot`, `supply`, a Gradle publish
-or upload) — a build under review leaves the machine for good — and a **wipe of every simulator**
-(`simulator_wipe`: `xcrun simctl erase all`, `delete all`); the everyday Flutter, simulator and
-`adb` lines fall through, and `flutter run -d chrome` is the browser refusal by design
+`altool`, `notarytool`, `iTMSTransporter`, a Gradle publish or upload, and fastlane's `deliver`,
+`pilot`, `supply`, `beta`, `release` and `upload_to_…` — bare, after one of its platforms as in
+`fastlane ios release`, after `run`, and under `bundle exec`) — a build under review leaves the
+machine for good — and a **wipe of every simulator** (`simulator_wipe`: `simctl erase all` and
+`delete all`, however `simctl` was reached — `xcrun simctl`, `xcrun --sdk <name> simctl`, its own
+path — and whatever options of its own stand before the verb); the everyday Flutter, simulator and
+`adb` lines fall through — one simulator erased, a lane that submits nothing, an Android app
+started by its package name, which is an app on the device and not this machine's browser — and
+`flutter run -d chrome` is the browser refusal by design
 ([ide/19](ide/19-mobile-development.md)). Whether an agent may drive the embedded browser at all is
 the workspace's word — `browser.agents`: everyone (the default), agents carrying the *Embedded
 Browser* skill, or nobody, the General Agent and the Workflow Agent always — how far, `browser.agents.reach` (any page, or

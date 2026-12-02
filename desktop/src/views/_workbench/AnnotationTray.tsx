@@ -60,6 +60,7 @@ export function AnnotationTray({
       content={annotationsContent(draft.message, count)}
       about={file}
       noun={t("workbench-annotation-tray-annotations")}
+      title={t("workbench-annotation-tray-title")}
       harness={{ words: () => harnessWords({ message: draft.message, count, page, annotations: draft.annotations }) }}
       rows={<AnnotationRows draft={draft} lost={lost} onDraft={onDraft} />}
       // The page follows the agent to its end: reloaded and said when it

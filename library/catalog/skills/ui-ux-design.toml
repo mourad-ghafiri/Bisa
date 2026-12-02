@@ -1,12 +1,13 @@
 # Built-in skill: UI/UX Design — the standard for anything that changes what a person sees or does
-# on a screen, judged on the real page in the embedded browser at a phone's width and a desk's, light
-# and dark. The UI/UX Designer and the Developer carry it; who else follows it is the workspace's word
-# (`design.agents`, *everyone* by default). The body is the procedure and rides every carrier's prompt;
-# the `## Reference:` sections after it are read on demand.
+# on a screen, judged where it runs: a page in the embedded browser at a phone's width and a desk's,
+# a mobile app on a device, light and dark. The UI/UX Designer and the Developer carry it and the
+# Mobile Developer comes with it; who else follows it is the workspace's word (`design.agents`,
+# *everyone* by default). The body is the procedure and rides every carrier's prompt; the
+# `## Reference:` sections after it are read on demand.
 
 [skill]
 name = "UI/UX Design"
-description = "Use when work changes what a person sees or does on a screen: design, review or fix it with evidence from the embedded browser, phone and desk, light and dark."
+description = "Use when work changes what a person sees or does on a screen: design, review or fix it with evidence from the embedded browser or a device, light and dark."
 tags = ["design", "product"]
 content = """
 # UI/UX Design
@@ -16,12 +17,13 @@ a form, a component, a flow, an empty state, the words on a button. It is the st
 holds screen work to — designing it, building it, reviewing it or fixing it — and it rests on one
 habit: **look at the real page before you judge it and after you change it**, in the platform's
 embedded browser, the way a person on a phone and a person at a desk would see it, in light and in
-dark.
+dark. A mobile app is looked at the same way where it runs: on a device, through the mobile tools.
 
 This body is the procedure. The reference sections after it are read on demand, one at a time, with
-`skill_read` (this skill's id is `ui-ux-design`; name a section by its title or its slug); on Claude
-Code they are also the files under `reference/` beside this one. Read **Craft floor** right before
-the first edit of any screen, and **Review protocol and report** before any review. Nothing here
+`skill_read` (this skill's id is `ui-ux-design`; name a section by its title or its slug); where
+this skill reached you as a file, its last line names the files that hold the same sections. Read
+**Craft floor** right before the first edit of any screen, **Native mobile** before the first edit
+of a screen in a mobile app, and **Review protocol and report** before any review. Nothing here
 outranks the brief or the workspace's policy: a tool that refuses you has said why, and that is final.
 
 ## Stance
@@ -91,6 +93,13 @@ matrix, on that one tab:
 A shown tab refuses a viewport: its size is the person's pane. Open a second tab out of sight for the
 matrix and keep the shown one for the walk-through.
 
+**A mobile app is looked at on a device**, not in the browser — a Flutter web build aside, which is
+a page. Where the mobile tools answer you: `mobile_development_devices`, then
+`mobile_development_boot` when nothing is up; the app run on that device as the Flutter Development
+skill says; then `mobile_development_appearance` for light, for dark and for the largest text, with
+`mobile_development_screenshot` after each — every file opened and read, on each platform that is
+on. **Native mobile** has the looks, each platform's own floors, and what a screenshot cannot show.
+
 ### 3. Judge
 
 Hold what you saw against the **Craft floor** and the mode's rules (**Modes in depth**). Write
@@ -109,7 +118,8 @@ let the person react to the drawing before the code. Build in the stack the proj
 
 ### 5. Verify
 
-Recapture the same matrix — same widths, same schemes, full page — and read every file. Compare
+Recapture the same matrix — same widths, same schemes, full page; for a mobile app, the same device
+looks — and read every file. Compare
 with the first round: what you fixed, what you broke, what you missed. Fix everything the look shows
 in one batch, then take one confirming look. Two rounds is the ceiling. Close with one of three
 words: **ship** (the floor holds everywhere you looked), **fix** (named items remain and you are out
@@ -133,6 +143,13 @@ option and say so in the report.
   that the rendered check did not run.
 - A shown tab refuses a viewport or a full page: open a tab out of sight for the matrix.
 - Scripts are refused: the measured checks become visual ones; name each check you could not measure.
+- The mobile tools refuse you, or answer that they are not available: say so to the person, and
+  put nothing in a device's place — the machine's own browser least of all. What the source can
+  show may still be reviewed, with the report's first line saying the device check did not run.
+- A phone refuses a look: its appearance is its owner's to set. Shoot it as it is and say so.
+- You have none of the platform's tools — this skill was appended to your prompt: review from the
+  source, name what was not looked at in the report's first line, and keep the verdict to what the
+  source can show.
 - A page that never settles, or a console full of errors from somebody else's script: report it,
   shoot what rendered, judge that.
 
@@ -151,7 +168,8 @@ option and say so in the report.
 
 ## Done when
 
-The mode is named; the matrix was captured and every screenshot read; each finding has its evidence
+The mode is named; the matrix — for a mobile app, the device looks — was captured and every
+screenshot read; each finding has its evidence
 and its fix; what was built covers every state and the keyboard; the confirming look holds; the
 report closes with ship, fix or needs the person; and the record, where one is wanted, says what was
 built.
@@ -186,7 +204,9 @@ before they appear.
 7. **Targets a finger finds.** At least 24×24 CSS px on the web, or spaced so a 24 px disc centred
    on each touches no other target (2.5.8 AA, https://www.w3.org/TR/WCAG22/#target-size-minimum); on Apple
    platforms a button's hit region of at least 44×44 pt as the general rule
-   (https://developer.apple.com/design/human-interface-guidelines/buttons).
+   (https://developer.apple.com/design/human-interface-guidelines/buttons); in an Android app a
+   touch target of at least 48×48 dp (https://developer.android.com/guide/topics/ui/accessibility/apps)
+   — see **Native mobile**.
 8. **The browser's own surfaces.** Native selects, date inputs, scrollbars and the focus ring are
    styled on purpose or left alone on purpose — the same choice across the page.
 9. **The words.** Every label, button, error and empty state specific and in the product's voice:
@@ -263,10 +283,12 @@ one for this kind of surface, it wins over your reading.
 | desk | 1440×900 | light and dark | full page |
 | tablet, when the brief names tablets | 768×1024 | light and dark | full page |
 | the person's own, when known | theirs | theirs | full page |
+| a mobile app | a device of each platform that is on | light and dark, then the largest text | the screen |
 
 One tab kept out of sight, `browser_emulate` for each cell, `browser_screenshot` with `full_page: true`
 for each, plus one viewport shot of the first screenful at 390 wide — the screenful is what a person
-sees first and the full page is what the review needs.
+sees first and the full page is what the review needs. A mobile app's cells are device looks, set
+with `mobile_development_appearance` and shot with `mobile_development_screenshot` (**Native mobile**).
 
 ### Capture validity
 
@@ -461,6 +483,126 @@ icon button inside a 44 px row is a spacing exception, and a 3:1 pair on a 22 px
   width, and never the only carrier of text.
 - **Check, do not assume.** The matrix is the check. A width you did not emulate is a width you
   did not design.
+
+## Reference: Native mobile
+
+Read this before the first edit of a screen in a mobile app, and hold every device look to it. The
+craft floor holds here too — contrast, states, words; this is what changes when the screen is an
+app on a phone and not a page. Each number is the platform's own, from the page named beside it;
+where the two platforms differ, the app meets each on its own device.
+
+### The device look
+
+A mobile app is looked at on a device: one simulator or emulator of each platform that is on
+(`mobile_development_devices`, `mobile_development_boot`), with the app run on it as the Flutter
+Development skill says. Then, for each screen in scope:
+
+| Look | Set with `mobile_development_appearance` | Shot |
+|---|---|---|
+| light | `scheme` `light` | `mobile_development_screenshot` |
+| dark | `scheme` `dark` | the same |
+| the largest text | `text_size` `largest`, in one scheme | the same |
+
+Open and read every file. `largest` is the largest text the platform offers — iOS's largest
+accessibility size, Android's 200 percent — and `larger` a step between it and the default. The
+look stays on the device until it is set again: finish on `text_size` `default`, and say in the
+report which scheme you left. A phone's look is its owner's — the tool refuses it; shoot the phone
+as it is and say so.
+
+The mobile tools boot a device, set its look and capture it. They do not tap or type: a screen
+beyond the one the app opens on is reached by the person, who can also mark a spot on the mirrored
+device and send you the capture. Say which screens you looked at and which you could not reach.
+
+### Targets a finger finds
+
+- iOS: a button's hit region of at least 44×44 pt as the general rule
+  (https://developer.apple.com/design/human-interface-guidelines/buttons); 28×28 pt is the
+  platform's minimum control size, with about 12 pt of padding around a control with a bezel and
+  about 24 pt around one without
+  (https://developer.apple.com/design/human-interface-guidelines/accessibility).
+- Android: a touch target of at least 48×48 dp, even where that reaches past what is drawn
+  (https://developer.android.com/guide/topics/ui/accessibility/apps,
+  https://developer.android.com/design/ui/mobile/guides/foundations/accessibility).
+- A screenshot is in pixels, not points: never measure a target from one. In a Flutter app the
+  sizes are held by a widget test — `meetsGuideline` with `androidTapTargetGuideline` (48 by 48)
+  and `iOSTapTargetGuideline` (44 by 44), semantics enabled first
+  (https://api.flutter.dev/flutter/flutter_test/meetsGuideline.html). Where the project has no
+  such test, read the sizes in the code and say they were not measured.
+
+### Text that grows
+
+- Apple asks that people can enlarge text by at least 200 percent, with 17 pt as the default and
+  11 pt as the minimum size on iOS
+  (https://developer.apple.com/design/human-interface-guidelines/accessibility), that the layout
+  adapt to every size, and that truncation stay at a minimum as text grows — stack what sat side
+  by side rather than cut it
+  (https://developer.apple.com/design/human-interface-guidelines/typography).
+- Android asks for text sizes in scalable pixels, so the person's setting moves them, and a body
+  size no smaller than 12 sp
+  (https://developer.android.com/design/ui/mobile/guides/foundations/accessibility).
+- Flutter's release checklist asks that the screen stay legible and usable at very large scale
+  factors for text (https://docs.flutter.dev/ui/accessibility).
+- The `largest` look is the check: a label cut off, two lines overlapping, the primary act pushed
+  off the screen with no way to scroll to it — each is a finding.
+
+### Safe areas and system bars
+
+- iOS: the safe area is the part of a window that no hardware feature and no bar covers; keeping
+  to it is what stops the Dynamic Island and the system's bars from sitting over content and
+  controls (https://developer.apple.com/design/human-interface-guidelines/layout).
+- Android: draw backgrounds and scrolling content under the system bars, and keep taps and drags
+  out from under the system's insets — the bars', the gesture areas', a display cutout's; Android
+  15 enforces edge-to-edge
+  (https://developer.android.com/design/ui/mobile/guides/layout-and-content/edge-to-edge,
+  https://developer.android.com/design/ui/mobile/guides/foundations/system-bars).
+- Flutter: `SafeArea` insets its child by enough padding to avoid the operating system's
+  intrusions (https://api.flutter.dev/flutter/widgets/SafeArea-class.html).
+- In each shot, read the first row under the status bar and the last control above the gesture
+  bar, on both platforms.
+
+### Navigation the platform owns
+
+- iOS: a tab bar is for moving between sections, never for acts; it stays visible as people move,
+  its tabs are not disabled or hidden, and each carries a label
+  (https://developer.apple.com/design/human-interface-guidelines/tab-bars).
+- Android: Back pops the screen the person last saw; inside the app, Up and Back do the same; Up
+  never leaves the app, and Back leaves it from the start screen
+  (https://developer.android.com/guide/navigation/principles). A screen that swallows Back is a
+  trap.
+
+### Dark, on a phone
+
+- iOS: follow the system's setting rather than offering one of the app's own, look good in both
+  appearances, use colours that adapt instead of hard-coded values, and keep contrast at 4.5:1 or
+  better — 7:1 is the aim for custom colours in small text
+  (https://developer.apple.com/design/human-interface-guidelines/dark-mode).
+- Android: dark theme is turned on in the system's settings, and an app supports it by inheriting
+  from a day-night theme (https://developer.android.com/develop/ui/views/theming/darktheme).
+- Flutter: `MaterialApp.darkTheme` is the theme used when the system asks for dark, and the light
+  one is used where it is left out
+  (https://api.flutter.dev/flutter/material/MaterialApp/darkTheme.html) — so an app that looks the
+  same in the dark shot has no dark theme, and that is the finding unless the brief says one
+  scheme.
+
+### What a reader hears
+
+- iOS: every key element has a label VoiceOver can speak, a purely decorative image is left out,
+  and what belongs together is grouped so it is read in the order it is seen
+  (https://developer.apple.com/design/human-interface-guidelines/voiceover).
+- Android: icons and images carry a text description, and a decorative one carries none
+  (https://developer.android.com/design/ui/mobile/guides/foundations/accessibility).
+- Flutter: `Semantics` is what describes a widget to assistive technology
+  (https://api.flutter.dev/flutter/widgets/Semantics-class.html), and `labeledTapTargetGuideline`
+  fails a widget test when something tappable has no label
+  (https://api.flutter.dev/flutter/flutter_test/labeledTapTargetGuideline-constant.html).
+- No screenshot shows any of it. Read the labels in the code, run the guideline tests where the
+  project has them, and leave the walk with a screen reader — VoiceOver on iOS, TalkBack on
+  Android — to the person, named in the report as not done.
+
+### What a screenshot cannot show
+
+A target's size in points, labels and reading order, motion and haptics, what a keyboard covers,
+anything behind a tap. Name each in the report under *Not measured* rather than judging it by eye.
 
 ## Reference: Type, colour, space
 
@@ -662,12 +804,11 @@ built.
   default controls and scrollbars — follows the system and is judged in a screenshot of the running
   app. The window's scheme follows the system unless the product says otherwise, so both schemes are
   real.
-- **A Flutter app.** The Flutter Development skill is the loop; the screen is read back with
-  `mobile_development_screenshot` from a booted device, on each platform that is on. Theme both
-  light and dark; let text scale with the system's setting and look at the largest step; honour the
-  platform's own floors — Apple's 44×44 pt hit region as the general rule for a button, its minimum
-  control sizes per platform (https://developer.apple.com/design/human-interface-guidelines/accessibility).
-  A web build of the app is read through the browser tools.
+- **A Flutter app.** The Flutter Development skill is the loop and **Native mobile** is the floor:
+  the screen is read back with `mobile_development_screenshot` from a booted device, on each
+  platform that is on, in light, in dark and at the largest text (`mobile_development_appearance`).
+  Theme both schemes, let text scale with the system's setting, and honour each platform's own
+  floors. A web build of the app is a page, read through the browser tools.
 - **A flow, before pixels.** When the question is the path — which screens, in what order, with what
   decisions — draw it on the canvas first: `drawing_mermaid` for a flowchart of the screens and the
   choices, `drawing_draw` for a board of the screens as boxes with their four states as notes,

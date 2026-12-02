@@ -1090,3 +1090,14 @@ export function mobileDevelopmentRunSession(sessions, wid, device) {
 export function mobileDevelopmentRunSessions(sessions, wid) {
   return sessions.filter((s) => isLive(s) && isRootedAt(s, "workstream", wid) && s.mobileDevelopment !== null && s.mobileDevelopment !== undefined);
 }
+
+/**
+ * The devices some live tab is running an app on, whichever checkout it is
+ * — what Settings holds *Shut down* on: a device is not shut down under an
+ * app, from any surface.
+ * @param {readonly {mobileDevelopment?: {device: string} | null}[]} sessions
+ * @returns {string[]}
+ */
+export function mobileDevelopmentRunDevices(sessions) {
+  return [...new Set(sessions.filter((s) => isLive(s) && s.mobileDevelopment?.device).map((s) => s.mobileDevelopment.device))];
+}

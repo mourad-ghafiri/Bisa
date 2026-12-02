@@ -164,19 +164,26 @@ pub fn browser_note(unattended: bool) -> String {
     format!("\n\n{}", bisa_core::browser::browser_note(unattended))
 }
 
-/// The sentence a session reads about mobile development (ide/19) when
-/// this machine develops for phones — `bisa_core::mobile_development::mobile_development_note` with
-/// the platforms the workspace named — and nothing at all otherwise: a
-/// session on a machine with no mobile tools is not told about tools that
-/// would refuse it.
+/// The sentence a session reads about mobile development (ide/19) —
+/// `bisa_core::mobile_development::mobile_development_note` with the
+/// platforms the workspace named — where the mobile tools would answer it,
+/// and nothing at all otherwise: the note says the tools are the session's,
+/// so it is said only when the node has them, the switch is on, the
+/// workspace's word admits this agent (`mobile_development.agents`) and the
+/// harness can call the platform's tools at all.
 pub fn mobile_development_note(
     inner: &crate::Inner,
     project: Option<bisa_core::ProjectId>,
+    agent: Option<&bisa_core::AgentId>,
+    agent_skills: &[bisa_core::SkillId],
+    platform_tools: bool,
 ) -> String {
-    let access = crate::mobile_development::access(inner, project);
-    if !access.enabled {
+    if !platform_tools
+        || !crate::mobile_development::would_answer(inner, project, agent, agent_skills)
+    {
         return String::new();
     }
+    let access = crate::mobile_development::access(inner, project);
     format!(
         "\n\n{}",
         bisa_core::mobile_development::mobile_development_note(access.platforms.words())
@@ -186,17 +193,23 @@ pub fn mobile_development_note(
 /// What a session reads about the UI/UX Design skill (`design::framing`):
 /// nothing; one sentence pointing at `skill_read`; or — on a harness without
 /// the platform's tools — a sentence and the whole skill appended under its
-/// heading, so a session with no tool to read it still has it.
+/// heading, so a session with no tool to read it still has it. The sentence
+/// sends the agent to a device beside the browser only where the mobile
+/// tools would answer this session (`mobile_development::would_answer`) — the
+/// same rule the mobile note is said by, so the two never disagree.
 pub fn design_note(
     inner: &crate::Inner,
     project: Option<bisa_core::ProjectId>,
+    agent: Option<&bisa_core::AgentId>,
     agent_skills: &[bisa_core::SkillId],
     platform_tools: bool,
 ) -> String {
     match crate::design::framing(inner, project, agent_skills, platform_tools) {
         crate::design::Framing::Silent => String::new(),
         crate::design::Framing::ReadWithTool => {
-            format!("\n\n{}", bisa_core::design::DESIGN_NOTE)
+            let device =
+                crate::mobile_development::would_answer(inner, project, agent, agent_skills);
+            format!("\n\n{}", bisa_core::design::design_note(device))
         }
         crate::design::Framing::Appended(skill) => {
             let appendix = bisa_harness::skills::as_appendix(

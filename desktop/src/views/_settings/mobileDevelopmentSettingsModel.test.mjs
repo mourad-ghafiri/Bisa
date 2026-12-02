@@ -5,7 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { INSTALL, checkedWords, componentRows, deviceRows, doctorRows, platformSegments, platformShown, platformWords, policySegments, policyWords, simulatorProblem, statusWords } from "./mobileDevelopmentSettingsModel.mjs";
+import { INSTALL, checkedWords, componentRows, deviceRows, doctorRows, platformSegments, platformShown, platformWords, policySegments, policyWords, simulatorProblem, statusWords, verbName, verbWords } from "./mobileDevelopmentSettingsModel.mjs";
 
 const toolchain = (over = {}) => ({
   flutter: { installed: true, path: "/opt/flutter/bin/flutter", version: "3.24.3", channel: "stable", dart: "3.5.3" },
@@ -32,7 +32,10 @@ test("the platforms control holds iOS off macOS with the reason, and shows Andro
   assert.equal(platformShown("both", true), "both");
   assert.equal(platformShown("android", false), "android");
   assert.equal(platformWords("ios"), "iOS only");
+  // What is listed is what the words say: simulators, emulators and Android phones — no iPhone is listed from here.
+  assert.deepEqual(mac.map((s) => s.hint), ["Simulators, emulators and Android phones", "The simulators alone", "The emulators and Android phones alone"]);
   assert.deepEqual(policySegments().map((s) => s.id), ["everyone", "assigned", "nobody"]);
+  assert.deepEqual(policySegments().map((s) => s.label), ["Everyone", "Assigned", "Nobody"]);
   assert.ok(policyWords("assigned").includes("Flutter Development"));
 });
 
@@ -55,7 +58,9 @@ test("the setup rows say what was found, the official way in for what was not, a
   assert.equal(rows[0].install, null, "found: nothing to install");
   assert.equal(rows[1].tone, "warn");
   assert.equal(rows[1].install, INSTALL.xcode);
-  assert.ok(rows[1].install.command.startsWith("xcode-select --install"));
+  // Xcode's line is the one Flutter's and Apple's own pages give: select the installed Xcode, then its first launch.
+  assert.equal(rows[1].install.command, "sudo sh -c 'xcode-select -s /Applications/Xcode.app/Contents/Developer && xcodebuild -runFirstLaunch'");
+  assert.ok(!rows[1].install.command.includes("--install"), "`xcode-select --install` installs the Command Line Tools, not Xcode");
   assert.equal(rows[4].tone, "ok");
   assert.ok(rows[4].found.includes("no emulator"));
   assert.equal(rows[5].tone, "warn");
@@ -100,4 +105,28 @@ test("the devices' verbs follow their kind and state, and a simulator draft need
   assert.equal(simulatorProblem({ name: "Test", devicetype: "", runtime: "y" }), "Choose a device type");
   assert.equal(simulatorProblem({ name: "Test", devicetype: "x", runtime: "" }), "Choose a runtime");
   assert.equal(simulatorProblem({ name: "Test", devicetype: "x", runtime: "y" }), null);
+  assert.ok(rows.every((r) => r.busy === null && r.held === null), "nothing under way, nothing held");
+});
+
+test("a device on its way up or not answering has no verb; one the app runs on is not shut down under it; a busy one says what is under way", () => {
+  const devices = [
+    { id: "A", name: "iPhone 16", platform: "ios", kind: "simulator", state: "booted", os: "iOS 18.2" },
+    { id: "B", name: "iPad", platform: "ios", kind: "simulator", state: "booting", os: "iOS 18.2" },
+    { id: "emulator-5554", name: "Pixel 8", platform: "android", kind: "emulator", state: "offline", image: "Pixel_8" },
+    { id: "Pixel_Fold", name: "Pixel Fold", platform: "android", kind: "emulator", state: "shutdown", image: "Pixel_Fold" },
+    { id: "R", name: "SM G991B", platform: "android", kind: "physical", state: "running" },
+  ];
+  const rows = deviceRows(devices, "both", { running: ["A", "R"], busy: { Pixel_Fold: "boot" } });
+  assert.deepEqual(rows.map((r) => r.verbs), [["shutdown", "show"], [], [], ["boot"], []], "an emulator adb cannot talk to is never booted by its serial; a phone has no verb");
+  assert.deepEqual(rows[0].held, { shutdown: "The app is running on it — stop the app first" }, "the launcher's rule, said here too");
+  assert.equal(rows[4].held, null, "a phone has no shutdown to hold");
+  assert.equal(rows[1].words, "iOS 18.2 · simulator · booting", "the state is a person's word");
+  assert.equal(rows[2].words, "emulator · offline");
+  assert.deepEqual(rows.map((r) => r.busy), [null, null, null, "boot", null], "the busy row is the one marked");
+  assert.equal(verbWords("boot", "boot"), "Booting…");
+  assert.equal(verbWords("boot", null), "Boot");
+  assert.equal(verbWords("shutdown", "shutdown"), "Shutting down…");
+  assert.equal(verbWords("shutdown", "boot"), "Shut down");
+  assert.equal(verbWords("show", "show"), "Show");
+  assert.deepEqual(["boot", "shutdown", "show"].map((v) => verbName(v, "iPad")), ["Boot iPad", "Shut down iPad", "Show the window of iPad"], "each button is named with its device, and starts with the word on it");
 });

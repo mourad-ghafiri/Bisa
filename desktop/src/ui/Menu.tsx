@@ -14,6 +14,14 @@
  * or the kit's `Button` — gets the opposite treatment: that button *is* the
  * trigger (`isButtonElement`, `asChild`), never a button inside the one
  * Radix renders, which is invalid HTML and two controls to a screen reader.
+ *
+ * An item may carry a `hint`: a second line under its label, for what the
+ * label does not say — which of two same-named things this is, or why the
+ * item is held. A held item cannot be hovered for a `Tooltip` (Radix mutes
+ * pointer events on `data-disabled`), so the line is the only place its
+ * reason can be read; it is drawn at full strength, in the tone
+ * `ChoiceMenu` gives a held choice's reason, while the label fades as a held
+ * item's does.
  */
 
 import * as M from "@radix-ui/react-dropdown-menu";
@@ -38,6 +46,8 @@ export interface MenuItem {
   icon?: LucideIcon | Mark;
   /** Draw a rule above this item — a group boundary, not decoration. */
   separatorBefore?: boolean;
+  /** A second line under the label: what it does not say, or why the item is held. */
+  hint?: string;
   /** The chord that means the same thing, from the keymap — shown, never bound here. */
   shortcut?: string | null;
   /**
@@ -100,10 +110,19 @@ export function Menu({
                 className={cn(
                   MENU_ITEM,
                   item.danger ? MENU_ITEM_TONE.danger : MENU_ITEM_TONE.default,
+                  // A held item with a reason fades its label, not its reason.
+                  item.hint && "group items-start data-[disabled]:opacity-100",
                 )}
               >
-                {item.icon && <item.icon size={14} className="shrink-0 opacity-70" />}
-                <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                {item.icon && <item.icon size={14} className={cn("shrink-0 opacity-70", item.hint && "mt-px group-data-[disabled]:opacity-30")} />}
+                {item.hint ? (
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate group-data-[disabled]:opacity-40">{item.label}</span>
+                    <span className={cn("block max-w-72 whitespace-normal text-2xs", item.disabled ? "text-warn" : "text-text-dim")}>{item.hint}</span>
+                  </span>
+                ) : (
+                  <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                )}
                 {item.shortcut && <span className="ml-3 shrink-0 text-2xs text-text-dim">{keyLabel(item.shortcut)}</span>}
               </M.Item>
             </div>

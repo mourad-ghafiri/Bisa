@@ -1937,12 +1937,16 @@ async fn wake_attempt(
     prompt.push_str(&crate::framing::mobile_development_note(
         inner,
         facts.project(),
+        Some(&agent.id),
+        &agent.skills,
+        platform_tools,
     ));
     // The UI/UX Design skill, where the workspace holds every agent to it
     // and this one does not carry it (`design.agents`).
     prompt.push_str(&crate::framing::design_note(
         inner,
         facts.project(),
+        Some(&agent.id),
         &agent.skills,
         platform_tools,
     ));

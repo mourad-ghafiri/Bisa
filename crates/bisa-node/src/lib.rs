@@ -1192,25 +1192,27 @@ impl From<bisa_engine::EngineError> for ApiError {
             EE::Ssh(bisa_engine::ssh::SshError::Failed { .. }) => {
                 ApiError::text(StatusCode::BAD_GATEWAY, e.text()) // LCOV_EXCL_LINE: the provider's own failure, stood in for nowhere; out by decision
             }
-            // The mobile tools (ide/19): a node without them and a program
-            // that is missing are the machine's; a device that is not there
-            // is a 404; a call that makes no sense for it is the caller's.
+            // The mobile tools (ide/19): a node without them, a program that
+            // is missing and an examination still under way are the
+            // machine's (503); a tool that did not answer in time is a 504
+            // and one that failed a 502; a device that is not there is a
+            // 404; a call that makes no sense for it is the caller's (400).
             EE::MobileDevelopmentUnavailable(_)
             | EE::MobileDevelopment(
                 bisa_engine::mobile_development::MobileDevelopmentError::NotInstalled(_),
             ) => ApiError::text(StatusCode::SERVICE_UNAVAILABLE, e.text()),
             EE::MobileDevelopment(
                 bisa_engine::mobile_development::MobileDevelopmentError::Timeout { .. },
-            ) => ApiError::text(StatusCode::GATEWAY_TIMEOUT, e.text()), // LCOV_EXCL_LINE: the provider's own failure, stood in for nowhere; out by decision
+            ) => ApiError::text(StatusCode::GATEWAY_TIMEOUT, e.text()),
             EE::MobileDevelopment(
                 bisa_engine::mobile_development::MobileDevelopmentError::Failed { .. },
-            ) => ApiError::text(StatusCode::BAD_GATEWAY, e.text()), // LCOV_EXCL_LINE: the provider's own failure, stood in for nowhere; out by decision
+            ) => ApiError::text(StatusCode::BAD_GATEWAY, e.text()),
             EE::MobileDevelopment(
                 bisa_engine::mobile_development::MobileDevelopmentError::NoSuchDevice(_),
             ) => ApiError::text(StatusCode::NOT_FOUND, e.text()),
             EE::MobileDevelopment(
                 bisa_engine::mobile_development::MobileDevelopmentError::Unsupported(_),
-            ) => ApiError::text(StatusCode::BAD_REQUEST, e.text()), // LCOV_EXCL_LINE: the provider's own failure, stood in for nowhere; out by decision
+            ) => ApiError::text(StatusCode::BAD_REQUEST, e.text()),
             // Every other considered refusal is the caller's to read; only a
             // malfunction is a 500.
             _ if e.is_refusal() => ApiError::text(StatusCode::BAD_REQUEST, e.text()), // LCOV_EXCL_LINE a refusal no arm above names; out by decision

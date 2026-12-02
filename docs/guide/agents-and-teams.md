@@ -384,19 +384,26 @@ the **Mobile release** template builds, checks, reviews and puts an approval bef
 to a store.
 
 The **UI/UX Designer** (`ux-designer`) designs, reviews and fixes what a person sees and does on a
-screen, and judges it on the real page. Its **UI/UX Design** skill is the procedure — the task written down first; one
+screen, and judges it where it runs — the real page, or a mobile app on a device. Its **UI/UX Design** skill is the procedure — the task written down first; one
 look in the embedded browser at a phone's width and a desk's, light and dark, full page
-(`browser_emulate`, `browser_screenshot`); findings each with their evidence; the change; one
+(`browser_emulate`, `browser_screenshot`) — or, for a mobile app, on a simulator or an emulator in
+light, in dark and at the largest text (`mobile_development_appearance`,
+`mobile_development_screenshot`); findings each with their evidence; the change; one
 confirming look, two rounds the ceiling; a report that closes with *ship*, *fix* or *needs the
-person* — and its ten reference sections are read on demand with `skill_read`: the craft floor read
+person* — and its eleven reference sections are read on demand with `skill_read`: the craft floor read
 before any edit, the modes, the review protocol, the accessibility checks tied to WCAG 2.2 by
-criterion, viewports, type, colour and space, motion, states and copy, the design record, the
+criterion, viewports, native mobile (each platform's own floors, from Apple's, Android's and
+Flutter's pages), type, colour and space, motion, states and copy, the design record, the
 stacks. It carries Structured Brainstorming, the Embedded Browser and Drawing beside it — a flow
 goes on the canvas before pixels — and sits in *Design* and in the `product` channel. The Developer
 carries the skill too, so what one builds the other judges by the same floor, and Settings ›
-Capabilities › Design says who else follows it.
+Capabilities › Design says who else follows it. The **Mobile Developer** comes with the skill
+without carrying it: installing it installs the skill, and its sessions read it with `skill_read`
+when the workspace follows it. Where *Agents may use the devices* is set to *assigned*, carrying
+the design skill admits an agent to the mobile tools as carrying Flutter Development does.
 
-An install is **transitive** (a team brings its agents, an agent brings its skills, a channel brings
+An install is **transitive** (a team brings its agents, an agent brings its skills — the ones it
+carries and any that come with it —, a channel brings
 its roster, a workflow brings the agents its steps name), **reported** (the result names everything
 created, per kind), **idempotent**, and **never destructive** — an id already held by something you
 made is refused by name. An installed definition is yours to edit; `origin` is provenance, not a

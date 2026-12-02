@@ -11,17 +11,26 @@
  * — facts about this Mac —, the policy at the workspace's, as the origin
  * badge says. The setup is read whether or not the switch is on: what to
  * install comes before turning it on.
+ *
+ * The devices are the devices store's — one list and one busy device for
+ * this panel, the Devices button and a device document — and each verb goes
+ * through the one door they share (`useDeviceActs`).
  */
 
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { api } from "../../api";
 import { useEngineEvents } from "../../bus";
 import type { MobileDevelopmentStatus } from "../../types";
 import { refreshDevices, useDevices } from "../../shell/devicesStore";
+import type { DeviceVerb } from "../../shell/devicesStore";
+import { mobileDevelopmentRunDevices } from "../../shell/terminalsModel.mjs";
+import { useDeviceActs } from "../../shell/useDeviceActs";
 import { useResolvedSettings } from "../../shell/useResolvedSettings";
+import { useTerminals } from "../../shell/useTerminals";
 import { boolOf, choiceOf } from "../../shell/settingsModel.mjs";
-import { Button, Card, Chip, CopyText, Dialog, ErrorNote, ExternalLink, Field, ICON, Pending, ReadLine, SegmentedControl, Section, Select, Switch, TextInput, Tooltip, failureText, isMac, useToast } from "../../ui";
+import { Button, Card, Chip, CopyText, Dialog, ErrorNote, ExternalLink, Field, ICON, Pending, ReadLine, SegmentedControl, Section, Select, Switch, TextInput, isMac, sayFailure, useToast } from "../../ui";
 import { attempt, useAsync } from "../_work/useAsync";
+import { problemLine } from "../_workbench/devicesModel.mjs";
 import { pendingRows, readWords } from "./loadModel.mjs";
 import {
   AGENTS_KEY,
@@ -42,8 +51,10 @@ import {
   policyWords,
   simulatorProblem,
   statusWords,
+  verbName,
+  verbWords,
 } from "./mobileDevelopmentSettingsModel.mjs";
-import type { MobileDevelopmentPolicy, Platforms } from "./mobileDevelopmentSettingsModel.mjs";
+import type { DeviceRow, MobileDevelopmentPolicy, Platforms } from "./mobileDevelopmentSettingsModel.mjs";
 import { t as tr } from "../../i18n/l10n.mjs";
 import { rich } from "../../i18n/rich";
 import { OriginBadge } from "./OriginBadge";
@@ -60,13 +71,18 @@ export function MobileDevelopmentPanel() {
   const origin = resolved?.find((s) => s.key === AGENTS_KEY)?.origin ?? "default";
 
   // The setup: the node's last look, read again on the window's focus —
-  // a person installs a tool and comes back — and on *Check again*.
+  // a person installs a tool and comes back —, when the node says it
+  // examined the toolchain again (a path written below, a check an agent
+  // asked for), and on *Check again*.
   const status = useAsync<MobileDevelopmentStatus>((s) => api.mobileDevelopmentStatus(s), []);
+  const readStatus = status.reload;
   useEffect(() => {
-    const again = () => status.reload();
-    window.addEventListener("focus", again);
-    return () => window.removeEventListener("focus", again);
-  }, [status]);
+    window.addEventListener("focus", readStatus);
+    return () => window.removeEventListener("focus", readStatus);
+  }, [readStatus]);
+  useEngineEvents((e) => {
+    if (e.payload.type === "mobile_development_changed" && e.payload.what === "toolchain") readStatus();
+  });
   const [checking, setChecking] = useState(false);
   const check = () => {
     if (checking) return;
@@ -97,30 +113,33 @@ export function MobileDevelopmentPanel() {
       await api.setSettings(scope, { [key]: value });
       reload();
     } catch (e) {
-      toast.error(failureText("settings", "mobile-development-panel-failed", e));
+      toast.error(sayFailure("settings", tr("settings-mobile-development-panel-could-not-save"), e));
     } finally {
       setBusy(false);
     }
   };
   const reset = async () => {
+    if (busy) return;
     setBusy(true);
     try {
       await api.unsetSetting("workspace", AGENTS_KEY);
       reload();
     } catch (e) {
-      toast.error(failureText("settings", "mobile-development-panel-failed", e));
+      toast.error(sayFailure("settings", tr("settings-mobile-development-panel-could-not-save"), e));
     } finally {
       setBusy(false);
     }
   };
-  const platformOptions = platformSegments(isMac).map((s) => ({ id: s.id, label: s.label, icon: ICON[s.icon as keyof typeof ICON], hint: s.hint, disabled: s.disabled }));
-  const policyOptions = policySegments().map((s) => ({ id: s.id, label: s.label, icon: ICON[s.icon as keyof typeof ICON] }));
+  // A write under way holds the three controls alike: a second choice made
+  // meanwhile would be dropped without a word, so it cannot be made.
+  const platformOptions = platformSegments(isMac).map((s) => ({ id: s.id, label: s.label, icon: ICON[s.icon as keyof typeof ICON], hint: s.hint, disabled: s.disabled || busy }));
+  const policyOptions = policySegments().map((s) => ({ id: s.id, label: s.label, icon: ICON[s.icon as keyof typeof ICON], disabled: busy }));
 
   return (
     <div className="flex flex-col gap-6">
       <Section title={tr("settings-mobile-development-panel-mobile-development")}>
         <Card>
-          {!resolved && !error && <Pending what={tr("settings-browser-access-panel-resolved-values")} rows={pendingRows(tr("settings-browser-access-panel-resolved-values"))} />}
+          {!resolved && !error && <Pending what={tr("settings-mobile-development-panel-resolved-values")} rows={pendingRows(tr("settings-mobile-development-panel-resolved-values"))} />}
           {!resolved && error && <ErrorNote error={error} retry={reload} />}
           {resolved && (
             <div className="flex flex-col gap-3">
@@ -140,17 +159,14 @@ export function MobileDevelopmentPanel() {
               <div className="min-w-0">
                 <span className="mb-1 block text-2xs font-medium text-text-dim">{tr("settings-mobile-development-panel-develops")}</span>
                 <SegmentedControl options={platformOptions} value={platforms} onChange={(v: Platforms) => void write("machine", PLATFORMS_KEY, v)} label={tr("settings-mobile-development-panel-which-platforms-machine-develops")} size="sm" />
-                <span className="mt-1 block text-2xs text-text-dim">
-                  {platformWords(platforms)}
-                  {!isMac && ` ${tr("settings-mobile-development-panel-ios-needs-xcode-which-runs-macos")}`}
-                </span>
+                <span className="mt-1 block text-2xs text-text-dim">{isMac ? platformWords(platforms) : tr("settings-mobile-development-panel-platforms-off-mac", { platforms: platformWords(platforms) })}</span>
               </div>
             </div>
           )}
         </Card>
       </Section>
 
-      <Section title={tr("settings-mobile-development-panel-setup")} action={<ReadLine words={words} busy={status.loading || status.refreshing || checking} onReload={check} reloadLabel={tr("settings-code-host-panel-check-again")} />}>
+      <Section title={tr("settings-mobile-development-panel-setup")} action={<ReadLine words={words} busy={status.loading || status.refreshing || checking} onReload={check} reloadLabel={tr("settings-mobile-development-panel-check-again")} />}>
         <Card>
           {status.loading && !status.data && <Pending what={tr("settings-mobile-development-panel-setup-2")} rows={4} />}
           {status.error && !status.data && <ErrorNote error={status.error} retry={status.reload} />}
@@ -173,6 +189,7 @@ export function MobileDevelopmentPanel() {
                     {r.install && (
                       <div className="flex flex-wrap items-center gap-2 pl-1 text-text-dim">
                         <span>{r.install.text}</span>
+                        {r.install.command && <CommandLine value={r.install.command} />}
                         {r.install.command && <CopyText value={r.install.command} label={tr("settings-mobile-development-panel-copy-command")} />}
                         <ExternalLink href={r.install.url}>{tr("settings-mobile-development-panel-official-guide")}</ExternalLink>
                       </div>
@@ -212,9 +229,9 @@ export function MobileDevelopmentPanel() {
               </div>
               <div className="flex shrink-0 flex-col items-end gap-1.5">
                 <OriginBadge origin={origin} />
-                <span className="text-2xs text-text-dim">{tr("settings-browser-access-panel-set-workspace")}</span>
+                <span className="text-2xs text-text-dim">{tr("settings-mobile-development-panel-set-workspace")}</span>
                 {origin === "workspace" && (
-                  <Button size="sm" variant="ghost" disabled={busy} onClick={() => void reset()}>{tr("settings-appearance-panel-reset")}</Button>
+                  <Button size="sm" variant="ghost" disabled={busy} onClick={() => void reset()}>{tr("settings-mobile-development-panel-reset")}</Button>
                 )}
               </div>
             </div>
@@ -225,31 +242,51 @@ export function MobileDevelopmentPanel() {
   );
 }
 
-/** The devices this machine can reach, with their verbs, and the door to make a simulator. */
-function DevicesSection({ platforms, status }: { platforms: Platforms; status: MobileDevelopmentStatus | null }) {
-  const toast = useToast();
-  const { devices, read, error } = useDevices();
-  useEngineEvents((e) => {
-    if (e.payload.type === "mobile_development_changed") void refreshDevices();
-  });
-  const [busy, setBusy] = useState<string | null>(null);
-  const [making, setMaking] = useState(false);
-  const rows = deviceRows(devices, platforms);
-  const canMake = isMac && platforms !== "android";
+/** The order a row's verbs are drawn in: what brings a device up, what shows it, what takes it down. */
+const VERB_ORDER: readonly DeviceVerb[] = ["boot", "show", "shutdown"];
 
-  const act = async (id: string, verb: "boot" | "shutdown" | "show") => {
-    if (busy) return;
-    setBusy(id);
-    try {
-      const after = verb === "boot" ? await api.mobileDevelopmentDeviceBoot(id) : verb === "shutdown" ? await api.mobileDevelopmentDeviceShutdown(id) : await api.mobileDevelopmentDeviceShow(id);
-      if (verb === "boot") toast.ok(tr("settings-mobile-development-panel-up", { after: after.name }));
-      if (verb === "shutdown") toast.ok(tr("settings-mobile-development-panel-shut-down-2", { after: after.name }));
-      await refreshDevices();
-    } catch (e) {
-      toast.error(failureText("settings", "mobile-development-panel-failed", e));
-    } finally {
-      setBusy(null);
-    }
+/** The devices this machine can reach, with their verbs, and the door to make a simulator. */
+/**
+ * A command, whole, beside the button that copies it: a line a person
+ * pastes into a terminal — with `sudo`, for Xcode — is read first. It wraps
+ * between its words only, since a flag broken at its hyphen reads as another
+ * command, and scrolls if one word is wider than the pane.
+ */
+function CommandLine({ value }: { value: string }) {
+  return (
+    <code tabIndex={0} className="block w-full overflow-x-auto rounded-control border border-hairline bg-surface-2 px-2 py-1 font-mono text-2xs text-text">
+      {value.split(" ").map((word, i) => (
+        <Fragment key={i}>
+          {i > 0 ? " " : null}
+          <span className="whitespace-nowrap">{word}</span>
+        </Fragment>
+      ))}
+    </code>
+  );
+}
+
+function DevicesSection({ platforms, status }: { platforms: Platforms; status: MobileDevelopmentStatus | null }) {
+  const actOn = useDeviceActs();
+  const { devices, problems, read, refused, error, busy } = useDevices();
+  const { sessions } = useTerminals();
+  const [making, setMaking] = useState(false);
+  const list = useRef<HTMLUListElement | null>(null);
+  const rows = deviceRows(devices, platforms, { running: mobileDevelopmentRunDevices(sessions), busy });
+  const canMake = isMac && platforms !== "android";
+  // A read that failed keeps the last list: it is drawn under the reason, never replaced by "nothing here".
+  const failed = refused === "failed";
+
+  const act = async (row: DeviceRow, verb: DeviceVerb) => {
+    const after = await actOn(row, verb);
+    // The button that was pressed leaves with the verb it was — a booted
+    // device has no Boot: the keyboard goes to that device's next verb,
+    // under the id it has now. Only when the focus fell out.
+    window.requestAnimationFrame(() => {
+      if (document.activeElement !== null && document.activeElement !== document.body) return;
+      const id = after?.id ?? row.id;
+      const at = [...(list.current?.querySelectorAll<HTMLElement>("[data-device-row]") ?? [])].find((el) => el.dataset.deviceRow === id);
+      (at?.querySelector<HTMLElement>("button:not(:disabled)") ?? at)?.focus();
+    });
   };
 
   return (
@@ -267,31 +304,35 @@ function DevicesSection({ platforms, status }: { platforms: Platforms; status: M
       }
     >
       <Card>
-        {!read && <Pending what={tr("settings-mobile-development-panel-devices-2")} rows={3} />}
-        {read && error && <ErrorNote error={error} retry={() => void refreshDevices()} />}
-        {read && !error && rows.length === 0 && <p className="text-2xs text-text-dim">{tr("settings-mobile-development-panel-simulator-emulator-phone-here-make-simulator")}</p>}
-        {read && !error && rows.length > 0 && (
-          <ul className="flex flex-col divide-y divide-hairline text-2xs" aria-label={tr("settings-mobile-development-panel-devices")}>
-            {rows.map((r) => (
-              <li key={r.id} className="flex items-center gap-2 py-1.5">
-                <ICON.simulator size={12} aria-hidden className="text-text-dim" />
-                <span className="font-medium text-text">{r.name}</span>
-                <span className="min-w-0 flex-1 truncate text-text-dim">{r.words}</span>
-                <span className="flex items-center gap-1">
-                  {r.verbs.includes("boot") && (
-                    <Button size="sm" variant="ghost" disabled={busy !== null} onClick={() => void act(r.id, "boot")}>{tr("settings-mobile-development-panel-boot")}</Button>
-                  )}
-                  {r.verbs.includes("show") && (
-                    <Button size="sm" variant="ghost" disabled={busy !== null} onClick={() => void act(r.id, "show")}>{tr("settings-mobile-development-panel-show")}</Button>
-                  )}
-                  {r.verbs.includes("shutdown") && (
-                    <Button size="sm" variant="ghost" disabled={busy !== null} onClick={() => void act(r.id, "shutdown")}>{tr("settings-mobile-development-panel-shut-down")}</Button>
-                  )}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
+        <div className="flex flex-col gap-2">
+          {failed && <ErrorNote error={tr("settings-mobile-development-panel-devices-not-listed", { why: error ?? "" })} retry={() => void refreshDevices()} />}
+          {/* A platform whose tool could not be asked: said beside whatever the other one listed. */}
+          {!failed && problems.map((p) => <ErrorNote key={p.platform} error={problemLine(p)} retry={() => void refreshDevices()} />)}
+          {!read && !failed && <Pending what={tr("settings-mobile-development-panel-devices-2")} rows={3} />}
+          {read && !failed && problems.length === 0 && rows.length === 0 && <p className="text-2xs text-text-dim">{tr("settings-mobile-development-panel-simulator-emulator-phone-here-make-simulator")}</p>}
+          {read && rows.length > 0 && (
+            <ul ref={list} className="flex flex-col divide-y divide-hairline text-2xs" aria-label={tr("settings-mobile-development-panel-devices")}>
+              {rows.map((r) => (
+                <li key={r.id} data-device-row={r.id} tabIndex={-1} aria-busy={r.busy !== null} className="flex min-h-10 items-center gap-2 py-1.5 outline-none">
+                  <ICON.simulator size={12} aria-hidden className="text-text-dim" />
+                  <span className="font-medium text-text">{r.name}</span>
+                  <span className="min-w-0 flex-1 truncate text-text-dim">{r.words}</span>
+                  <span className="flex items-center gap-1">
+                    {VERB_ORDER.filter((verb) => r.verbs.includes(verb)).map((verb) => {
+                      // Listed and held: the reason rides the button, where the keyboard reads it too.
+                      const held = verb === "shutdown" ? (r.held?.shutdown ?? null) : null;
+                      return (
+                        <Button key={verb} size="sm" variant="ghost" disabled={r.busy !== null || held !== null} disabledReason={held ?? undefined} aria-label={verbName(verb, r.name)} onClick={() => void act(r, verb)}>
+                          {verbWords(verb, r.busy)}
+                        </Button>
+                      );
+                    })}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </Card>
       <CreateSimulatorDialog open={making} onClose={() => setMaking(false)} status={status} />
     </Section>
@@ -334,17 +375,14 @@ function CreateSimulatorDialog({ open, onClose, status }: { open: boolean; onClo
       description={tr("settings-mobile-development-panel-device-type-ios-runtime-xcode-has")}
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>{tr("settings-connectors-panel-cancel")}</Button>
-          <Tooltip label={problem ?? tr("settings-mobile-development-panel-make")}>
-            <span className="inline-flex">
-              <Button variant="primary" disabled={!!problem || saving} onClick={submit}>{tr("settings-mobile-development-panel-create")}</Button>
-            </span>
-          </Tooltip>
+          <Button variant="ghost" onClick={onClose}>{tr("settings-mobile-development-panel-cancel")}</Button>
+          {/* What is still missing rides the button, where the keyboard reads it too. */}
+          <Button variant="primary" disabled={!!problem || saving} disabledReason={problem ?? undefined} onClick={submit}>{tr("settings-mobile-development-panel-create")}</Button>
         </>
       }
     >
       <div className="flex flex-col gap-3">
-        <Field label={tr("settings-git-profiles-panel-name")}>
+        <Field label={tr("settings-mobile-development-panel-name")}>
           <TextInput autoFocus value={name} placeholder={tr("settings-mobile-development-panel-iphone-16-tests")} onChange={(e) => setName(e.target.value)} />
         </Field>
         <Field label={tr("settings-mobile-development-panel-device-type")} hint={types.length === 0 ? tr("settings-mobile-development-panel-device-type-listed-check-setup-xcode") : undefined}>
