@@ -799,7 +799,7 @@ async function boot(
     if (!(e.metaKey || e.ctrlKey)) return;
     const at = { x: e.clientX, y: e.clientY };
     const standing: Promise<string | null> = live.session?.cwd().catch(() => null) ?? Promise.resolve(null);
-    void standing.then((from) => refs.link.current?.onLink(hit, at, roots, { from }));
+    void standing.then((from) => refs.link.current?.onLink(hit, at, roots, { from, filesOnly: true }));
   };
   const rowAt = (i: number) => {
     const line = term.buffer.active.getLine(i);

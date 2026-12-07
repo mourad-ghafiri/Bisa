@@ -12,6 +12,8 @@ export declare function isRefusal(error: unknown): boolean;
 export declare function takesDeadline(method: string): boolean;
 /** The shell's tagged loose-file refusal as the node's status and body: a conflict's 409, a missing file's 404, a file over the bound's 413 with `size` and `limit`, else a 400. */
 export declare function looseRefusal(e: unknown, untold: string): { status: number; message: string; body: Record<string, unknown> };
+/** The shell's raw reply as a renderer's bytes — an `ArrayBuffer` wrapped, a JSON array of bytes read — or null for what is no bytes. */
+export declare function rawBytes(value: unknown): Uint8Array | null;
 export type FailureKind = "aborted" | "timeout" | "unreachable";
 /** The id of the catalog message a refusal travels as (`ErrorBody.text.id`), or null. */
 export declare function refusalOf(body: unknown): string | null;

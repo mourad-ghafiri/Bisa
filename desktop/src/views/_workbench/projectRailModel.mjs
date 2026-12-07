@@ -19,6 +19,12 @@
  * tab carries one badge, its project count ({@link railCounts}). A heading
  * carries, beside its count, who is working under it: the harnesses open in
  * its projects' workstreams, each with its place (`railHarnessesModel`).
+ *
+ * What the person hid (`rail.hidden`, `railHiddenModel`) leaves its place and
+ * is listed once, by itself, under one last heading — *Hidden* — where it is
+ * shown again: a hidden project out of its section, a hidden section whole.
+ * Every row under that heading says `hidden`: `"itself"` for the hidden
+ * thing, `"within"` for what it holds.
  */
 
 import { harnessOf } from "../../shell/terminalsModel.mjs";
@@ -29,6 +35,7 @@ import { portsOf } from "./portsModel.mjs";
 import { claimedSessions, isDrawn, visibleSessionRows, workstreamSessionRows } from "./workstreamSessionsModel.mjs";
 import { standingHarnesses } from "./railHarnessesModel.mjs";
 import { groupOrder, orderBy, projectOrder, workstreamOrder } from "./railOrderModel.mjs";
+import { HIDDEN_FOLD_KEY, hiddenProjects, hiddenSections, isHidden } from "./railHiddenModel.mjs";
 import { cardTitle } from "../_work/workstreamCardModel.mjs";
 import { t as tr } from "../../i18n/l10n.mjs";
 
@@ -102,6 +109,8 @@ export function collapseKey(row) {
       return `rail.group.${row.id}`;
     case "goal":
       return `rail.goal.${row.id}`;
+    case "hidden":
+      return HIDDEN_FOLD_KEY;
     case "project":
       return `rail.project.${row.project.id}.${row.under}`;
     case "workstream":
@@ -140,6 +149,8 @@ function matches(needle, ...hay) {
  * @param {{scope: string, id: string} | null} [input.current]
  * @param {string} [input.filter]
  * @param {number} [input.now] unix **milliseconds** — the rail's clock, for the pulse's elapsed words
+ * @param {object} [input.order] the person's manual `rail.order`
+ * @param {object} [input.hidden] what the person hid, `rail.hidden` — listed under the *Hidden* heading
  */
 export function railRows(input) {
   const {
@@ -288,32 +299,89 @@ export function railRows(input) {
   // order reorders them; the ungrouped "Other projects" stays last (unlisted).
   const sections = tab === "workspace" ? orderBy(built, groupOrder(order), (s) => s.id) : built;
 
-  // One emitter for every tab: a header row (unless the section says it has
-  // none), then the members' subtrees — honouring collapse, dropping a
-  // section the filter emptied.
-  const out = [];
+  // What the person hid leaves its place: a hidden project is taken out of
+  // its section, then a hidden section goes whole with what is left in it —
+  // so each hidden thing is listed once, by itself.
+  const hiddenIds = new Set(hiddenProjects(input?.hidden));
+  const hiddenUnders = new Set(hiddenSections(input?.hidden));
+  const listed = [];
+  const putSections = [];
+  const putProjects = [];
   for (const s of sections) {
-    const depth = s.header ? 1 : 0;
-    const members = s.rows.map((row) => projectRows(row, s.under, depth)).filter(Boolean);
-    if (members.length === 0) continue;
-    if (s.header) {
-      const collapsed = isCollapsed(`rail.${s.kind}.${s.id}`);
-      out.push({
-        kind: s.kind,
-        id: s.id,
-        label: s.label,
-        // What the heading folds — the namespace a drop reads (`railDragModel`).
-        under: s.under,
-        depth: 0,
-        collapsed,
-        count: members.length,
-        projects: members.map((m) => m[0].project.id),
-        // Who is working under the heading, folded or not — in the rail's order.
-        harnesses: members.flatMap((m) => m[0].harnesses),
-      });
-      if (collapsed) continue;
+    const rest = [];
+    for (const row of s.rows) {
+      if (hiddenIds.has(row.project.id)) putProjects.push({ row, under: s.under });
+      else rest.push(row);
     }
-    for (const m of members) out.push(...m);
+    (hiddenUnders.has(s.under) ? putSections : listed).push({ ...s, rows: rest });
+  }
+  // *Other projects* is a heading only beside a named group in the list — the
+  // rule for "nobody made a group", kept when every named group is hidden.
+  const named = listed.some((s) => s.id !== UNGROUPED && s.rows.length > 0);
+  const shown = tab === "workspace" ? listed.map((s) => (s.id === UNGROUPED ? { ...s, header: s.header && named } : s)) : listed;
+
+  // One emitter for every tab, and for what is hidden: a header row (unless
+  // the section says it has none) at `base`, then the members' subtrees —
+  // honouring collapse, dropping a section the filter emptied. Under the
+  // *Hidden* heading every row says how it got there.
+  const emit = (list, base, marked) => {
+    const rows = [];
+    const projectIds = [];
+    const harnesses = [];
+    let count = 0;
+    for (const s of list) {
+      const depth = s.header ? base + 1 : base;
+      const members = s.rows.map((row) => projectRows(row, s.under, depth)).filter(Boolean);
+      if (members.length === 0) continue;
+      count += 1;
+      projectIds.push(...members.map((m) => m[0].project.id));
+      harnesses.push(...members.flatMap((m) => m[0].harnesses));
+      if (s.header) {
+        const collapsed = isCollapsed(`rail.${s.kind}.${s.id}`);
+        rows.push({
+          kind: s.kind,
+          id: s.id,
+          label: s.label,
+          // What the heading folds — the namespace a drop reads (`railDragModel`).
+          under: s.under,
+          depth: base,
+          collapsed,
+          count: members.length,
+          projects: members.map((m) => m[0].project.id),
+          // Who is working under the heading, folded or not — in the rail's order.
+          harnesses: members.flatMap((m) => m[0].harnesses),
+          ...(marked ? { hidden: "itself" } : {}),
+        });
+        if (collapsed) continue;
+      }
+      for (const m of members) rows.push(...(marked ? m.map((r) => ({ ...r, hidden: "within" })) : m));
+    }
+    return { rows, count, projects: projectIds, harnesses };
+  };
+
+  const out = emit(shown, 0, false).rows;
+  // The way back: one heading, the last of the tab, as soon as the tab holds
+  // something hidden — the hidden sections, then the hidden projects. It
+  // counts the hidden things and says who is working in them, folded or not.
+  const put = emit(putSections, 1, true);
+  const lone = putProjects.map(({ row, under }) => projectRows(row, under, 1)).filter(Boolean);
+  if (put.count + lone.length > 0) {
+    const collapsed = isCollapsed(HIDDEN_FOLD_KEY);
+    out.push({
+      kind: "hidden",
+      id: "hidden",
+      label: tr("workbench-project-rail-hidden"),
+      under: "hidden",
+      depth: 0,
+      collapsed,
+      count: put.count + lone.length,
+      projects: [...put.projects, ...lone.map((m) => m[0].project.id)],
+      harnesses: [...put.harnesses, ...lone.flatMap((m) => m[0].harnesses)],
+    });
+    if (!collapsed) {
+      out.push(...put.rows);
+      for (const [first, ...rest] of lone) out.push({ ...first, hidden: "itself" }, ...rest.map((r) => ({ ...r, hidden: "within" })));
+    }
   }
   return out;
 }
@@ -449,12 +517,28 @@ export function sectionOf(project) {
  * What the rail must do to show a project's row: the tab to switch to and
  * the collapse keys that must be open — its section's header and its own
  * row (so the workstream under it shows too). A key that names no header
- * (the Workspace tab with no groups) is harmless to open.
+ * (the Workspace tab with no groups) is harmless to open. A project the
+ * person hid — itself, or with its section — sits under the *Hidden*
+ * heading, which opens first.
  * @param {import("../../types").Project} project
+ * @param {object} [hidden] what the person hid, `rail.hidden`
  */
-export function revealPlan(project) {
+export function revealPlan(project, hidden) {
   const s = sectionOf(project);
-  return { tab: s.tab, expand: [`rail.${s.kind}.${s.id}`, `rail.project.${project.id}.${s.under}`] };
+  const expand = [`rail.${s.kind}.${s.id}`, `rail.project.${project.id}.${s.under}`];
+  const put = isHidden(hidden, { kind: "project", id: project.id }) || isHidden(hidden, { kind: "section", under: s.under });
+  return { tab: s.tab, expand: put ? [HIDDEN_FOLD_KEY, ...expand] : expand };
+}
+
+/**
+ * Whether a routed row is revealed once more when what is hidden is first
+ * read — a cold start reads the route before the settings: only a project
+ * that turned out to be under the *Hidden* heading, which must open for it.
+ * Every other row was revealed where it stands and is left alone.
+ * @param {{expand: string[]}} plan a reveal plan made with what is hidden
+ */
+export function revealsLate(plan) {
+  return plan.expand.includes(HIDDEN_FOLD_KEY);
 }
 
 /** The index of a project's row, or -1. */
@@ -484,7 +568,7 @@ export function treeRowsOf(rows, isCollapsed) {
   return rows.map((row) => {
     const key = collapseKey(row);
     const expandable =
-      row.kind === "group" || row.kind === "goal" || row.kind === "project"
+      row.kind === "group" || row.kind === "goal" || row.kind === "hidden" || row.kind === "project"
         ? true
         : row.kind === "workstream"
           ? row.sessions > 0

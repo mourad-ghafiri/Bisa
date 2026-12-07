@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { tabId } from "./workbenchModel.mjs";
-import { artifactKindOf, binaryWords, defaultMode, docKindOf, docModeKey, docModes, isRenderedDoc, modeGlyph, modeLabel, renderedLabel, tooLargeWords } from "./fileDocModel.mjs";
+import { artifactKindOf, binaryWords, defaultMode, docKindOf, docModeKey, docModes, isRenderedDoc, isRenderedTab, modeGlyph, modeLabel, renderedLabel, tooLargeWords } from "./fileDocModel.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -78,4 +78,24 @@ test("the refusals say the size, the bound and the way out", () => {
   assert.equal(tooLargeWords(300, undefined), "Too large to render here. Reveal it and open it with another application.");
   assert.equal(modeLabel("diagram", "rendered"), "Preview");
   assert.match(binaryWords(9), /^Binary — 9 B of bytes, and no text to show\.$/);
+});
+
+test("a tab is a rendered document when it is a file — under the root, or loose on this machine — of a kind with no editor behind it", () => {
+  assert.ok(isRenderedTab({ kind: "file", path: "docs/report.pdf" }));
+  assert.ok(isRenderedTab({ kind: "loose", path: "/Users/me/Desktop/shot.png" }), "a picture outside every root is drawn as one under it is");
+  assert.ok(isRenderedTab({ kind: "loose", path: "/tmp/demo.MOV" }), "by the extension, whatever its case");
+  for (const name of ["a.pdf", "a.xlsx", "a.docx", "a.pptx", "a.png", "a.mp4", "a.mp3"]) {
+    assert.equal(isRenderedTab({ kind: "loose", path: `/opt/out/${name}` }), isRenderedTab({ kind: "file", path: `out/${name}` }), `${name}: one answer on both sides of the root`);
+    assert.ok(isRenderedTab({ kind: "loose", path: `/opt/out/${name}` }), name);
+  }
+  // A loose file with an editor behind it stays the editor's: its text is the shell's to read and save.
+  for (const path of ["/Users/me/notes.md", "/Users/me/figure.svg", "/Users/me/data.csv", "/Users/me/page.html", "/Users/me/main.rs", "/Users/me/archive.zip", "/Users/me/Makefile"]) {
+    assert.ok(!isRenderedTab({ kind: "loose", path }), path);
+  }
+  assert.ok(!isRenderedTab({ kind: "file", path: "src/main.rs" }));
+  // Only a file is: a picture's patch is a diff, and a tab with no path is asked nothing.
+  assert.ok(!isRenderedTab({ kind: "patch", path: "art/logo.png", staged: false }));
+  assert.ok(!isRenderedTab({ kind: "untitled", seq: 1 }));
+  assert.ok(!isRenderedTab({ kind: "diff" }));
+  assert.ok(!isRenderedTab(null) && !isRenderedTab(undefined));
 });

@@ -4,7 +4,7 @@
  */
 
 export type RailAttention = "none" | "accent" | "danger";
-export type RailRowKind = "group" | "goal" | "project" | "workstream" | "terminal" | "agent";
+export type RailRowKind = "group" | "goal" | "hidden" | "project" | "workstream" | "terminal" | "agent";
 
 export interface RailTreatment {
   wash: "current" | "rest";
@@ -14,7 +14,8 @@ export interface RailTreatment {
 }
 
 export declare const ATTENTIONS: readonly RailAttention[];
-export declare function rowTreatment(row: { kind: RailRowKind; current?: boolean; attention?: RailAttention; archived?: boolean; exists?: boolean }): RailTreatment;
+/** `hidden`: the row sits under the *Hidden* heading (`projectRailModel`), the hidden thing itself or what it holds. */
+export declare function rowTreatment(row: { kind: RailRowKind; current?: boolean; attention?: RailAttention; archived?: boolean; exists?: boolean; hidden?: "itself" | "within" }): RailTreatment;
 export declare const PILL_LEFT_PX: number;
 export declare function pillClearance(radiusPx: number): number;
 export declare function pillInset(radiusPx: number): number;

@@ -9,6 +9,11 @@
  * the same project can stand under a goal and under a group, but the order
  * the setting keeps and the section a heading folds are by the record's id
  * and by `under` — the one namespace every side of a drag agrees on.
+ *
+ * What the person hid (`rail.hidden`) is out of the drag altogether: a row
+ * under the *Hidden* heading carries nothing, takes nothing, and is not
+ * written into an order a drop produces — so a hidden thing shown again
+ * returns to the place it had.
  */
 
 import { railRowDrag } from "../../ui/dnd/dragData.mjs";
@@ -26,20 +31,26 @@ function isRail(data) {
   return !!data && typeof data === "object" && data.type === "rail-row";
 }
 
-/** A rail with no heading at all — nobody made a group, every project at the top. */
+/** A row out of the list: the *Hidden* heading, or a row under it. */
+function isPutAway(row) {
+  return !!row && (row.kind === "hidden" || !!row.hidden);
+}
+
+/** A rail whose list has no heading at all — nobody made a group, or every group is hidden — every listed project at the top. */
 export function isHeadless(rows) {
-  return !rows.some((r) => r.kind === "group" || r.kind === "goal");
+  return !rows.some((r) => !isPutAway(r) && (r.kind === "group" || r.kind === "goal"));
 }
 
 /**
  * What a row carries when dragged; `null` for one that stays put. A group
  * drags only among the named groups of the Workspace tab (*Other projects*,
  * a goal and a workflow heading are folds, not things); agent rows do not
- * move; the row being renamed is a field, not a handle.
+ * move; the row being renamed is a field, not a handle; nothing hidden moves.
  * @param {object} row a `RailRow`
  * @param {{renaming?: {kind: string, id: string} | null}} [opts]
  */
 export function railDragOf(row, opts = {}) {
+  if (isPutAway(row)) return null;
   const renaming = opts.renaming ?? null;
   switch (row.kind) {
     case "group":
@@ -69,7 +80,7 @@ function headingTakes(data, heading) {
  * @param {object} data @param {object} target a `RailRow`
  */
 export function railCanNest(data, target) {
-  if (!isRail(data)) return false;
+  if (!isRail(data) || isPutAway(target)) return false;
   switch (data.kind) {
     case "project":
       return headingTakes(data, target);
@@ -91,7 +102,7 @@ export function railCanNest(data, target) {
  * @param {{headless?: boolean}} [opts]
  */
 export function railCanReorder(data, parent, opts = {}) {
-  if (!isRail(data)) return false;
+  if (!isRail(data) || isPutAway(parent)) return false;
   switch (data.kind) {
     case "group":
       return parent === null;
@@ -142,12 +153,12 @@ export function railDropVerdict(order, data, plan, rows, treeRows) {
   const parent = plan.parent ? (byId.get(plan.parent) ?? null) : null;
   switch (data.kind) {
     case "group": {
-      const shown = rows.filter((r) => r.kind === "group" && String(r.under ?? "").startsWith("group:")).map((r) => r.id);
+      const shown = rows.filter((r) => !isPutAway(r) && r.kind === "group" && String(r.under ?? "").startsWith("group:")).map((r) => r.id);
       const sibs = siblings.filter((r) => r.kind === "group").map((r) => r.id);
       return orderVerdict(order, reorderAmong(order, { kind: "groups" }, wholeList(groupOrder(order), shown), sibs, data.id, plan.index));
     }
     case "project": {
-      const shown = rows.filter((r) => r.kind === "project").map((r) => r.project.id);
+      const shown = rows.filter((r) => !isPutAway(r) && r.kind === "project").map((r) => r.project.id);
       const sibs = siblings.filter((r) => r.kind === "project").map((r) => r.project.id);
       const next = reorderAmong(order, { kind: "projects" }, wholeList(projectOrder(order), shown), sibs, data.id, plan.index);
       // Into another group: the project moves house, then takes its slot there.

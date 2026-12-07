@@ -1,8 +1,10 @@
 /**
  * What a read of a file's bytes that threw means (ide/03 §Rendered
- * documents): a `413` is a file over the size the node serves to a renderer
- * — with the size and **the limit the node said**, each a number or nothing,
- * never a guess — and anything else a failure in its own words.
+ * documents): a `413` is a file over the size its reader serves to a
+ * renderer — the node for a root file, the shell for a loose one, whose
+ * refusal is raised as the same 413 (`apiModel.looseRefusal`) — with the
+ * size and **the limit the reader said**, each a number or nothing, never a
+ * guess — and anything else a failure in its own words.
  * `fileBytes.ts` reads through this; the words are the workbench's
  * (`fileDocModel.tooLargeWords`).
  *

@@ -248,6 +248,25 @@ export function parseTabId(id) {
 }
 
 /**
+ * The loose tabs a list of paths opens, and the paths that open none (ide/03
+ * §Loose files). A loose file is named by an absolute path, so a relative
+ * one, a `~/…` nobody read, a folder's trailing slash name no tab: they are
+ * answered apart, to be said — never set as an address no tab draws.
+ * @param {readonly unknown[]} paths
+ * @returns {{tabs: {kind: "loose", path: string}[], refused: string[]}}
+ */
+export function looseTabs(paths) {
+  const tabs = [];
+  const refused = [];
+  for (const path of paths) {
+    const tab = typeof path === "string" ? parseTabId(`loose:${path}`) : null;
+    if (tab) tabs.push(tab);
+    else refused.push(String(path));
+  }
+  return { tabs, refused };
+}
+
+/**
  * The tab an id names, **as the store holds it**: the very object in `docs`
  * whose id is `id`, so a renderer that keys effects on the tab sees one
  * identity across renders. An id the store has not adopted yet — a terminal,

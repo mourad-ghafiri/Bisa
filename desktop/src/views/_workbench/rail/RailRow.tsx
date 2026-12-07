@@ -13,7 +13,9 @@
  * accent carries it. Where you are is not asking for anything, so the current
  * row wears the neutral `selected` wash and the text's own ink — the accent is
  * left to what waits on you (`theme/tokens.css`). `group` stays on the shell
- * so `.row-actions` reveal on hover.
+ * so `.row-actions` reveal on hover. A **muted** row — put away, without its
+ * folder, hidden — fades what it says and leaves what it offers at full
+ * strength (`MUTED`): a verb the person reaches for is never a faint one.
  */
 
 import type { MouseEvent, ReactNode } from "react";
@@ -34,6 +36,9 @@ const LANDED = "bg-accent-soft/60";
  * focus in (`ui/rings` `CURSOR_RING`, scoped to the tree's focus).
  */
 const CURSOR = "in-focus:ring-1 in-focus:ring-inset in-focus:ring-text/25 in-focus-visible:ring-accent/50";
+
+/** A muted row: every part of it fades but its verbs (`RailActions`' `data-rail-verbs`) — and its ground, which is the shell's own. */
+const MUTED = "[&>*:not([data-rail-verbs])]:opacity-60";
 
 /** The row's ground: the current root sits on the neutral `selected` wash; the rest wash on hover. */
 const WASH: Record<RailTreatment["wash"], string> = {
@@ -90,7 +95,7 @@ export function RailRow({
         tall ? "h-row gap-2" : "h-row-sm gap-1.5",
         WASH[treatment.wash],
         INK[treatment.ink],
-        treatment.muted && "opacity-60",
+        treatment.muted && MUTED,
         rs.dropInside && DROP_INTO,
         rs.landed && LANDED,
         rs.cursor && CURSOR,

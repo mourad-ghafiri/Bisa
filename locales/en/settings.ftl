@@ -648,6 +648,9 @@ setting-logging-keep_files = Files kept
 setting-rail-order = Rail order
     .help = Your hand-ordered project rail — projects, groups and workstreams. Set by dragging.
 
+setting-rail-hidden = Hidden in the rail
+    .help = The projects and groups you hid from the project rail on this machine. Nothing in them is stopped. Set from the rail — the eye on a row, and the Hidden heading at the end of the list.
+
 setting-rail-groups = Rail groups
     .help = Per-group adornment for the project rail — a photo, keyed by group name.
 

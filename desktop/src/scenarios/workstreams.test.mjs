@@ -30,7 +30,10 @@ import { cardChips, cardTitle, renameBody, renames } from "../views/_work/workst
 import { canOpenWorkstream, openBody, previewBranch } from "../views/_work/workstreamCreation.mjs";
 import { homeAfterLeaving, homeRoot, homeRoute, leavesRoot } from "../views/_workbench/ideHomeModel.mjs";
 import { availableModes, centreOf, modeFor, nextMode, rememberMode } from "../views/_workbench/ideModeModel.mjs";
-import { railRows } from "../views/_workbench/projectRailModel.mjs";
+import { collapseKey, groupNames, railRows, revealPlan, revealsLate } from "../views/_workbench/projectRailModel.mjs";
+import { railDragOf } from "../views/_workbench/railDragModel.mjs";
+import { HIDDEN_FOLD_KEY, eyeOf, eyeWords, foldedAtFirst, hiddenWords, hide, prune, renameGroup, settled, show } from "../views/_workbench/railHiddenModel.mjs";
+import { rowTreatment } from "../views/_workbench/railStyleModel.mjs";
 import { boardScope, selectionOf } from "../views/_workbench/railSelectionModel.mjs";
 import { misfits } from "./schemaFit.mjs";
 
@@ -200,6 +203,130 @@ test("the rail's selection is the Board's scope, and the centre's three modes go
   assert.deepEqual(availableModes(false), ["project", "agent"]);
   assert.equal(modeFor("board", "agent", false), "agent");
   assert.equal(centreOf("board", { scope: "goal", hasProject: false }), "documents", "a goal's root has no Board");
+});
+
+test("a project and a group are hidden with one click and come back from the Hidden heading at the end of the list — nothing stopped, nothing lost", () => {
+  const read = (rel) => readFileSync(new URL(rel, import.meta.url), "utf8");
+  const shop = project("p1", "Shop", { group: "Clients" });
+  const blog = project("p2", "Blog", { group: "Clients" });
+  const lab = project("p3", "Lab");
+  const refs = [shop, blog, lab].map((r) => ref(record(r.project.id, r.project.id, { kind: "primary" }), r.project.name));
+  // The rail as the screen holds it: what is hidden, and the fold memory — where only the Hidden heading starts folded.
+  let hidden = {};
+  const folds = new Map();
+  const isFolded = (key) => folds.get(key) ?? foldedAtFirst(key);
+  const rows = () => railRows({ projects: [shop, blog, lab], workstreams: refs, statuses: [], collapsed: isFolded, hidden });
+  const names = () => rows().map((r) => (r.kind === "project" ? r.project.name : r.kind === "workstream" ? null : r.label)).filter(Boolean);
+  const click = (row) => {
+    const eye = eyeOf(row);
+    hidden = eye.act === "hide" ? hide(hidden, eye.target) : show(hidden, eye.target);
+    return eye;
+  };
+
+  assert.deepEqual(names(), ["Clients", "Blog", "Shop", "Other projects", "Lab"]);
+  assert.ok(!rows().some((r) => r.kind === "hidden"), "nothing hidden: no Hidden heading");
+
+  // One click on Lab's eye: it leaves the list, the heading appears — folded — and says one thing is in it.
+  const lab0 = rows().find((r) => r.kind === "project" && r.project.id === "p3");
+  const hid = click(lab0);
+  assert.equal(hid.act, "hide");
+  assert.match(eyeWords(hid).label, /Hide Lab/);
+  assert.match(hiddenWords("hide", "Lab"), /Lab is hidden/);
+  assert.deepEqual(names(), ["Clients", "Blog", "Shop", "Hidden"], "Other projects holds nothing now: its heading goes with it");
+  const heading = rows().at(-1);
+  assert.deepEqual([heading.kind, heading.count, heading.collapsed, collapseKey(heading)], ["hidden", 1, true, HIDDEN_FOLD_KEY]);
+  assert.equal(eyeOf(heading), null, "the heading only folds");
+
+  // Undo on the toast is the same show the eye under Hidden does.
+  hidden = show(hidden, hid.target);
+  assert.deepEqual(names(), ["Clients", "Blog", "Shop", "Other projects", "Lab"], "back where it was");
+  click(rows().find((r) => r.kind === "project" && r.project.id === "p3"));
+
+  // The whole Clients group, by its heading's eye.
+  click(rows().find((r) => r.kind === "group" && r.id === "Clients"));
+  assert.deepEqual(hidden, { projects: ["p3"], sections: ["group:Clients"] });
+  assert.deepEqual(names(), ["Hidden"], "everything is hidden: the heading stands, not the empty state");
+  assert.equal(rows()[0].count, 2, "a group and a project: two hidden things");
+
+  // Opened, the heading lists them dimmed: the hidden things wear the eye that shows them, what a group holds comes back with it.
+  folds.set(HIDDEN_FOLD_KEY, false);
+  const open = rows();
+  assert.deepEqual(names(), ["Hidden", "Clients", "Blog", "Shop", "Lab"]);
+  const under = open.filter((r) => r.hidden);
+  assert.deepEqual(under.filter((r) => r.kind !== "workstream").map((r) => [r.kind, r.hidden, eyeOf(r)?.act ?? null]), [["group", "itself", "show"], ["project", "within", null], ["project", "within", null], ["project", "itself", "show"]]);
+  assert.ok(under.every((r) => r.kind === "workstream" || rowTreatment({ kind: r.kind, hidden: r.hidden }).muted), "dimmed");
+  assert.ok(under.every((r) => railDragOf(r) === null), "what is hidden is not dragged");
+  assert.ok(open.some((r) => r.kind === "workstream" && r.id === "p3"), "a hidden project still opens to its workstreams");
+
+  // The route still lands: a hidden project's plan opens the heading; one read late is revealed again.
+  assert.equal(revealPlan(lab.project, hidden).expand[0], HIDDEN_FOLD_KEY);
+  assert.equal(revealsLate(revealPlan(shop.project, hidden)), true);
+  assert.equal(revealsLate(revealPlan(lab.project, {})), false);
+
+  // A hidden group renamed stays hidden; one nobody has any more is let go at the next write.
+  assert.deepEqual(renameGroup(hidden, "Clients", "Customers").sections, ["group:Customers"]);
+  assert.deepEqual(prune(hidden, groupNames([shop, blog, lab])), hidden, "the group is there: kept");
+  assert.deepEqual(prune(hidden, groupNames([lab])).sections, [], "its last project left it: a group made later under that name does not start hidden");
+
+  // Shown again, each returns to its place — the order was never touched.
+  click(open.find((r) => r.kind === "group" && r.hidden === "itself"));
+  click(rows().find((r) => r.kind === "project" && r.hidden === "itself"));
+  assert.deepEqual(hidden, { projects: [], sections: [] });
+  assert.deepEqual(names(), ["Clients", "Blog", "Shop", "Other projects", "Lab"]);
+
+  // The one writer holds what it wrote until the settings say the same — two quick hides lose nothing.
+  const first = hide({}, hid.target);
+  const stale = {};
+  assert.equal(settled({ value: first, since: null }, stale), false);
+  assert.equal(settled({ value: first, since: stale }, stale), false, "taken by the node, not read since");
+  assert.equal(settled({ value: first, since: stale }, { projects: ["p3"] }), true);
+
+  // What the screen is held to. One writer of the setting, made from what it last wrote:
+  const writer = read("../views/_workbench/rail/useRailHidden.ts");
+  assert.ok(writer.includes('api.setSettings("machine", { "rail.hidden": value })'), "the writer writes the machine's setting");
+  assert.ok(writer.includes("const value = next(hiddenNow.current);") && writer.includes("hiddenNow.current = value;"), "each write is made from the one before it, not from a store that has not caught up");
+  assert.ok(writer.includes("settled(held, storedNow.current)"), "and is let go by the model's rule");
+  const rail = read("../views/_workbench/ProjectRail.tsx");
+  assert.ok(!rail.includes('"rail.hidden"'), "the rail never writes or reads the key itself");
+  assert.ok(rail.includes("const { hidden, change: changeHidden } = useRailHidden(resolved, reloadSettings);"));
+  assert.match(writer, /const taken: WrittenHidden = \{ value, since: storedNow\.current \};\s*inHand\.current = taken;\s*setWritten\(taken\);\s*reload\(\);/, "once the node took it the settings are read again: the hold ends on a read that left after the write");
+  assert.ok(rail.includes("collapsed: isFolded,") && rail.includes("hidden,\n      }),"), "the rows are made with the folds and what is hidden");
+  // One click, said, and a hide taken back from the toast:
+  assert.match(rail, /changeHidden\(\s*\(now\) => prune\(verb === "hide" \? hide\(now, target\) : show\(now, target\), groups\),\s*\(\) => toast\.info\(hiddenWords\(verb, target\.label\), undo\),\s*\);/, "the list answers at once; the words wait for the node's answer");
+  assert.ok(rail.includes('verb === "hide" ? { action: { label: UNDO_WORD, onClick: () => changeHidden((now) => show(now, target)) } } : undefined'), "Undo shows it again");
+  assert.match(writer, /\(\) => \{\s*onWritten\?\.\(\);/, "what is said is said once the node took the write — whichever write is in hand by then");
+  assert.ok(writer.includes('toast.error(failureText("workbench", "project-rail-failed", e));'), "a refusal is said as the failure it is");
+  assert.ok(rail.includes('listUnread(ws.degraded, ws.offline, "projects") ? null : groupNames([...ws.projects, ...ws.archivedProjects])'), "groups are let go only by a list that was read, put-away projects counted");
+  assert.ok(rail.includes("changeHidden((now) => renameGroupHidden(now, oldName, newName));"), "a rename re-keys it");
+  // The folds: the Hidden heading alone starts folded, and one predicate, one toggle, one expand know it.
+  assert.ok(rail.includes("useCollapsed(HIDDEN_FOLD_KEY, foldedAtFirst(HIDDEN_FOLD_KEY))") && rail.includes("toggleCollapsed(key, foldedAtFirst(key))") && rail.includes("expandAll(keys, foldedAtFirst)"));
+  assert.ok(read("../ui/collapsedStore.ts").includes("if (isCollapsed(id, initial(id))) {"), "a fold that starts folded is opened by a reveal though nothing was stored for it");
+  // The reveal: with what is hidden, once per routed row and once more when the settings come late.
+  assert.ok(rail.includes("revealPlan(currentProject.project, hidden)") && rail.includes("if (late && !revealsLate(plan)) return;"));
+  assert.ok(rail.includes("}, [current?.scope, current?.id, currentProject?.project.id, hiddenRead]);"), "hiding the project you are in does not open the heading: what is hidden is not followed");
+  // The eye on both row kinds: among the hover verbs to hide, drawn all the time to show.
+  const actions = read("../views/_workbench/rail/RailActions.tsx");
+  assert.ok(actions.includes('const Glyph = eye.act === "show" ? ICON.eye : ICON.eyeOff;') && actions.includes("label={eyeWords(eye).label}"));
+  for (const file of ["RailProjectRow.tsx", "RailHeadingRow.tsx"]) {
+    const src = read(`../views/_workbench/rail/${file}`);
+    assert.ok(src.includes('{eye?.act === "hide" && <RailEyeAction eye={eye} onClick={onEye} />}'), `${file}: hide is a hover verb, first`);
+    assert.match(src, /\{eye\?\.act === "show" && \(\s*<RailActions always>\s*<RailEyeAction eye=\{eye\} onClick=\{onEye\} \/>\s*<\/RailActions>\s*\)\}/, `${file}: show is always drawn`);
+    assert.ok(src.includes("hidden: row.hidden"), `${file}: the row is dimmed by the model's word`);
+  }
+  assert.ok(rail.includes("...eyeItems(row, true),") && rail.includes("menu.push(...eyeItems(row, menu.length > 0));"), "and in both rows' menus, for the keyboard");
+  // The hide eye takes no room until the row shows its verbs: a name nobody points at keeps its width.
+  assert.ok(actions.includes('late={eye.act === "hide"}') && actions.includes('late && "row-action-late"'));
+  const css = read("../styles.css");
+  assert.match(css, /\.row-actions \.row-action-late \{\s*width: 0;/, "no room at rest");
+  assert.match(css, /\.group:hover \.row-actions \.row-action-late,\s*\.group:focus-within \.row-actions \.row-action-late,\s*\.group\[data-selected\] \.row-actions \.row-action-late \{\s*width: 1\.25rem;/, "the square's width when the row shows its verbs — focus included, so the keyboard reaches it");
+  assert.ok(read("../views/_workbench/rail/RailProjectRow.tsx").includes("{!p.archived && !row.hidden && ("), "under Hidden a project's verb is the eye: no + beside it");
+  // A dimmed row keeps its verbs at full strength.
+  assert.ok(actions.includes("<span data-rail-verbs "));
+  assert.ok(read("../views/_workbench/rail/RailRow.tsx").includes('const MUTED = "[&>*:not([data-rail-verbs])]:opacity-60";'));
+  // The toast's one button is the kit's: every earlier call is unchanged.
+  const toastKit = read("../ui/Toast.tsx");
+  assert.ok(toastKit.includes("info: (text: string, opts?: ToastOptions) => void;") && toastKit.includes("actionButton: ACTION,"));
+  assert.ok(toastKit.includes("if (!action) return { duration: ms };"), "a toast without a button is shown as it always was");
 });
 
 test("a project removed takes its roots with it, and a close says what ends — after the node has answered", () => {

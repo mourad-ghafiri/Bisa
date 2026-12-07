@@ -74,7 +74,7 @@ import { useWorkspace } from "../../shell/useWorkspaceData";
 import { rootKey, tabId } from "./workbenchModel.mjs";
 import { useAsync } from "../_work/useAsync";
 import { useArtifactLibraries } from "../../shell/artifactSettings";
-import { basenameOf, breadcrumbsOf, autosaveDue, autosaveFrom, changedOnDisk, conflicted, edited, formatOnSave, isDirty, isLoose, keepMine, loadFailed, loadFailure, loaded, refusalWords, reformatted, remounted, saveFailed, saveFailure, savePathProblem, saveStarted, saved, sizeNote, sourceName, takeTheirs, untitledBuffer } from "./editorModel.mjs";
+import { basenameOf, crumbsOf, autosaveDue, autosaveFrom, changedOnDisk, conflicted, edited, formatOnSave, isDirty, isLoose, keepMine, loadFailed, loadFailure, loaded, refusalWords, reformatted, remounted, saveFailed, saveFailure, savePathProblem, saveStarted, saved, sizeNote, sourceName, takeTheirs, untitledBuffer } from "./editorModel.mjs";
 import { createLatest } from "../../shell/latestModel.mjs";
 import type { Buffer, DocSource } from "./editorModel.mjs";
 import { backendFor } from "./docBackend";
@@ -1047,9 +1047,9 @@ export function EditorDoc({
       }}
     >
       <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-hairline px-3 py-1 text-2xs">
-        {/* The path as crumbs: a folder reveals itself in Files, the file copies its path. */}
+        {/* The path as crumbs (`crumbsOf`): a folder reveals itself in Files, the file copies its path; a loose file's start at the root of the disk. */}
         <nav aria-label={tr("workbench-editor-doc-path")} className="flex min-w-0 items-center gap-0.5 truncate font-mono text-text-dim">
-          {breadcrumbsOf(path).map((crumb, i) => (
+          {crumbsOf(source).map((crumb, i) => (
             <span key={crumb.path} className="flex min-w-0 items-center gap-0.5">
               {i > 0 && <ICON.collapsed size={10} aria-hidden className="shrink-0 text-text-dim" />}
               {isFile ? (
@@ -1061,14 +1061,18 @@ export function EditorDoc({
                 >
                   {crumb.label}
                 </button>
+              ) : onDisk && crumb.dir ? (
+                // A loose file's folders: no Files panel holds them — the path, said, and nothing to press.
+                <span title={tr("workbench-editor-doc-machine-under-no-project")} className="min-w-0 truncate px-0.5">
+                  {crumb.label}
+                </span>
               ) : onDisk ? (
-                // A loose file: the whole absolute path, the file revealing itself in the file manager.
+                // A loose file's name: the file revealing itself in the file manager.
                 <button
                   type="button"
-                  title={crumb.dir ? tr("workbench-editor-doc-machine-under-no-project") : `${revealWord} · ${path}`}
-                  disabled={crumb.dir}
+                  title={`${revealWord} · ${path}`}
                   onClick={() => void revealPath(path).catch((e: unknown) => toast.error(failureText("workbench", "editor-doc-failed", e)))}
-                  className={cn("anim min-w-0 truncate rounded px-0.5", crumb.dir ? "cursor-default" : "text-text hover:bg-surface-2")}
+                  className="anim min-w-0 truncate rounded px-0.5 text-text hover:bg-surface-2"
                 >
                   {crumb.label}
                 </button>

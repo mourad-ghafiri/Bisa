@@ -76,3 +76,12 @@ test("the pill's inset — half the control radius — clears the corner arc on 
   // family that asks for it fails here rather than on screen.
   assert.ok(pillInset(16) < pillClearance(16));
 });
+
+test("a row under the Hidden heading is muted, the hidden thing and what it holds alike; the heading itself reads plainly", () => {
+  assert.equal(rowTreatment({ kind: "project", hidden: "itself" }).muted, true);
+  assert.equal(rowTreatment({ kind: "group", hidden: "itself" }).muted, true);
+  assert.equal(rowTreatment({ kind: "workstream", hidden: "within" }).muted, true);
+  assert.equal(rowTreatment({ kind: "project" }).muted, false);
+  assert.deepEqual(rowTreatment({ kind: "hidden" }), { wash: "rest", pill: "none", ink: "dim", muted: false }, "a quiet heading, never a faded one");
+  assert.deepEqual(rowTreatment({ kind: "workstream", hidden: "within", current: true }), { wash: "current", pill: "accent", ink: "current", muted: true }, "where you are still shows, hidden or not");
+});

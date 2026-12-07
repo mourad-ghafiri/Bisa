@@ -5,7 +5,7 @@
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { API_READ_TIMEOUT_MS, DEFAULT_BASE, answerUnreadableWords, baseOf, bearer, codeOf, deadlineSeconds, detailOf, errorDetail, failureOf, isOffline, isRefusal, isServerError, looseRefusal, normalizeBase, refusalOf, streamEndedWords, takesDeadline, tokenToKeep } from "./apiModel.mjs";
+import { API_READ_TIMEOUT_MS, DEFAULT_BASE, answerUnreadableWords, baseOf, bearer, codeOf, deadlineSeconds, detailOf, errorDetail, failureOf, isOffline, isRefusal, isServerError, looseRefusal, normalizeBase, rawBytes, refusalOf, streamEndedWords, takesDeadline, tokenToKeep } from "./apiModel.mjs";
 
 test("a loose file's refusal from the shell is the node's own status and body for the same fact: a conflict's 409 with the current text, a missing file's 404, a file over the bound's 413 with its size and limit, anything else a 400", () => {
   const MIB = 1024 * 1024;
@@ -155,3 +155,20 @@ test("a refusal is named by the message it travels as, the same in every languag
   for (const none of [null, undefined, "boom", 5, [], {}, { text: null }, { text: "a sentence" }, { text: { id: "" } }, { text: { id: 7 } }]) assert.equal(refusalOf(none), null);
 });
 
+test("what the shell hands back as raw bytes is one Uint8Array whichever way it travelled, and what is no bytes is nothing", () => {
+  // The IPC's own protocol answers an ArrayBuffer.
+  const sent = new Uint8Array([137, 80, 78, 71, 0, 255]);
+  const viaProtocol = rawBytes(sent.buffer);
+  assert.ok(viaProtocol instanceof Uint8Array);
+  assert.deepEqual([...viaProtocol], [137, 80, 78, 71, 0, 255]);
+  assert.equal(viaProtocol.buffer, sent.buffer, "the buffer as it came: a recording is never copied to be drawn");
+  assert.equal(rawBytes(sent), sent, "already bytes: handed on");
+  // The fallback channel answers JSON: an array of numbers.
+  assert.deepEqual([...rawBytes([0, 255, 7])], [0, 255, 7]);
+  assert.equal(rawBytes(new ArrayBuffer(0)).byteLength, 0, "an empty file is no bytes, and still an answer");
+  assert.equal(rawBytes([]).byteLength, 0);
+  // Anything else is no bytes — never a picture made of what a number wrapped to.
+  for (const not of [null, undefined, "PNG", 7, {}, { length: 2 }, [1, "2"], [256], [-1], [1.5], [Number.NaN]]) {
+    assert.equal(rawBytes(not), null, JSON.stringify(not) ?? String(not));
+  }
+});

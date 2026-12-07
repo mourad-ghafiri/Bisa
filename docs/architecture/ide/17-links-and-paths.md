@@ -54,11 +54,11 @@ stands** when it says: `from`, a shell's current directory, absolute.
 
 | The path | The answer |
 |---|---|
-| absolute, or `~/…` | matched to the **longest root prefix** and named relative to it. `~` is expanded through the roots alone — the webview has no home directory — so `~/Projects/app/README.md` is under `/Users/me/Projects/app` because that root ends that way. Under a root but not in its index (an ignored `target/out.log`) still opens: the node reads any contained path |
-| absolute under no root | `outside` — *Reveal in Finder*, copy, or **open in the IDE** as a loose document ([03 §Loose files](03-files-and-editing.md#loose-files)) |
+| absolute, or `~/…` | matched to the **longest root prefix** and named relative to it. `~` is expanded through the roots alone — the webview has no home directory — so `~/Projects/app/README.md` is under `/Users/me/Projects/app` because that root ends that way. Under a root but not in its index (an ignored `target/out.log`) still opens: the node reads any contained path — and is asked what it is, so an ignored *folder* (`target/debug`) is said as a folder ([§Only what will work](#only-what-will-work)) |
+| absolute, or `~/…`, under no root | `outside` — then **looked at by the shell** ([§Only what will work](#only-what-will-work)): a file opens in the IDE as a loose document ([03 §Loose files](03-files-and-editing.md#loose-files)), is revealed or copied; a folder is revealed or copied; a path that is not there is copied and said as not found. The `~` is the shell's to read: the answer carries the absolute path it names |
 | `./a`, `../a`, `a/b`, `a.rs` | read **from where the surface stands** first, when it says (`from`): `absolutePath(from, path)` — `.` and `..` resolved — matched to the longest root; listed there, it is that document (the `src/lib.rs` of the crate a shell `cd`'d into, not the root's), unlisted it is the `unlisted` guess below; under no root, a path that says where it starts (`./`, `../`) is `outside`, a bare one is looked further. Then **from each root**, exact (`./` stripped). Then **by its tail** across the roots, at most `MAX_CANDIDATES` = 8 — `src/lib.rs` is every crate's, `main.rs` every `src/main.rs` — one is a document, several a `choice`. A climb with no `from` to climb from is `unknown` |
 | listed by no index | `unlisted` — the guess the node is asked about before it is offered: from `from` when it stands in a root, else the surface's first root with the path as written. The handler lists the guess's folder (`GET /tree/{scope}/{id}?path=<parent>&depth=1`, which lists ignored and hidden entries too) and `confirmListing` answers — the document or directory the index skipped (`target/out.log`, `.github/workflows/ci.yml`, a file made since the index was read), `indexed: false`, or `unknown`. A word that merely looks like a path costs one listing and is *Not found*, as before |
-| a directory of a root | `dir` — the root opens in the IDE |
+| a directory of a root | `dir` — the root opens in the IDE; from a surface that opens files only (a terminal) it is revealed instead ([§Only what will work](#only-what-will-work)) |
 
 **The trust boundary stands.** The webview never sends an absolute path to the node: the prefix
 match happens here on the desktop, the node is told `(scope, id, relative)` as every file route is,
@@ -70,7 +70,7 @@ reader — never the node.
 ## The handler
 
 `ui/linkContext.ts` is the contract the kit defines and the shell provides: a `LinkHandler` with
-`onLink(hit, at, roots, {direct})`, read from context by `Markdown`, `LinkedText`, `ExternalLink`,
+`onLink(hit, at, roots, {direct, from, filesOnly})` (`LinkOptions`), read from context by `Markdown`, `LinkedText`, `ExternalLink`,
 the chips on a sent message and the terminal, through one delegated click (`delegateLinkClick` —
 the closest anchor with a `data-link` goes to the handler and the click is stopped; any other
 anchor is left to bubble). **A click that ends a selection is not a click**: a rendering marks every
@@ -94,12 +94,14 @@ against:
 
 `shell/linkHandler.tsx` is the provider, mounted once in `App`. It describes the roots (a
 workstream's path and label from the workspace, a goal's or a project's root placed by
-`GET /placement`, the index from `pathIndexStore` — cached, or loaded once), resolves — from where
-the surface stands when it said so — asks the node about an `unlisted` guess (one listing of its
-folder, held to the click's ticket like the describe), and opens one of two things at the pointer. **The card is the model's**
+`GET /placement`, the index from `pathIndexStore` — cached, or loaded once), **settles** the click
+(`shell/linkSettleModel.settleLink`: the resolver, from where the surface stands when it said so,
+then whoever can vouch — the node about a path its index does not list, one listing of its folder;
+the shell about a path outside every root, one look — all held to the click's ticket like the
+describe), and opens one of two things at the pointer. **The card is the model's**
 (`shell/linkCardModel.mjs`): `defaultRoots` names the roots a surface left unnamed (the root on
 screen, then every checkout on disk, `MAX_DEFAULT_ROOTS` = 8), `rootLabel` a root's word,
-`pathCard(hit, resolution)` and `urlCard(url)` the title, the subtitle and the verbs — each verb an
+`pathCard(hit, resolution, {reveal, filesOnly})` and `urlCard(url)` the title, the subtitle and the verbs — each verb an
 id the component binds to an act (`open`, `reveal`, `open_loose`, `copy`; `open_here`,
 `open_machine`) — and `copiedWords` the toast; the component holds no verb of its own. **The click
 that lands last is the card drawn**: describing the roots reads an index, and two clicks in a row
@@ -109,7 +111,8 @@ draws nothing (`linkCardModel.test.mjs`, `latestModel.test.mjs`, `scenarios/file
 
 - **A path** — `LinkCard` with verbs: *Open src/a.rs:42* (primary), *Open in <checkout>* per
   candidate when several hold the file, *Reveal in Finder* — the platform's word from
-  `revealLabel` — and *Copy the path*. An `outside` path offers *Open in the IDE*, reveal and copy; an `unknown` one
+  `revealLabel` — and *Copy the path*. An `outside` path offers *Open in the IDE*, reveal and copy
+  when it is a file ([§Only what will work](#only-what-will-work)); an `unknown` one
   copy alone. **⌘-click** (Ctrl elsewhere) opens at once when the door is plain: one document,
   no card.
 - **A URL** — the host in bold, the URL beneath, **Open in Bisa's browser** (primary while the
@@ -125,6 +128,43 @@ line parked until the editor mounts, so it survives the route change — then
 the conversation, invisible until the switch was pressed by hand) — then
 `navigate({name: "workbench", scope, id}, {doc: "file:" + path})`
 ([03](03-files-and-editing.md), [15](15-keymap.md) for `openAt`).
+
+### Only what will work
+
+A card once offered *Open in the IDE* for any path outside every checkout without knowing what it
+was: a folder was handed to the loose-file reader, which refuses one, and the person was left on a
+tab that said so; a `~/…` path was never expanded — the webview has no home — so neither *Open* nor
+*Reveal* could take it; a path that was not there offered both. And a folder *of* a checkout
+offered to open "the root", which from a terminal tab changed nothing. **Now a card offers only
+what will work**, and one rule decides it — `shell/linkSettleModel.mjs`, pure, its two doors handed
+in:
+
+| Who vouches | For what | How |
+|---|---|---|
+| the index | a path it lists | nobody is asked |
+| the node | a path under a root that its index does not list — a relative guess (`unlisted`), and an absolute path the index skips | the listing of its folder, one GET (`confirmListing`). For the absolute one only its kind is in question: a folder is said as one; a listing that does not name it — one cut short proves nothing — or a node that did not answer leaves it the document it was |
+| the shell | a path outside every root | `look_at_paths` (`desktop/src-tauri/src/loose.rs`, `api.lookAtPaths`): for each path what is there — `file`, `folder`, `other` (a socket, a place this account may not look), `missing` — and the **absolute path it names**, `~` read from the person's home. Metadata only: nothing is opened, nothing is read, a link is followed as a read would follow it, a relative path is never resolved, at most `LOOK_AT_MOST` = 16 paths a call. No wider than `read_loose_file` already is. Where nobody can look — a browser, a shell that did not answer — the answer carries no `seen` and the card is the one it always was |
+
+`pathCard` reads the answer (`seen` on an `outside` resolution) and what the surface said
+(`filesOnly`):
+
+| The path is | The card holds |
+|---|---|
+| a file of a checkout | **Open … in the IDE** · Reveal · Copy — as ever |
+| a folder of a checkout | **Open <checkout> in the IDE** · Reveal · Copy; where files only open (a terminal): **Reveal** · Copy |
+| in several checkouts | a door per checkout · Copy; where files only open, the files among them — one left is that document's own card, none left is copied |
+| a file outside every checkout | **Open in the IDE** · Reveal · Copy — both acts on the absolute path the shell answered, so a `~/…` path opens and reveals |
+| a folder outside, or something that is neither | **Reveal** · Copy, on every surface: it could never open |
+| not on this machine | Copy, and the card says *Not found on this machine* |
+| outside, and nobody could look | **Open in the IDE** · Reveal · Copy — as before |
+
+`filesOnly` is the terminal's word (`LinkOptions`): **from a terminal a file opens in the IDE and a
+folder never does** — it is revealed. Every other surface keeps "a folder of a root opens the root".
+
+**The loose-file door says what it refuses.** `Workbench.openLoose` opens the tabs
+`workbenchModel.looseTabs` answers — a loose file is named by an absolute path — and says the rest
+in a toast; it once set `?doc=loose:<path>` for a path the tab store had refused (`~/…`, a folder's
+trailing slash), an address no tab draws.
 
 ### Why a card and not a dialog
 
@@ -147,6 +187,31 @@ there, followed by a row starting with a non-space — joined a bounded eight ro
 cut in two is underlined across its rows and a ⌘-click on either row opens the same door. A row
 that ends short, or a next row that starts with a space, is a line break someone meant.
 **⌘-click**, as before: a plain click selects. The URL no longer opens silently.
+
+**A path a frame broke under its margin is read whole.** A harness that draws its text inside a
+margin breaks a long path at its own edge and goes on under the margin: the next row starts with
+spaces, so the rule above reads two lines — rightly, it cannot tell this from a line break — and the
+row alone names a folder, or nothing. *Open in the IDE* then handed a folder to the editor while
+*Reveal* showed that folder: the path "did not open". Such a path keeps the link printed on its row
+and carries its **longer readings** (`hit.longer`, at most `MAX_LONGER` = 6, the longest first): the
+same token read on with the rows around it, their margins dropped, by the one scanner. A row may go
+on with the one above when the upper row runs at least half the terminal's width — a frame fills its
+row before it breaks — and ends on a path character, and the lower starts, after its margin, with
+one; the walk goes up only from a path at its line's margin, down only from one its line ends on,
+past a neighbour only when that neighbour is one unbroken token, eight lines each way at most — a
+path in the middle of a row walks nowhere. **The readings are guesses and nothing here chooses**:
+the handler settles them the longest first and takes the first that **is a file** — the index's
+word, the node's listing, the shell's look, every outside reading in one call — else the path as
+printed, settled as if it were alone. Being there is the judge, so a row that merely follows opens
+nothing it should not, and the card's title names the path it will open. The row a path begins on
+always carries the readings; the row it goes on with does when its own text is a link by the
+grammar (`a-file.txt`, `ep/notes.md` — a bare `ame` with no extension is a word, and not a door).
+Not read on: a frame narrower than half the terminal, and one that draws a border between the two
+halves.
+
+**A terminal opens files only.** It hands the handler `filesOnly` with the hit: a file opens in the
+IDE, a folder — of the checkout or outside it — is revealed, and *Reveal* is there for every path
+that exists ([§Only what will work](#only-what-will-work)).
 
 **A relative path is read from where the shell stands.** The click asks the shell for its current
 directory (`session.cwd()`, the desktop shell's `terminal_cwd` — `sysinfo`'s word for the login
@@ -197,6 +262,11 @@ not followed — its paths are found by their tail or asked of the node.
 | a relative link in a document resolves and refuses to climb; a same-document link names its heading's fragment, decoded and lower-cased, and a document's link, a bare `#` or nothing names none | `views/_workbench/docLink.test.mjs` |
 | a document's headings carry GitHub's anchors — GitHub's own example, a numbered heading, markup and entities, repeats counted, a heading with an id or no words left alone — in a document alone, and a table of contents' fragment is the anchor its heading got | `ui/headingAnchorsModel.test.mjs`, `scenarios/files.test.mjs` |
 | the card: a path's verbs per resolution — one document opens, several are a door each, outside opens loose or reveals, unknown copies alone; a URL's — the embedded browser first, then the machine's, `http` and `https` alone; the roots a surface names none of, capped at eight | `shell/linkCardModel.test.mjs`, `scenarios/browser.test.mjs` |
+| only what will work: outside, a file opens, a folder or what is neither is revealed and never opened, a missing path is said so, both acts take the absolute path the shell answered; where files only open, a folder of a checkout is revealed, a choice is its files, one left is its own card; nobody looked is as before | `shell/linkCardModel.test.mjs` |
+| who vouches: the index alone for what it lists, the node for a guess and for an unlisted absolute path's kind (a folder said, anything else left as it was, a silent node vouching for nothing), the shell for a path outside — one look, `~` read, an answer that is none ignored; the readings of a click bounded, the longest that is a file taken, the asking stopped there, a guess nobody could judge never taken | `shell/linkSettleModel.test.mjs` |
+| the look: a file, a folder, a link followed, a dangling one and a path through a file missing, a socket and a place behind a locked folder `other`, `~` and `~/…` read from the home handed in and never an absolute tail, no home or a relative path missing as given, the command in order and bounded, nothing read | `desktop/src-tauri/src/loose.rs` unit tests |
+| a path a frame broke under its margin: the printed hit and range kept, the longer readings from either row, an address kept, three rows whole first, a line break someone meant read no further (a short row, a path mid-row reading not one row more, an empty row), a URL never, the count bounded | `terminal/terminalLinksModel.test.mjs` |
+| the loose-file door opens only what names a file's place and says the rest; the address is a tab the model answered | `views/_workbench/workbenchModel.test.mjs` |
 | the click that lands last is the card drawn; a resolution for a click superseded draws nothing | `shell/latestModel.test.mjs` |
-| a path from a message and from the terminal's grammar reaches the same card, with the same roots; a relative path read from where the shell stands reaches the same card, the crate's own file revealed; the terminal asks the shell at the click and hands `from` | `scenarios/files.test.mjs` |
+| a path from a message and from the terminal's grammar reaches the same card, with the same roots; a relative path read from where the shell stands reaches the same card, the crate's own file revealed; the terminal asks the shell at the click and hands `from` and `filesOnly`; a ⌘-click in a terminal end to end — a file, a folder in and out of the checkout, a missing path, a `~` path, a path a frame broke (from either row, in and out of the checkout), a row that merely follows — and every reading of a click fits in one look (`MAX_READINGS` ≤ `LOOK_AT_MOST`) | `scenarios/files.test.mjs` |
 | no view reaches an anchor library or the opener around the kit | `ui/imports.test.mjs` |

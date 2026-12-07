@@ -78,6 +78,81 @@ test("a path outside every checkout opens as a loose file, is revealed or copied
   assert.equal(unknown.title, "../up/and/out.rs");
 });
 
+// ---- Only what will work (ide/17 §The handler) -------------------------------
+
+const outsideSeen = (absolute, seen, line = null, col = null) => ({ kind: "outside", absolute, line, col, seen });
+
+test("a path outside every checkout the shell looked at: a file opens, a folder is revealed and never handed to the editor, one that is not there is said so", () => {
+  const file = pathCard(hit("~/Documents/todo.md"), outsideSeen("/Users/me/Documents/todo.md", "file"), REVEAL);
+  assert.equal(file.title, "/Users/me/Documents/todo.md", "the card names the path the shell read");
+  assert.equal(file.subtitle, "Outside every checkout the desktop knows");
+  assert.deepEqual(verbsOf(file), [["open_loose", "Open in the IDE", true], ["reveal", "Reveal in Finder", false], ["copy", "Copy the path", false]]);
+  assert.deepEqual(file.verbs.slice(0, 2).map((v) => v.absolute), ["/Users/me/Documents/todo.md", "/Users/me/Documents/todo.md"], "both acts take the absolute path, never the `~`");
+  assert.equal(file.verbs[2].text, "~/Documents/todo.md", "the copy is the path as it was printed");
+  const folder = pathCard(hit("/opt/notes"), outsideSeen("/opt/notes", "folder"), REVEAL);
+  assert.equal(folder.subtitle, "A folder outside every checkout the desktop knows");
+  assert.deepEqual(verbsOf(folder), [["reveal", "Reveal in Finder", true], ["copy", "Copy the path", false]], "reveal is the verb Enter takes");
+  assert.equal(folder.verbs[0].absolute, "/opt/notes");
+  // Something there that is neither — a socket, a place this account may not look: revealed, never opened.
+  const other = pathCard(hit("/var/run/x.sock"), outsideSeen("/var/run/x.sock", "other"), REVEAL);
+  assert.equal(other.subtitle, "Outside every checkout the desktop knows");
+  assert.deepEqual(verbsOf(other), [["reveal", "Reveal in Finder", true], ["copy", "Copy the path", false]]);
+  const gone = pathCard(hit("~/gone.md"), outsideSeen("/Users/me/gone.md", "missing"), REVEAL);
+  assert.deepEqual([gone.title, gone.subtitle], ["/Users/me/gone.md", "Not found on this machine"]);
+  assert.deepEqual(verbsOf(gone), [["copy", "Copy the path", false]], "nothing to open and nothing to reveal");
+  // The same on every surface: a folder outside could never open.
+  assert.deepEqual(pathCard(hit("/opt/notes"), outsideSeen("/opt/notes", "folder"), { ...REVEAL, filesOnly: true }).verbs.map((v) => v.id), ["reveal", "copy"]);
+  assert.deepEqual(pathCard(hit("/opt/notes/a.txt"), outsideSeen("/opt/notes/a.txt", "file"), { ...REVEAL, filesOnly: true }).verbs.map((v) => v.id), ["open_loose", "reveal", "copy"]);
+  // Nobody could look — no shell: as it always was.
+  assert.deepEqual(pathCard(hit("/etc/hosts"), { kind: "outside", absolute: "/etc/hosts", line: null, col: null }, { ...REVEAL, filesOnly: true }).verbs.map((v) => v.id), ["open_loose", "reveal", "copy"]);
+});
+
+test("a surface that opens files only — a terminal — offers a folder of a checkout to the file manager, never to the IDE", () => {
+  const FILES = { ...REVEAL, filesOnly: true };
+  const dir = resolveLink(hit("src/lib/"), [APP]);
+  assert.equal(dir.kind, "dir");
+  const card = pathCard(hit("src/lib/"), dir, FILES);
+  assert.deepEqual([card.title, card.subtitle], ["src/lib", "App › fix · /Users/me/app"]);
+  assert.deepEqual(verbsOf(card), [["reveal", "Reveal in Finder", true], ["copy", "Copy the path", false]]);
+  assert.equal(card.verbs[0].absolute, "/Users/me/app/src/lib");
+  // The checkout itself.
+  const whole = pathCard(hit("/Users/me/app"), resolveLink(hit("/Users/me/app"), [APP]), FILES);
+  assert.deepEqual(verbsOf(whole), [["reveal", "Reveal in Finder", true], ["copy", "Copy the path", false]]);
+  assert.equal(whole.verbs[0].absolute, "/Users/me/app");
+  // A folder of a checkout with no place on this machine: nothing to reveal either.
+  const nowhere = pathCard(hit("src/"), resolveLink(hit("src/"), [root("w9", null, ["src/a.rs"])]), FILES);
+  assert.deepEqual(verbsOf(nowhere), [["copy", "Copy the path", false]]);
+  // A file is as it always was, there and everywhere.
+  const file = pathCard(hit("src/a.rs", 42), resolveLink(hit("src/a.rs", 42), [APP]), FILES);
+  assert.deepEqual(file, pathCard(hit("src/a.rs", 42), resolveLink(hit("src/a.rs", 42), [APP]), REVEAL));
+  assert.deepEqual(verbsOf(file)[0], ["open", "Open src/a.rs:42 in the IDE", true]);
+  // Elsewhere a folder of a root still opens the root: the documented door of every other surface.
+  assert.deepEqual(verbsOf(pathCard(hit("src/lib/"), dir, REVEAL))[0], ["open", "Open App › fix in the IDE", true]);
+  assert.deepEqual(verbsOf(pathCard(hit("src/lib/"), dir, { ...REVEAL, filesOnly: false }))[0], ["open", "Open App › fix in the IDE", true]);
+});
+
+test("where files only open, a choice is the files among it: one left is that document's own card, none left is copied", () => {
+  const FILES = { ...REVEAL, filesOnly: true };
+  const DOCS = root("w3", "/Users/me/docs", ["README.md/notes.txt"], "Docs");
+  // README.md is a file in two checkouts and a folder in the third.
+  const res = resolveLink(hit("README.md", 3), [APP, SITE, DOCS]);
+  assert.deepEqual(res.candidates.map((c) => c.kind), ["doc", "doc", "dir"]);
+  assert.deepEqual(verbsOf(pathCard(hit("README.md", 3), res, FILES)), [["open", "Open in App › fix", false], ["open", "Open in Site", false], ["copy", "Copy the path", false]]);
+  assert.equal(pathCard(hit("README.md", 3), res, REVEAL).verbs.length, 4, "elsewhere every candidate is a door, as before");
+  // One file among folders: its own card, the verb Enter takes.
+  const one = resolveLink(hit("README.md", 3), [APP, DOCS]);
+  assert.equal(one.kind, "choice");
+  const card = pathCard(hit("README.md", 3), one, FILES);
+  assert.deepEqual(verbsOf(card), [["open", "Open README.md:3 in the IDE", true], ["reveal", "Reveal in Finder", false], ["copy", "Copy the path", false]]);
+  assert.deepEqual([card.title, card.subtitle, card.verbs[0].doc.id], ["README.md", "App › fix · /Users/me/app", "w1"]);
+  // Folders only: nothing opens, and which one to reveal is nobody's guess.
+  const SRC = root("w4", "/Users/me/other", ["src/x.rs"], "Other");
+  const folders = resolveLink(hit("src"), [APP, SRC]);
+  assert.deepEqual(folders.candidates.map((c) => c.kind), ["dir", "dir"]);
+  const none = pathCard(hit("src"), folders, FILES);
+  assert.deepEqual([none.subtitle, verbsOf(none)], ["In more than one checkout", [["copy", "Copy the path", false]]]);
+});
+
 test("a URL: the host in bold and the URL beneath; the embedded browser first where there is one; only http and https open", () => {
   const both = urlCard("https://example.com/docs?a=1", { embedded: true });
   assert.deepEqual([both.title, both.subtitle], ["example.com", "https://example.com/docs?a=1"]);
@@ -102,10 +177,13 @@ test("a copy says what was copied, or that the clipboard refused — each a sent
 
 test("the provider draws what the model says, in the order the clicks came", () => {
   const provider = readFileSync(new URL("./linkHandler.tsx", import.meta.url), "utf8");
-  assert.ok(provider.includes("show(pathCard(hit, res, { reveal }), at)") && provider.includes("show(urlCard(hit.url, { embedded: canOpenBrowser() }), at)"));
+  assert.ok(provider.includes("show(pathCard(settled.hit, settled.res, { reveal, filesOnly: opts?.filesOnly === true }), at)") && provider.includes("show(urlCard(hit.url, { embedded: canOpenBrowser() }), at)"));
   assert.ok(provider.includes("const ticket = clicks.begin();"), "a click takes its ticket");
-  assert.ok(provider.indexOf("if (!clicks.lands(ticket)) return;") < provider.indexOf("let res = resolveLink(hit, known, { from: opts?.from ?? null });"), "an earlier click's card never lands over a later one's");
-  assert.ok(provider.indexOf("res = await confirmUnlisted(res);") < provider.lastIndexOf("if (!clicks.lands(ticket)) return;"), "the node's answer to an unlisted guess is held to the ticket too");
+  const settle = "const settled = await settleLink(hit, known, { from: opts?.from ?? null, look: lookAtPaths, confirm: confirmUnlisted });";
+  assert.ok(provider.includes(settle), "one rule settles a click: the resolver, the shell's look, the node's word (`linkSettleModel`)");
+  assert.ok(provider.indexOf("if (!clicks.lands(ticket)) return;") < provider.indexOf(settle), "an earlier click's card never lands over a later one's");
+  assert.ok(provider.indexOf(settle) < provider.lastIndexOf("if (!clicks.lands(ticket)) return;"), "what the shell and the node answered is held to the ticket too");
+  assert.ok(!provider.includes("resolveLink("), "the provider resolves nothing of its own");
   const code = provider.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
   assert.ok(!/label: t\(/.test(code), "no verb is worded in the provider");
 });

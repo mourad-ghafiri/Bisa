@@ -11,15 +11,15 @@
  * the current ink whatever else it wants — where you are outranks what is
  * asking; otherwise a row waiting on you wears the accent pill, a failed
  * one the danger pill; a project's name is set strong, a workstream's plain,
- * a shell's or a session's dim unless it wants attention; a row put away or
- * without its folder is muted.
+ * a shell's or a session's dim unless it wants attention; a row put away,
+ * without its folder, or under the *Hidden* heading is muted.
  */
 
 /** A row's pill: what wants the person, beyond where they are. */
 export const ATTENTIONS = Object.freeze(["none", "accent", "danger"]);
 
 /**
- * @param {{kind: "group" | "goal" | "project" | "workstream" | "terminal" | "agent", current?: boolean, attention?: "none" | "accent" | "danger", archived?: boolean, exists?: boolean}} row
+ * @param {{kind: "group" | "goal" | "hidden" | "project" | "workstream" | "terminal" | "agent", current?: boolean, attention?: "none" | "accent" | "danger", archived?: boolean, exists?: boolean, hidden?: "itself" | "within"}} row
  * @returns {{wash: "current" | "rest", pill: "none" | "accent" | "danger", ink: "current" | "strong" | "plain" | "dim", muted: boolean}}
  */
 export function rowTreatment(row) {
@@ -31,7 +31,7 @@ export function rowTreatment(row) {
     wash: current ? "current" : "rest",
     pill,
     ink,
-    muted: !!row.archived || row.exists === false,
+    muted: !!row.archived || row.exists === false || !!row.hidden,
   };
 }
 

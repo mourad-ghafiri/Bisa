@@ -1314,6 +1314,13 @@ pub static REGISTRY: std::sync::LazyLock<Vec<SettingDef>> = std::sync::LazyLock:
         // `{ projects: [id…], groups: [name…], workstreams: { [projectId]: [id…] } }`.
         // Anything unlisted falls back to the default (name / created-at) order.
         def!("rail.order", Structured, json!({}), S::M),
+        // What the person hid from the project rail: the same kind of view
+        // preference, machine-scoped for the same reason — hiding is how one
+        // person keeps one machine's list short, and it stops and closes
+        // nothing. Shape: `{ projects: [id…], sections: [under…] }`, a section
+        // named as the rail files it (`group:<name>`, `goal:<id>`,
+        // `workflow:<id>`). Anything unlisted is shown.
+        def!("rail.hidden", Structured, json!({}), S::M),
         // A project group carries adornment of its own: a photo, keyed
         // by the group's name. A group is still just the distinct `Project.group`
         // values, so this is display-only, like the project's photo — but

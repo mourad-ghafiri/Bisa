@@ -238,6 +238,25 @@ select:focus-visible,
 .group[data-selected] .row-actions {
   opacity: 1;
 }
+/*
+ * A hover verb that takes no room at rest (the rail's eye, `RailActions`): the
+ * row's name keeps that width until the row shows its verbs, so a verb added
+ * to a row never shortens a name nobody is pointing at. Its width is the
+ * rail's square (`w-5`); the negative margin takes back the cluster's gap.
+ * It stays in the tab order — focus opens it as it shows the others — and
+ * its width is not animated: a name is never re-cut in motion.
+ */
+.row-actions .row-action-late {
+  width: 0;
+  margin-inline-end: -0.125rem;
+  overflow: hidden;
+}
+.group:hover .row-actions .row-action-late,
+.group:focus-within .row-actions .row-action-late,
+.group[data-selected] .row-actions .row-action-late {
+  width: 1.25rem;
+  margin-inline-end: 0;
+}
 
 /*
  * Drag and drop over a tree (ide/03). One bar per tree slides between the

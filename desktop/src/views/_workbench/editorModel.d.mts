@@ -91,6 +91,7 @@ export declare function takeTheirs(buffer: Buffer): Buffer;
 export declare function clampAutosaveDelay(value: unknown, fallback?: number): number;
 export declare function autosaveDue(buffer: Buffer, mode: unknown, delayMs: unknown, now: number): boolean;
 export declare function breadcrumbsOf(path: string): { label: string; path: string; dir: boolean }[];
+export declare function crumbsOf(source: DocSource | null | undefined): { label: string; path: string; dir: boolean }[];
 export declare function autosaveFrom(rows: readonly { key: string; value: unknown }[] | null | undefined): { mode: string; delay: number };
 export declare const DEFAULT_TAB_SIZE: number;
 export declare function formatOnSave(resolved: readonly { key: string; value: unknown }[] | null | undefined, lspLanguage: string | null | undefined): { tabSize: number; insertSpaces: boolean } | null;

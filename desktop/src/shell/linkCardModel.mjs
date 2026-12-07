@@ -9,6 +9,14 @@
  * A verb is `{id, label, primary?}` and, where its act needs one, the thing
  * it acts on — a resolved document (`doc`), an absolute path (`absolute`).
  *
+ * **A card offers only what will work.** A path outside every checkout that
+ * the shell looked at (`res.seen`, `linkSettleModel`) opens only when it is
+ * a file: a folder — or something that is neither — is revealed and never
+ * handed to the editor, and one that is not there is said so and copied. A
+ * surface that opens files only (`filesOnly`: a terminal) offers a folder of
+ * a checkout to the file manager too, never to the IDE; every other surface
+ * keeps "a folder of a root opens the root".
+ *
  * Plain `.mjs`, so `node --test` reads it.
  */
 
@@ -60,32 +68,49 @@ function under(root, path) {
  * first the one Enter takes. One document opens; several checkouts holding
  * it are each a door; a path outside every root opens as a loose file, is
  * revealed or copied; one nobody vouches for is copied and nothing else.
- * @param {{path: string}} hit
+ *
+ * What cannot work is not offered: a folder — or what is neither a file nor
+ * a folder — outside every root is revealed, never opened; a path the shell
+ * found nothing at is copied and said as not found. With `filesOnly` a
+ * folder of a root is revealed rather than opened, and a choice is the files
+ * among it — one left is that document's own card.
+ * @param {{path: string}} hit the reading the card is for — what *Copy* copies
  * @param {import("../ui/linkModel.d.mts").LinkResolution} res
- * @param {{reveal: string}} words the platform's word for revealing a file
+ * @param {{reveal: string, filesOnly?: boolean}} words the platform's word for revealing a file, and whether the surface opens files only
  */
-export function pathCard(hit, res, { reveal }) {
+export function pathCard(hit, res, { reveal, filesOnly = false }) {
   const copy = { id: "copy", label: t("shell-link-handler-copy-path"), text: hit.path, what: "path" };
   switch (res.kind) {
     case "doc":
     case "dir": {
-      const verbs = [{ id: "open", label: t("shell-link-handler-open-ide", { res: res.kind === "dir" ? res.label : addressWords(res.path, res.line, res.col) }), primary: true, doc: res }];
-      if (res.root) verbs.push({ id: "reveal", label: reveal, absolute: under(res.root, res.path) });
+      const opens = !(filesOnly && res.kind === "dir");
+      const verbs = [];
+      if (opens) verbs.push({ id: "open", label: t("shell-link-handler-open-ide", { res: res.kind === "dir" ? res.label : addressWords(res.path, res.line, res.col) }), primary: true, doc: res });
+      // With nothing to open, revealing is the verb Enter takes.
+      if (res.root) verbs.push({ id: "reveal", label: reveal, ...(opens ? {} : { primary: true }), absolute: under(res.root, res.path) });
       verbs.push(copy);
       return { title: res.path || res.label, subtitle: res.root ? `${res.label} · ${res.root}` : res.label, verbs };
     }
-    case "choice":
+    case "choice": {
+      const candidates = filesOnly ? res.candidates.filter((c) => c.kind === "doc") : res.candidates;
+      if (filesOnly && candidates.length === 1) return pathCard(hit, candidates[0], { reveal, filesOnly });
       return {
         title: hit.path,
         subtitle: t("shell-link-handler-more-than-one-checkout"),
-        verbs: [...res.candidates.map((c) => ({ id: "open", label: t("shell-link-handler-open", { c: c.label }), doc: c })), copy],
+        verbs: [...candidates.map((c) => ({ id: "open", label: t("shell-link-handler-open", { c: c.label }), doc: c })), copy],
       };
-    case "outside":
+    }
+    case "outside": {
+      if (res.seen === "missing") return { title: res.absolute, subtitle: t("shell-link-handler-not-found-machine"), verbs: [copy] };
+      // Nobody looked — no shell — is offered as it always was.
+      const opens = res.seen === undefined || res.seen === "file";
+      const revealed = { id: "reveal", label: reveal, ...(opens ? {} : { primary: true }), absolute: res.absolute };
       return {
         title: res.absolute,
-        subtitle: t("shell-link-handler-outside-every-checkout-desktop-knows"),
-        verbs: [{ id: "open_loose", label: t("shell-link-handler-open-ide-2"), primary: true, absolute: res.absolute }, { id: "reveal", label: reveal, absolute: res.absolute }, copy],
+        subtitle: res.seen === "folder" ? t("shell-link-handler-folder-outside-every-checkout") : t("shell-link-handler-outside-every-checkout-desktop-knows"),
+        verbs: opens ? [{ id: "open_loose", label: t("shell-link-handler-open-ide-2"), primary: true, absolute: res.absolute }, revealed, copy] : [revealed, copy],
       };
+    }
     default:
       return { title: res.raw, subtitle: t("shell-link-handler-found-any-checkout"), verbs: [copy] };
   }

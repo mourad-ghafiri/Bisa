@@ -43,7 +43,7 @@ project's own root is its **primary workstream**, under the project's id) is thr
   made from a goal, under the goal that made them; *Workflows* is the projects an agent made running
   a step, under the workflow whose step it was. A goal or workflow that no longer exists still heads
   its section, marked *(removed)*. What a project is *attached* to is a different thing — shown on
-  the project, in About, never as a tab. An archived project is out of the tree until the **Archived** switch beside the filter box is on, then dim with its mark. The tree is one geometry: a guide line hangs from every
+  the project, in About, never as a tab. An archived project is out of the tree until the **Archived** switch beside the filter box is on, then dim with its mark. **Hide what you do not want in the list** — point at a project, or at a group's, a goal's or a workflow's heading, and press the crossed eye that leads its buttons (or *Hide from the list* in its menu): it leaves the list at once, a note offers **Undo**, and a quiet **Hidden** heading appears at the end of the tab with a count. Open it and everything you hid is there, dimmed, each with an eye — one click and it is back where it was. Hiding is how the list looks on this machine and nothing more: nothing is stopped or archived, a hidden project still opens from there, the heading wears the mark of every harness working in what it holds, and following a link to a hidden project opens the heading for you. The tree is one geometry: a guide line hangs from every
   open row's chevron down to its children, every row's glyph sits in one column, a section header
   wears its count as a badge with space above it — and, before the count, the mark of each harness working in one of its projects, its tip naming the project, the workstream and what the harness is doing, so a folded group still says who is at work in it — the project is the one tall card, and the row you
   stand in wears a wash and an accent pill on its left edge. Each project opens to its workstreams — the primary first, badged — and each workstream to
@@ -76,8 +76,8 @@ one reads how long it took ("done · 2m 14s"), and a shell says how long it has 
 current-state timer is on hover. The order never moves. Hover a project
   for `+` — a new workstream — and the toolbar's `+` offers a project or a workstream on the one you
   are in. Right-click a project for *Rename*, *Set photo*, *Move to a group*, *Attach to a goal*,
-  *New goal with this project*, *New workstream*, *Archive or remove project…* (or *Unarchive*); a group or a goal heading for *New goal
-  from these N projects*; a workstream for *Rename*, *New shell here*, a harness — *Resume Claude
+  *New goal with this project*, *New workstream*, *Hide from the list* (*Show in the list* under *Hidden*), *Archive or remove project…* (or *Unarchive*); a group or a goal heading for *New goal
+  from these N projects* and *Hide from the list*; a workstream for *Rename*, *New shell here*, a harness — *Resume Claude
   Code here* once it has run there, with *New Claude Code here* beside it for a fresh session —,
   *Diff against base*, *Close*; a harness for *Terminate* — the same as closing its tab: the process is ended, the row goes with the tab;
   a shell to focus, restart, close (the others here, the exited ones); an engine session to show
@@ -272,8 +272,15 @@ path — and the footer says where the caret is and what the document is.
 
 **A file from anywhere on this machine opens here too.** Drag it from the file manager onto the
 Project IDE, press `⌘O` to pick one or more, or choose *Open in the IDE* on a path outside every
-project that a message or a terminal printed. It opens as its own tab under no project, goal or
-group — the crumbs are its whole path, and the file's name reveals it in the file manager — and
+project that a message or a terminal printed — offered when the path is a file; a folder is
+revealed in the file manager instead. It opens as its own tab under no project, goal or
+group — the crumbs are its whole path from the root of the disk (`/ › opt › notes › readme.txt`),
+and the file's name reveals it in the file manager. A
+**picture, a PDF, a recording, a spreadsheet, a Word document or a deck** from outside every
+project is drawn as itself, by the same viewer and under the same size limit as one inside a
+project, with *Reveal in Finder* beside it and its name copying the path; it is read when you
+open its tab — nothing watches a file outside a project, so switch away and back to see a newer
+version, and press *Retry* when a read failed. Text opens in the editor, and
 `⌘S` saves it back where it lives, compare-and-swap like any file: changed underneath, and the
 same *changed on disk* banner and merge appear. *Save to…* moves it: *Into this project…* asks
 for a path under the root and the tab becomes that file; *Elsewhere on this machine…* is the OS's
@@ -1309,7 +1316,12 @@ A terminal is a **tab in the workbench's centre**, beside the files: the shells 
 workstream you are looking at, in the order you opened them. The panes you can see draw on the GPU
 (WebGL, eight at a time, the focused one first); a pane out of sight for a moment hands its slot
 back. A URL or a path a build or a harness prints opens with ⌘-click — the path in the editor at its
-line, the URL after a card asks. A declared chord a shell cannot mean —
+line, the URL after a card asks. **From a terminal, files open in the IDE and folders do not**:
+⌘-click a file — in the project or anywhere on this machine, `~/…` included — and its card offers
+*Open in the IDE*, *Reveal in Finder* and *Copy the path*; ⌘-click a folder and the card offers
+*Reveal in Finder* and *Copy the path*; a path that is not there says *Not found on this machine*
+and offers the copy alone. A long path a harness broke onto the next row of its frame is read
+whole — ⌘-click it where it begins: the card names the path it will open. A declared chord a shell cannot mean —
 `⌘\` to split, `⌘J`, `⌘⇧E` — works from inside the shell; copy, paste, find and `⌘R` stay the shell's. The shells themselves are drawn by a
 layer mounted outside the routed screen and positioned over the centre, so a build survives
 navigation. Every shell everywhere is one click away in the rail, under the workstream it stands in.

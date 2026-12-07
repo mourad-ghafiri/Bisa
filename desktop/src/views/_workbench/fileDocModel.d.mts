@@ -5,6 +5,8 @@ export declare function docKindOf(path: string | null | undefined): DocKind;
 export declare function docModes(kind: DocKind): DocMode[];
 export declare function defaultMode(kind: DocKind): DocMode;
 export declare function isRenderedDoc(kind: DocKind): boolean;
+/** A tab drawn as a rendered document: a file — under the root or loose on this machine — of a kind with no editor behind it. */
+export declare function isRenderedTab(tab: { kind: string; path?: string } | null | undefined): boolean;
 export declare function renderedLabel(kind: DocKind): string;
 /** The word for a mode — the glyph's accessible name and tooltip. */
 export declare function modeLabel(kind: DocKind, mode: DocMode): string;

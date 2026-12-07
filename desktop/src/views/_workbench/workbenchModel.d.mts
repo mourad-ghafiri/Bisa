@@ -59,6 +59,8 @@ export declare function nextUntitledSeq(tabs: readonly WorkbenchTab[] | null | u
 /** One tab becomes another in place — its position, its pane and its pin kept. */
 export declare function replaceTab(state: WorkbenchState, key: string, fromId: string, tab: WorkbenchTab): WorkbenchState;
 export declare function parseTabId(id: string | null | undefined): WorkbenchTab | null;
+/** The loose tabs a list of paths opens, and the paths that name no file's place. */
+export declare function looseTabs(paths: readonly unknown[]): { tabs: Extract<WorkbenchTab, { kind: "loose" }>[]; refused: string[] };
 export declare function tabIn(docs: readonly WorkbenchTab[], id: string | null | undefined): WorkbenchTab | null;
 export declare function tabsFor(state: WorkbenchState, key: string): WorkbenchTab[];
 export declare function mergedTabs(docs: readonly WorkbenchTab[], terminalSessions: readonly { key: string }[] | null | undefined, strip?: readonly string[], browserSessions?: readonly { key: string }[] | null): WorkbenchTab[];

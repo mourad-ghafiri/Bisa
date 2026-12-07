@@ -180,8 +180,8 @@ export { usePageInspector } from "./artifact/usePageInspector";
 export { useInspectorTheme } from "./artifact/inspectorTokens";
 export type { PageInspectorHandlers } from "./artifact/usePageInspector";
 export type { InspectMode, InspectorMark, InspectorMessage, InspectorNote, InspectorPick, InspectorRect } from "./artifact/pageInspector.mjs";
-export { useIdeFileBytes } from "./artifact/fileBytes";
-export type { FileBytesState } from "./artifact/fileBytes";
+export { useFileBytes } from "./artifact/fileBytes";
+export type { BytesReader, FileBytesState } from "./artifact/fileBytes";
 export {
   ARTIFACT_KINDS,
   artifactFromFile,

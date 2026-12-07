@@ -69,6 +69,65 @@ filtered to workstreams does the same by keyboard, and a project row opens its p
 
 The rail is a `TreeList` ([03](03-files-and-editing.md#the-tree)) over `projectRailModel.railRows` (`treeRowsOf` gives the rows ids unique across kinds — a project and its primary workstream share a record id). **Rows drag**, by one contract the view only binds (`railDragModel.mjs`, tested): a group among the named groups of the Workspace tab, a project among the projects of its group — or **into another group**, which re-groups it (`PATCH /projects/{id}` `group`, the same change *Move to a group…* makes) and then places it where it was dropped — or at the top of a rail nobody has grouped yet, a workstream within its project, a shell within its workstream. The payload speaks **record ids** (`railDragOf`: a project's own id and its section, `under`, never the tree row's composite id), every heading row says what it folds (`under`), and `railCanNest` / `railCanReorder` compare those — so a workstream reorders under its own project and a project lands in a group by the group's namespace, not by a label. A bar slides to where the row lands and the rows beside the gap part by a hair; a heading it is about to join lights up; the ghost dims where a drop is refused ([03 §The tree](03-files-and-editing.md#the-tree)). *Other projects*, agent rows and goal headings do not move, and a project on the *Goals* or *Workflows* tab stays under its goal. The drop is a **verdict** (`railDropVerdict`): the next `rail.order` (through `railOrderModel.reorderAmong` — `placeAmong` turns the tree's plan, a slot among one parent's children, into the one global project list the setting keeps, and a project a collapsed fold hides keeps its place), a project moving house with its order already placed, or a shell's place in the session order (`reorderTerminalSessionTab`) the rail and the centre strip both read; the view writes the machine-scoped `rail.order` setting and patches the project, nothing more. From the keyboard, Space lifts the cursor row, ↑↓ step it through the tree's slots, ←→ take the same gap one level out or in, Space drops it, Escape puts it back; at rest ↑↓ move the cursor, ←→ close and open, `*` opens every sibling, typing a name jumps to it, Enter opens. A click or the keyboard's cursor on a row is also the **selection** the Board narrows to — a heading its projects, a project row that project, a workstream, shell or agent row the project it stands in (`railSelectionModel`, `railSelectionStore`, [16](16-board.md)); the reveal that follows the route selects nothing.
 
+**A project or a heading can be hidden from the rail, and shown again** — a view of the list on this
+machine, never a state of the thing: nothing is stopped, closed or archived by it (archive stays the
+workspace's fact it is). What is hidden is one machine-scoped setting beside `rail.order`,
+**`rail.hidden`** — `{ projects: [id…], sections: [under…] }`, a section named by the `under` its
+heading already folds (`group:<name>`, `goal:<id>`, `workflow:<id>`), so the three tabs hide by one
+rule — read and changed through `railHiddenModel.mjs` (tested): tolerant readers, `hide` / `show`
+that answer the same object when nothing changes, `renameGroup` (a group's identity is its name, so
+a hidden one stays hidden under its new one) and `prune` (a group nobody has any more is let go at
+the next write — judged only by a list of projects that was read — so a group made later under that
+name does not start hidden; a goal or a workflow that is gone still heads its section and stays).
+*Other projects* names nothing and is never hidden.
+
+- **One click hides.** `eyeOf(row)` says what a row's eye does: a project row and every heading
+  that names something carry the crossed eye **first among the hover verbs** (`RailEyeAction`), and
+  the same verb in the row's menu for the keyboard and a right-click. The hover eye takes **no room
+  at rest** (`.row-action-late`, `styles.css`): a row's hover verbs keep their width so a name is
+  never re-cut under the pointer, and a verb added later must not shorten every name nobody is
+  pointing at. The list answers at once; once the node took the write a toast says *"Atlas is
+  hidden — bring it back from Hidden, at the end of the list"* with **Undo** (`ui/Toast` — a toast
+  may carry one button, sonner's own action).
+- **The Hidden heading brings back.** `railRows` partitions each tab's sections once — a hidden
+  project leaves its section first, then a hidden section goes whole with what is left, so each
+  hidden thing is listed once — and the **one emitter** writes the listed part, then a heading of
+  its own kind, `hidden`, at the end of the tab, and, when it is open, what is hidden one level in:
+  every row under it is marked `hidden: "itself"` (the hidden thing, which wears the open eye —
+  *Show in the list*, drawn all the time beside its count or its mark) or `"within"` (what a hidden
+  section holds, which comes back with it). A distinct kind, not a pretend group: the group menu,
+  rename and the drag rules never see it. The heading appears only when the tab holds something
+  hidden, counts the hidden things, and carries **the harness marks of what is inside**
+  (`HeadingHarnesses`), so nothing that needs you goes silent by being hidden; a tab whose every
+  project is hidden shows the heading, not the empty state. *Other projects* drops its header when
+  no named group is left in the list — the rule the rail already has for "nobody made a group".
+- **Folded until opened.** The heading's fold is the kit's one fold memory under its own key
+  (`rail.hidden`) with the store's `initial` argument: `railHiddenModel.foldedAtFirst` is the one
+  fact, and the rail's one predicate, one toggle and one expand read it (`useRailFolds`;
+  `collapsedStore.expandAll(ids, initial)` opens a fold that starts folded though nothing was ever
+  stored for it). Every other heading is open until folded, as before.
+- **Dimmed, not disabled.** `railStyleModel.rowTreatment` reads `hidden` as *muted*; a muted row
+  fades what it says and leaves **what it offers** at full strength (`RailRow`'s `MUTED` skips the
+  verbs' cluster, `data-rail-verbs`) — the eye a person reaches for is never a faint one. A hidden
+  project still opens, still unfolds to its workstreams and their sessions, which read as usual;
+  its `+` is not drawn there (new work is in its menu) so the eye is the row's verb.
+- **The rail still follows the route.** `revealPlan(project, hidden)` opens the *Hidden* heading
+  first for a project under it, so a link or a pasted address lands on its row. The reveal runs once
+  per routed row — hiding the project you are in does **not** open the heading it just went under —
+  and once more when what is hidden is first read on a cold start, only for a row that turned out to
+  be under *Hidden* (`revealsLate`).
+- **Rows under Hidden neither drag nor take a drop** (`railDragModel.isPutAway`), and a drag in the
+  list leaves a hidden thing's saved place alone: `rail.order` is untouched, so what is shown again
+  returns to where it was. The filter treats *Hidden* like any folded heading, and the tab counts
+  stay the tab's truth.
+- **One writer** (`rail/useRailHidden.ts`): the rail draws the value it last wrote until the
+  settings store says the same or reads anything after the node took the write
+  (`railHiddenModel.settled`), so two hides in a row are each made from the one before — never from
+  a store that has not caught up, which would lose the first — and another window's word is
+  followed. Once the node took a write the settings are read again, so the hold ends on a read that
+  left after it and never on one that raced it. A write the node refuses is said as the failure it
+  is, alone, and the row is back.
+
 ---
 
 ## Lifecycle

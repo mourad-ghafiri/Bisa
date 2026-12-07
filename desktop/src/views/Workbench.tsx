@@ -95,7 +95,7 @@ import { EmptyIdeLanding } from "./_workbench/CenterLanding";
 import { ArtifactDocument } from "./_workbench/ArtifactDocument";
 import { TranscriptDocument } from "./_workbench/TranscriptDocument";
 import { RenderedFileDoc } from "./_workbench/RenderedFileDoc";
-import { docKindOf, isRenderedDoc } from "./_workbench/fileDocModel.mjs";
+import { isRenderedTab } from "./_workbench/fileDocModel.mjs";
 import { homeAfterLeaving, homeRoot, homeRoute, leavesRoot } from "./_workbench/ideHomeModel.mjs";
 import { useGonePlace } from "../shell/useGonePlace";
 import { NewProjectDialog } from "./_work/NewProjectDialog";
@@ -137,6 +137,7 @@ import {
   mergedTabs,
   nextActiveAfterClose,
   panesFor,
+  looseTabs,
   parseTabId,
   tabIn,
   rootKey,
@@ -451,17 +452,18 @@ export default function Workbench({ scope, id }: { scope: WorkbenchScope; id: st
   /**
    * Files from this machine, dropped or picked (ide/03 §Loose files): each a
    * kept loose document here, the last one in front, in Project mode like
-   * every document door.
+   * every document door. A path that names no file's place — relative, a
+   * `~` nobody read, a folder — opens no tab (`looseTabs`): it is said, and
+   * the address is never set to an id nothing draws.
    */
   const openLoose = (paths: string[]) => {
     if (paths.length === 0) return;
+    const { tabs, refused } = looseTabs(paths);
+    if (refused.length > 0) toast.info(tr("screens-workbench-opened-file-from-machine-opens-full-path", { paths: refused.join(", ") }));
+    if (tabs.length === 0) return;
     setIdeMode(key, DOCUMENT_MODE);
-    let last: WorkbenchTab | null = null;
-    for (const path of paths) {
-      last = { kind: "loose", path };
-      openDoc(key, last);
-    }
-    if (last) setDoc(tabId(last));
+    for (const tab of tabs) openDoc(key, tab);
+    setDoc(tabId(tabs[tabs.length - 1]));
   };
   // A file dragged from the file manager: the DOM's drop carries names and
   // bytes, the shell knows the paths (`dropModel`). The composer's own drop
@@ -887,25 +889,41 @@ export default function Workbench({ scope, id }: { scope: WorkbenchScope; id: st
 
   const renderDoc = (tab: WorkbenchTab) => {
     // A PDF, a picture, a recording, a sheet, a document, a deck: drawn as
-    // they are, never asked of the editor's text route (ide/03).
-    if (tab.kind === "file" && isRenderedDoc(docKindOf(tab.path))) {
-      return (
-        <RenderedFileDoc
-          key={`${key}:${tab.path}`}
-          scope={scope}
-          id={id}
-          path={tab.path}
-          onRevealInFiles={(p) => {
-            showRightPanel("files", key);
-            requestReveal(key, p);
-          }}
-          onReveal={(p) => {
-            if (!placement.data?.path) return;
-            void revealPath(joinPath(placement.data.path, p)).catch((e: unknown) => toast.error(failureText("view", "workbench-failed", e)));
-          }}
-          className="h-full"
-        />
-      );
+    // they are, never asked of the editor's text route (ide/03) — a file of
+    // the root read from the node, a loose one from this machine by the shell.
+    if (isRenderedTab(tab)) {
+      if (tab.kind === "loose") {
+        return (
+          <RenderedFileDoc
+            key={`${key}:${tabId(tab)}`}
+            scope={scope}
+            id={id}
+            source={tab}
+            // A loose file's path is absolute already: it reveals where it is.
+            onReveal={(p) => void revealPath(p).catch((e: unknown) => toast.error(failureText("view", "workbench-failed", e)))}
+            className="h-full"
+          />
+        );
+      }
+      if (tab.kind === "file") {
+        return (
+          <RenderedFileDoc
+            key={`${key}:${tab.path}`}
+            scope={scope}
+            id={id}
+            source={tab}
+            onRevealInFiles={(p) => {
+              showRightPanel("files", key);
+              requestReveal(key, p);
+            }}
+            onReveal={(p) => {
+              if (!placement.data?.path) return;
+              void revealPath(joinPath(placement.data.path, p)).catch((e: unknown) => toast.error(failureText("view", "workbench-failed", e)));
+            }}
+            className="h-full"
+          />
+        );
+      }
     }
     // A device mirrored beside the code (ide/19): a checkout's alone, since
     // the app it runs is the checkout's.

@@ -413,6 +413,21 @@ export function breadcrumbsOf(path) {
   return parts.map((label, i) => ({ label, path: parts.slice(0, i + 1).join("/"), dir: i < parts.length - 1 }));
 }
 
+/**
+ * A document's crumbs, by what its source is: a root file's start at its
+ * checkout, an unsaved document is its name, and a loose file's start at the
+ * root of the disk — the path is absolute and the crumbs say so, each naming
+ * the absolute path up to it. Beside a root file's, "opt › shots" alone would
+ * read as a folder of the checkout.
+ * @param {{kind: string, path?: string, seq?: number} | null | undefined} source
+ * @returns {{label: string, path: string, dir: boolean}[]}
+ */
+export function crumbsOf(source) {
+  const crumbs = breadcrumbsOf(sourceName(source));
+  if (!isLoose(source)) return crumbs;
+  return [{ label: "/", path: "/", dir: true }, ...crumbs.map((c) => ({ ...c, path: `/${c.path}` }))];
+}
+
 /** The tab width a formatter is told when the setting is not a usable number. */
 export const DEFAULT_TAB_SIZE = 4;
 

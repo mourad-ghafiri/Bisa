@@ -64,11 +64,15 @@ export function toggleCollapsed(id: string, initial = false): void {
   setCollapsed(id, !isCollapsed(id, initial));
 }
 
-/** Open every one of these that is folded — a reveal, never a toggle. */
-export function expandAll(ids: readonly string[]): void {
+/**
+ * Open every one of these that is folded — a reveal, never a toggle.
+ * `initial` says which of them start folded (none, unless told): such a
+ * fold has nothing stored until it is first opened, and is opened all the same.
+ */
+export function expandAll(ids: readonly string[], initial: (id: string) => boolean = () => false): void {
   let changed = false;
   for (const id of ids) {
-    if (folded.get(id)) {
+    if (isCollapsed(id, initial(id))) {
       write(id, false);
       changed = true;
     }

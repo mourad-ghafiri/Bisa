@@ -6,6 +6,7 @@ import type { WorkstreamPort } from "./portsModel.mjs";
 import type { HeadingHarness } from "./railHarnessesModel.mjs";
 import type { Effort, SessionState } from "../../types";
 import type { IconName } from "../../ui/icons";
+import type { HiddenMark, RailHidden } from "./railHiddenModel.mjs";
 
 export declare const UNGROUPED: string;
 export type RailTab = "workspace" | "goals" | "workflows";
@@ -18,7 +19,8 @@ export declare const RAIL_TAB_FOLD: Readonly<Record<RailTab, number>>;
 export declare function tabOf(project: Pick<Project, "origin"> | null | undefined): RailTab;
 export declare function isRailTab(v: unknown): v is RailTab;
 
-export type RailRow =
+/** A row of the list itself — every kind but the *Hidden* heading. */
+type ListedRow =
   | { kind: "group"; id: string; label: string; /** What the heading folds: `group:<name>`, `ungrouped`, `workflow:<id>`. */ under: string; depth: number; collapsed: boolean; count: number; projects: string[]; /** The harnesses open under it, each with its place — the heading's marks and their tip. */ harnesses: HeadingHarness[] }
   | { kind: "goal"; id: string; label: string; /** `goal:<id>`. */ under: string; depth: number; collapsed: boolean; count: number; projects: string[]; harnesses: HeadingHarness[] }
   | {
@@ -93,6 +95,16 @@ export type RailRow =
       depth: number;
     };
 
+/** The last heading of a tab that holds something hidden: what the person hid is listed under it, to be shown again. */
+export type HiddenHeadingRow = { kind: "hidden"; id: "hidden"; label: string; under: "hidden"; depth: number; collapsed: boolean; /** The hidden things: each hidden section and each hidden project, once. */ count: number; projects: string[]; harnesses: HeadingHarness[] };
+
+/**
+ * One row of the rail. A row under the *Hidden* heading says how it got
+ * there — `"itself"` for the hidden thing, `"within"` for what it holds; a
+ * row of the list says nothing.
+ */
+export type RailRow = (ListedRow | HiddenHeadingRow) & { hidden?: HiddenMark };
+
 export declare function collapseKey(row: RailRow): string | null;
 export declare function railRows(input: {
   tab?: RailTab;
@@ -110,10 +122,14 @@ export declare function railRows(input: {
   now?: number;
   /** The person's manual `rail.order`; unlisted rows keep the default order. */
   order?: import("./railOrderModel.mjs").RailOrder;
+  /** What the person hid, `rail.hidden`: taken out of the list and put under the *Hidden* heading. */
+  hidden?: RailHidden | null;
 }): RailRow[];
 export declare function groupNames(projects: readonly ProjectRow[]): string[];
 export declare function sectionOf(project: Pick<Project, "origin" | "group" | "id">): { tab: RailTab; kind: "group" | "goal"; id: string; under: string };
-export declare function revealPlan(project: Pick<Project, "origin" | "group" | "id">): { tab: RailTab; expand: string[] };
+export declare function revealPlan(project: Pick<Project, "origin" | "group" | "id">, hidden?: RailHidden | null): { tab: RailTab; expand: string[] };
+/** Whether a routed row is revealed once more when what is hidden is first read: only a project under the *Hidden* heading. */
+export declare function revealsLate(plan: { expand: string[] }): boolean;
 export declare function rowIndexOfProject(rows: readonly RailRow[], pid: string): number;
 export declare function projectOf(projects: readonly ProjectRow[], archivedProjects: readonly ProjectRow[], pid: string | null | undefined): ProjectRow | null;
 export declare const ARCHIVED_NO_WORKSTREAM: string;

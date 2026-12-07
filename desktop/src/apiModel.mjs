@@ -148,6 +148,27 @@ export function looseRefusal(e, untold) {
   return { status: 400, message, body: { error: message } };
 }
 
+/** One byte as JSON carries it: a whole number from 0 to 255. */
+function isByte(value) {
+  return Number.isInteger(value) && value >= 0 && value <= 255;
+}
+
+/**
+ * What the shell handed back for a raw reply (ide/03 §Rendered documents),
+ * as the bytes a renderer takes: the IPC's own protocol answers an
+ * `ArrayBuffer` — wrapped, never copied — and its fallback channel a JSON
+ * array of numbers. Anything else — and an array holding what is no byte —
+ * is `null`: no bytes, never a picture made of what a number wrapped to.
+ * @param {unknown} value
+ * @returns {Uint8Array | null}
+ */
+export function rawBytes(value) {
+  if (value instanceof Uint8Array) return value;
+  if (value instanceof ArrayBuffer) return new Uint8Array(value);
+  if (Array.isArray(value) && value.every(isByte)) return Uint8Array.from(value);
+  return null;
+}
+
 /**
  * Whether a request takes the read deadline: every `GET`. The caller's own
  * signal does not excuse it — that signal ends the read when the caller

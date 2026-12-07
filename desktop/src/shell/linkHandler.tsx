@@ -32,14 +32,24 @@
  * path to the node. Reveal and *Open in the IDE* are the two acts on an
  * absolute path outside every root — the opener, and the shell reading it as
  * a loose file (ide/03).
+ *
+ * **A card offers only what will work.** One rule settles a click
+ * (`linkSettleModel`): the resolver, then whoever can vouch — the node's
+ * listing under a root, the shell's look (`look_at_paths`) outside every
+ * root: a file, a folder, nothing, and the absolute path a `~` names. A
+ * folder outside is revealed and never handed to the editor; a path that is
+ * not there is said so. A surface that opens files only (`filesOnly`: a
+ * terminal) reveals a folder of a checkout too. A terminal's path a frame
+ * broke onto the next row carries its longer readings; the longest that is a
+ * file is the one the card names and opens.
  */
 
 import { useCallback, useMemo, useState, type ReactNode } from "react";
-import { api, openExternal, revealPath } from "../api";
+import { api, lookAtPaths, openExternal, revealPath } from "../api";
 import { openUrlInBrowser } from "./browserDoors";
 import { canOpenBrowser } from "./useBrowsers";
 import { navigate, useRoute } from "../router";
-import { LinkCard, LinkHandlerContext, confirmListing, copyText, resolveLink, useToast } from "../ui";
+import { LinkCard, LinkHandlerContext, confirmListing, copyText, useToast } from "../ui";
 import type { DocResolution, LinkCardVerb, LinkHandler, LinkPointer, LinkResolution, LinkRoot, LinkRootRef, UnlistedResolution } from "../ui";
 import { parentPath } from "../ui/fileTreeModel.mjs";
 import { revealLabel } from "../ui/fileTreeMutations.mjs";
@@ -50,6 +60,7 @@ import { setIdeMode } from "../views/_workbench/ideModeStore";
 import { createLatest } from "./latestModel.mjs";
 import { copiedWords, defaultRoots, pathCard, rootLabel, urlCard } from "./linkCardModel.mjs";
 import type { CardSpec, CardVerb } from "./linkCardModel.mjs";
+import { settleLink } from "./linkSettleModel.mjs";
 import { cachedIndex, loadIndex } from "./pathIndexStore";
 import { openLooseFiles } from "./shortcuts";
 import { useWorkspace } from "./useWorkspaceData";
@@ -176,13 +187,10 @@ export function LinkProvider({ children }: { children: ReactNode }) {
         void describe(roots && roots.length > 0 ? roots : defaultRoots(route, ws.workstreams)).then(async (known) => {
           // A later click took the pointer: this one's answer is nobody's.
           if (!clicks.lands(ticket)) return;
-          let res = resolveLink(hit, known, { from: opts?.from ?? null });
-          if (res.kind === "unlisted") {
-            res = await confirmUnlisted(res);
-            if (!clicks.lands(ticket)) return;
-          }
-          if (opts?.direct && res.kind === "doc") openResolvedDoc(res);
-          else show(pathCard(hit, res, { reveal }), at);
+          const settled = await settleLink(hit, known, { from: opts?.from ?? null, look: lookAtPaths, confirm: confirmUnlisted });
+          if (!clicks.lands(ticket)) return;
+          if (opts?.direct && settled.res.kind === "doc") openResolvedDoc(settled.res);
+          else show(pathCard(settled.hit, settled.res, { reveal, filesOnly: opts?.filesOnly === true }), at);
         });
       },
     }),

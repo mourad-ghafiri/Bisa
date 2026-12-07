@@ -414,6 +414,7 @@ screens-workbench-nobody-set-commit-repository-set-who = Nobody is set to commit
 screens-workbench-nothing-show-tab-here = Nothing to show for this tab here
 screens-workbench-nothing-uncommitted = Nothing uncommitted
 screens-workbench-open-file-from-machine = Open a file from this machine
+screens-workbench-opened-file-from-machine-opens-full-path = Not opened: { $paths }. A file from this machine opens by its full path.
 screens-workbench-pinned-unpin-close = { $closing } is pinned — unpin it to close it.
 screens-workbench-primary = Primary
 screens-workbench-primary-workstream-project-s-own-root = The primary workstream is the project's own root — remove the project to remove it.

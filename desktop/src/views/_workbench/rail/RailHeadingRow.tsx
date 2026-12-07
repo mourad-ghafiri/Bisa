@@ -6,7 +6,10 @@
  * (`railHarnessesModel`) — and its count as a quiet badge, a section's space
  * above it so sections read apart (`headingSpacing`) and a softer hover,
  * since a heading only folds. A real group renames on double-click and
- * carries its `⋯`; a goal's or workflow's heading does not.
+ * carries its `⋯`; a goal's or workflow's heading does not. A heading that
+ * names something carries the eye that hides it, on hover; under the
+ * *Hidden* heading it is muted and wears the eye that shows it again, drawn
+ * all the time.
  */
 
 import { Avatar, ContextMenu, CountBadge, ICON, Tooltip, harnessMark, usePhotoThumb } from "../../../ui";
@@ -15,7 +18,8 @@ import type { RailRow as RailModelRow } from "../projectRailModel.mjs";
 import { headingHarnessWords, headingMarks } from "../railHarnessesModel.mjs";
 import type { HeadingHarness } from "../railHarnessesModel.mjs";
 import { avatarSize, headingSpacing, rowTreatment } from "../railStyleModel.mjs";
-import { RailActions, RailMenu } from "./RailActions";
+import type { RailEye } from "../railHiddenModel.mjs";
+import { RailActions, RailEyeAction, RailMenu } from "./RailActions";
 import { RailRow } from "./RailRow";
 import { RailGlyph, RailTwisty } from "./RailTwisty";
 import { t } from "../../../i18n/l10n.mjs";
@@ -28,7 +32,7 @@ type Heading = Extract<RailModelRow, { kind: "group" | "goal" }>;
  * project, its workstream and what it is doing. The same sentence is the
  * marks' accessible name, so the fact is read without a pointer too.
  */
-function HeadingHarnesses({ harnesses, labels }: { harnesses: readonly HeadingHarness[]; labels: Record<string, string> }) {
+export function HeadingHarnesses({ harnesses, labels }: { harnesses: readonly HeadingHarness[]; labels: Record<string, string> }) {
   const words = headingHarnessWords(harnesses, labels);
   const more = words.more > 0 ? t("workbench-rail-harnesses-model-more", { more: words.more }) : null;
   const said = [`${words.title}: ${words.lines.map((l) => l.text).join("; ")}`, more].filter(Boolean).join(" ");
@@ -68,9 +72,11 @@ export function RailHeadingRow({
   editable,
   menu,
   groupMenu,
+  eye,
   harnessLabels,
   onToggle,
   onRename,
+  onEye,
 }: {
   row: Heading;
   rs: TreeRowState;
@@ -83,12 +89,15 @@ export function RailHeadingRow({
   /** The context menu — the same for right-click and `⋯`. */
   menu: MenuItem[];
   groupMenu: MenuItem[];
+  /** The eye this heading carries — hide it, show it again — or none (`railHiddenModel.eyeOf`). */
+  eye: RailEye | null;
   /** What each harness is called, by id — the tip's word for a mark. */
   harnessLabels: Record<string, string>;
   onToggle: () => void;
   onRename: () => void;
+  onEye: () => void;
 }) {
-  const treatment = rowTreatment({ kind: row.kind });
+  const treatment = rowTreatment({ kind: row.kind, hidden: row.hidden });
   const thumb = usePhotoThumb(photo?.sha256 ?? null);
   return (
     <ContextMenu items={menu}>
@@ -104,12 +113,19 @@ export function RailHeadingRow({
           )}
         </RailGlyph>
         <span className="min-w-0 flex-1 truncate text-2xs font-semibold">{row.label}</span>
-        {editable && (
+        {(editable || eye?.act === "hide") && (
           <RailActions>
-            <RailMenu items={groupMenu} label={t("workbench-rail-heading-row-actions", { row: row.label })} />
+            {eye?.act === "hide" && <RailEyeAction eye={eye} onClick={onEye} />}
+            {editable && <RailMenu items={groupMenu} label={t("workbench-rail-heading-row-actions", { row: row.label })} />}
           </RailActions>
         )}
         {row.harnesses.length > 0 && <HeadingHarnesses harnesses={row.harnesses} labels={harnessLabels} />}
+        {/* Next to the count, as a project's is next to its mark: one column of eyes down the *Hidden* list, whoever is working. */}
+        {eye?.act === "show" && (
+          <RailActions always>
+            <RailEyeAction eye={eye} onClick={onEye} />
+          </RailActions>
+        )}
         <CountBadge count={row.count} tone="quiet" title={t("workbench-rail-heading-row-project-projects", { row: row.count })} />
       </RailRow>
     </ContextMenu>

@@ -91,6 +91,45 @@ two flags gate what is a root file's alone (the watcher, the language server, bl
 what any file on disk has (a read on mount, `⌘S` in place, autosave). No watcher follows a loose
 file: a change under it is learnt at the next save, as a conflict.
 
+**A loose file that is not text is drawn as itself.** A picture, a PDF, a recording, a sheet, a
+document or a deck outside every root is a rendered document like one under it
+([§Rendered documents](#rendered-documents)): `fileDocModel.isRenderedTab` answers for a `file` tab
+and a `loose` tab alike, and `RenderedFileDoc` reads the bytes through the seam the editor reads
+text through — `DocBackend.raw`: `api.ideRaw` for a root file, `looseRaw` and the shell's
+**`read_loose_raw_file`** for a loose one — so it never asks which side of the trust boundary a file
+is on either. The shell's read (`loose.rs::read_loose_raw`) keeps the byte route's bound,
+`RENDER_REFUSE_BYTES` — the node's `RAW_REFUSE_BYTES`, 256 MiB, the two held equal by
+`scenarios/files.test.mjs` — **by the stat first**, so a file past it costs no read, **then by the
+read**, which stops one byte past it, so nothing larger is ever held whatever the stat said. It
+serves a regular file only (a pipe or a device has no end to wait for), refuses in `read_loose`'s
+own words and tags, and answers a **raw reply** — the bytes themselves, never a JSON array — off the
+main thread (`#[tauri::command(async)]`), since a recording may be a quarter of a gigabyte.
+`apiModel.rawBytes` takes what arrived: an `ArrayBuffer` wrapped and never copied, the IPC's
+fallback array of numbers read, anything else no bytes. A `too_large` refusal is raised as the 413
+`fileBytesModel.bytesFailure` already reads, so the document says the size and the bound and offers
+*Reveal*, as it does for a root file. **Its crumbs are the source's** (`editorModel.crumbsOf`, the
+editor's too): a loose path starts at the root of the disk — `/ › opt › shots › after.png` — so it
+never reads as a folder of the checkout; its folders are path text, since no Files panel holds
+them and a control that does nothing is not drawn; its name copies the path, as a root file's
+does, and *Reveal* stands in the toolbar (the editor has no such button, so there the name of a
+loose file reveals it). **It is read when its tab is shown** — no
+watcher follows it, and neither a `file_changed` frame of the root nor the node coming back reads
+it again; a read that failed therefore offers **Retry** (`ErrorNote`'s `retry`), which a root
+file's does not need. This read is wider than the editor's in one way and no other: bytes that are no text
+are served to the renderer, where `read_loose_file` withholds them; the reach is the same —
+an absolute path, this account, the shell's hand ([01](01-trust-boundary.md)).
+
+**The shell also says what a path is, before a card offers to open it** — `look_at_paths`, a
+command of `loose.rs` ([17 §Only what will work](17-links-and-paths.md#only-what-will-work)):
+for each of a click's few paths (`LOOK_AT_MOST` = 16) whether a file, a folder, something else or
+nothing is there, and the absolute path it names with `~` read from the person's home. Metadata
+only — nothing is opened or read, a relative path is never resolved — so it tells the webview
+nothing `read_loose_file` would not. A link card uses it to offer *Open in the IDE* for a file
+alone: a folder is revealed, a missing path is said so. And the door itself refuses out loud:
+`Workbench.openLoose` opens the tabs `workbenchModel.looseTabs` answers and says the rest — a
+relative path, a `~` nobody read, a folder's trailing slash name no loose tab — instead of leaving
+`?doc=loose:<path>` on an id nothing draws.
+
 Three identities keep the workbench's render tree acyclic, and each holds on its own. The centre
 shows the tab **as the store holds it** (`workbenchModel.tabIn(docs, id)` — the stored object, or a
 parse for an id not adopted yet), never a fresh parse per render. `EditorDoc` keys its backend on
@@ -217,11 +256,12 @@ a bare name, a dotfile or a trailing dot by its type):
 |---|---|---|
 | markdown · diagram · html | the editor, rendered — a page **of the buffer as typed**, in the same sandbox an agent's page runs in (`PageFrame`, `artifacts.html.libraries`) | *Rendered · Split · Source* (a diagram says *Preview*); a page opens on *Source*, since a repository's HTML rarely carries its assets |
 | sheet by text (csv, tsv) · svg | the editor, with a rendered view **of the buffer as typed** — the grid, the figure | *Rendered · Source* |
-| pdf · sheet by bytes (xlsx, xls, ods) · document (docx) · slides (pptx) · image · video · audio | a **rendered document** — `RenderedFileDoc`, no editor behind it | *Rendered* |
+| pdf · sheet by bytes (xlsx, xls, ods) · document (docx) · slides (pptx) · image · video · audio | a **rendered document** — `RenderedFileDoc`, no editor behind it — under the root or loose on this machine ([§Loose files](#loose-files)) | *Rendered* |
 | everything else | the editor | — |
 
 `docKindOf(path)` answers the kind, `docModes(kind)` the modes, `defaultMode` the one it opens on,
-`isRenderedDoc` whether there is an editor at all; `docLink.isMarkdown` reads the same table. The
+`isRenderedDoc` whether there is an editor at all, `isRenderedTab` the same of a tab — a root
+file's or a loose one's, and of no other kind; `docLink.isMarkdown` reads the same table. The
 mode control is glyphs alone — an eye for the rendering, brackets for the source, two columns for
 both (`modeGlyph`, `SegmentedControl`'s `iconOnly`) — with the word as the tooltip (`modeLabel`),
 and the mode a document is in is remembered per document in the checkout's session (`docModeKey`,
@@ -243,18 +283,22 @@ crate's one rule for bytes into a webview with no CSP (`attachments.rs`): an ima
 from its **header** and served inline as that; everything else — a PDF, a page called `.png`, plain
 text — is `application/octet-stream` with `nosniff` and `Content-Disposition: attachment`, never a
 page, whatever the name says. The desktop fetches it **with the bearer header** into a `Uint8Array`
-(`api.ideRaw`, `useIdeFileBytes` in `ui/artifact/fileBytes.ts`) and makes a blob URL where a
+(`api.ideRaw` behind `DocBackend.raw`, read by `useFileBytes` in `ui/artifact/fileBytes.ts` — a
+hook handed its door, knowing none of its own, and keyed on the document's key, never on the
+door's identity) and makes a blob URL where a
 renderer wants one — an `<img>`, a `<video>`, an `<audio>`, which seek a blob natively — so nothing
 in the webview points a `src` at the node, and no `Range` route is needed. Nothing is cached across
 documents: a `file_changed` frame for the path reads it again; the blob URL is revoked on leave.
+A loose file's bytes come through the same seam from the shell, under the same bound
+([§Loose files](#loose-files)).
 
-**The document.** `RenderedFileDoc` is chosen by the workbench's `renderDoc` before the editor is
-asked anything — a PDF is never read as text and never sniffed. Its toolbar is the editor's grammar:
+**The document.** `RenderedFileDoc` is chosen by the workbench's `renderDoc` (`isRenderedTab`)
+before the editor is asked anything — a PDF is never read as text and never sniffed. Its toolbar is the editor's grammar:
 the path as crumbs, the kind's word and glyph, the size, the fact the renderer learns (*12 pages*,
 *120 rows × 6 columns*, *9 slides*) and **Reveal in Finder** (the platform's word); its body is
 **`KindView`** — the one renderer per kind the artifact viewer draws ([12](../12-artifacts.md)):
 pdf.js page by page, SheetJS as a grid with a tab per sheet, mammoth as prose, the deck's outline,
-the picture, the recording with controls. A file above the cap says so with the size and the limit the node answered (`fileBytesModel.bytesFailure` keeps the 413's two numbers; `tooLargeWords`) and reveals; a
+the picture, the recording with controls. A file above the cap says so with the size and the limit its reader answered — the node, or the shell for a loose file (`fileBytesModel.bytesFailure` keeps the 413's two numbers; `tooLargeWords`) — and reveals; a
 recording WebKit cannot play says so in `MediaView`'s words. A rendered document is never an
 editor: it registers no line requests and has no dirty state.
 
@@ -829,7 +873,7 @@ The CLI has the same verbs: `bisa files new|mv|cp|rm`, which say how a delete we
 | theme | derived from the token roles ([`editorTheme.mjs`](02-component-model.md#desktop-side)); a test asserts every role the theme contract requires maps to a Monaco colour. `editor.theme` (machine scope) may name one of Monaco's own instead — `vs`, `vs-dark`, `hc-light`, `hc-black` (`MONACO_BUILTIN_THEMES`, `monacoThemeFor`); `follow_app`, the default, and anything unknown keep the app's. Monaco's theme is one for every editor, so the choice goes to the loader once (`setEditorThemeChoice`) as the editors read their settings (`useEditorTypography`) |
 | rendered documents | §Rendered documents: Markdown with **Rendered · Split · Source** — three glyphs, the mode remembered per document — Mermaid blocks through [11](11-mermaid.md), a relative link (`./notes.md`) resolving against the document by `docLink.mjs` — inside the root or inert — and opening as another document, a relative image drawn through the byte route; a csv and an svg with **Rendered · Source**; a page with **Rendered · Split · Source** and **Annotate** — elements pointed at in the rendering, each with the change wanted, sent to an agent as chips or attached to the Agent pane ([09](09-agents-in-the-ide.md)); a PDF, a picture, a recording, a sheet, a document and a deck as documents with no editor; every path and URL in the text a door through [17](17-links-and-paths.md) |
 | word wrap | `editor.word_wrap` (`off` · `on` · `bounded`), read by `useEditorTypography` and applied to a mounted editor without a remount; `Alt+Z` (`toggle_word_wrap`) flips it at machine scope |
-| breadcrumbs | the path above the editor as crumbs (`breadcrumbsOf`): a folder reveals itself in Files, the file copies its path |
+| breadcrumbs | the path above the editor as crumbs (`crumbsOf(source)` over `breadcrumbsOf`): a folder reveals itself in Files, the file copies its path; a loose file's start at the root of the disk (`/`), its folders path text, its name revealing it in the file manager; an unsaved document's is its name |
 | the caret in the footer | *Ln 12, Col 4* and the language of the editor you are in (`editorStatusStore.ts`, published on every caret move, read by the status bar) |
 | go to line | `⌘G` (`go_to_line`) opens the omnibox in its `line` mode, seeded with `:`; a line asked for before the editor is up waits for it (`editorRegistry.requestLine`) — a search hit, a definition, stepping fast through results An editor action asked before the editor is up — the find widget after a picture's source was shown — waits the same way (`editorRegistry.requestAction` / `takeAction`, `editorRegistryModel.actionRequested`), never after a timer's guess; a symbol's line from the palette too. |
 

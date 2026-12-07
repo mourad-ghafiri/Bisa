@@ -11,9 +11,14 @@
  *   watcher or language server (its blast radius is the machine).
  * - An **untitled document** has no backend to read and is saved through
  *   *Save to…*; its write here is a refusal that says so.
+ *
+ * A rendered document (§Rendered documents) reads through the same seam: its
+ * bytes as they are (`raw`) — the node's byte route for a root file, the
+ * shell's bounded read for a loose one — so a picture outside every root is
+ * drawn by the renderer that draws one under it.
  */
 
-import { api, looseFile, writeLooseFile } from "../../api";
+import { api, looseFile, looseRaw, writeLooseFile } from "../../api";
 import type { FileScope } from "../../types";
 import type { DocSource, LoadedFile } from "./editorModel.mjs";
 
@@ -23,6 +28,8 @@ export interface DocBackend {
   /** Under the root the node watches, searches and runs a language server over. */
   readonly inRoot: boolean;
   read(): Promise<LoadedFile>;
+  /** The bytes as they are, for a renderer. A 413 `ApiError` carries the `size` and the `limit` its reader said; the signal ends a read nobody waits for. */
+  raw(signal?: AbortSignal): Promise<Uint8Array>;
   /** Compare-and-swap; `null` creates. A 409 `ApiError` carries `current_hash` and `current_text`. */
   write(text: string, baseHash: string | null): Promise<{ hash: string }>;
 }
@@ -35,6 +42,7 @@ export function backendFor(source: DocSource, scope: FileScope, id: string): Doc
         onDisk: true,
         inRoot: true,
         read: () => api.ideFile(scope, id, source.path),
+        raw: (signal) => api.ideRaw(scope, id, source.path, signal),
         write: (text, baseHash) => api.ideWriteFile(scope, id, source.path, text, baseHash ?? undefined),
       };
     case "loose":
@@ -42,6 +50,7 @@ export function backendFor(source: DocSource, scope: FileScope, id: string): Doc
         onDisk: true,
         inRoot: false,
         read: () => looseFile(source.path),
+        raw: () => looseRaw(source.path),
         write: (text, baseHash) => writeLooseFile(source.path, text, baseHash),
       };
     default:
@@ -49,6 +58,7 @@ export function backendFor(source: DocSource, scope: FileScope, id: string): Doc
         onDisk: false,
         inRoot: false,
         read: () => Promise.reject(new Error("an untitled document has nothing to read")),
+        raw: () => Promise.reject(new Error("an untitled document has no bytes to draw")),
         write: () => Promise.reject(new Error("an untitled document is saved through Save to…")),
       };
   }

@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { looseRefusal } from "../../apiModel.mjs";
 
-import { unsavedSet, AUTOSAVE_FLOOR_MS, autosaveDue, breadcrumbsOf, changedOnDisk, clampAutosaveDelay, conflicted, edited, emptyBuffer, basenameOf, isDirty, isLoose, isUnsaved, isUntitled, keepMine, loaded, reformatted, remounted, saveFailed, savePathProblem, saveStarted, saved, sourceName, takeTheirs, unsavedKeys, untitledBuffer, DEFAULT_TAB_SIZE, EDITABLE_BYTES, formatOnSave, saveFailure, loadFailed, loadFailure, overBoundWords, refusalWords, sizeNote } from "./editorModel.mjs";
+import { unsavedSet, AUTOSAVE_FLOOR_MS, autosaveDue, breadcrumbsOf, crumbsOf, changedOnDisk, clampAutosaveDelay, conflicted, edited, emptyBuffer, basenameOf, isDirty, isLoose, isUnsaved, isUntitled, keepMine, loaded, reformatted, remounted, saveFailed, savePathProblem, saveStarted, saved, sourceName, takeTheirs, unsavedKeys, untitledBuffer, DEFAULT_TAB_SIZE, EDITABLE_BYTES, formatOnSave, saveFailure, loadFailed, loadFailure, overBoundWords, refusalWords, sizeNote } from "./editorModel.mjs";
 
 const file = (text, extra = {}) => ({ text, hash: `h(${text})`, editable: true, truncated: false, binary: false, size: text.length, ...extra });
 
@@ -137,6 +137,31 @@ test("breadcrumbs are every folder then the file, each naming the path up to it"
   ]);
   assert.deepEqual(breadcrumbsOf("README.md"), [{ label: "README.md", path: "README.md", dir: false }]);
   assert.deepEqual(breadcrumbsOf(""), []);
+});
+
+test("a source's crumbs: a root file's start at its checkout, a loose file's at the root of the disk, an unsaved document is its name", () => {
+  assert.deepEqual(crumbsOf({ kind: "file", path: "src/ui/FileTree.tsx" }), breadcrumbsOf("src/ui/FileTree.tsx"));
+  // A loose path is absolute and its crumbs say so — the root first, each
+  // crumb the absolute path up to it: read beside a root file's, "opt › shots"
+  // alone would look like a folder of the checkout.
+  assert.deepEqual(crumbsOf({ kind: "loose", path: "/opt/shots/after.png" }), [
+    { label: "/", path: "/", dir: true },
+    { label: "opt", path: "/opt", dir: true },
+    { label: "shots", path: "/opt/shots", dir: true },
+    { label: "after.png", path: "/opt/shots/after.png", dir: false },
+  ]);
+  assert.deepEqual(crumbsOf({ kind: "loose", path: "/notes.txt" }), [
+    { label: "/", path: "/", dir: true },
+    { label: "notes.txt", path: "/notes.txt", dir: false },
+  ]);
+  // One crumb per place: a folder named as its parent is two crumbs, never one key twice.
+  const twice = crumbsOf({ kind: "loose", path: "/a/a/a.png" }).map((c) => c.path);
+  assert.deepEqual(twice, ["/", "/a", "/a/a", "/a/a/a.png"]);
+  assert.equal(new Set(twice).size, twice.length);
+  // Only the last is the file, whatever the source.
+  assert.deepEqual(crumbsOf({ kind: "loose", path: "/opt/shots/after.png" }).map((c) => c.dir), [true, true, true, false]);
+  assert.deepEqual(crumbsOf({ kind: "untitled", seq: 3 }), [{ label: "Untitled-3", path: "Untitled-3", dir: false }]);
+  assert.deepEqual(crumbsOf(null), []);
 });
 
 test("an untitled document starts empty, clean and editable, with no hash so its first save is a create", () => {

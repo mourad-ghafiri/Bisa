@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { findLeaf, leafOfTab, leaves } from "../../shell/paneTreeModel.mjs";
 
-import { closedTabs, restoreRoot, MAX_RECENTLY_CLOSED, MAX_ROOTS, capRoots, heldRoots, activateDoc, closeAllTabs, closeDocPane, closeOtherTabs, closeSavedTabs, closeTab, closeTabsRight, emptyWorkbench, focusDocPane, forgetRoot, isPinned, isPreview, keepTab, leafStrip, mergedTabs, moveDocToPane, moveTab, nextActiveAfterClose, nextUntitledSeq, openTab, openTabBeside, panesFor, parseTabId, previewIds, reconcileStrip, reopenLastClosed, replaceTab, retargetTabs, rootKey, savedTabs, setDocPaneRatio, splitDocPane, stripOrder, tabId, tabLabel, tabTitle, tabsFor, tabsRightOf, tabsUnder, togglePin, untitledName, tabIn } from "./workbenchModel.mjs";
+import { closedTabs, restoreRoot, MAX_RECENTLY_CLOSED, MAX_ROOTS, capRoots, heldRoots, activateDoc, closeAllTabs, closeDocPane, closeOtherTabs, closeSavedTabs, closeTab, closeTabsRight, emptyWorkbench, focusDocPane, forgetRoot, isPinned, isPreview, keepTab, leafStrip, looseTabs, mergedTabs, moveDocToPane, moveTab, nextActiveAfterClose, nextUntitledSeq, openTab, openTabBeside, panesFor, parseTabId, previewIds, reconcileStrip, reopenLastClosed, replaceTab, retargetTabs, rootKey, savedTabs, setDocPaneRatio, splitDocPane, stripOrder, tabId, tabLabel, tabTitle, tabsFor, tabsRightOf, tabsUnder, togglePin, untitledName, tabIn } from "./workbenchModel.mjs";
 
 /** The leaf a document sits in, through the model's own door. */
 const paneOf = (state, key, id) => leafOfTab(panesFor(state, key), id);
@@ -564,6 +564,26 @@ test("a loose file's id is its absolute path, it round-trips, is labelled by its
   // Saving elsewhere replaces the tab in place, as naming an untitled document does.
   const moved = replaceTab(state, KEY, tabId(loose), { kind: "loose", path: "/Users/me/todo.md" });
   assert.deepEqual(tabsFor(moved, KEY).map(tabId), ["loose:/Users/me/todo.md"]);
+});
+
+test("the loose-file door opens only what names a file's place, and says what it left out — no address is set for a tab nothing draws", () => {
+  assert.deepEqual(looseTabs(["/Users/me/notes/todo.md", "/etc/hosts"]), { tabs: [{ kind: "loose", path: "/Users/me/notes/todo.md" }, { kind: "loose", path: "/etc/hosts" }], refused: [] });
+  // A `~` the shell never read, a relative path, a folder's slash, the root, nothing at all: none is a loose file.
+  const mixed = looseTabs(["~/Documents/todo.md", "/opt/notes/readme.txt", "relative.txt", "/opt/notes/", "/", ""]);
+  assert.deepEqual(mixed.tabs, [{ kind: "loose", path: "/opt/notes/readme.txt" }]);
+  assert.deepEqual(mixed.refused, ["~/Documents/todo.md", "relative.txt", "/opt/notes/", "/", ""]);
+  // Every tab it answers is one the store takes: its id parses back to it.
+  for (const tab of mixed.tabs) assert.deepEqual(parseTabId(tabId(tab)), tab);
+  for (const path of mixed.refused) assert.equal(parseTabId(`loose:${path}`), null, `${path} is an id nothing draws`);
+  assert.deepEqual(looseTabs([]), { tabs: [], refused: [] });
+  assert.deepEqual(looseTabs([null, 7]), { tabs: [], refused: ["null", "7"] }, "what is no path is refused by its words");
+  // The door (`Workbench.openLoose`) reads it: the address is set for a tab the store took, a refusal is said.
+  const bench = readFileSync(new URL("../Workbench.tsx", import.meta.url), "utf8");
+  const door = bench.slice(bench.indexOf("const openLoose = (paths: string[]) => {"), bench.indexOf("// A file dragged from the file manager"));
+  assert.ok(door.includes("const { tabs, refused } = looseTabs(paths);"), "one rule says which paths open");
+  assert.ok(door.includes('if (refused.length > 0) toast.info(tr("screens-workbench-opened-file-from-machine-opens-full-path", { paths: refused.join(", ") }));'), "a refusal is said");
+  assert.ok(door.includes("if (tabs.length === 0) return;") && door.indexOf("if (tabs.length === 0) return;") < door.indexOf("setIdeMode(key, DOCUMENT_MODE);"), "nothing to open changes nothing");
+  assert.ok(door.includes("setDoc(tabId(tabs[tabs.length - 1]));") && !door.includes('{ kind: "loose", path }'), "the address names a tab the model answered, never a path as it came");
 });
 
 test("the shown tab is the stored one — the same object across renders — and an unlisted id is parsed", () => {

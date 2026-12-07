@@ -7,7 +7,7 @@
 
 import { originIndex, originOf } from "../../shell/sessionOriginModel.mjs";
 import { readPref, switchPref, switchWord, webStorage, writePref } from "../../shell/storedPrefModel.mjs";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, inDesktopShell, openExternal, revealPath } from "../../api";
 import { navigate, replace } from "../../router";
 import { IMPORT_PROJECT, NEW_GOAL, NEW_WORKSTREAM, RENAME_SELECTION, fire, onDoor } from "../../shell/shortcuts";
@@ -57,6 +57,7 @@ import {
   TreeList,
   expandAll,
   toggleCollapsed,
+  useCollapsed,
   useCollapsedUnder,
   useToast,
   useTokenPx,
@@ -82,12 +83,15 @@ import { closeWorkstream } from "../_work/closeWorkstream";
 import { terminationConsent, terminationCounts } from "../_work/closeWorkstreamModel.mjs";
 import { renameBody, renamedWords } from "../_work/workstreamCardModel.mjs";
 import { showRightPanel } from "./rightPanelStore";
-import { RAIL_ARCHIVED_KEY, RAIL_TAB_KEY, RAIL_TABS, RAIL_TAB_FOLD, RAIL_TAB_ICON, RAIL_TAB_LABEL, collapseKey, currentProjectOf, railTabOf, groupNames, importLanding, newWorkstreamOffer, railCounts, railRows, revealPlan, rowIndexOfProject, rowIndexOfWorkstream, tabOf, treeRowsOf } from "./projectRailModel.mjs";
+import { RAIL_ARCHIVED_KEY, RAIL_TAB_KEY, RAIL_TABS, RAIL_TAB_FOLD, RAIL_TAB_ICON, RAIL_TAB_LABEL, collapseKey, currentProjectOf, railTabOf, groupNames, importLanding, newWorkstreamOffer, railCounts, railRows, revealPlan, revealsLate, rowIndexOfProject, rowIndexOfWorkstream, tabOf, treeRowsOf } from "./projectRailModel.mjs";
 import { stepOf } from "../_work/projectOriginModel.mjs";
 import type { RailRow, RailTab, RailTreeRow } from "./projectRailModel.mjs";
 import { useBus } from "../../bus";
 import { INDENT_BASE_PX, INDENT_PX, guideInset, rowHeightToken } from "./railLayoutModel.mjs";
-import { RailAgentRow, RailHeadingRow, RailProjectRow, RailShellRow, RailWorkstreamRow } from "./rail";
+import { RailAgentRow, RailHeadingRow, RailHiddenRow, RailProjectRow, RailShellRow, RailWorkstreamRow } from "./rail";
+import { useRailHidden } from "./rail/useRailHidden";
+import { HIDDEN_FOLD_KEY, UNDO_WORD, eyeOf, eyeWords, foldedAtFirst, hiddenWords, hide, prune, renameGroup as renameGroupHidden, show } from "./railHiddenModel.mjs";
+import type { RailEye } from "./railHiddenModel.mjs";
 
 /** The one verb for showing a folder to the OS — the platform's word, read once. */
 const REVEAL_LABEL = revealLabel(typeof navigator === "undefined" ? "" : navigator.userAgent);
@@ -112,11 +116,24 @@ function readTab(): RailTab {
 }
 
 /**
- * Collapsed rows — the one fold memory (`ui/collapsedStore`), read under the
+ * The rail's folds — the one fold memory (`ui/collapsedStore`), read under the
  * `rail.` prefix: a harness folded here is folded on the Workstreams panel too.
+ * Every fold is open until folded, but the *Hidden* heading's, which is
+ * folded until opened (`railHiddenModel.foldedAtFirst`): one predicate, one
+ * toggle and one expand answer for both, so no caller knows the difference.
  */
-function useCollapsedSet(): [Set<string>, (key: string) => void, (keys: readonly string[]) => void] {
-  return [useCollapsedUnder("rail."), toggleCollapsed, expandAll];
+function useRailFolds(): { isFolded: (key: string) => boolean; toggleFold: (key: string) => void; expandFolds: (keys: readonly string[]) => void } {
+  const folded = useCollapsedUnder("rail.");
+  const [hiddenFolded] = useCollapsed(HIDDEN_FOLD_KEY, foldedAtFirst(HIDDEN_FOLD_KEY));
+  const isFolded = useCallback((key: string) => (foldedAtFirst(key) ? hiddenFolded : folded.has(key)), [folded, hiddenFolded]);
+  return useMemo(
+    () => ({
+      isFolded,
+      toggleFold: (key: string) => toggleCollapsed(key, foldedAtFirst(key)),
+      expandFolds: (keys: readonly string[]) => expandAll(keys, foldedAtFirst),
+    }),
+    [isFolded],
+  );
 }
 
 export function ProjectRail({ current }: { current: { scope: string; id: string } | null }) {
@@ -144,7 +161,7 @@ export function ProjectRail({ current }: { current: { scope: string; id: string 
     writePref(webStorage(), RAIL_ARCHIVED_KEY, switchWord(on));
   };
   const railProjects = useMemo(() => (showArchived ? [...ws.projects, ...ws.archivedProjects] : ws.projects), [ws.projects, ws.archivedProjects, showArchived]);
-  const [collapsed, toggleCollapsed, expandCollapsed] = useCollapsedSet();
+  const { isFolded, toggleFold, expandFolds } = useRailFolds();
   // Every workstream's status, from the one store the rail marks read too —
   // polled while shown, refreshed on the record's frames and once per burst
   // of file changes, paused while the window is hidden.
@@ -195,11 +212,18 @@ export function ProjectRail({ current }: { current: { scope: string; id: string 
   );
   // The person's manual rail order, a machine-scoped `rail.order`
   // setting; the rail re-reads it on `settings_changed`.
-  const { resolved } = useResolvedSettings(null);
+  const { resolved, reload: reloadSettings } = useResolvedSettings(null);
   const order = useMemo(() => settingOf(resolved ?? [], "rail.order", {}) as RailOrder, [resolved]);
   // A group's adornment: a photo keyed by group name, in the
   // workspace-scoped `rail.groups` setting so it syncs like a project's photo.
   const groupsMeta = useMemo(() => settingOf(resolved ?? [], "rail.groups", {}) as RailGroups, [resolved]);
+  // What the person hid from the rail — a machine-scoped `rail.hidden`
+  // setting, written here alone (`useRailHidden`); the rows list it under
+  // the *Hidden* heading.
+  const { hidden, change: changeHidden } = useRailHidden(resolved, reloadSettings);
+  // Whether the settings were read at all: until then nothing is known to be hidden.
+  const hiddenRead = resolved !== null;
+  const hiddenWasRead = useRef(hiddenRead);
   const rows = useMemo(
     () =>
       railRows({
@@ -212,21 +236,22 @@ export function ProjectRail({ current }: { current: { scope: string; id: string 
         ports,
         goals,
         workflows,
-        collapsed,
+        collapsed: isFolded,
         current,
         filter,
         now,
         order,
+        hidden,
       }),
-    [tab, railProjects, ws.workstreams, statuses, sessions, terminals, ports, goals, workflows, collapsed, current, filter, now, order],
+    [tab, railProjects, ws.workstreams, statuses, sessions, terminals, ports, goals, workflows, isFolded, current, filter, now, order, hidden],
   );
   // The strip's badges: every tab's project count, and the red count on the
   // tab whose projects have a session waiting on you or failed.
   const counts = useMemo(() => railCounts({ projects: ws.projects }), [ws.projects]);
 
   // The rows as the tree draws them: ids unique across kinds, open/closed
-  // from the collapsed set.
-  const treeRows = useMemo(() => treeRowsOf(rows, (k) => collapsed.has(k)), [rows, collapsed]);
+  // from the folds.
+  const treeRows = useMemo(() => treeRowsOf(rows, isFolded), [rows, isFolded]);
 
   // Drag-to-reorder, through the kit's tree (`ui/tree`): the tree projects
   // where a row would land and `railDragModel` decides what that means —
@@ -298,16 +323,25 @@ export function ProjectRail({ current }: { current: { scope: string; id: string 
   // names is shown — its tab, its section unfolded, its row under the cursor —
   // so a link from a goal or a workflow lands, and so does a pasted address.
   useEffect(() => {
+    // A cold start may read the route before the settings: this run is then
+    // the one in which what is hidden is first known.
+    const late = hiddenRead && !hiddenWasRead.current;
+    hiddenWasRead.current = hiddenRead;
     if (!current || current.scope !== "workstream" || !currentProject) return;
-    const plan = revealPlan(currentProject.project);
+    // A project the person hid is under the *Hidden* heading: the plan opens it too.
+    const plan = revealPlan(currentProject.project, hidden);
+    // Revealed already, where it stood: only a row that turned out to be under *Hidden* is revealed again.
+    if (late && !revealsLate(plan)) return;
     if (plan.tab !== tab) setTab(plan.tab);
-    expandCollapsed(plan.expand);
+    expandFolds(plan.expand);
     setReveal((prev) => ({ pid: currentProject.project.id, wid: current.id, nonce: (prev?.nonce ?? 0) + 1 }));
-    // Once per routed row: `tab`, `currentProject` and `expandCollapsed` are
-    // read as they stand, and following them would reveal — and re-fold —
-    // on every change of the rail.
+    // Once per routed row — and once more when what is hidden is first read:
+    // `tab`, `currentProject`, `hidden` and `expandFolds` are read as they
+    // stand, and following them would reveal — and re-fold — on every change
+    // of the rail; hiding the project you are in must not open the heading it
+    // just went under.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [current?.scope, current?.id, currentProject?.project.id]);
+  }, [current?.scope, current?.id, currentProject?.project.id, hiddenRead]);
   useEffect(() => {
     if (!reveal) return;
     const at = (() => {
@@ -351,6 +385,10 @@ export function ProjectRail({ current }: { current: { scope: string; id: string 
         // follows sessions, not their children.
         openHarnessSession({ id: row.parent ?? row.id, workstream: row.workstream, terminalKey: row.terminalKey ?? null });
         return;
+      case "hidden":
+        // The heading only folds: Enter opens it and closes it.
+        toggleFold(HIDDEN_FOLD_KEY);
+        return;
       default:
         return;
     }
@@ -378,6 +416,26 @@ export function ProjectRail({ current }: { current: { scope: string; id: string 
       ws.refresh();
     });
 
+  // Hide and show (`rail.hidden`, `railHiddenModel`): one click on a row's
+  // eye — the list answers at once — said, once the node took it, in a toast
+  // that takes a hide back. Nothing is stopped by it, and the groups nobody
+  // has any more are let go on the way — judged only by a list of projects
+  // that was read.
+  const flipEye = (eye: RailEye) => {
+    const { act: verb, target } = eye;
+    const groups = listUnread(ws.degraded, ws.offline, "projects") ? null : groupNames([...ws.projects, ...ws.archivedProjects]);
+    const undo = verb === "hide" ? { action: { label: UNDO_WORD, onClick: () => changeHidden((now) => show(now, target)) } } : undefined;
+    changeHidden(
+      (now) => prune(verb === "hide" ? hide(now, target) : show(now, target), groups),
+      () => toast.info(hiddenWords(verb, target.label), undo),
+    );
+  };
+  /** The eye as a row's menu item — the same verb as its button, for the keyboard and a right-click. */
+  const eyeItems = (row: RailRow, separatorBefore: boolean): MenuItem[] => {
+    const eye = eyeOf(row);
+    return eye ? [{ label: eyeWords(eye).menu, icon: eye.act === "show" ? ICON.eye : ICON.eyeOff, separatorBefore, onSelect: () => flipEye(eye) }] : [];
+  };
+
   /** Stop an engine session by its row, through the store's one door: a row the node no longer has is dropped, and said. */
   const stop = (id: string) =>
     void attempt(() => stopSession(id), toast.error, ({ how, ended }) => {
@@ -400,7 +458,8 @@ export function ProjectRail({ current }: { current: { scope: string; id: string 
   };
 
   // Renaming a group re-groups its member projects, then re-keys the
-  // group's photo and its manual rail position — a group's identity is its name.
+  // group's photo, its manual rail position and whether it is hidden — a
+  // group's identity is its name.
   const commitGroupRename = () => {
     if (!renamingGroup) return;
     const { name: oldName, value } = renamingGroup;
@@ -413,6 +472,8 @@ export function ProjectRail({ current }: { current: { scope: string; id: string 
       await api.setSettings("workspace", { "rail.groups": renameGroupMeta(groupsMeta, oldName, newName) });
       const nextOrder = renameGroupOrder(order, oldName, newName);
       if (nextOrder !== order) await api.setSettings("machine", { "rail.order": nextOrder });
+      // A hidden group stays hidden under its new name.
+      changeHidden((now) => renameGroupHidden(now, oldName, newName));
     });
   };
 
@@ -495,6 +556,7 @@ export function ProjectRail({ current }: { current: { scope: string; id: string 
             },
           ]
         : []),
+      ...eyeItems(row, true),
       ...(p.archived
         ? [{ label: tr("workbench-project-rail-unarchive"), icon: ICON.archive, separatorBefore: true, onSelect: () => act(tr("workbench-project-rail-back", { p: p.name }), () => api.archiveProject(p.id, false)) }]
         : []),
@@ -581,9 +643,15 @@ export function ProjectRail({ current }: { current: { scope: string; id: string 
   const renderRow = (row: RailRow, rs: TreeRowState, first: boolean) => {
     const key = collapseKey(row);
     const toggle = () => {
-      if (key) toggleCollapsed(key);
+      if (key) toggleFold(key);
+    };
+    const eye = eyeOf(row);
+    const onEye = () => {
+      if (eye) flipEye(eye);
     };
     switch (row.kind) {
+      case "hidden":
+        return <RailHiddenRow row={row} rs={rs} first={first} harnessLabels={harnessLabels} onToggle={toggle} />;
       case "group":
       case "goal": {
         // The projects this heading gathers — the model says which.
@@ -610,6 +678,8 @@ export function ProjectRail({ current }: { current: { scope: string; id: string 
           ...(row.kind === "goal" ? [{ label: tr("workbench-project-rail-import-into-goal"), icon: ICON.import, separatorBefore: under.length > 0, onSelect: () => setImporting({ goal: row.id }) }] : []),
           ...(isRealGroup ? groupMenu(row.id).map((m, i) => (i === 0 ? { ...m, separatorBefore: under.length > 0 } : m)) : []),
         ];
+        // The eye, last: the heading's own verbs first, then putting it out of the list or back in.
+        menu.push(...eyeItems(row, menu.length > 0));
         return (
           <RailHeadingRow
             row={row}
@@ -619,9 +689,11 @@ export function ProjectRail({ current }: { current: { scope: string; id: string 
             editable={isRealGroup}
             menu={menu}
             groupMenu={isRealGroup ? groupMenu(row.id) : []}
+            eye={eye}
             harnessLabels={harnessLabels}
             onToggle={toggle}
             onRename={() => setRenamingGroup({ name: row.id, value: row.id })}
+            onEye={onEye}
           />
         );
       }
@@ -631,6 +703,7 @@ export function ProjectRail({ current }: { current: { scope: string; id: string 
             row={row}
             rs={rs}
             menu={projectMenu(row)}
+            eye={eye}
             harnessLabels={harnessLabels}
             showPulse={meaningfulPulse(row.pulse)}
             editing={editingOf("project", row.project.id)}
@@ -638,6 +711,7 @@ export function ProjectRail({ current }: { current: { scope: string; id: string 
             onOpen={() => navigate({ name: "workbench", scope: "workstream", id: row.project.id })}
             onRename={() => setRenaming({ kind: "project", id: row.project.id, value: row.project.name })}
             onNewWorkstream={() => fire(NEW_WORKSTREAM, { pid: row.project.id })}
+            onEye={onEye}
           />
         );
       case "workstream":
@@ -676,7 +750,7 @@ export function ProjectRail({ current }: { current: { scope: string; id: string 
             menu={agentMenu(row)}
             harnessLabels={harnessLabels}
             origin={row.session ? originOf(row.session, originIdx).origin : null}
-            folded={key ? collapsed.has(key) : false}
+            folded={key ? isFolded(key) : false}
             onToggle={toggle}
             // A harness in a terminal is answered in that terminal: the row
             // opens its tab. An engine session opens the Agents pane.
@@ -777,7 +851,7 @@ export function ProjectRail({ current }: { current: { scope: string; id: string 
             const t = treeRows.find((r) => r.id === id);
             const k = t ? collapseKey(t.row) : null;
             if (!k) continue;
-            if (a.kind === "collapse" ? !collapsed.has(k) : collapsed.has(k)) toggleCollapsed(k);
+            if (a.kind === "collapse" ? !isFolded(k) : isFolded(k)) toggleFold(k);
           }
         }}
         onKeyDown={(e) => {

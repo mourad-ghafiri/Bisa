@@ -309,6 +309,7 @@ key does not allow is refused. Scopes: **M** machine (`machine.json`, never sync
 | Key | Kind | Default | Scopes | What it does |
 |---|---|---|---|---|
 | `rail.order` | object or array | `{}` | M | **Rail order** — Your hand-ordered project rail — projects, groups and workstreams. Set by dragging. |
+| `rail.hidden` | object or array | `{}` | M | **Hidden in the rail** — The projects and groups you hid from the project rail on this machine. Nothing in them is stopped. Set from the rail — the eye on a row, and the Hidden heading at the end of the list. |
 | `rail.groups` | object or array | `{}` | W | **Rail groups** — Per-group adornment for the project rail — a photo, keyed by group name. |
 
 ## `network.*`

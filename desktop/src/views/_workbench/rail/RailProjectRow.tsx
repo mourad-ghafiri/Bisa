@@ -2,9 +2,12 @@
  * The project card — the rail's one tall row: the avatar in its ring, the
  * name set strong and never cut before the activity is, what the model says
  * of it (*missing*; a folded project's loudest line, in the row's slack after
- * the name), `+` and `⋯` on hover, the state mark at the edge in its own
- * column so every card's mark aligns. The current project wears the
- * neutral wash and pill (`railStyleModel.rowTreatment`, `RailRow`).
+ * the name), the eye that hides it, `+` and `⋯` on hover, the state mark at
+ * the edge in its own column so every card's mark aligns. The current
+ * project wears the neutral wash and pill (`railStyleModel.rowTreatment`,
+ * `RailRow`). Under the *Hidden* heading the card is muted and — when it is
+ * the hidden thing itself — wears the eye that shows it again, drawn all
+ * the time at the end of its verbs.
  */
 
 import { Avatar, Chip, ContextMenu, ICON, SessionMark, TextInput, cn, usePhotoThumb } from "../../../ui";
@@ -12,7 +15,8 @@ import type { MenuItem, TreeRowState } from "../../../ui";
 import { PulseLine } from "../PulseLine";
 import type { RailRow as RailModelRow } from "../projectRailModel.mjs";
 import { avatarSize, rowTreatment } from "../railStyleModel.mjs";
-import { RailAction, RailActions, RailMenu } from "./RailActions";
+import type { RailEye } from "../railHiddenModel.mjs";
+import { RailAction, RailActions, RailEyeAction, RailMenu } from "./RailActions";
 import { RailRow } from "./RailRow";
 import { RailTwisty } from "./RailTwisty";
 import { t } from "../../../i18n/l10n.mjs";
@@ -23,6 +27,7 @@ export function RailProjectRow({
   row,
   rs,
   menu,
+  eye,
   harnessLabels,
   showPulse,
   editing,
@@ -30,10 +35,13 @@ export function RailProjectRow({
   onOpen,
   onRename,
   onNewWorkstream,
+  onEye,
 }: {
   row: ProjectRow;
   rs: TreeRowState;
   menu: MenuItem[];
+  /** The eye this row carries — hide it, show it again — or none (`railHiddenModel.eyeOf`). */
+  eye: RailEye | null;
   harnessLabels: Record<string, string>;
   /** Whether the folded project's pulse is worth a line. */
   showPulse: boolean;
@@ -43,12 +51,13 @@ export function RailProjectRow({
   onOpen: () => void;
   onRename: () => void;
   onNewWorkstream: () => void;
+  onEye: () => void;
 }) {
   const p = row.project;
   // One small square per photo, shared with every other site drawing it (ide/14 §Photos).
   const photo = usePhotoThumb(p.photo?.sha256 ?? null);
   const marks = t("workbench-rail-project-row-agents-working-shells", { agents: row.activity.counts.agents, working: row.activity.counts.working, live: row.activity.counts.live });
-  const treatment = rowTreatment({ kind: "project", current: row.current, archived: !!p.archived, exists: row.exists });
+  const treatment = rowTreatment({ kind: "project", current: row.current, archived: !!p.archived, exists: row.exists, hidden: row.hidden });
   return (
     <ContextMenu items={menu}>
       <RailRow rs={rs} tall treatment={treatment} onClick={onOpen} onDoubleClick={onRename}>
@@ -90,14 +99,21 @@ export function RailProjectRow({
           {row.pulse && showPulse && <PulseLine pulse={row.pulse} harnessLabels={harnessLabels} />}
         </span>
         <RailActions>
-          {/* A put-away project takes no new work: the menu says why, the `+` is not offered. */}
-          {!p.archived && (
+          {eye?.act === "hide" && <RailEyeAction eye={eye} onClick={onEye} />}
+          {/* A put-away project takes no new work: the menu says why, the `+` is not offered.
+              Under *Hidden* the row's verb is the eye: new work is the menu's there. */}
+          {!p.archived && !row.hidden && (
             <RailAction label={t("workbench-rail-project-row-new-workstream", { p: p.name })} onClick={onNewWorkstream}>
               <ICON.add size={14} aria-hidden />
             </RailAction>
           )}
           <RailMenu items={menu} label={t("workbench-rail-project-row-actions", { p: p.name })} />
         </RailActions>
+        {eye?.act === "show" && (
+          <RailActions always>
+            <RailEyeAction eye={eye} onClick={onEye} />
+          </RailActions>
+        )}
         <span className="flex w-4 shrink-0 items-center justify-center">
           <SessionMark state={row.activity.state} title={marks} />
         </span>

@@ -65,6 +65,11 @@ vocabulary with room for *I do not know* are below.
   there first, so `src/lib.rs` after a `cd` into a crate is that crate's, `../README.md` climbs, and
   a path no index lists is asked of the node — the card before the browser, scoped to `http` and
   `https` (`opener:allow-open-url`); the menu before a file. A plain click keeps selecting.
+  **A terminal opens files only** (`filesOnly`): a file opens in the IDE, a folder — of the
+  checkout or outside it — is revealed, a path that is not there is said so, and a `~/…` path is
+  read by the shell (`look_at_paths`). **A path a frame broke under its margin is read whole**:
+  it carries its longer readings (`hit.longer`) and the handler opens the longest that is a file
+  ([17 §The terminal](17-links-and-paths.md#the-terminal)).
 - **A focused shell keeps its keyboard**, except for a declared chord a PTY cannot mean
   (`keymapModel.interceptsInTerminal`): on macOS every ⌘ chord — the PTY never sees ⌘ — and
   elsewhere `Ctrl+Shift+…` and function keys; never copy, paste or find. Those bubble past xterm

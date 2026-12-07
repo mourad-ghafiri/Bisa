@@ -10,6 +10,21 @@ notes (`docs/contributing/release.md`).
 
 ### Added
 
+- **Hide a project or a group from the Project IDE's rail, and bring it back.** Point at a
+  project — or at a group's, a goal's or a workflow's heading — and press the crossed eye that
+  leads its buttons, or pick *Hide from the list* in its menu: it leaves the list at once and a
+  note offers **Undo**. A quiet **Hidden** heading appears at the end of the tab with a count;
+  open it and everything you hid is there, dimmed, each with an eye that puts it back where it
+  was. Hiding is how the list looks on this machine (a new `rail.hidden` setting, beside
+  `rail.order`) and nothing else: nothing is stopped or archived, a hidden project still opens
+  from there, the heading wears the mark of every harness working in what it holds, following a
+  link to a hidden project opens the heading, a renamed group stays hidden, and the order you
+  gave the list is untouched. *Other projects* cannot be hidden; with every named group hidden it
+  drops its header, as it does when nobody has made a group.
+- **A toast can carry one button.** `ui/Toast`'s `info` / `ok` / `error` take an optional
+  `{ action: { label, onClick } }` — the *Undo* above is the first. Every existing call is
+  unchanged.
+
 - **A device's captures can ask for a design review, not only a change.** The tray under a
   device's mirror offers two requests, both in sight before the message: **Change this** — the
   agent changes the app, kept or undone in the conversation — and **Review this screen** — a
@@ -86,6 +101,30 @@ notes (`docs/contributing/release.md`).
 
 ### Changed
 
+- **From a terminal, files open in the IDE and folders do not.** ⌘-click a folder a shell or a
+  harness printed — one of the project or one anywhere on this machine — and its card now offers
+  *Reveal in Finder* and *Copy the path*; *Open in the IDE* is offered for a file alone. A folder
+  outside every project loses *Open in the IDE* on every surface, since it could never open, and
+  a path that is not on this machine says *Not found on this machine* and offers the copy alone.
+  Everywhere else a folder of a project still opens that project, and a file's card is unchanged.
+
+- **A picture or a PDF from outside a project is drawn as itself.** A file opened by its path from
+  anywhere on this machine — a screenshot a harness saved under `/tmp`, a PDF in Downloads;
+  dropped, picked with `⌘O`, or *Open in the IDE* on a path a terminal printed — opened in the
+  text editor as *binary* when it was not text. A picture, a PDF, a recording, a spreadsheet, a
+  Word document and a deck now open as they do inside a project: the same viewer, the same
+  toolbar, the same 256 MiB limit said with the file's size and *Reveal in Finder*. The desktop
+  shell reads the bytes — the node still never learns a path outside its roots — and refuses past
+  the limit before reading anything. Such a file is read when its tab is shown: nothing watches a
+  file outside a project, so a read that failed offers *Retry*. The crumbs above a file from
+  outside a project — in the editor too — now start at the root of the disk (`/ › opt › shots ›
+  after.png`), so its path never reads as a folder of the project; its folders are plain text
+  where they were buttons that did nothing. Additive: one shell command, no wire shape changes.
+
+- **A dimmed row in the Project IDE's rail keeps its buttons at full strength.** An archived
+  project's row, and one whose folder is missing, fade what they say — as before — and no longer
+  fade the buttons that appear on them: a verb you reach for is never a faint one.
+
 - **A tray of chips keeps its message readable in a narrow pane.** The message field under an
   annotated page and under a device's captures has a floor, and the doors wrap below it instead
   of squeezing it to a few letters; the agent chip and **Send** wrap as one, so Send is never
@@ -158,6 +197,21 @@ notes (`docs/contributing/release.md`).
   typed: you pressed for that one.
 
 ### Fixed
+
+- **⌘-click on a path in a terminal → *Open in the IDE* opens it.** *Reveal in Finder* worked
+  where *Open in the IDE* did nothing useful, in four ways, each fixed. A long path a harness's
+  frame broke onto the next row under a margin was read only to the end of its row — a folder, or
+  nothing — so the editor was handed a folder; such a path is now read whole from the row it begins on, and
+  the longest reading that **is a file** is the one the card names and opens (being there is the
+  judge: a row that merely follows opens nothing it should not). The card offered *Open in the
+  IDE* for any path outside the project without knowing what it was; the desktop shell now looks
+  first — a file, a folder, nothing (`look_at_paths`: metadata only, a click's few paths) — and a
+  card offers only what will work. A `~/…` path outside the project was never expanded, so it
+  neither opened nor revealed; the shell reads the `~` and both acts take the absolute path. And
+  the loose-file door set an address for a path its tab store had refused, leaving nothing drawn;
+  it now opens what names a file and says what it left out. An ignored folder of the project
+  named by its absolute path is said as a folder too, instead of opening as a document that
+  cannot be read.
 
 - **Sending a device's captures no longer tells the agent to edit "directly in the file".** A
   capture is a picture of a running app — there is no file it stands for — and the request was

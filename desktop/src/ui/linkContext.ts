@@ -16,9 +16,22 @@ export interface LinkRootRef {
   id: string;
 }
 
+/** Another reading of a clicked path: the same token read on with the rows around it. */
+export interface LinkReading {
+  path: string;
+  line: number | null;
+  col: number | null;
+  raw: string;
+}
+
 export type LinkHit =
   | { kind: "url"; url: string }
-  | { kind: "path"; path: string; line: number | null; col: number | null; raw: string }
+  /**
+   * `longer`: readings of the same token that reach further than what was
+   * printed on its row — a terminal's path a frame broke — the longest
+   * first. Guesses: the handler takes the first that is a file.
+   */
+  | { kind: "path"; path: string; line: number | null; col: number | null; raw: string; longer?: readonly LinkReading[] }
   /** A document the surface already resolved — a relative link in a rendered file. */
   | { kind: "doc"; scope: FileScope; id: string; path: string; line: number | null };
 
@@ -27,14 +40,25 @@ export interface LinkPointer {
   y: number;
 }
 
-export interface LinkHandler {
+/** What a surface says of a click beside the hit. */
+export interface LinkOptions {
+  /** The person held ⌘ — open without a menu when the door is plain. */
+  direct?: boolean;
   /**
-   * `direct`: the person held ⌘ — open without a menu when the door is plain.
-   * `from`: the absolute directory a relative path is read from, when the
-   * surface stands in one — a shell's current directory; absent, a relative
-   * path is read from the roots alone.
+   * The absolute directory a relative path is read from, when the surface
+   * stands in one — a shell's current directory; absent, a relative path is
+   * read from the roots alone.
    */
-  onLink: (hit: LinkHit, at: LinkPointer, roots: readonly LinkRootRef[] | null, opts?: { direct?: boolean; from?: string | null }) => void;
+  from?: string | null;
+  /**
+   * The surface opens files in the IDE and nothing else — a terminal: a
+   * folder's card offers the file manager, never the IDE.
+   */
+  filesOnly?: boolean;
+}
+
+export interface LinkHandler {
+  onLink: (hit: LinkHit, at: LinkPointer, roots: readonly LinkRootRef[] | null, opts?: LinkOptions) => void;
 }
 
 export const LinkHandlerContext = createContext<LinkHandler | null>(null);

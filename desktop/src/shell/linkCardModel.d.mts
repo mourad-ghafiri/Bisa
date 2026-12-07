@@ -19,6 +19,6 @@ export interface CardSpec {
 
 export declare function defaultRoots<S extends string>(route: { name: string; scope?: S; id?: string }, workstreams: readonly { exists: boolean; path?: string | null; workstream: { id: string } }[] | null | undefined): { scope: S | "workstream"; id: string }[];
 export declare function rootLabel(ref: { scope: string; id: string }, workstream: { project_name?: string | null; workstream: { name?: string | null } } | null | undefined): string;
-export declare function pathCard(hit: { path: string }, res: LinkResolution, words: { reveal: string }): CardSpec;
+export declare function pathCard(hit: { path: string }, res: LinkResolution, words: { reveal: string; filesOnly?: boolean }): CardSpec;
 export declare function urlCard(url: string, can: { embedded: boolean }): CardSpec;
 export declare function copiedWords(what: "path" | "url", ok: boolean): string;

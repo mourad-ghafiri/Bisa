@@ -169,3 +169,46 @@ test("a payload of a kind the rail does not drag reorders nowhere and drops to n
   assert.equal(railCanReorder(odd, find(rows, "project", "p1")), false);
   assert.equal(railDropVerdict({}, odd, { index: 0, noop: false }, rows, treeRowsOf(rows, open)), null);
 });
+
+test("what is hidden neither drags nor takes a drop, and a drag in the list leaves a hidden thing's saved place alone", () => {
+  const input = {
+    projects: [P("p1", "Alpha", { group: "Shop" }), P("p2", "Beta"), P("p3", "Gamma", { group: "Admin" }), P("p4", "Zeta", { group: "Admin" })],
+    workstreams: [primary("p1"), primary("p2"), primary("p3"), primary("p4")],
+    collapsed: open,
+    hidden: { projects: ["p2"], sections: ["group:Shop"] },
+  };
+  const rows = railRows(input);
+  assert.equal(railDragOf(find(rows, "hidden", "hidden")), null, "the Hidden heading is a fold");
+  assert.equal(railDragOf(find(rows, "group", "Shop")), null, "a hidden group stays where it is");
+  assert.equal(railDragOf(find(rows, "project", "p1")), null, "and a project inside it");
+  assert.equal(railDragOf(find(rows, "project", "p2")), null, "a hidden project");
+  assert.equal(railDragOf(find(rows, "workstream", "p2")), null, "and what it holds");
+  const q = railDragOf(find(rows, "project", "p4"));
+  assert.ok(q, "what is listed still drags");
+  assert.equal(railCanNest(q, find(rows, "group", "Shop")), false, "nothing is dropped into a hidden group");
+  assert.equal(railCanNest(q, find(rows, "hidden", "hidden")), false);
+  assert.equal(railCanReorder(q, find(rows, "group", "Shop")), false);
+  assert.equal(railCanReorder(q, find(rows, "hidden", "hidden")), false);
+  assert.ok(railCanNest(q, find(rows, "group", "Admin")), "a listed heading takes its own as before");
+  assert.ok(railCanReorder(q, find(rows, "group", "Admin")));
+
+  // The order a drop writes names what is listed; what is hidden keeps the place it had.
+  const plan = planOn(rows, q, "project", "p3", 0.1);
+  assert.deepEqual(railDropVerdict({}, q, plan, rows, treeRowsOf(rows, open)), { kind: "order", order: { projects: ["p4", "p3"] } }, "the hidden ones are not written into an order that never held them");
+  const saved = { projects: ["p2", "p3", "p1", "p4"] };
+  const kept = railRows({ ...input, order: saved });
+  const again = planOn(kept, q, "project", "p3", 0.1);
+  assert.deepEqual(railDropVerdict(saved, q, again, kept, treeRowsOf(kept, open)), { kind: "order", order: { projects: ["p2", "p4", "p3", "p1"] } }, "and a saved place survives a drag around it");
+
+  // A rail whose only groups are hidden is headless: its projects reorder at the top.
+  const lone = railRows({ projects: [P("p1", "Alpha"), P("p2", "Beta"), P("p3", "Gamma", { group: "Shop" })], workstreams: [primary("p1"), primary("p2"), primary("p3")], collapsed: open, hidden: { sections: ["group:Shop"] } });
+  assert.ok(isHeadless(lone));
+  const top = planOn(lone, railDragOf(find(lone, "project", "p2")), "project", "p1", 0.1);
+  assert.deepEqual(railDropVerdict({}, railDragOf(find(lone, "project", "p2")), top, lone, treeRowsOf(lone, open)), { kind: "order", order: { projects: ["p2", "p1"] } });
+
+  // A group dragged among the listed groups: the hidden one is not appended to the order.
+  const three = railRows({ projects: [P("p1", "Alpha", { group: "Shop" }), P("p3", "Gamma", { group: "Admin" }), P("p5", "Eta", { group: "Dev" })], workstreams: [primary("p1"), primary("p3"), primary("p5")], collapsed: open, hidden: { sections: ["group:Shop"] } });
+  const dev = railDragOf(find(three, "group", "Dev"));
+  const first = planOn(three, dev, "group", "Admin", 0.1);
+  assert.deepEqual(railDropVerdict({}, dev, first, three, treeRowsOf(three, open)), { kind: "order", order: { groups: ["Dev", "Admin"] } });
+});

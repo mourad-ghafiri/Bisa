@@ -16,8 +16,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
+import { looseRefusal, rawBytes } from "../apiModel.mjs";
 import { createLatest } from "../shell/latestModel.mjs";
 import { pathCard, urlCard } from "../shell/linkCardModel.mjs";
+import { MAX_READINGS, settleLink } from "../shell/linkSettleModel.mjs";
 import { patchIndex, rankPaths } from "../shell/quickOpenScore.mjs";
 import { linksAt } from "../terminal/terminalLinksModel.mjs";
 import { bytesFailure } from "../ui/artifact/fileBytesModel.mjs";
@@ -28,10 +30,10 @@ import { guardWords } from "../views/_workbench/closeGuardModel.mjs";
 import { fragmentOf, resolveDocLink } from "../views/_workbench/docLink.mjs";
 import { WITHIN } from "../shell/keyContextsModel.mjs";
 import { withHeadingIds } from "../ui/headingAnchorsModel.mjs";
-import { changedOnDisk, conflicted, edited, emptyBuffer, isUnsaved, keepMine, loadFailed, loadFailure, loaded, refusalWords, saveFailure, saved, sizeNote, unsavedKeys } from "../views/_workbench/editorModel.mjs";
-import { defaultMode, docKindOf, docModes, isRenderedDoc, tooLargeWords } from "../views/_workbench/fileDocModel.mjs";
+import { changedOnDisk, conflicted, edited, emptyBuffer, isUnsaved, keepMine, loadFailed, loadFailure, loaded, refusalWords, saveFailure, saved, sizeNote, unsavedKeys, crumbsOf } from "../views/_workbench/editorModel.mjs";
+import { defaultMode, docKindOf, docModes, isRenderedDoc, isRenderedTab, tooLargeWords } from "../views/_workbench/fileDocModel.mjs";
 import { nameResults, parseQuery } from "../views/_workbench/fileSearchModel.mjs";
-import { MAX_ROOTS, closedTabs, emptyWorkbench, heldRoots, openTab, rootKey, tabId, tabsFor } from "../views/_workbench/workbenchModel.mjs";
+import { MAX_ROOTS, closedTabs, emptyWorkbench, heldRoots, looseTabs, openTab, rootKey, tabId, tabsFor } from "../views/_workbench/workbenchModel.mjs";
 import { misfits } from "./schemaFit.mjs";
 
 const SCHEMA = JSON.parse(readFileSync(new URL("../../api-schema.json", import.meta.url), "utf8"));
@@ -156,9 +158,152 @@ test("a path in any text is a door: found, resolved against the roots, and offer
   assert.equal(resolveLink(up, printed, { from: "/Users/me/app/crates/x" }).path, "README.md", "a climb from where the shell stands");
   assert.equal(resolveLink(relative, printed).path, "src/main.rs", "a shell that cannot say where it is reads from its root");
   const terminal = readFileSync(new URL("../terminal/Terminal.tsx", import.meta.url), "utf8");
-  assert.ok(terminal.includes("live.session?.cwd()") && terminal.includes("onLink(hit, at, roots, { from })"), "the terminal asks the shell where it stands at the click and hands it with the hit");
+  assert.ok(terminal.includes("live.session?.cwd()") && terminal.includes("onLink(hit, at, roots, { from, filesOnly: true })"), "the terminal asks the shell where it stands at the click and hands it with the hit — and says it opens files only");
   const session = readFileSync(new URL("../terminal/session.ts", import.meta.url), "utf8");
   assert.ok(session.includes('invoke<string>("terminal_cwd"'), "one command reads a path back; none hands one in");
+});
+
+test("a path ⌘-clicked in a terminal: a file opens, a folder is revealed, a `~` is read, a path a frame broke is read whole — and nothing is offered that will not work", async () => {
+  const COLS = 40;
+  const roots = [{ scope: "workstream", id: "w1", root: "/Users/me/app", label: "App", paths: ["src/main.rs", "README.md", "docs/guide/intro.md"] }];
+  // This machine, as the shell sees it, and the node's listing of what the index skips.
+  const disk = { "/opt/notes": "folder", "/opt/notes/readme.txt": "file", "/opt/notes/deep": "folder", "/opt/notes/deep/a-file-with-a-long-name.txt": "file", "/Users/me/Documents/todo.md": "file" };
+  const looks = [];
+  const look = async (paths) => {
+    looks.push(paths);
+    return paths.map((given) => {
+      const path = given.startsWith("~/") ? `/Users/me/${given.slice(2)}` : given;
+      return { path, kind: disk[path] ?? "missing" };
+    });
+  };
+  const confirm = async (unlisted) => ({ kind: "unknown", raw: unlisted.raw });
+  /** What the terminal does at a click: the link under the cell, settled, as the card a terminal draws. */
+  const clicked = async (rows, y, has) => {
+    const padded = rows.map((r) => r.padEnd(COLS, " "));
+    const link = linksAt((i) => (padded[i] === undefined ? null : { text: padded[i], wrapped: false }), y, COLS).find((l) => l.hit.kind === "path" && l.text.includes(has));
+    const settled = await settleLink(link.hit, roots, { from: "/Users/me/app", look, confirm });
+    const card = pathCard(settled.hit, settled.res, { reveal: "Reveal in Finder", filesOnly: true });
+    return { card, verbs: card.verbs.map((v) => v.id), res: settled.res };
+  };
+
+  // A file of the checkout opens at its line, as it always did.
+  const inFile = await clicked(["error at src/main.rs:42:7"], 0, "main.rs");
+  assert.deepEqual([inFile.verbs, inFile.card.verbs[0].label], [["open", "reveal", "copy"], "Open src/main.rs:42:7 in the IDE"]);
+  // A folder of the checkout, and the checkout itself, go to the file manager — never to the IDE.
+  const inFolder = await clicked(["see docs/guide/ for more"], 0, "docs");
+  assert.deepEqual([inFolder.verbs, inFolder.card.verbs[0].absolute, inFolder.card.verbs[0].primary], [["reveal", "copy"], "/Users/me/app/docs/guide", true]);
+  assert.deepEqual((await clicked(["cd /Users/me/app"], 0, "/Users")).verbs, ["reveal", "copy"]);
+  // A file outside every checkout opens as a loose file the store takes.
+  const outFile = await clicked(["wrote /opt/notes/readme.txt"], 0, "/opt");
+  assert.deepEqual(outFile.verbs, ["open_loose", "reveal", "copy"]);
+  assert.deepEqual(looseTabs([outFile.card.verbs[0].absolute]), { tabs: [{ kind: "loose", path: "/opt/notes/readme.txt" }], refused: [] });
+  // A folder outside is revealed; a path that is not there is said so and copied.
+  const outFolder = await clicked(["ls /opt/notes"], 0, "/opt");
+  assert.deepEqual([outFolder.verbs, outFolder.card.subtitle], [["reveal", "copy"], "A folder outside every checkout the desktop knows"]);
+  const gone = await clicked(["rm /opt/notes/gone.txt"], 0, "/opt");
+  assert.deepEqual([gone.verbs, gone.card.subtitle], [["copy"], "Not found on this machine"]);
+  // `~` is the shell's to read: both acts take the absolute path, and the tab store takes it.
+  const home = await clicked(["see ~/Documents/todo.md"], 0, "todo");
+  assert.deepEqual(home.verbs, ["open_loose", "reveal", "copy"]);
+  assert.deepEqual(home.card.verbs.slice(0, 2).map((v) => v.absolute), ["/Users/me/Documents/todo.md", "/Users/me/Documents/todo.md"]);
+  assert.equal(looseTabs([home.card.verbs[0].absolute]).refused.length, 0);
+  assert.deepEqual(looseTabs(["~/Documents/todo.md"]).tabs, [], "the path as printed was never a tab: the door would have said so");
+
+  // A harness's frame broke the path under its margin. The row alone names a folder; the card names the file.
+  const frame = ["  Read /opt/notes/deep/", "  a-file-with-a-long-name.txt"];
+  for (const [y, has] of [[0, "/opt"], [1, "a-file"]]) {
+    const broken = await clicked(frame, y, has);
+    assert.equal(broken.card.title, "/opt/notes/deep/a-file-with-a-long-name.txt", `from row ${y}: the card says what it will open`);
+    assert.deepEqual(broken.verbs, ["open_loose", "reveal", "copy"]);
+    assert.equal(broken.card.verbs[0].absolute, "/opt/notes/deep/a-file-with-a-long-name.txt");
+  }
+  assert.deepEqual(looks.slice(-2), [["/opt/notes/deep/a-file-with-a-long-name.txt", "/opt/notes/deep"], ["/opt/notes/deep/a-file-with-a-long-name.txt"]], "a click's readings in one look: from the first row the whole path and the folder printed; from the second the whole path alone — a bare name is the checkout's to answer");
+  // The same frame over a path of the checkout: the index vouches for the whole path.
+  const inFrame = await clicked(["  Update docs/guide/", "  intro.md"], 0, "docs");
+  assert.deepEqual([inFrame.verbs, inFrame.card.verbs[0].label], [["open", "reveal", "copy"], "Open docs/guide/intro.md in the IDE"]);
+  // A row that merely follows is no part of the path: what was printed is what opens.
+  const follows = await clicked(["  wrote /opt/notes/readme.txt", "  and then it ran the tests"], 0, "/opt");
+  assert.deepEqual([follows.card.title, follows.verbs], ["/opt/notes/readme.txt", ["open_loose", "reveal", "copy"]]);
+
+  // One rule, one command: the handler settles through the model, the shell looks at no more than it says.
+  const handler = readFileSync(new URL("../shell/linkHandler.tsx", import.meta.url), "utf8");
+  assert.ok(handler.includes("settleLink(hit, known, { from: opts?.from ?? null, look: lookAtPaths, confirm: confirmUnlisted })"));
+  assert.ok(readFileSync(new URL("../api.ts", import.meta.url), "utf8").includes('invoke<LookedPath[]>("look_at_paths", { paths })'));
+  const shell = readFileSync(new URL("../../src-tauri/src/loose.rs", import.meta.url), "utf8");
+  const most = Number(/pub const LOOK_AT_MOST: usize = (\d+);/.exec(shell)[1]);
+  assert.ok(MAX_READINGS <= most, "every reading of a click fits in one look");
+  assert.ok(readFileSync(new URL("../../src-tauri/src/main.rs", import.meta.url), "utf8").includes("loose::look_at_paths,"), "the command is registered");
+});
+
+test("a picture or a PDF outside every checkout, opened from a terminal, is drawn as itself: the shell's bytes, the node's bound, the seam the editor reads through", async () => {
+  const roots = [{ scope: "workstream", id: "w1", root: "/Users/me/app", label: "App", paths: ["src/main.rs", "art/logo.png"] }];
+  const disk = { "/tmp/shots": "folder", "/tmp/shots/after.png": "file", "/tmp/shots/report.pdf": "file", "/tmp/shots/notes.txt": "file" };
+  const look = async (paths) => paths.map((path) => ({ path, kind: disk[path] ?? "missing" }));
+  const confirm = async (unlisted) => ({ kind: "unknown", raw: unlisted.raw });
+  /** The tab a terminal's ⌘-click on a printed path opens through its card's first verb. */
+  const opened = async (path) => {
+    const row = `saved ${path}`.padEnd(60, " ");
+    const link = linksAt((i) => (i === 0 ? { text: row, wrapped: false } : null), 0, 60).find((l) => l.hit.kind === "path");
+    const settled = await settleLink(link.hit, roots, { from: "/Users/me/app", look, confirm });
+    const verb = pathCard(settled.hit, settled.res, { reveal: "Reveal in Finder", filesOnly: true }).verbs[0];
+    return verb.id === "open_loose" ? looseTabs([verb.absolute]).tabs[0] : { kind: "file", path: verb.doc.path };
+  };
+
+  // Outside every checkout: a loose tab, and the renderer's — never the editor's "binary" notice.
+  const picture = await opened("/tmp/shots/after.png");
+  assert.deepEqual(picture, { kind: "loose", path: "/tmp/shots/after.png" });
+  assert.ok(isRenderedTab(picture), "a picture is drawn");
+  assert.ok(isRenderedTab(await opened("/tmp/shots/report.pdf")), "a PDF is drawn page by page");
+  // Text outside stays the editor's, and a picture of the checkout is the node's, as it was.
+  assert.ok(!isRenderedTab(await opened("/tmp/shots/notes.txt")));
+  const inRoot = await opened("art/logo.png");
+  assert.deepEqual([inRoot, isRenderedTab(inRoot)], [{ kind: "file", path: "art/logo.png" }, true]);
+
+  // The shell's refusal reads as the node's own: a recording past the bound says its size and the bound, and a file that went away says so.
+  const MIB = 1024 * 1024;
+  const thrown = (refusal) => Object.assign(new Error(refusal.message), { status: refusal.status, body: refusal.body });
+  const tooLarge = bytesFailure(thrown(looseRefusal({ kind: "too_large", message: "/tmp/shots/demo.mov is too large", size: 300 * MIB, limit: 256 * MIB }, "the shell refused")));
+  assert.deepEqual(tooLarge, { state: "too_large", size: 300 * MIB, limit: 256 * MIB });
+  assert.match(tooLargeWords(tooLarge.size, tooLarge.limit), /300.*256/, "both numbers are the shell's, said as the node's are");
+  assert.deepEqual(bytesFailure(thrown(looseRefusal({ kind: "missing", message: "no such file: /tmp/shots/gone.png" }, "the shell refused"))), { state: "failed", error: "no such file: /tmp/shots/gone.png" });
+  // What comes back is the bytes themselves, and what is no bytes is nothing.
+  assert.deepEqual([...rawBytes(new Uint8Array([137, 80, 78, 71]).buffer)], [137, 80, 78, 71]);
+  assert.equal(rawBytes(null), null);
+
+  // One seam, two readers: the document names no door, the kit knows none, and the workbench asks the model before it asks the editor.
+  const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+  const backend = read("../views/_workbench/docBackend.ts");
+  assert.ok(backend.includes("raw: (signal) => api.ideRaw(scope, id, source.path, signal),"), "a root file's bytes are the node's");
+  assert.ok(backend.includes("raw: () => looseRaw(source.path),"), "a loose file's are the shell's");
+  const rendered = read("../views/_workbench/RenderedFileDoc.tsx");
+  assert.ok(rendered.includes("useFileBytes(backend.raw, viewKey, mime, version)") && !rendered.includes('from "../../api"'), "the document reads through the seam");
+  assert.ok(rendered.includes('if (!inRoot || p.type !== "file_changed" || p.scope !== scope || p.id !== id) return;'), "no frame speaks of a loose file");
+  assert.ok(rendered.includes("if (inRoot) setVersion((v) => v + 1);"), "nor does the node coming back");
+  // A read that failed: a root's is asked again by the watcher or the node; nothing asks again for a loose one — the person does.
+  assert.ok(rendered.includes("<ErrorNote error={bytes.error} retry={inRoot ? undefined : () => setVersion((v) => v + 1)} />"), "a loose read that failed can be asked again");
+  // The crumbs are the source's, in both documents: an absolute path reads as one, and a folder outside every root is path text — never a control that does nothing with its reason in a title.
+  assert.deepEqual(crumbsOf({ kind: "loose", path: "/opt/shots/after.png" }).map((c) => c.label), ["/", "opt", "shots", "after.png"]);
+  for (const [name, src] of [["RenderedFileDoc", rendered], ["EditorDoc", read("../views/_workbench/EditorDoc.tsx")]]) {
+    assert.ok(src.includes("{crumbsOf(source).map((crumb, i) => (") && !src.includes("breadcrumbsOf("), `${name}: the crumbs are the source's`);
+    assert.ok(!src.includes("disabled={crumb.dir"), `${name}: no crumb is a button that does nothing`);
+  }
+  assert.ok(rendered.includes("{crumb.dir && !inRoot ? (") && read("../views/_workbench/EditorDoc.tsx").includes(") : onDisk && crumb.dir ? ("), "a loose file's folders are said, not offered — in both documents");
+  assert.ok(rendered.includes("onClick={() => (crumb.dir ? onRevealInFiles?.(crumb.path) : void copyText(path))}") && !rendered.includes("onReveal?.(path)}"), "the name copies the path whichever the source; Reveal stands in the toolbar");
+  const hook = read("../ui/artifact/fileBytes.ts");
+  assert.ok(!hook.includes('from "../../api"') && hook.includes("}, [key, mime, version]);"), "the kit knows no door, and a read is keyed on what the file is");
+  const workbench = read("../views/Workbench.tsx");
+  const asked = workbench.indexOf("if (isRenderedTab(tab)) {");
+  assert.ok(asked > 0 && asked < workbench.indexOf('if (tab.kind === "untitled") {') && asked < workbench.indexOf("<EditorDoc"), "a rendered document is chosen before the editor is asked anything");
+  const api = read("../api.ts");
+  assert.ok(api.includes('invoke<unknown>("read_loose_raw_file", { path })') && api.includes("const bytes = rawBytes(answer);"));
+
+  // The shell: its command registered, read off the main thread, and bounded by the node's own number for a rendering.
+  const shell = read("../../src-tauri/src/loose.rs");
+  assert.ok(read("../../src-tauri/src/main.rs").includes("loose::read_loose_raw_file,"), "the command is registered");
+  assert.match(shell, /#\[tauri::command\(async\)\][^\n]*\npub fn read_loose_raw_file\(/, "a quarter of a gigabyte is never read on the main thread");
+  const shellBound = /pub const RENDER_REFUSE_BYTES: u64 = (\d+) \* 1024 \* 1024;/.exec(shell);
+  const nodeBound = /pub const RAW_REFUSE_BYTES: u64 = (\d+) \* 1024 \* 1024;/.exec(read("../../../crates/bisa-engine/src/ide/files.rs"));
+  assert.ok(shellBound && nodeBound && shellBound[1] === nodeBound[1], "one bound for a rendering, whichever side reads the bytes");
 });
 
 test("a relative link in a rendered document stays inside the root, and a diagram's error names the line in the person's file", () => {

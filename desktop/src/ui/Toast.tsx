@@ -9,6 +9,11 @@
  * app is still there when you come back, and an `aria-live` region that
  * announces one toast rather than re-reading the stack.
  *
+ * A toast may carry **one button** beside its words — an *Undo* for an act
+ * that is one click to take back (`ToastOptions.action`). It is sonner's own
+ * action: pressing it runs the act and lets the toast go, and a toast that
+ * carries one stays long enough to be read and then acted on.
+ *
  * The context is kept even though sonner's `toast()` works from anywhere,
  * because it is what makes a missing `<ToastProvider>` throw at the call site
  * instead of dropping messages into a renderer that is not mounted.
@@ -18,10 +23,21 @@ import { Toaster, toast as sonner } from "sonner";
 import { Component, createContext, useContext, useMemo, type ErrorInfo, type ReactNode } from "react";
 import { errorFields, log } from "../log";
 
+/** The one button a toast may carry: its word, and what pressing it does. */
+export interface ToastAction {
+  label: string;
+  onClick: () => void;
+}
+
+export interface ToastOptions {
+  /** A way to take the act back, on the toast itself. */
+  action?: ToastAction;
+}
+
 interface ToastApi {
-  info: (text: string) => void;
-  ok: (text: string) => void;
-  error: (text: string) => void;
+  info: (text: string, opts?: ToastOptions) => void;
+  ok: (text: string, opts?: ToastOptions) => void;
+  error: (text: string, opts?: ToastOptions) => void;
 }
 
 const Ctx = createContext<ToastApi | null>(null);
@@ -29,6 +45,15 @@ const Ctx = createContext<ToastApi | null>(null);
 /** Errors linger: they usually need reading, not glancing at. */
 const INFO_MS = 3500;
 const ERROR_MS = 8000;
+/** A toast with a button is read, then acted on: never gone in a glance's time. */
+const ACTION_MS = 7000;
+
+/** How a toast is shown: its time, and its button when it carries one. */
+function shown(ms: number, opts?: ToastOptions) {
+  const action = opts?.action;
+  if (!action) return { duration: ms };
+  return { duration: Math.max(ms, ACTION_MS), action: { label: action.label, onClick: () => action.onClick() } };
+}
 
 /**
  * The same three calls as a module: for the git operations that run in a
@@ -38,13 +63,21 @@ const ERROR_MS = 8000;
  * of the tree; a call before that mounts is dropped by sonner, not thrown.
  */
 export const toaster: ToastApi = Object.freeze({
-  info: (t: string) => void sonner(t, { duration: INFO_MS }),
-  ok: (t: string) => void sonner.success(t, { duration: INFO_MS }),
-  error: (t: string) => void sonner.error(t, { duration: ERROR_MS }),
+  info: (t: string, opts?: ToastOptions) => void sonner(t, shown(INFO_MS, opts)),
+  ok: (t: string, opts?: ToastOptions) => void sonner.success(t, shown(INFO_MS, opts)),
+  error: (t: string, opts?: ToastOptions) => void sonner.error(t, shown(ERROR_MS, opts)),
 });
 
 const BASE =
   "pointer-events-auto flex w-full items-start gap-2 rounded-control border px-3 py-2 text-xs shadow-lg";
+
+/**
+ * The toast's button, at its trailing edge: drawn in the toast's own ink —
+ * `currentColor` for its edge and its wash — so it sits right on the plain,
+ * the success and the error ground alike without a colour of its own.
+ */
+const ACTION =
+  "anim -my-0.5 ml-auto shrink-0 self-center rounded-control border border-current/25 px-2 py-0.5 text-2xs font-semibold outline-none hover:bg-current/10 focus-visible:ring-1 focus-visible:ring-current";
 
 /**
  * The rail's own boundary, silent: it is mounted above every screen's and
@@ -90,6 +123,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             toast: `${BASE} border-border bg-surface text-text`,
             success: `${BASE} border-transparent bg-ok-soft text-ok`,
             error: `${BASE} border-transparent bg-danger-soft text-danger`,
+            actionButton: ACTION,
           },
         }}
       />

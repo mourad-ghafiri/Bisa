@@ -19,6 +19,24 @@
 //! the write is atomic (a temp file beside the target, renamed over it).
 //!
 //! No watcher and no language server follow a loose file: those are a root's.
+//!
+//! **A look before an offer** (ide/17 §The handler): [`look`] says what a path
+//! on this machine *is* — a file, a folder, something else, not there —
+//! without opening it, with `~` read from the person's home, so a path a
+//! terminal printed is offered only the acts that will work: a folder is
+//! revealed and never handed to the editor, a path that is not there is said
+//! as that. It reads no content, and it tells the webview nothing
+//! [`read_loose`] would not: the same machine capability, the same hand.
+//!
+//! **The bytes for a renderer** (ide/03 §Rendered documents): a picture, a
+//! PDF, a recording outside every root is drawn as a root's is, so
+//! [`read_loose_raw`] hands the file's bytes as they are — never text, never
+//! sniffed — under the node's own bound for a rendering
+//! ([`RENDER_REFUSE_BYTES`], its `RAW_REFUSE_BYTES`): the stat's word first,
+//! so a file past the bound costs no read, then a read that stops one byte
+//! past it, so nothing larger is ever held. A regular file only: a pipe or a
+//! device has no end to wait for. The refusals are [`read_loose`]'s, tagged
+//! the same way.
 
 use serde::Serialize;
 use sha2::{Digest, Sha256};
@@ -29,6 +47,10 @@ use std::sync::atomic::{AtomicU64, Ordering};
 /// Editable to here, read-only to the refusal — the node's `ide.rs` numbers.
 pub const EDITABLE_BYTES: u64 = 2 * 1024 * 1024;
 pub const REFUSE_BYTES: u64 = 20 * 1024 * 1024;
+
+/// A rendering's bound — the node's `RAW_REFUSE_BYTES` (`engine::ide::files`),
+/// above which `GET /ide/raw` answers 413.
+pub const RENDER_REFUSE_BYTES: u64 = 256 * 1024 * 1024;
 
 /// One file for the editor, in the shape `GET /ide/file` answers.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -113,8 +135,10 @@ fn absolute(path: &str) -> Result<PathBuf, LooseError> {
     Ok(given.to_path_buf())
 }
 
-/// Read one file for the editor.
-pub fn read_loose(path: &str) -> Result<LooseFile, LooseError> {
+/// Where the file a caller named really is, and what its metadata says — or
+/// the refusal every read starts with: a relative path, one that is not
+/// there, one that cannot be reached, a folder.
+fn file_at(path: &str) -> Result<(PathBuf, std::fs::Metadata), LooseError> {
     let given = absolute(path)?;
     let canonical = given.canonicalize().map_err(|e| {
         if e.kind() == std::io::ErrorKind::NotFound {
@@ -132,6 +156,12 @@ pub fn read_loose(path: &str) -> Result<LooseFile, LooseError> {
             "{path} is a folder, not a file"
         )));
     }
+    Ok((canonical, meta))
+}
+
+/// Read one file for the editor.
+pub fn read_loose(path: &str) -> Result<LooseFile, LooseError> {
+    let (canonical, meta) = file_at(path)?;
     let size = meta.len();
     if size > REFUSE_BYTES {
         return Err(LooseError::TooLarge {
@@ -194,6 +224,123 @@ pub fn read_loose(path: &str) -> Result<LooseFile, LooseError> {
         text: Some(text),
         hash,
     })
+}
+
+/// Every byte of `reader`, or `None` when it holds more than `limit`. One
+/// byte past the bound is how that is learnt — the stat's length lies for
+/// anything the kernel synthesizes, and a file may grow between the stat and
+/// the read — so nothing past the bound is ever held. `expected` is the room
+/// made up front, never more than the bound.
+fn read_within(reader: impl Read, limit: u64, expected: u64) -> std::io::Result<Option<Vec<u8>>> {
+    let mut buf = Vec::with_capacity(expected.min(limit) as usize);
+    reader.take(limit.saturating_add(1)).read_to_end(&mut buf)?;
+    Ok((buf.len() as u64 <= limit).then_some(buf))
+}
+
+/// The size a refusal says: the stat's — unless the read ran past a stat
+/// that was within the bound, and then one thing was learnt: more than the
+/// bound.
+fn size_past(stat: u64, limit: u64) -> u64 {
+    stat.max(limit.saturating_add(1))
+}
+
+/// One file's bytes as they are, at most `limit` of them.
+fn read_raw_within(path: &str, limit: u64) -> Result<Vec<u8>, LooseError> {
+    let (canonical, meta) = file_at(path)?;
+    // What a renderer draws is a regular file: a pipe or a device has no end to wait for.
+    if !meta.is_file() {
+        return Err(LooseError::refused(format!("{path} is not a regular file")));
+    }
+    let size = meta.len();
+    // The stat's word first: a file past the bound costs no read.
+    let within = if size > limit {
+        None
+    } else {
+        let file = std::fs::File::open(&canonical)
+            .map_err(|e| LooseError::refused(format!("cannot read {path}: {e}")))?;
+        read_within(file, limit, size)
+            .map_err(|e| LooseError::refused(format!("cannot read {path}: {e}")))?
+    };
+    within.ok_or_else(|| {
+        let size = size_past(size, limit);
+        LooseError::TooLarge {
+            message: format!("{path} is {size} bytes; a rendering stops at {limit}"),
+            size,
+            limit,
+        }
+    })
+}
+
+/// Read one file's bytes for a renderer — a picture, a PDF, a recording —
+/// under the node's bound for one ([`RENDER_REFUSE_BYTES`]).
+pub fn read_loose_raw(path: &str) -> Result<Vec<u8>, LooseError> {
+    read_raw_within(path, RENDER_REFUSE_BYTES)
+}
+
+/// What a path on this machine is, as far as its metadata says.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PathKind {
+    /// A regular file — or a link to one: what the editor reads.
+    File,
+    /// A directory — or a link to one: revealed, never opened as a document.
+    Folder,
+    /// There, and neither: a socket, a device — or something this account
+    /// is not allowed to look at.
+    Other,
+    /// Not there, or not a path the shell can read from: a relative one, a
+    /// `~` with no home to read it from.
+    Missing,
+}
+
+/// One path looked at: the absolute path it names — `~` read from the home —
+/// and what is there. A path the shell could not make absolute comes back as
+/// it was given, [`PathKind::Missing`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Looked {
+    pub path: String,
+    pub kind: PathKind,
+}
+
+/// How many paths one call looks at: a click's few readings, never a scan.
+pub const LOOK_AT_MOST: usize = 16;
+
+/// The absolute path some words name, with `~` and `~/…` read from `home`;
+/// `None` for a relative path — the shell has no working directory a person
+/// could mean — or a `~` with no home to read it from.
+fn expanded(path: &str, home: Option<&Path>) -> Option<PathBuf> {
+    if path == "~" {
+        return home.map(Path::to_path_buf);
+    }
+    if let Some(rest) = path.strip_prefix("~/") {
+        // Never an absolute tail: `~//etc` is under the home, not `/etc`.
+        return home.map(|h| h.join(rest.trim_start_matches('/')));
+    }
+    let given = Path::new(path);
+    given.is_absolute().then(|| given.to_path_buf())
+}
+
+/// Look at one path: what it is, and the absolute path it names. Nothing is
+/// opened and nothing is read; a link is followed, as a read would follow it.
+pub fn look(path: &str, home: Option<&Path>) -> Looked {
+    let Some(full) = expanded(path, home) else {
+        return Looked {
+            path: path.to_string(),
+            kind: PathKind::Missing,
+        };
+    };
+    let kind = match std::fs::metadata(&full) {
+        Ok(meta) if meta.is_file() => PathKind::File,
+        Ok(meta) if meta.is_dir() => PathKind::Folder,
+        Ok(_) => PathKind::Other,
+        // Something may be there; this account cannot say what.
+        Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => PathKind::Other,
+        Err(_) => PathKind::Missing,
+    };
+    Looked {
+        path: full.to_string_lossy().into_owned(),
+        kind,
+    }
 }
 
 static WRITE_SEQ: AtomicU64 = AtomicU64::new(0);
@@ -312,6 +459,27 @@ pub fn write_loose_file(
     base_hash: Option<String>,
 ) -> Result<LooseWritten, LooseError> {
     write_loose(&path, &text, base_hash.as_deref())
+}
+
+/// `read_loose_raw`, as the webview calls it: the bytes as a raw reply, never
+/// JSON, and read off the main thread (`async` on a plain function runs it on
+/// the runtime's pool) — a recording may be a quarter of a gigabyte.
+#[tauri::command(async)] // LCOV_EXCL_LINE: the macro's own wrapper is counted on this line and runs under the app's invoke alone; the function is tested below
+pub fn read_loose_raw_file(path: String) -> Result<tauri::ipc::Response, LooseError> {
+    read_loose_raw(&path).map(tauri::ipc::Response::new)
+}
+
+/// [`look`] at a click's few paths, as the webview calls it: each answered in
+/// the order given, at most [`LOOK_AT_MOST`] of them, `~` read from the
+/// person's home.
+#[tauri::command]
+pub fn look_at_paths(paths: Vec<String>) -> Vec<Looked> {
+    let home = dirs::home_dir();
+    paths
+        .iter()
+        .take(LOOK_AT_MOST)
+        .map(|path| look(path, home.as_deref()))
+        .collect()
 }
 
 // LCOV_EXCL_START the system's drag pasteboard; out by decision
@@ -527,6 +695,349 @@ mod tests {
             ),
             "a folder is not a file to save"
         );
+    }
+
+    /// A look says what a path is without reading it: a file, a folder,
+    /// something else, not there — a link followed, a trailing slash kept.
+    #[test]
+    fn a_look_says_a_file_a_folder_something_else_or_not_there() {
+        use std::os::unix::fs::PermissionsExt as _;
+        let d = dir();
+        let file = d.path().join("notes.txt");
+        std::fs::write(&file, "hello").unwrap();
+        let folder = d.path().join("docs");
+        std::fs::create_dir(&folder).unwrap();
+        let shown = |p: &Path| p.to_string_lossy().into_owned();
+        assert_eq!(
+            look(&shown(&file), None),
+            Looked {
+                path: shown(&file),
+                kind: PathKind::File
+            }
+        );
+        assert_eq!(look(&shown(&folder), None).kind, PathKind::Folder);
+        let slashed = format!("{}/", folder.display());
+        assert_eq!(
+            look(&slashed, None),
+            Looked {
+                path: slashed.clone(),
+                kind: PathKind::Folder
+            },
+            "the path is the one that was named"
+        );
+        // A link is what it points at; one that points at nothing is not there.
+        let link = d.path().join("link.txt");
+        std::os::unix::fs::symlink(&file, &link).unwrap();
+        assert_eq!(look(&shown(&link), None).kind, PathKind::File);
+        let dangling = d.path().join("dangling");
+        std::os::unix::fs::symlink(d.path().join("gone"), &dangling).unwrap();
+        assert_eq!(look(&shown(&dangling), None).kind, PathKind::Missing);
+        // Not there, and a path through a file, are both nothing to open or reveal.
+        assert_eq!(
+            look(&shown(&d.path().join("gone.txt")), None).kind,
+            PathKind::Missing
+        );
+        assert_eq!(
+            look(&format!("{}/child", file.display()), None).kind,
+            PathKind::Missing
+        );
+        // There, and neither a file nor a folder.
+        let socket = d.path().join("s.sock");
+        let _listener = std::os::unix::net::UnixListener::bind(&socket).unwrap();
+        assert_eq!(look(&shown(&socket), None).kind, PathKind::Other);
+        // Behind a folder this account may not enter: something may be there.
+        let locked = d.path().join("locked");
+        std::fs::create_dir(&locked).unwrap();
+        std::fs::write(locked.join("inner.txt"), "x").unwrap();
+        std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o000)).unwrap();
+        let behind = look(&shown(&locked.join("inner.txt")), None).kind;
+        std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o755)).unwrap();
+        assert_eq!(behind, PathKind::Other);
+        // Nothing was written, and nothing was read into the answer.
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), "hello");
+        let json = serde_json::to_value(look(&shown(&file), None)).unwrap();
+        assert_eq!(
+            json,
+            serde_json::json!({ "path": shown(&file), "kind": "file" })
+        );
+        assert_eq!(serde_json::to_value(PathKind::Folder).unwrap(), "folder");
+        assert_eq!(serde_json::to_value(PathKind::Other).unwrap(), "other");
+        assert_eq!(serde_json::to_value(PathKind::Missing).unwrap(), "missing");
+    }
+
+    /// `~` is the home handed in — the webview has none — and the answer
+    /// names the absolute path, so an open and a reveal both use it. A
+    /// relative path is never resolved, and a `~` with no home is not there.
+    #[test]
+    fn a_look_reads_the_tilde_from_home_and_never_resolves_a_relative_path() {
+        let d = dir();
+        let home = d.path().join("home");
+        std::fs::create_dir_all(home.join("Documents")).unwrap();
+        let todo = home.join("Documents").join("todo.md");
+        std::fs::write(&todo, "- one").unwrap();
+        assert_eq!(
+            look("~/Documents/todo.md", Some(&home)),
+            Looked {
+                path: todo.to_string_lossy().into_owned(),
+                kind: PathKind::File
+            }
+        );
+        assert_eq!(
+            look("~", Some(&home)),
+            Looked {
+                path: home.to_string_lossy().into_owned(),
+                kind: PathKind::Folder
+            }
+        );
+        assert_eq!(look("~/Documents", Some(&home)).kind, PathKind::Folder);
+        assert_eq!(look("~/gone.md", Some(&home)).kind, PathKind::Missing);
+        // A doubled slash stays under the home: never the root's `Documents`.
+        assert_eq!(
+            look("~//Documents/todo.md", Some(&home)).path,
+            todo.to_string_lossy()
+        );
+        // No home to read it from: said as it was given, not there.
+        assert_eq!(
+            look("~/Documents/todo.md", None),
+            Looked {
+                path: "~/Documents/todo.md".into(),
+                kind: PathKind::Missing
+            }
+        );
+        assert_eq!(look("~", None).kind, PathKind::Missing);
+        // Another account's home, a relative path, no path at all: none is resolved.
+        for words in ["~someone/notes.txt", "Documents/todo.md", "./todo.md", ""] {
+            assert_eq!(
+                look(words, Some(&home)),
+                Looked {
+                    path: words.into(),
+                    kind: PathKind::Missing
+                },
+                "{words:?}"
+            );
+        }
+    }
+
+    /// The command answers in the order asked, a bounded number of paths.
+    #[test]
+    fn the_look_command_answers_in_order_and_is_bounded() {
+        let d = dir();
+        let file = d.path().join("a.txt");
+        std::fs::write(&file, "x").unwrap();
+        let folder = d.path().to_string_lossy().into_owned();
+        let named = file.to_string_lossy().into_owned();
+        let answered = look_at_paths(vec![named.clone(), folder.clone(), "nowhere.txt".into()]);
+        assert_eq!(
+            answered,
+            vec![
+                Looked {
+                    path: named.clone(),
+                    kind: PathKind::File
+                },
+                Looked {
+                    path: folder,
+                    kind: PathKind::Folder
+                },
+                Looked {
+                    path: "nowhere.txt".into(),
+                    kind: PathKind::Missing
+                },
+            ]
+        );
+        assert!(look_at_paths(Vec::new()).is_empty());
+        let many = look_at_paths(vec![named; LOOK_AT_MOST + 5]);
+        assert_eq!(many.len(), LOOK_AT_MOST, "a click's readings, never a scan");
+    }
+
+    /// A renderer's bytes are the file as it is: the NUL and the bytes that
+    /// are no text which the editor's read calls binary and withholds, an
+    /// empty file as no bytes, a link followed to what it names.
+    #[test]
+    fn a_renderers_read_is_every_byte_as_it_is() {
+        let d = dir();
+        let png = d.path().join("shot.png");
+        let bytes = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR\xff\xfe".to_vec();
+        std::fs::write(&png, &bytes).unwrap();
+        assert_eq!(read_loose_raw(png.to_str().unwrap()).unwrap(), bytes);
+        let as_text = read_loose(png.to_str().unwrap()).unwrap();
+        assert!(
+            as_text.binary && as_text.text.is_none(),
+            "the editor's read withholds them"
+        );
+        let empty = d.path().join("empty.pdf");
+        std::fs::write(&empty, b"").unwrap();
+        assert!(read_loose_raw(empty.to_str().unwrap()).unwrap().is_empty());
+        let link = d.path().join("link.png");
+        std::os::unix::fs::symlink(&png, &link).unwrap();
+        assert_eq!(read_loose_raw(link.to_str().unwrap()).unwrap(), bytes);
+    }
+
+    /// What the editor's read refuses, a renderer's read refuses in the same
+    /// words — a relative path, no path, a folder, a file that is not there —
+    /// and two things more: what is there and is no regular file, since a
+    /// pipe has no end to wait for, and a file this account cannot open.
+    #[test]
+    fn a_renderers_read_refuses_what_is_no_file_it_can_read() {
+        use std::os::unix::fs::PermissionsExt as _;
+        let d = dir();
+        for (path, words) in [
+            ("shot.png", "not an absolute path"),
+            ("", "a path is needed"),
+            (d.path().to_str().unwrap(), "is a folder, not a file"),
+        ] {
+            let refused = read_loose_raw(path).unwrap_err();
+            assert!(
+                matches!(&refused, LooseError::Refused { message } if message.contains(words)),
+                "{path}: {refused:?}"
+            );
+            assert_eq!(
+                read_loose(path).unwrap_err(),
+                refused,
+                "the editor's own words"
+            );
+        }
+        let gone = d.path().join("gone.png");
+        assert_eq!(
+            read_loose_raw(gone.to_str().unwrap()).unwrap_err(),
+            read_loose(gone.to_str().unwrap()).unwrap_err()
+        );
+        assert!(matches!(
+            read_loose_raw(gone.to_str().unwrap()),
+            Err(LooseError::Missing { .. })
+        ));
+        let socket = d.path().join("live.sock");
+        let _listener = std::os::unix::net::UnixListener::bind(&socket).unwrap();
+        let refused = read_loose_raw(socket.to_str().unwrap()).unwrap_err();
+        assert!(
+            matches!(&refused, LooseError::Refused { message } if message.contains("not a regular file")),
+            "{refused:?}"
+        );
+        let locked = d.path().join("locked.png");
+        std::fs::write(&locked, b"\x89PNG").unwrap();
+        std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o000)).unwrap();
+        let unreadable = read_loose_raw(locked.to_str().unwrap());
+        std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o644)).unwrap();
+        assert!(
+            matches!(&unreadable, Err(LooseError::Refused { message }) if message.contains("cannot read")),
+            "{unreadable:?}"
+        );
+    }
+
+    /// A file past a rendering's bound is refused with its size and the
+    /// bound, tagged as the editor's refusal is, so the document says both
+    /// and offers *Reveal* — and by the stat alone: the file here cannot be
+    /// opened at all, and the answer is still its size. The bound is the
+    /// node's number for the same route. A `set_len` past it makes a sparse
+    /// file that costs no disk.
+    #[test]
+    fn a_renderers_read_past_the_bound_is_refused_by_the_stat_alone() {
+        use std::os::unix::fs::PermissionsExt as _;
+        assert_eq!(RENDER_REFUSE_BYTES, 256 * 1024 * 1024);
+        let d = dir();
+        let huge = d.path().join("huge.mov");
+        let file = std::fs::File::create(&huge).unwrap();
+        file.set_len(RENDER_REFUSE_BYTES + 7).unwrap();
+        drop(file);
+        std::fs::set_permissions(&huge, std::fs::Permissions::from_mode(0o000)).unwrap();
+        let refused = read_loose_raw(huge.to_str().unwrap());
+        std::fs::set_permissions(&huge, std::fs::Permissions::from_mode(0o644)).unwrap();
+        let refused = refused.expect_err("past the bound");
+        match &refused {
+            LooseError::TooLarge {
+                message,
+                size,
+                limit,
+            } => {
+                assert_eq!(*size, RENDER_REFUSE_BYTES + 7);
+                assert_eq!(*limit, RENDER_REFUSE_BYTES);
+                assert!(
+                    message.contains("huge.mov") && message.contains("a rendering stops at"),
+                    "{message}"
+                );
+            }
+            other => panic!("{other:?}"),
+        }
+        let json = serde_json::to_value(&refused).unwrap();
+        assert_eq!(json["kind"], "too_large");
+        assert_eq!(json["size"], RENDER_REFUSE_BYTES + 7);
+        assert_eq!(json["limit"], RENDER_REFUSE_BYTES);
+    }
+
+    /// The bound is exact, and it holds when the stat was wrong: a file of
+    /// exactly the bound is read whole and one byte more is refused; a
+    /// source that holds more than it said — or never ends — is read to one
+    /// byte past the bound and no further, and said as more than the bound;
+    /// a read that fails is the failure.
+    #[test]
+    fn the_bound_is_exact_and_holds_when_the_stat_was_wrong() {
+        let d = dir();
+        let five = d.path().join("five.bin");
+        std::fs::write(&five, b"ab\0de").unwrap();
+        let path = five.to_str().unwrap();
+        assert_eq!(read_raw_within(path, 5).unwrap(), b"ab\0de");
+        assert_eq!(
+            read_raw_within(path, 4).unwrap_err(),
+            LooseError::TooLarge {
+                message: format!("{path} is 5 bytes; a rendering stops at 4"),
+                size: 5,
+                limit: 4,
+            }
+        );
+        assert_eq!(
+            read_within(&b"abcde"[..], 5, 5).unwrap(),
+            Some(b"abcde".to_vec())
+        );
+        assert_eq!(
+            read_within(&b"abcdef"[..], 5, 0).unwrap(),
+            None,
+            "one byte past what the stat said"
+        );
+        assert_eq!(
+            read_within(std::io::repeat(7), 16, u64::MAX).unwrap(),
+            None,
+            "an endless source is read to the bound and no further"
+        );
+        assert_eq!(
+            read_within(&b""[..], 0, 0).unwrap(),
+            Some(Vec::new()),
+            "nothing is within any bound"
+        );
+        struct Unplugged;
+        impl Read for Unplugged {
+            fn read(&mut self, _: &mut [u8]) -> std::io::Result<usize> {
+                Err(std::io::Error::other("unplugged"))
+            }
+        }
+        assert_eq!(
+            read_within(Unplugged, 8, 0).unwrap_err().to_string(),
+            "unplugged"
+        );
+        // What a refusal says of a size: the stat's when it was past the
+        // bound, and one byte more than the bound when the read found out.
+        assert_eq!(size_past(300, 256), 300);
+        assert_eq!(size_past(10, 256), 257);
+        assert_eq!(size_past(256, 256), 257);
+        assert_eq!(size_past(u64::MAX, u64::MAX), u64::MAX);
+    }
+
+    /// The command is the function, and its answer is the bytes themselves —
+    /// a raw reply, never a JSON array of numbers.
+    #[test]
+    fn the_raw_command_answers_the_bytes_themselves() {
+        use tauri::ipc::{InvokeResponseBody, IpcResponse as _};
+        let d = dir();
+        let pdf = d.path().join("a.pdf");
+        std::fs::write(&pdf, b"%PDF-1.7\n\xe2\xe3\0").unwrap();
+        let reply =
+            read_loose_raw_file(pdf.display().to_string()).expect("a file within the bound");
+        let InvokeResponseBody::Raw(sent) = reply.body().unwrap() else {
+            panic!("a raw reply");
+        };
+        assert_eq!(sent, b"%PDF-1.7\n\xe2\xe3\0");
+        assert!(matches!(
+            read_loose_raw_file(d.path().join("gone.pdf").display().to_string()),
+            Err(LooseError::Missing { .. })
+        ));
     }
 
     #[test]

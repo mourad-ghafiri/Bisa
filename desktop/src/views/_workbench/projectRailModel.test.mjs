@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { foldGroups } from "../../ui/tabsFitModel.mjs";
-import { ARCHIVED_NO_WORKSTREAM, RAIL_TABS, RAIL_TAB_FOLD, RAIL_TAB_ICON, RAIL_TAB_LABEL, collapseKey, groupNames, isRailTab, newWorkstreamOffer, projectOf, railCounts, railRows, tabOf, importLanding, revealPlan, rowIndexOfProject, rowIndexOfWorkstream, sectionOf, treeRowsOf } from "./projectRailModel.mjs";
+import { ARCHIVED_NO_WORKSTREAM, RAIL_TABS, RAIL_TAB_FOLD, RAIL_TAB_ICON, RAIL_TAB_LABEL, collapseKey, groupNames, isRailTab, newWorkstreamOffer, projectOf, railCounts, railRows, revealsLate, tabOf, importLanding, revealPlan, rowIndexOfProject, rowIndexOfWorkstream, sectionOf, treeRowsOf } from "./projectRailModel.mjs";
 
 const P = (id, name, extra = {}) => ({
   project: { id, slug: name.toLowerCase(), name, tags: [], root: { type: "managed" }, vcs: { type: "git", default_branch: "main" }, publish: "gated", revision: 1, created_at: 0, origin: { origin: "workspace" }, ...extra },
@@ -490,4 +490,142 @@ test("the rail's prefs: a remembered tab off the list is the workspace tab, and 
   assert.equal(currentProjectOf({ scope: "workstream", id: "w9" }, workstreams, projects), null);
   assert.equal(currentProjectOf({ scope: "goal", id: "g1" }, workstreams, projects), null, "a goal root has no project");
   assert.equal(currentProjectOf(null, workstreams, projects), null);
+});
+
+// ---------------------------------------------------------------------------
+// Hidden (`rail.hidden`, `railHiddenModel`): what the person hid leaves its
+// place and is listed once under the Hidden heading, the last of the tab.
+// ---------------------------------------------------------------------------
+
+const ids = (rows) => rows.map((r) => `${r.kind}:${r.id}`);
+const GROUPED = {
+  projects: [P("p1", "Alpha", { group: "Shop" }), P("p2", "Beta"), P("p3", "Gamma", { group: "Admin" }), P("p4", "Delta", { group: "Shop" })],
+  workstreams: [primary("p1"), primary("p2"), primary("p3"), primary("p4")],
+};
+
+test("nothing hidden: the rows are what they always were, and none says hidden", () => {
+  for (const tab of RAIL_TABS) {
+    const plain = railRows({ ...MIXED, tab });
+    assert.deepEqual(railRows({ ...MIXED, tab, hidden: {} }), plain);
+    assert.deepEqual(railRows({ ...MIXED, tab, hidden: { projects: ["nobody"], sections: ["group:Nowhere"] } }), plain, "a word that names nothing here changes nothing");
+    assert.ok(plain.every((r) => !("hidden" in r) && r.kind !== "hidden"));
+  }
+});
+
+test("a hidden project leaves its place and is listed under Hidden, the last heading of the tab", () => {
+  const input = { projects: [P("p1", "Alpha"), P("p2", "Beta")], workstreams: [primary("p1"), primary("p2")], hidden: { projects: ["p1"] } };
+  const rows = railRows(input);
+  assert.deepEqual(ids(rows), ["project:ungrouped:p2", "workstream:p2", "hidden:hidden", "project:ungrouped:p1", "workstream:p1"]);
+  const heading = rows[2];
+  assert.equal(heading.label, "Hidden");
+  assert.deepEqual([heading.depth, heading.collapsed, heading.count, heading.under], [0, false, 1, "hidden"]);
+  assert.deepEqual(heading.projects, ["p1"]);
+  assert.deepEqual([rows[3].depth, rows[3].hidden], [1, "itself"], "the hidden thing itself, one level in");
+  assert.deepEqual([rows[4].depth, rows[4].hidden], [2, "within"], "what it holds comes with it");
+  assert.ok(!("hidden" in rows[0]) && !("hidden" in rows[1]), "what is listed says nothing");
+  assert.equal(rows[3].id, "ungrouped:p1", "a row keeps the id — and so the fold — it had in the list");
+
+  const folded = railRows({ ...input, collapsed: new Set(["rail.hidden"]) });
+  assert.deepEqual(ids(folded), ["project:ungrouped:p2", "workstream:p2", "hidden:hidden"], "folded, the heading alone");
+  assert.deepEqual([folded[2].collapsed, folded[2].count], [true, 1], "and it still counts what it holds");
+  assert.deepEqual(ids(railRows({ ...input, collapsed: (k) => k === "rail.hidden" })), ids(folded), "the fold is asked of a predicate too");
+
+  const all = railRows({ ...input, hidden: { projects: ["p1", "p2"] }, collapsed: new Set(["rail.hidden"]) });
+  assert.deepEqual(ids(all), ["hidden:hidden"], "a tab whose every project is hidden still draws the way back");
+  assert.equal(all[0].count, 2);
+});
+
+test("a hidden group goes whole under its own heading, and Other projects drops its heading when no named group is left in the list", () => {
+  const one = railRows({ ...GROUPED, hidden: { sections: ["group:Shop"] } });
+  assert.deepEqual(ids(one), [
+    "group:Admin", "project:group:Admin:p3", "workstream:p3",
+    "group:", "project:ungrouped:p2", "workstream:p2",
+    "hidden:hidden",
+    "group:Shop", "project:group:Shop:p1", "workstream:p1", "project:group:Shop:p4", "workstream:p4",
+  ]);
+  const shop = one.find((r) => r.kind === "group" && r.id === "Shop");
+  assert.deepEqual([shop.depth, shop.hidden, shop.count, shop.under], [1, "itself", 2, "group:Shop"]);
+  assert.deepEqual(one.filter((r) => r.kind === "project" && r.under === "group:Shop").map((r) => [r.depth, r.hidden]), [[2, "within"], [2, "within"]], "its projects come back with it, not one by one");
+  assert.equal(one.find((r) => r.kind === "workstream" && r.id === "p4").depth, 3);
+  assert.equal(one.find((r) => r.kind === "hidden").count, 1, "the count is the hidden things: one group");
+  assert.deepEqual(one.find((r) => r.kind === "hidden").projects, ["p1", "p4"]);
+
+  const both = railRows({ ...GROUPED, hidden: { sections: ["group:Shop", "group:Admin"] } });
+  assert.deepEqual(ids(both).slice(0, 3), ["project:ungrouped:p2", "workstream:p2", "hidden:hidden"], "no named group listed: no heading over the rest, as when nobody made a group");
+  assert.equal(both[0].depth, 0);
+  assert.deepEqual(both.filter((r) => r.kind === "group").map((r) => [r.id, r.depth, r.hidden]), [["Admin", 1, "itself"], ["Shop", 1, "itself"]], "hidden groups by name");
+
+  const foldedShop = railRows({ ...GROUPED, hidden: { sections: ["group:Shop"] }, collapsed: new Set(["rail.group.Shop"]) });
+  assert.deepEqual(ids(foldedShop).slice(-2), ["hidden:hidden", "group:Shop"], "a hidden group keeps the fold it had");
+});
+
+test("each hidden thing is listed once, by itself: a hidden project of a hidden group sits beside it", () => {
+  const rows = railRows({ ...GROUPED, hidden: { projects: ["p1"], sections: ["group:Shop"] } });
+  assert.deepEqual(ids(rows).slice(ids(rows).indexOf("hidden:hidden")), ["hidden:hidden", "group:Shop", "project:group:Shop:p4", "workstream:p4", "project:group:Shop:p1", "workstream:p1"]);
+  assert.equal(rows.find((r) => r.kind === "hidden").count, 2);
+  assert.deepEqual(rows.filter((r) => r.kind === "project" && r.hidden).map((r) => [r.project.id, r.hidden, r.depth]), [["p4", "within", 2], ["p1", "itself", 1]]);
+
+  const emptied = railRows({ ...GROUPED, hidden: { projects: ["p1", "p4"], sections: ["group:Shop"] } });
+  assert.ok(!emptied.some((r) => r.kind === "group" && r.id === "Shop"), "a hidden group with nothing left in it draws no heading");
+  assert.equal(emptied.find((r) => r.kind === "hidden").count, 2, "its two projects, each by itself");
+
+  const lone = railRows({ ...GROUPED, hidden: { projects: ["p1", "p4"] } });
+  assert.ok(!lone.slice(0, ids(lone).indexOf("hidden:hidden")).some((r) => r.kind === "group" && r.id === "Shop"), "a group whose every project is hidden leaves the list with them");
+});
+
+test("the Hidden heading says who is working inside it, folded or not", () => {
+  const input = {
+    ...GROUPED,
+    terminals: [T("t1", "p1", "codex", "live"), T("t2", "p2", "pi", "live")],
+    sessions: [S("s1", "p4", "running")],
+    hidden: { projects: ["p2"], sections: ["group:Shop"] },
+  };
+  for (const collapsed of [new Set(), new Set(["rail.hidden"])]) {
+    const heading = railRows({ ...input, collapsed }).find((r) => r.kind === "hidden");
+    assert.deepEqual(heading.harnesses.map((h) => [h.project, h.harness]), [["Alpha", "codex"], ["Delta", "claude-code"], ["Beta", "pi"]], "the hidden groups' first, then the lone projects', in the rail's order");
+  }
+  const listed = railRows(input).find((r) => r.kind === "group" && r.id === "Admin");
+  assert.deepEqual(listed.harnesses, [], "and a listed heading counts only what it lists");
+});
+
+test("the filter reaches what is hidden, and a Hidden with nothing to show is not drawn", () => {
+  const input = { ...GROUPED, hidden: { projects: ["p2"], sections: ["group:Shop"] } };
+  assert.ok(!railRows({ ...input, filter: "gamma" }).some((r) => r.kind === "hidden"), "nothing hidden matches");
+  const beta = railRows({ ...input, filter: "beta" });
+  assert.deepEqual(ids(beta), ["hidden:hidden", "project:ungrouped:p2", "workstream:p2"]);
+  assert.equal(beta[0].count, 1, "the count is what matches");
+  const delta = railRows({ ...input, filter: "delta", collapsed: new Set(["rail.hidden"]) });
+  assert.deepEqual(ids(delta), ["hidden:hidden"], "folded it stays folded, like any heading under a filter");
+  assert.deepEqual(delta[0].projects, ["p4"]);
+});
+
+test("the Goals and Workflows tabs hide by the same rule, and a thing hidden in one tab draws nothing in another", () => {
+  const goals = railRows({ ...MIXED, tab: "goals", hidden: { sections: ["goal:g2"], projects: ["p3"] } });
+  assert.deepEqual(ids(goals), ["hidden:hidden", "goal:g2", "project:goal:g2:p2", "workstream:p2", "project:goal:g1:p3", "workstream:p3"]);
+  assert.deepEqual(goals.filter((r) => r.hidden).map((r) => [r.kind, r.depth, r.hidden]), [["goal", 1, "itself"], ["project", 2, "within"], ["workstream", 3, "within"], ["project", 1, "itself"], ["workstream", 2, "within"]]);
+  const flows = railRows({ ...MIXED, tab: "workflows", hidden: { sections: ["workflow:wf1"] } });
+  assert.deepEqual(ids(flows), ["group:workflow:wf2", "project:workflow:wf2:p5", "workstream:p5", "hidden:hidden", "group:workflow:wf1", "project:workflow:wf1:p4", "workstream:p4"]);
+  assert.ok(!railRows({ ...MIXED, tab: "workspace", hidden: { sections: ["goal:g2", "workflow:wf1"], projects: ["p3"] } }).some((r) => r.kind === "hidden" || r.hidden), "the Workspace tab holds none of them");
+});
+
+test("the Hidden heading folds by its own key, is a tree row that opens, and a reveal plan opens it for what it holds", () => {
+  const rows = railRows({ ...GROUPED, hidden: { projects: ["p2"], sections: ["group:Shop"] } });
+  const heading = rows.find((r) => r.kind === "hidden");
+  assert.equal(collapseKey(heading), "rail.hidden");
+  const tree = treeRowsOf(rows, (k) => k === "rail.hidden");
+  const node = tree.find((r) => r.id === "hidden:hidden");
+  assert.deepEqual([node.depth, node.label, node.expandable, node.expanded], [0, "Hidden", true, false]);
+  assert.equal(treeRowsOf(rows, () => false).find((r) => r.id === "hidden:hidden").expanded, true);
+  assert.equal(new Set(tree.map((r) => r.id)).size, tree.length, "every row its own id, hidden or listed");
+
+  const hidden = { projects: ["p2"], sections: ["group:Shop"] };
+  const p = (id) => GROUPED.projects.find((r) => r.project.id === id).project;
+  assert.deepEqual(revealPlan(p("p2"), hidden), { tab: "workspace", expand: ["rail.hidden", "rail.group.", "rail.project.p2.ungrouped"] }, "a hidden project: Hidden opens first");
+  assert.deepEqual(revealPlan(p("p1"), hidden), { tab: "workspace", expand: ["rail.hidden", "rail.group.Shop", "rail.project.p1.group:Shop"] }, "a project of a hidden group too");
+  assert.deepEqual(revealPlan(p("p3"), hidden), { tab: "workspace", expand: ["rail.group.Admin", "rail.project.p3.group:Admin"] }, "a listed project's plan is what it was");
+  assert.deepEqual(revealPlan(p("p3")), revealPlan(p("p3"), {}));
+  assert.equal(revealsLate(revealPlan(p("p2"), hidden)), true, "read late, a hidden project is revealed again: Hidden must open for it");
+  assert.equal(revealsLate(revealPlan(p("p1"), hidden)), true);
+  assert.equal(revealsLate(revealPlan(p("p3"), hidden)), false, "a listed row was revealed where it stands");
+  assert.equal(rowIndexOfProject(rows, "p2") > rows.indexOf(heading), true, "and its row is found under the heading");
 });

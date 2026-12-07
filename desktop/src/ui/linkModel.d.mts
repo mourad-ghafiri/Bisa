@@ -50,10 +50,22 @@ export interface UnlistedResolution {
   doc: DocResolution;
   raw: string;
 }
+/** What the shell saw at a path on this machine (`look_at_paths`): a file, a folder, something that is neither, nothing. */
+export type PathSeen = "file" | "folder" | "other" | "missing";
+/** Outside every root the desktop knows. */
+export interface OutsideResolution {
+  kind: "outside";
+  /** The path as printed — or, once the shell looked, the absolute path it names (`~` read from the home). */
+  absolute: string;
+  line: number | null;
+  col: number | null;
+  /** What the shell saw there, once somebody looked (`linkSettleModel`); absent, nobody could. */
+  seen?: PathSeen;
+}
 export type LinkResolution =
   | DocResolution
   | { kind: "choice"; candidates: DocResolution[] }
-  | { kind: "outside"; absolute: string; line: number | null; col: number | null }
+  | OutsideResolution
   | UnlistedResolution
   | { kind: "unknown"; raw: string };
 

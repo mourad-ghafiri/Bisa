@@ -6,6 +6,7 @@
 
 export { RailAgentRow } from "./RailAgentRow";
 export { RailHeadingRow } from "./RailHeadingRow";
+export { RailHiddenRow } from "./RailHiddenRow";
 export { RailProjectRow } from "./RailProjectRow";
 export { RailShellRow } from "./RailShellRow";
 export { RailWorkstreamRow } from "./RailWorkstreamRow";

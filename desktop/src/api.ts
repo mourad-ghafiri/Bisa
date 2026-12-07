@@ -7,7 +7,7 @@
  * component.
  */
 
-import { API_READ_TIMEOUT_MS, DEFAULT_BASE, answerUnreadableWords, baseOf, bearer, codeOf, detailOf, errorDetail, failureOf, isServerError, looseRefusal, refusalOf, streamEndedWords, takesDeadline, tokenToKeep } from "./apiModel.mjs";
+import { API_READ_TIMEOUT_MS, DEFAULT_BASE, answerUnreadableWords, baseOf, bearer, codeOf, detailOf, errorDetail, failureOf, isServerError, looseRefusal, rawBytes, refusalOf, streamEndedWords, takesDeadline, tokenToKeep } from "./apiModel.mjs";
 import { locale, t as tr } from "./i18n/l10n.mjs";
 import type { FailureKind } from "./apiModel.mjs";
 import { errorFields, log } from "./log";
@@ -669,6 +669,28 @@ export async function looseFile(path: string): Promise<LooseFile> {
 }
 
 /**
+ * A loose file's bytes for a renderer (ide/03 §Rendered documents) — a
+ * picture, a PDF, a recording outside every root — read by the shell as they
+ * are, under the node's own bound for a rendering. A file over it is a 413
+ * `ApiError` whose body carries `size` and `limit`, as `ideRaw`'s is; an
+ * answer that is no bytes is a refusal, never an empty picture. Needs the
+ * desktop app.
+ */
+export async function looseRaw(path: string): Promise<Uint8Array> {
+  if (!isTauri()) throw new ApiError(tr("app-api-opening-file-from-machine-needs-desktop"), 400, path);
+  const { invoke } = await import("@tauri-apps/api/core");
+  let answer: unknown;
+  try {
+    answer = await invoke<unknown>("read_loose_raw_file", { path });
+  } catch (e) {
+    throw looseError(e, path);
+  }
+  const bytes = rawBytes(answer);
+  if (bytes === null) throw new ApiError(tr("app-api-shell-refused"), 400, path);
+  return bytes;
+}
+
+/**
  * Compare-and-swap save to a path on this machine; no `baseHash` creates and
  * refuses an existing file. A 409 carries `current_hash` and `current_text`.
  */
@@ -679,6 +701,30 @@ export async function writeLooseFile(path: string, text: string, baseHash?: stri
     return await invoke<{ path: string; hash: string; created: boolean }>("write_loose_file", { path, text, baseHash: baseHash ?? null });
   } catch (e) {
     throw looseError(e, path);
+  }
+}
+
+/** One path the shell looked at (`look_at_paths`): the absolute path it names — `~` read from the person's home — and what is there. */
+export interface LookedPath {
+  path: string;
+  kind: "file" | "folder" | "other" | "missing";
+}
+
+/**
+ * What each path on this machine is — a file, a folder, something else, not
+ * there — without opening any (ide/17): asked before a path's card offers to
+ * open or reveal it, a click's few paths at a time, answered in the order
+ * asked. `null` where nobody can look — outside the desktop app, or a shell
+ * that did not answer — and the card then offers what it always did.
+ */
+export async function lookAtPaths(paths: string[]): Promise<LookedPath[] | null> {
+  if (!isTauri()) return null;
+  try {
+    const { invoke } = await import("@tauri-apps/api/core");
+    return await invoke<LookedPath[]>("look_at_paths", { paths });
+  } catch (e) {
+    log.warn("shell", "the shell could not look at a path", errorFields(e));
+    return null;
   }
 }
 

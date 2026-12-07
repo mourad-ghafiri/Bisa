@@ -14,7 +14,9 @@
  *   Source* — the text stays the editor's; the rendered view is the grid or
  *   the figure.
  * - **pdf · sheet by bytes · document · slides · image · video · audio**: a
- *   rendered document — the bytes drawn as they are, never an editor.
+ *   rendered document — the bytes drawn as they are, never an editor —
+ *   whether the file is under the root or loose on this machine
+ *   (`isRenderedTab`).
  * - everything else: the editor.
  *
  * The mode control is glyphs alone — an eye for the rendering, brackets
@@ -105,6 +107,17 @@ export function isRenderedDoc(kind) {
   return modes.length === 1 && modes[0] === "rendered";
 }
 
+/**
+ * A tab drawn as a rendered document: a file — under the root, or loose on
+ * this machine (§Loose files) — whose kind has no editor behind it. Only a
+ * file is one: a picture's patch is a diff, and a tab with no path is asked
+ * nothing. Which side reads its bytes is the backend's (`docBackend`).
+ * @param {{kind: string, path?: string} | null | undefined} tab
+ */
+export function isRenderedTab(tab) {
+  return (tab?.kind === "file" || tab?.kind === "loose") && isRenderedDoc(docKindOf(tab.path));
+}
+
 /** What the mode control calls the rendered view: *Preview* for a diagram, *Rendered* for the rest. */
 export function renderedLabel(kind) {
   return kind === "diagram" ? t("workbench-file-doc-preview") : t("workbench-file-doc-rendered");
@@ -161,10 +174,11 @@ export function artifactKindOf(kind) {
 }
 
 /**
- * The refusal's words when the node will not serve a file's bytes: its size
- * against **the limit the node said** — the bound is the node's, and no
- * number of the desktop's stands in for it. An answer that carried neither
- * says what to do without a number.
+ * The refusal's words when a file's bytes will not be served — by the node
+ * for a root file, by the shell for a loose one: its size against **the
+ * limit the refusal said** — the bound is the reader's, and no number of the
+ * desktop's stands in for it. An answer that carried neither says what to do
+ * without a number.
  * @param {number | null | undefined} size @param {number | null | undefined} limit
  */
 export function tooLargeWords(size, limit) {

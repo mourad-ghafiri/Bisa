@@ -537,6 +537,8 @@ fn main() {
             pages::page_release,
             loose::read_loose_file,
             loose::write_loose_file,
+            loose::read_loose_raw_file,
+            loose::look_at_paths,
             loose::dropped_paths,
             pasteboard::pasteboard_holds,
             pasteboard::pasteboard_image,
