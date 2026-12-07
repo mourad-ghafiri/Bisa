@@ -22,6 +22,7 @@ import type { AnnotationDraft } from "./annotationModel.mjs";
 import { pageWords } from "./contextChips.mjs";
 import type { PageRef } from "./contextChips.mjs";
 import { ContextTray } from "./ContextTray";
+import { editAsk } from "./editorAgentModel.mjs";
 import { t } from "../../i18n/l10n.mjs";
 
 export function AnnotationTray({
@@ -48,6 +49,7 @@ export function AnnotationTray({
   const count = draft.annotations.length;
   const chips = annotationChips(page, draft.annotations);
   const file = page.kind === "file" ? (page.path.split("/").pop() ?? page.path) : pageWords(page);
+  const noun = t("workbench-annotation-tray-annotations");
   return (
     <ContextTray
       wid={wid}
@@ -56,10 +58,8 @@ export function AnnotationTray({
       count={count}
       message={draft.message}
       onMessage={(m) => onDraft(setMessage(draft, m))}
-      target={annotationsTarget(count, page)}
-      content={annotationsContent(draft.message, count)}
-      about={file}
-      noun={t("workbench-annotation-tray-annotations")}
+      ask={editAsk({ content: annotationsContent(draft.message, count), target: annotationsTarget(count, page), about: file, noun })}
+      noun={noun}
       title={t("workbench-annotation-tray-title")}
       harness={{ words: () => harnessWords({ message: draft.message, count, page, annotations: draft.annotations }) }}
       rows={<AnnotationRows draft={draft} lost={lost} onDraft={onDraft} />}

@@ -2,7 +2,10 @@
  * Marking a device's screen for an agent (ide/19): the wand's state, the
  * capture taken the moment a rectangle is drawn — the screen changes under
  * a running app, so the picture is the one the person marked — the note
- * asked for it, and the draft of captures kept per device for the session.
+ * asked for it, and the draft of captures kept per device for the session:
+ * each with its picture and the path of the picture's named copy (what a
+ * harness in a terminal opens), and with what the tray asks for — a change
+ * or a review — which outlives the rows.
  * The rules are `captureModel.mjs`'s; this hook only holds and asks.
  *
  * What is being marked — the wand, and the mark waiting for its note — is
@@ -17,7 +20,7 @@ import type { MobileDevelopmentShot } from "../../types";
 import { sayFailure, useToast } from "../../ui";
 import { takeDeviceShot } from "../../shell/deviceShots";
 import { useSessionDraft } from "../_work/gitPanelStore";
-import { EMPTY_CAPTURE_DRAFT, addCapture, beginRefusal, capturesKey, pendingKey } from "./captureModel.mjs";
+import { EMPTY_CAPTURE_DRAFT, addCapture, beginRefusal, capturesKey, clearedDraft, pendingKey } from "./captureModel.mjs";
 import type { CaptureDraft, Mark } from "./captureModel.mjs";
 import { t } from "../../i18n/l10n.mjs";
 
@@ -100,12 +103,13 @@ export function useDeviceCapture({
   const add = (note: string) => {
     if (!pending) return;
     const taken = pending;
-    setDraft((prev) => addCapture(prev, { shot: taken.shot.attachment, mark: taken.mark, label, width: taken.shot.width ?? null, height: taken.shot.height ?? null }, note));
+    setDraft((prev) => addCapture(prev, { shot: taken.shot.attachment, path: taken.shot.path, mark: taken.mark, label, width: taken.shot.width ?? null, height: taken.shot.height ?? null }, note));
     setMarking((was) => ({ ...was, pending: null }));
   };
   const cancel = () => setMarking((was) => ({ ...was, pending: null }));
   const done = () => {
-    setDraft(EMPTY_CAPTURE_DRAFT);
+    // The rows and the words leave; what the person was asking for stays.
+    setDraft((prev) => clearedDraft(prev));
     setMarking(IDLE);
   };
 

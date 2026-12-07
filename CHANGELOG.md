@@ -10,6 +10,28 @@ notes (`docs/contributing/release.md`).
 
 ### Added
 
+- **A device's captures can ask for a design review, not only a change.** The tray under a
+  device's mirror offers two requests, both in sight before the message: **Change this** — the
+  agent changes the app, kept or undone in the conversation — and **Review this screen** — a
+  review of the screen as it is, which edits no file. A review **leads with the UI/UX Designer**
+  when the workspace has it enabled, the project's default agent otherwise; the chip beside Send
+  says who, and a pick is kept per request, so who was picked for a change says nothing of who
+  reviews. The note box asks *what to look at*, the tooltip and the toast say the answer comes in
+  the conversation, and what is asked stays with the device's captures for the session — it
+  outlives a send. The annotation tray is unchanged: it asks for the edit it always did.
+- **To a harness, for a device's captures.** The annotation tray's door, in the capture tray: the
+  request typed into a harness of your own — a new terminal, or one that is open — and **only
+  when you pick it**. A terminal reads a picture by its path, so each capture goes as the line an
+  agent reads (`[capture] <name> · <device> · x 120, y 340 · 200×48`), `file:` and the path of
+  the picture's named copy, then the note; your own words lead, and a short design brief follows
+  (open each picture first; what leads the eye, spacing, text size and contrast, touch targets,
+  safe areas, the words; light and dark, the largest text size). A change sent this way is kept
+  or undone by hand, and the words say so.
+- **A capture can be seen.** Its chip — above a composer and on a sent message — and its line in
+  the tray wear the picture small and open it whole: the screen as it was when it was marked,
+  the rectangle outlined where it was drawn, the note and where. The small picture is the shared
+  thumbnail a photo uses; a picture this machine does not hold shows the device's glyph, and the
+  popover says *The picture is not on this machine* instead of a broken image.
 - **A device's look can be set: light or dark, and the size of its text.** A fifth mobile tool,
   `mobile_development_appearance`, and `POST /mobile-development/devices/{id}/look` set either
   part or both on a simulator or an emulator that is up — `scheme` is `light` or `dark`,
@@ -64,6 +86,13 @@ notes (`docs/contributing/release.md`).
 
 ### Changed
 
+- **A tray of chips keeps its message readable in a narrow pane.** The message field under an
+  annotated page and under a device's captures has a floor, and the doors wrap below it instead
+  of squeezing it to a few letters; the agent chip and **Send** wrap as one, so Send is never
+  parted from the agent it sends to. Where a tray offers two requests — a device's captures —
+  what is asked and the message are one line and the doors the next, the same at every width.
+- **A mark that waits for its note says so in words that fit either request**: *Add the note for
+  the marked spot, or cancel it, before marking another.*
 - **A workflow step nobody is assigned to is not one of the platform's own agents.** Under
   `mobile_development.agents = assigned` a session whose agent cannot be resolved was counted as
   the General Agent and admitted to the mobile tools; it is refused now, with the sentence that
@@ -130,6 +159,23 @@ notes (`docs/contributing/release.md`).
 
 ### Fixed
 
+- **Sending a device's captures no longer tells the agent to edit "directly in the file".** A
+  capture is a picture of a running app — there is no file it stands for — and the request was
+  worded as an annotated page's. A change now asks for *the app's source* to be changed for the
+  marked spots, as noted, kept or undone in the conversation; nothing else of the message moved.
+- **The platforms setting no longer promises iPhones.** The help of
+  `mobile_development.platforms` said *iOS: the simulators and iPhones alone*; an iPhone plugged
+  in is not listed — iOS devices are the simulators, read from `simctl`. The sentence says so
+  now, and the Mobile Development page has a **What is open** section that names this and the
+  feature's other limits as they are: the tools do not tap or type, no tool reads a device's log,
+  iOS off macOS is held by the control and not by the key, a Flutter app is recognised at the
+  checkout's root only, and skills are native files on Claude Code alone.
+- **The scenarios guide's two mobile rows say what happens.** *Ship an MVP from a design link*
+  had a simulator's screen "read back" with no tool behind the words; the row names the two that
+  do it — `mobile_development_appearance` for light, dark and the largest text,
+  `mobile_development_screenshot` after each — the design skill's *Native mobile* floors, and
+  that no tool taps. *Wipe and re-provision the test devices nightly* said wiping *a* simulator
+  is a guard ask; the rule asks for wiping every simulator at once, and the row says so.
 - **A harness with no platform tools is no longer told to look in the embedded browser.** Where
   the design skill is appended to a prompt — pi, omp, a custom harness — the sentence beside it
   said to *look at the result in the embedded browser the way it says*, a tool that session does

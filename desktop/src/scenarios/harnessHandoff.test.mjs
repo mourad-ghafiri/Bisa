@@ -164,7 +164,7 @@ test("the wiring: the tray draws the door only when its rows read as words, the 
   assert.ok(tray.includes("harness?: { words: () => string } | null;"), "an optional door");
   assert.ok(tray.includes("{harness && count > 0 && !over && <HarnessHandoffMenu"), "drawn only with words to type and rows to type");
   assert.ok(src("../views/_workbench/AnnotationTray.tsx").includes("harness={{ words: () => harnessWords("), "the annotation tray says how its rows read");
-  assert.ok(!src("../views/_workbench/CaptureTray.tsx").includes("harness="), "a capture's picture cannot be typed");
+  assert.ok(src("../views/_workbench/CaptureTray.tsx").includes("harness={{ words: () => captureHarnessWords("), "the capture tray says how its rows read too: a picture cannot be typed, its path can");
   const menu = src("../views/_workbench/HarnessHandoffMenu.tsx");
   assert.ok(menu.includes("harnessDoor(target)") && menu.includes("handToTerminalTab(target.key, words())") && menu.includes("openTerminalIn(handOffTarget(wid, target.harness, words()))"), "the door, then one of the two ways");
   assert.ok(!menu.includes("onDone"), "the draft stays: a terminal has no keep or undo");

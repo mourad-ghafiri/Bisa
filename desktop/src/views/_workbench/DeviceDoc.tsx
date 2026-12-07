@@ -42,6 +42,7 @@ import { CaptureNoteBox, CaptureTray } from "./CaptureTray";
 import { ERROR_MS, NO_PICTURES, bootDoorWords, drawnRect, frameArrived, markCss, markFromDrag, mirrorCadence, mirrorStatus, pictureSources, shownPicture } from "./deviceMirrorModel.mjs";
 import type { MirrorBox, MirrorPictures } from "./deviceMirrorModel.mjs";
 import { busyWord, deviceForTab, deviceStanding, deviceTitle, isUp, problemLine } from "./devicesModel.mjs";
+import { modeOf } from "./captureModel.mjs";
 import type { Mark } from "./captureModel.mjs";
 import { useDeviceCapture } from "./useDeviceCapture";
 import { t } from "../../i18n/l10n.mjs";
@@ -259,6 +260,7 @@ export function DeviceDoc({
         <CaptureNoteBox
           mark={capture.pending.mark}
           label={label}
+          mode={modeOf(capture.draft)}
           inputRef={noteInput}
           onAdd={(note) => {
             capture.add(note);

@@ -15,20 +15,22 @@ import { useResolvedSettings } from "../../shell/useResolvedSettings";
 import { settingOf } from "../../shell/settingsModel.mjs";
 import { useWorkspace } from "../../shell/useWorkspaceData";
 import { FOCUS_RING, ICON, Menu, cn } from "../../ui";
-import { GENERAL_AGENT, agentChoices, chosenAgent } from "../_workbench/editorAgentModel.mjs";
+import { GENERAL_AGENT, agentChoices, chosenAgent, leadAgent } from "../_workbench/editorAgentModel.mjs";
 import { t } from "../../i18n/l10n.mjs";
 
 /**
  * The agents a picker offers for a project and the one it names: `wanted`
- * when the person chose, else the project's `agents.default` — the General
- * Agent unless the project says otherwise.
+ * when the person chose; else the agent the surface's request `preferred`,
+ * when the workspace has it and a workstream can address it (a capture's
+ * review leads with the UI/UX Designer, ide/19); else the project's
+ * `agents.default` — the General Agent unless the project says otherwise.
  */
-export function useAgentChoice(pid: string | null, wanted: string | null) {
+export function useAgentChoice(pid: string | null, wanted: string | null, preferred: string | null = null) {
   const ws = useWorkspace();
   const { resolved } = useResolvedSettings(pid);
   const setting = settingOf(resolved ?? [], "agents.default", GENERAL_AGENT);
   const defaultId = typeof setting === "string" && setting ? setting : GENERAL_AGENT;
-  const lead = wanted ?? defaultId;
+  const lead = leadAgent(ws.agents, wanted, preferred, defaultId);
   const fallback = ws.agents.find((a) => a.id === defaultId) ?? null;
   const choices = agentChoices(ws.agents, lead, fallback ? { id: fallback.id, name: fallback.name } : null);
   return { choices, chosen: chosenAgent(choices, lead), defaultId };
@@ -36,19 +38,22 @@ export function useAgentChoice(pid: string | null, wanted: string | null) {
 
 export function AgentPicker({
   agentId,
+  preferred = null,
   pid,
   onChoose,
   disabled = false,
 }: {
-  /** The agent the person chose, or `null` for the project's default; the chip names the one the choices allow. */
+  /** The agent the person chose, or `null` for the surface's lead; the chip names the one the choices allow. */
   agentId: string | null;
+  /** The agent the surface's request leads with while the person chose none — offered only where the workspace has it. */
+  preferred?: string | null;
   /** The project, for its `agents.default`; null reads the workspace's. */
   pid: string | null;
   /** The person chose another: the caller keeps it and posts to it when it acts. */
   onChoose: (agent: string) => void;
   disabled?: boolean;
 }) {
-  const { choices, chosen, defaultId } = useAgentChoice(pid, agentId);
+  const { choices, chosen, defaultId } = useAgentChoice(pid, agentId, preferred);
   const name = chosen?.name ?? agentId ?? defaultId;
   return (
     <Menu

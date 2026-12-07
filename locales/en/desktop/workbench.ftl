@@ -857,7 +857,7 @@ workbench-devices-already = { $verb ->
    *[show] The window of { $name } is already being brought forward
 }
 workbench-device-mirror-frame-missed-trying-again = the last frame did not arrive — trying again
-workbench-device-mirror-note-first = Say what should change in the marked spot, or cancel it, before marking another
+workbench-device-mirror-note-first = Add the note for the marked spot, or cancel it, before marking another
 workbench-device-mirror-booting = { $device } is booting
 workbench-device-mirror-screen-appears-once-up = Its screen appears here once it is up.
 workbench-device-mirror-not-answering = { $device } is not answering
@@ -878,3 +878,24 @@ workbench-device-doc-status = The mirror's status
 workbench-capture-tray-title = Captures
 workbench-annotation-tray-title = Annotations
 workbench-devices-list-not-read = The devices could not be listed
+
+## The doors under a device's captures (ide/19 §Captures; `views/_workbench/captureModel.mjs`, `harnessHandoffModel.mjs`, `CapturePreview.tsx`): what is asked — a change or a review —, the request for each, the words a harness in a terminal reads, and a capture seen.
+workbench-capture-tray-mode = What the captures ask for
+workbench-capture-tray-mode-change = Change this
+workbench-capture-tray-mode-review = Review this screen
+workbench-capture-tray-what-look-at-here = What to look at here
+workbench-capture-tray-what-look-at-here-2 = What to look at here?
+workbench-capture-tray-drag-rectangle-over-screen-say-what-look-at = Drag a rectangle over the screen — or click it for the whole screen — and say what to look at. Each one becomes a numbered badge on the mirror and a chip for the agent, with the screen as it was.
+workbench-capture-change-request = { $lead }Change the app's source for { $target }, as noted. Do not commit or push — I will keep or undo the change in this conversation.
+workbench-capture-review-captured-screen-attached-chip = The captured screen is attached as a chip: the device, the picture to open, the rectangle marked on it in device pixels, and what to look at there.
+workbench-capture-review-each-captured-screens-attached-chip = Each of the { $count } captured screens is attached as a chip: the device, the picture to open, the rectangle marked on it in device pixels, and what to look at there.
+workbench-capture-review-request = { $lead }Review { $target } as a designer and answer here: what works, what does not and why, and what you would change, most important first. Do not edit any file — this is a review, not a change.
+workbench-capture-tray-send-review-answers-conversation = Send the { $noun } to { $chosen } for a design review of the app on { $label } — it answers in the conversation and is asked to change nothing
+workbench-capture-tray-asked-review-answer-comes-conversation = Asked { $agentName } for a review — the answer comes in the conversation.
+workbench-harness-handoff-captured-screen-listed-below = The captured screen is listed below: the device, the picture's file to open, the rectangle marked on it in device pixels, and the note for it.
+workbench-harness-handoff-each-captured-screens-listed-below = Each of the { $count } captured screens is listed below: the device, the picture's file to open, the rectangle marked on it in device pixels, and the note for it.
+workbench-harness-handoff-capture-change-request = { $lead }Change the app's source for { $target }, as noted. Do not commit or push — I will keep or undo the change myself.
+workbench-harness-handoff-capture-design-brief = Design brief: open each picture before the code and say what you see. Judge the screen as a person meets it: what leads the eye, spacing and alignment, text size and contrast, touch targets, safe areas and system bars, and the words. Think of light and dark and of the largest text size, and keep to what the notes ask.
+workbench-capture-preview-show = Show the captured screen
+workbench-capture-preview-screen = The captured screen of { $label }
+workbench-capture-preview-not-here = The picture is not on this machine.

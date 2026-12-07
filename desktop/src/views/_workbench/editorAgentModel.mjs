@@ -140,3 +140,39 @@ export function sentWords(mode, agentName) {
     ? t("workbench-editor-agent-asked-edit-change-waits-conversation-keep", { agentName })
     : t("workbench-editor-agent-asked", { agentName });
 }
+
+/**
+ * Who a surface leads with: the person's pick; else the agent the request
+ * prefers, when a conversation about a checkout can address it — installed,
+ * enabled, no core agent; else the project's default. A preferred agent the
+ * workspace does not have changes nothing: the chip never names an agent
+ * the node would refuse.
+ * @param {readonly {id: string, name: string, enabled?: boolean}[] | null | undefined} agents
+ * @param {string | null | undefined} wanted the person's pick
+ * @param {string | null | undefined} preferred the request's own agent
+ * @param {string} defaultId the project's `agents.default`
+ */
+export function leadAgent(agents, wanted, preferred, defaultId) {
+  if (wanted) return wanted;
+  if (preferred && addressableIn(agents ?? [], "workstream").some((a) => a.id === preferred)) return preferred;
+  return defaultId;
+}
+
+/**
+ * An edit, as what a tray's Send asks (`TrayAsk`): the message every edit
+ * posts — the caller's words under the edit contract, one chip per row —
+ * the tooltip that names the agent and what it edits, the toast that says
+ * where the change waits, and no agent of its own to lead with.
+ * @param {{content: string, target: string, about: string, noun: string}} input
+ *        the request's text, what it is about, what the agent edits (a file's name), the rows' noun
+ * @returns {import("./editorAgentModel.d.mts").TrayAsk}
+ */
+export function editAsk({ content, target, about, noun }) {
+  return {
+    kind: "edit",
+    body: (agentId, chips) => messageBody({ mode: "edit", agentId, text: content, target, chips }),
+    hint: (chosen) => t("workbench-context-tray-send-edits-keep-undo-change-conversation", { noun, chosen, about }),
+    sent: (agentName) => sentWords("edit", agentName),
+    prefers: null,
+  };
+}

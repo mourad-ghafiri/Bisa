@@ -1,21 +1,25 @@
 /**
  * The doors under a tray of chips (ide/03 §Annotate, ide/18, ide/19): an
  * optional message, and the two doors the editor's selection toolbar has
- * too — **Send**, to the agent the chip beside it names (the project's
- * default, the General Agent unless the project says otherwise, chosen up
+ * too — **Send**, to the agent the chip beside it names (the request's own
+ * agent where it has one and the workspace has it, else the project's
+ * default, the General Agent unless the project says otherwise — chosen up
  * front so one click sends; another is one pick away on the same
- * `AgentPicker`), the request going to the checkout's conversation as an
- * edit with one chip per row, and the Agent pane opening; and **Attach**,
- * which puts the same chips in the pane's tray and sends nothing. Either
- * empties the draft; *Clear* does too. A send remembers its agent for the
- * document hand-offs that lead with the last one used. A caller that knows
- * how its rows read as plain words (`harness`) gets a third door, **To a
- * harness** (`HarnessHandoffMenu`): the same request typed into a harness of
- * the person's own, which keeps the draft.
+ * `AgentPicker`, kept per kind of request), the request going to the
+ * checkout's conversation with one chip per row, and the Agent pane
+ * opening; and **Attach**, which puts the same chips in the pane's tray and
+ * sends nothing. Either empties the draft; *Clear* does too. A send
+ * remembers its agent for the document hand-offs that lead with the last
+ * one used. A caller that knows how its rows read as plain words
+ * (`harness`) gets a third door, **To a harness** (`HarnessHandoffMenu`):
+ * the same request typed into a harness of the person's own, which keeps
+ * the draft.
  *
  * The rows are the caller's — `AnnotationRows` for an annotated page,
- * `CaptureRows` for a device's screen — and so are the chips, the words and
- * the target: `AnnotationTray` and `CaptureTray` are the two wrappers. This
+ * `CaptureRows` for a device's screen — and so are the chips and **what
+ * Send asks** (`TrayAsk`: the message, the tooltip, the toast, the agent it
+ * leads with — an edit for an annotated page, a change or a review for a
+ * capture): `AnnotationTray` and `CaptureTray` are the two wrappers. This
  * file draws and asks; it computes nothing.
  */
 
@@ -30,11 +34,17 @@ import { attachContext } from "./agentPaneStore";
 import { ensureConversation } from "./conversationsStore";
 import { handOffWords } from "./conversationPaneModel.mjs";
 import { fitsBudget } from "./contextChips.mjs";
-import { messageBody, sentWords } from "./editorAgentModel.mjs";
+import type { TrayAsk } from "./editorAgentModel.mjs";
 import { HarnessHandoffMenu } from "./HarnessHandoffMenu";
 import { rememberAgent } from "./rememberedAgent";
 import { showRightPanel } from "./rightPanelStore";
 import { t } from "../../i18n/l10n.mjs";
+
+/** A secondary door's word, folded to its glyph where the doors' line is narrower than they fit in: off the line, still the door's name (the device bar's rule). */
+const DOOR_WORD = "sr-only @lg:not-sr-only";
+
+/** Nobody picked yet, for any kind of request. */
+const NO_PICKS: Readonly<Record<string, string>> = Object.freeze({});
 
 export function ContextTray({
   wid,
@@ -43,12 +53,11 @@ export function ContextTray({
   count,
   message,
   onMessage,
-  target,
-  content,
-  about,
+  ask,
   noun,
   title,
   rows,
+  lead,
   harness,
   onSent,
   onDone,
@@ -61,21 +70,20 @@ export function ContextTray({
   count: number;
   message: string;
   onMessage: (next: string) => void;
-  /** What the edit is about, for the request's target. */
-  target: string;
-  /** The request's text: the person's words, then what the chips are. */
-  content: string;
-  /** What the agent edits, for the Send tooltip: a file's name, a device's. */
-  about: string;
+  /** What Send asks: the message, the words around it, the agent it leads with — the caller's, whole. */
+  ask: TrayAsk;
   /** The rows' noun, plural: *annotations*, *captures*. */
   noun: string;
   /** The tray's name, as assistive technology reads it: *Annotations*, *Captures* — the caller's own message, never the noun recased in code. */
   title: string;
   rows: ReactNode;
+  /** What stands before the message, when the caller offers more than one request: a capture tray's two modes. */
+  lead?: ReactNode;
   /**
-   * The rows as a harness should read them (ide/18 §Annotating a page), when
-   * the caller can say — the annotation tray can; a capture's picture cannot
-   * be typed. Present, the tray offers **To a harness** beside Attach.
+   * The rows as a harness should read them (ide/18 §Annotating a page, ide/19
+   * §Captures), when the caller can say — an annotation by its element, a
+   * capture by its picture's path. Present, the tray offers **To a harness**
+   * beside Attach.
    */
   harness?: { words: () => string } | null;
   /** The request landed in a conversation, as this agent. */
@@ -87,10 +95,13 @@ export function ContextTray({
   const [sending, setSending] = useState(false);
   const scope = `workstream:${wid}`;
   const over = !fitsBudget([...chips]);
-  // The project's default agent up front — the General Agent unless the
-  // project says otherwise — and whatever the person picks on the chip after.
-  const [wanted, setWanted] = useState<string | null>(null);
-  const { chosen } = useAgentChoice(pid, wanted);
+  // The request's own agent up front where the workspace has it, else the
+  // project's default — the General Agent unless the project says otherwise
+  // — and whatever the person picks on the chip after, kept per kind of
+  // request: who was picked for a change says nothing of who reviews.
+  const [picked, setPicked] = useState(NO_PICKS);
+  const wanted = picked[ask.kind] ?? null;
+  const { chosen } = useAgentChoice(pid, wanted, ask.prefers);
 
   // A request is only ever sent to a conversation — the one this checkout is
   // on, or a new one about it — never to a session the engine runs. The one
@@ -107,7 +118,7 @@ export function ContextTray({
       async () => {
         const landing = await ensureConversation(wid, pid);
         started = landing.started;
-        await api.postConversationMessage(landing.id, messageBody({ mode: "edit", agentId, text: content, target, chips: [...chips] }));
+        await api.postConversationMessage(landing.id, ask.body(agentId, [...chips]));
         onSent?.(landing, agentId);
       },
       (why) => {
@@ -116,7 +127,7 @@ export function ContextTray({
       },
       () => {
         setSending(false);
-        toast.ok(started ? handOffWords(agentName, true) : sentWords("edit", agentName));
+        toast.ok(started ? handOffWords(agentName, true) : ask.sent(agentName));
         onDone();
         showRightPanel("agents", scope);
       },
@@ -130,26 +141,50 @@ export function ContextTray({
     onDone();
   };
 
-  return (
-    <section aria-label={title} className="flex shrink-0 flex-col gap-1.5 border-t border-hairline px-3 py-2 text-2xs">
-      {rows}
-      <div className="flex flex-wrap items-center gap-2">
-        <TextInput value={message} placeholder={t("workbench-context-tray-word-agent-optional")} aria-label={t("workbench-context-tray-message-send", { noun })} className="min-w-0 flex-1 text-2xs" onChange={(e) => onMessage(e.target.value)} />
-        <AgentPicker agentId={wanted} pid={pid} onChoose={setWanted} disabled={sending} />
-        <Tooltip label={chosen ? t("workbench-context-tray-send-edits-keep-undo-change-conversation", { noun, chosen: chosen.name, about }) : t("workbench-context-tray-no-agent-can-reached-from-workstream")}>
+  // Where the doors have a line of their own, the two secondary ones fold to their glyphs in a pane too narrow for the line.
+  const word = lead ? DOOR_WORD : undefined;
+  // A floor under the message: in a narrow pane the doors wrap below it, and the field is never squeezed to a few letters.
+  const field =<TextInput value={message} placeholder={t("workbench-context-tray-word-agent-optional")} aria-label={t("workbench-context-tray-message-send", { noun })} className="min-w-40 flex-1 basis-40 text-2xs" onChange={(e) => onMessage(e.target.value)} />;
+  const doors = (
+    <>
+      {/* Who, then the act: one unit, so a narrow pane never wraps Send away from the agent it sends to. */}
+      <span className="inline-flex items-center gap-2">
+        <AgentPicker agentId={wanted} preferred={ask.prefers} pid={pid} onChoose={(agent) => setPicked((was) => ({ ...was, [ask.kind]: agent }))} disabled={sending} />
+        <Tooltip label={chosen ? ask.hint(chosen.name) : t("workbench-context-tray-no-agent-can-reached-from-workstream")}>
           <Button size="sm" variant="primary" disabled={count === 0 || over || sending || !chosen} onClick={send}>
             <ICON.agent size={12} aria-hidden />{t("workbench-context-tray-send")}</Button>
         </Tooltip>
-        {harness && count > 0 && !over && <HarnessHandoffMenu wid={wid} noun={noun} words={harness.words} disabled={sending} />}
-        <Tooltip label={t("workbench-context-tray-attach-them-agent-panel-nothing-sent")}>
-          <Button size="sm" variant="ghost" disabled={count === 0 || over || sending} onClick={attach}>
-            <ICON.attach size={12} aria-hidden />{t("workbench-context-tray-attach")}</Button>
-        </Tooltip>
-        {count > 0 && (
-          <Button size="sm" variant="ghost" disabled={sending} onClick={onDone}>{t("workbench-context-tray-clear")}</Button>
-        )}
-        {over && <span className="text-danger">{t("workbench-context-tray-over-64-kib-drop-one", { noun })}</span>}
-      </div>
+      </span>
+      {harness && count > 0 && !over && <HarnessHandoffMenu wid={wid} noun={noun} words={harness.words} disabled={sending} wordClassName={word} />}
+      <Tooltip label={t("workbench-context-tray-attach-them-agent-panel-nothing-sent")}>
+        <Button size="sm" variant="ghost" disabled={count === 0 || over || sending} onClick={attach}>
+          <ICON.attach size={12} aria-hidden /><span className={word}>{t("workbench-context-tray-attach")}</span></Button>
+      </Tooltip>
+      {count > 0 && (
+        <Button size="sm" variant="ghost" disabled={sending} onClick={onDone}>{t("workbench-context-tray-clear")}</Button>
+      )}
+      {over && <span className="text-danger">{t("workbench-context-tray-over-64-kib-drop-one", { noun })}</span>}
+    </>
+  );
+
+  return (
+    <section aria-label={title} className="flex shrink-0 flex-col gap-1.5 border-t border-hairline px-3 py-2 text-2xs">
+      {rows}
+      {lead ? (
+        // Two requests on offer: what is asked and the words for it are one line, the doors the next — the same at every width.
+        <>
+          <div className="flex flex-wrap items-center gap-2">
+            {lead}
+            {field}
+          </div>
+          <div className="@container flex flex-wrap items-center gap-2">{doors}</div>
+        </>
+      ) : (
+        <div className="flex flex-wrap items-center gap-2">
+          {field}
+          {doors}
+        </div>
+      )}
     </section>
   );
 }

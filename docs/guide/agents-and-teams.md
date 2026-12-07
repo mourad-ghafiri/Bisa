@@ -375,7 +375,8 @@ down. The Code Humanizer sits in *Engineering*; the Document Humanizer in *Launc
 
 The **Mobile Developer** builds and ships Flutter apps for iOS and Android on the devices this
 machine can reach — a simulator, an emulator, a phone — and reads the screen back before it calls
-a change done ([ide/19](../architecture/ide/19-mobile-development.md)). It carries four skills:
+a change done ([ide/19](../architecture/ide/19-mobile-development.md)). Beside the two every
+catalog agent carries — the Embedded Browser and Drawing — it carries four skills of its own:
 **Flutter Development** (the loop — the toolchain, the devices, `flutter run` in a terminal, hot
 reload, a screenshot — and both platforms kept in step), **App Store Publishing** and **Google
 Play Publishing** (each a numbered procedure from the account to the release and an update, the

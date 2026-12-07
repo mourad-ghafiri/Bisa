@@ -6,7 +6,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { contextBlock, handOffTarget, handoffContent, harnessDoor, harnessTargets, harnessWords, sentToWords, targetRows } from "./harnessHandoffModel.mjs";
+import { captureBlock, captureHarnessWords, contextBlock, handOffTarget, handoffContent, harnessDoor, harnessTargets, harnessWords, sentToWords, targetRows } from "./harnessHandoffModel.mjs";
 import { annotationChips, annotationsContent, annotationsTarget } from "./annotationModel.mjs";
 import { filePage, urlPage } from "./contextChips.mjs";
 
@@ -77,6 +77,53 @@ test("the block is the engine's own, byte for byte: the header, then each chip a
   );
   assert.equal(contextBlock([]), "");
   assert.equal(contextBlock([{ kind: "file", path: "a" }]), "", "only annotation chips are the tray's");
+});
+
+const SHOT = (n) => ({ sha256: String(n).repeat(64).slice(0, 64), name: `mobile-A-${n}.png`, mime: "image/png", size: 1000 });
+const CAPTURES = [
+  { id: 1, mark: { x: 120, y: 340, width: 200, height: 48 }, note: " make the button blue ", shot: SHOT(1), path: "/ws/attachments/named/mobile-A-1.png", label: "iPhone 16", width: 1170, height: 2532 },
+  { id: 2, mark: null, note: "too dark", shot: SHOT(2), path: "/ws/attachments/named/mobile A 2.png", label: "iPhone 16", width: 1170, height: 2532 },
+];
+
+test("a capture's block is the engine's line for it, with the picture named by its path: a terminal has no engine to hand the file over", () => {
+  const framing = readFileSync(new URL("../../../../crates/bisa-engine/src/framing.rs", import.meta.url), "utf8");
+  assert.ok(framing.includes('"[capture] {label} · {device} · {place}\\nfile: {} ({})\\n{}\\n"'), "the capture arm the engine prints");
+  assert.ok(framing.includes('None => "the whole screen".to_string()'), "the engine's word for no rectangle");
+  const core = readFileSync(new URL("../../../../crates/bisa-core/src/message.rs", import.meta.url), "utf8");
+  assert.ok(core.includes('"x {}, y {} · {}×{}"'), "the engine's words for a rectangle");
+  assert.equal(
+    captureBlock("AAAA-1", "iPhone 16", CAPTURES),
+    "--- context the person attached ---\n[capture] iPhone 16 · AAAA-1 · x 120, y 340 · 200×48\nfile: /ws/attachments/named/mobile-A-1.png\nmake the button blue\n[capture] iPhone 16 · AAAA-1 · the whole screen\nfile: /ws/attachments/named/mobile A 2.png\ntoo dark\n",
+  );
+  assert.equal(captureBlock("AAAA-1", "iPhone 16", []), "");
+  assert.ok(captureBlock("AAAA-1", "iPhone 16", [{ ...CAPTURES[0], path: "" }]).includes("\nfile: mobile-A-1.png\n"), "a capture with no path names its file, never an empty line");
+});
+
+test("the words a harness gets for captures: the person's lead, what is listed, the ask kept by hand, a short design brief, then each picture by its path", () => {
+  const change = captureHarnessWords({ mode: "change", message: "  keep the tab bar ", device: "AAAA-1", label: "iPhone 16", captures: CAPTURES });
+  assert.ok(
+    change.startsWith(
+      "keep the tab bar\n\nEach of the 2 captured screens is listed below: the device, the picture's file to open, the rectangle marked on it in device pixels, and the note for it.\n\nChange the app's source for the 2 marked spots on the iPhone 16 screen, as noted. Do not commit or push — I will keep or undo the change myself.\n\nDesign brief: ",
+    ),
+    change,
+  );
+  assert.ok(change.endsWith(captureBlock("AAAA-1", "iPhone 16", CAPTURES).trimEnd()), "the block closes the words");
+  assert.ok(!change.endsWith("\n"), "no trailing newline: Enter is the tab's to add");
+  assert.ok(!change.includes("attached as a chip") && !change.includes("in this conversation"), "a terminal has no chips and no conversation");
+  const brief = change.split("\n\n").find((part) => part.startsWith("Design brief: "));
+  assert.ok(brief && brief.length < 480, "short");
+  for (const word of ["open each picture", "contrast", "touch targets", "light and dark", "largest text size"]) assert.ok(brief.includes(word), `the brief names ${word}`);
+  const review = captureHarnessWords({ mode: "review", message: "", device: "emulator-5554", label: "Pixel 8", captures: CAPTURES.slice(1) });
+  assert.ok(
+    review.startsWith(
+      "The captured screen is listed below: the device, the picture's file to open, the rectangle marked on it in device pixels, and the note for it.\n\nReview the marked spot on the Pixel 8 screen as a designer and answer here: what works, what does not and why, and what you would change, most important first. Do not edit any file — this is a review, not a change.\n\nDesign brief: ",
+    ),
+    review,
+  );
+  assert.ok(!review.includes("keep or undo"), "a review has nothing to keep or undo");
+  assert.ok(review.includes("[capture] Pixel 8 · emulator-5554 · the whole screen\nfile: /ws/attachments/named/mobile A 2.png\ntoo dark"));
+  const none = captureHarnessWords({ mode: "change", message: "", device: "AAAA-1", label: "iPhone 16", captures: [] });
+  assert.ok(!none.includes("--- context the person attached ---"), "no captures, no block");
 });
 
 test("the words a harness gets are the agent's request — the person's lead, the edit contract kept by hand — then the block", () => {

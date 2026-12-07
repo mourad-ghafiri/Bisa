@@ -1,7 +1,8 @@
 /**
  * Annotations typed into a harness of the person's own (ide/18 §Annotating a
  * page, ide/06 §Start words): the third door under an annotated page,
- * beside the agent's.
+ * beside the agent's — and under a device's captures (ide/19 §Captures),
+ * whose pictures a terminal reads by their paths (`captureHarnessWords`).
  *
  * An agent gets the request as a conversation message whose chips the engine
  * frames (`framing.rs context_block`). A harness in a terminal has no engine
@@ -20,6 +21,7 @@
 import { t } from "../../i18n/l10n.mjs";
 import { liveChildren, stateOf, waitWords } from "../../ui/sessionState.mjs";
 import { annotationChips, annotationsContent, annotationsTarget } from "./annotationModel.mjs";
+import { capturesTarget } from "./captureModel.mjs";
 import { pageWords } from "./contextChips.mjs";
 import { standingHarnesses } from "./railHarnessesModel.mjs";
 
@@ -56,6 +58,53 @@ export function handoffContent(instruction, target) {
 export function harnessWords({ message, count, page, annotations }) {
   const words = handoffContent(annotationsContent(message, count), annotationsTarget(count, page));
   const block = contextBlock(annotationChips(page, annotations));
+  return block ? `${words}\n\n${block.trimEnd()}` : words;
+}
+
+/** A mark as the engine words it (`Mark::words`, and `framing.rs` for none): for the machine, never the catalogue's. */
+function placeWords(mark) {
+  // for the machine
+  return mark ? `x ${mark.x}, y ${mark.y} · ${mark.width}×${mark.height}` : "the whole screen";
+}
+
+/**
+ * The block a harness reads for a device's captures (ide/19 §Captures): the
+ * header and the line the engine prints for a capture chip (`framing.rs
+ * context_block`), with one difference a terminal needs — the picture is
+ * named by its **path** on this machine, not by its name and hash, since no
+ * engine stands between the harness and the file to hand it over. A capture
+ * with no path names its file; empty for none.
+ * @param {string} device the device's id
+ * @param {string} label the device's name
+ * @param {readonly import("./captureModel.mjs").Capture[]} captures
+ */
+export function captureBlock(device, label, captures) {
+  const lines = [];
+  for (const c of captures ?? []) {
+    // for the machine
+    lines.push(`[capture] ${label} · ${device} · ${placeWords(c.mark)}`, `file: ${c.path || c.shot.name}`, String(c.note ?? "").trim());
+  }
+  return lines.length ? `${CONTEXT_HEADER}\n${lines.join("\n")}\n` : "";
+}
+
+/**
+ * The text typed into the harness for a device's captures: the person's
+ * words, what is listed below, what is asked — the app's source changed,
+ * kept or undone by hand, or the screen reviewed with no file edited — a
+ * short design brief, since a harness in a terminal reads none of the
+ * platform's skills, then the block. Nothing is typed until the person
+ * picks a terminal (`HarnessHandoffMenu`).
+ * @param {{mode: string, message: string, device: string, label: string, captures: readonly import("./captureModel.mjs").Capture[]}} draft
+ */
+export function captureHarnessWords({ mode, message, device, label, captures }) {
+  const count = (captures ?? []).length;
+  const own = String(message ?? "").trim();
+  const listed = count === 1 ? t("workbench-harness-handoff-captured-screen-listed-below") : t("workbench-harness-handoff-each-captured-screens-listed-below", { count });
+  const lead = `${own ? `${own}\n\n` : ""}${listed}\n\n`;
+  const target = capturesTarget(count, label);
+  const ask = mode === "review" ? t("workbench-capture-review-request", { lead, target }) : t("workbench-harness-handoff-capture-change-request", { lead, target });
+  const words = `${ask}\n\n${t("workbench-harness-handoff-capture-design-brief")}`;
+  const block = captureBlock(device, label, captures);
   return block ? `${words}\n\n${block.trimEnd()}` : words;
 }
 

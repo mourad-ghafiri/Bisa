@@ -221,7 +221,7 @@ setting-mobile_development-enabled = Mobile Development
     .help = AI-assisted mobile development on this machine: Flutter apps run on the iOS Simulator, an Android emulator or a phone beside the code in the Project IDE, the screen mirrored and annotated for an agent, and the mobile tools answering agents. Off by default: on, Settings checks what is installed and says how to install what is not.
 
 setting-mobile_development-platforms = Platforms
-    .help = Which platforms this machine develops for. Both: iOS and Android. iOS: the simulators and iPhones alone — Xcode, which runs on macOS only. Android: the emulators and Android phones alone. A device of a platform that is off is not listed, not booted and not captured.
+    .help = Which platforms this machine develops for. Both: iOS and Android. iOS: the simulators alone — Xcode, which runs on macOS only; an iPhone plugged in is not listed. Android: the emulators and Android phones alone. A device of a platform that is off is not listed, not booted and not captured.
     .choice-both = Both
     .choice-ios = iOS
     .choice-android = Android

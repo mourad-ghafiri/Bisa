@@ -112,7 +112,12 @@ cli-activity-language-server = { $scope }language server ({ $language }): { $met
 cli-activity-mcp-server-probed = { $scope }mcp server { $id } probed: { $a0 }
 cli-activity-connector-account-checked = { $scope }connector { $connector } account { $account } checked: { $a0 }
 cli-activity-message-from = { $scope }a message from { $a0 }… in { $room } is { $a1 }
-cli-activity-mobile-development-changed = { $scope }mobile { $a0 } changed
+cli-activity-mobile-development-changed =
+    { $a0 ->
+        [toolchain] { $scope }mobile toolchain changed
+        [devices] { $scope }mobile devices changed
+       *[other] { $scope }mobile { $a0 } changed
+    }
 cli-activity-model-unavailable-trying-next-model = { $scope }model { $model } unavailable{ $when } — trying the next model
 cli-activity-no-answer = no answer
 cli-activity-note-changed = note { $note } changed

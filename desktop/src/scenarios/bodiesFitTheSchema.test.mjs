@@ -630,6 +630,7 @@ const BUILT_ELSEWHERE = Object.freeze({
   "views/_work/gitOps.ts: api.openPr(values)": "`PrForm` hands `prFormModel.prRequest`, held above",
   "views/_work/useGitConfigDraft.ts: api.setWorkstreamGitConfig(body)": "`useConfigEdits`' write — `gitConfigModel.diffWrites`, held above",
   "views/_work/useProjectSettingsDraft.ts: api.setWorkstreamGitConfig(w.write)": "`projectSettingsDraftModel.writes`' git config — `gitConfigModel.diffWrites`, held above",
+  "views/_workbench/ContextTray.tsx: api.postConversationMessage(ask.body(agentId, [...chips]))": "the tray's `TrayAsk`, a model's value: `editorAgentModel.editAsk` — `messageBody` itself — for an annotated page, `captureModel.captureAsk` for a device's captures; each `body` is three named keys, held by its model's test",
 });
 
 test("every call site hands a body through as a literal of named keys or as what a model built — or is listed with where it is built", () => {

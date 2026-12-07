@@ -1437,14 +1437,27 @@ stays in the same tab. The tab is saved with the layout; while Mobile Developmen
 so.
 
 The wand marks the screen for an agent: drag a rectangle over the mirror — or click it for the
-whole screen — and say what should change there. The screen is captured at that moment, so the
+whole screen — and write a note for it. The screen is captured at that moment, so the
 picture is the one you marked; each capture is a numbered badge on the mirror and a line in the
-tray. A mark waits for its note — it stays drawn, and the next one starts once you have said what
-should change or cancelled it — and *Mark the whole screen* under the picture does the same from
-the keyboard. The tray's doors are the annotation tray's — **Send** to the agent the chip names, as an
-edit in this checkout's conversation, or **Attach** to the Agent panel and write the message there.
-The agent gets the picture as a file, the rectangle in device pixels and your note, and answers with
-a screenshot of the same spot once it has hot reloaded.
+tray, and the line — like the capture's chip in a conversation — wears the picture small and
+opens it whole, with your rectangle on it. A mark waits for its note — it stays drawn, and the
+next one starts once you have added the note or cancelled it — and *Mark the whole screen* under
+the picture does the same from the keyboard.
+
+The tray asks for one of two things, and you choose which before your message:
+
+- **Change this** — the agent changes the app for the marked spots. It gets the picture as a
+  file, the rectangle in device pixels and your note, and answers with a screenshot of the same
+  spot once it has hot reloaded; you keep or undo the change in the conversation.
+- **Review this screen** — a design review of the screen as it is: what works, what does not,
+  what to change first. No file is edited. It goes to the **UI/UX Designer** when your workspace
+  has it and to the project's default agent otherwise; the chip beside **Send** says who, and
+  another agent is one pick away there.
+
+**Send** posts the request to this checkout's conversation; **Attach** puts the captures in the
+Agent panel for a message you write there; **To a harness** types the same request — each picture
+by its path, under a short design brief — into a harness in a terminal, a new one or one that is
+open, when you pick it. Nothing is typed into a terminal until you do.
 
 Agents have the same devices through tools of their own — `mobile_development_status`, `mobile_development_devices`,
 `mobile_development_boot`, `mobile_development_screenshot`, `mobile_development_appearance` — and run the app themselves in a

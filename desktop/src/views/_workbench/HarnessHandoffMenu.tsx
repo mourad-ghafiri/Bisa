@@ -36,6 +36,7 @@ export function HarnessHandoffMenu({
   noun,
   words,
   disabled = false,
+  wordClassName,
 }: {
   wid: string;
   /** The rows' noun, plural: *annotations*. */
@@ -43,6 +44,8 @@ export function HarnessHandoffMenu({
   /** The request as the harness should read it, composed when chosen. */
   words: () => string;
   disabled?: boolean;
+  /** The door's word, where the caller folds it to its glyph in a narrow pane: off the line, still the door's name. */
+  wordClassName?: string;
 }) {
   const toast = useToast();
   const harnesses = useLaunchableHarnesses();
@@ -103,7 +106,7 @@ export function HarnessHandoffMenu({
           trigger={
             <span className={cn("anim inline-flex h-7 items-center gap-1 rounded-control border border-transparent px-2 text-xs font-medium text-text-dim", !disabled && "hover:bg-surface-2 hover:text-text")}>
               <ICON.harness size={12} aria-hidden />
-              {t("workbench-context-tray-to-a-harness")}
+              <span className={wordClassName}>{t("workbench-context-tray-to-a-harness")}</span>
               <ICON.expanded size={12} aria-hidden />
             </span>
           }

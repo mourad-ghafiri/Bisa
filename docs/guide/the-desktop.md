@@ -559,7 +559,9 @@ the tray is the IDE's — **Send** to an agent as an edit, file chips when the p
 checkout, or **To a harness** to type the same request into a harness of yours, in a new terminal
 or one that is listening — and for a goal's tab it is the screen's: **Attach to the message** puts the elements as
 chips in the composer beside it. Beside any other screen the pane only shows the page: there is no
-wand, and annotations you started in the IDE wait there for you.
+wand, and annotations you started in the IDE wait there for you. A device's screen is marked the
+same way in its own document, with two things to ask for — a change or a design review
+([the IDE](the-ide.md#mobile-development)).
 
 **Agents browse here, the way you do, and out of sight when nobody is watching.** Every agent —
 the platform's own and every one from the catalog, on whatever harness it runs — reads and drives

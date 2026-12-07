@@ -212,7 +212,7 @@ test("a capture is one chip kind across the wire, the tray and the framing", () 
   const chips = read("views/_workbench/contextChips.mjs");
   assert.ok(chips.includes('case "capture":'), "the chip's label and identity");
   const studio = read("views/_studio/ContextChips.tsx");
-  assert.ok(studio.includes('case "capture":'), "drawn like any chip");
+  assert.ok(studio.includes('item.kind === "capture" ? <CaptureChip'), "drawn among the chips, as a chip of its own: it is a picture");
   const tray = read("views/_workbench/CaptureTray.tsx");
   assert.ok(tray.includes("<ContextTray"), "the same doors as an annotation tray");
   const annotation = read("views/_workbench/AnnotationTray.tsx");
@@ -221,4 +221,37 @@ test("a capture is one chip kind across the wire, the tray and the framing", () 
   assert.ok(rust.includes("Capture {"), "the wire's variant");
   const framing = readFileSync(join(src, "../../crates/bisa-engine/src/framing.rs"), "utf8");
   assert.ok(framing.includes("[capture]"), "framed for the agent");
+});
+
+test("the doors under a device's captures: what is asked is the draft's and worded by the model, a review leads with the designer, the rows go to a harness only by the person's press, and a capture is seen wherever it is named", () => {
+  const tray = read("views/_workbench/CaptureTray.tsx");
+  assert.ok(tray.includes("ask={captureAsk({ mode, message: draft.message, count, label, noun })}"), "what Send asks is the model's, whole");
+  assert.ok(tray.includes("<SegmentedControl<CaptureMode>") && tray.includes("options={CAPTURE_MODES.map((id) => ({ id, label: modeLabel(id) }))}"), "both modes are in sight, in the model's order");
+  assert.ok(tray.includes("onChange={(next) => onDraft(setCaptureMode(draft, next))}"), "and the choice is the draft's");
+  assert.ok(tray.includes("harness={{ words: () => captureHarnessWords({ mode, message: draft.message, device, label, captures: draft.captures }) }}"), "the words for a terminal follow what is asked");
+  assert.ok(tray.includes("<CapturePreview") && tray.includes("<CaptureThumb sha256={c.shot.sha256} />"), "a line of the tray wears its picture and shows it whole");
+  assert.ok(tray.includes("captureQuestion(mode)") && tray.includes("captureEmptyWords(mode)"), "the note's question and the empty tray's sentence follow what is asked");
+  const shared = read("views/_workbench/ContextTray.tsx");
+  assert.ok(shared.includes("api.postConversationMessage(landing.id, ask.body(agentId, [...chips]))") && !shared.includes("messageBody("), "the tray posts what it is handed and words nothing itself");
+  assert.ok(shared.includes("ask.sent(agentName)") && shared.includes("ask.hint(chosen.name)"), "the toast and the tooltip are the request's own");
+  assert.ok(shared.includes("const wanted = picked[ask.kind] ?? null;") && shared.includes("useAgentChoice(pid, wanted, ask.prefers)"), "who a request leads with, and a pick kept per kind of request");
+  assert.ok(shared.includes('const DOOR_WORD = "sr-only @lg:not-sr-only";') && shared.includes("const word = lead ? DOOR_WORD : undefined;"), "the secondary doors fold to their glyphs only where the doors have a line of their own — an annotation tray's row is as it was");
+  assert.ok(shared.includes('<div className="@container flex flex-wrap items-center gap-2">{doors}</div>') && shared.includes("wordClassName={word}") && shared.includes("<span className={word}>"), "folded by the width of the doors' own line, and still each door's name");
+  assert.ok(shared.includes('className="min-w-40 flex-1 basis-40 text-2xs"') && tray.includes('className="min-w-40 flex-1 basis-40 text-2xs"'), "the message and the note keep a floor: neither is squeezed to a few letters");
+  assert.ok(read("views/_workbench/AnnotationTray.tsx").includes("ask={editAsk({ content: annotationsContent(draft.message, count), target: annotationsTarget(count, page), about: file, noun })}"), "an annotated page asks for the edit it always did");
+  assert.ok(read("views/_work/AgentPicker.tsx").includes("leadAgent(ws.agents, wanted, preferred, defaultId)"), "the lead is the model's rule");
+  const hook = read("views/_workbench/useDeviceCapture.ts");
+  assert.ok(hook.includes("path: taken.shot.path"), "a capture keeps the path of its picture");
+  assert.ok(hook.includes("setDraft((prev) => clearedDraft(prev))"), "the rows leave; what was being asked stays");
+  const doc = read("views/_workbench/DeviceDoc.tsx");
+  assert.ok(doc.includes("mode={modeOf(capture.draft)}"), "the note box asks the tray's question");
+  const studio = read("views/_studio/ContextChips.tsx");
+  assert.ok(studio.includes("<CaptureThumb sha256={item.shot.sha256} />") && studio.includes("<CapturePreview"), "a capture's chip wears its picture and opens it");
+  const preview = read("views/_studio/CapturePreview.tsx");
+  assert.ok(preview.includes("usePhotoThumb(sha256)"), "the small picture is the run's shared thumbnail");
+  assert.ok(preview.includes("api.attachmentUrl(shot.sha256, { image: true })"), "the picture whole, as the node holds it");
+  assert.ok(preview.includes("markBox(mark, natural)"), "with the rectangle where it was drawn");
+  assert.ok(preview.includes("onError={() => setMissing(true)}") && preview.includes('t("workbench-capture-preview-not-here")'), "and a picture this machine does not hold is said, never a broken image");
+  const menu = read("views/_workbench/HarnessHandoffMenu.tsx");
+  assert.ok(menu.includes("const choose = (id: string) => {") && !menu.includes("useEffect"), "a terminal is typed into only when a row is chosen: nothing on mount, nothing on a change of the rows");
 });

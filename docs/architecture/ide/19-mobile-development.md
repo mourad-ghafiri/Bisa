@@ -2,7 +2,7 @@
 
 The Project IDE develops Flutter apps for iOS and Android the way it develops for the web
 ([18](18-browser-and-servers.md)): the app runs on a **device** this machine can reach — the iOS
-Simulator, an Android emulator, a phone plugged in — and the device's screen is **mirrored beside
+Simulator, an Android emulator, an Android phone plugged in — and the device's screen is **mirrored beside
 the code**, in a document of its own; the person marks a spot on that screen and sends the capture
 to an agent; the agent lists the devices, boots one, runs the app in a terminal and reads the
 screen back through tools of its own. **Settings › Capabilities › Mobile Development** is the door
@@ -333,21 +333,78 @@ picture's drawn box under `object-fit: contain`, clamped to the screen (`markFro
 click is the whole screen, which the strip under the picture also offers as a button: the
 keyboard's path to a capture (a rectangle is drawn with a pointer). The screen is **captured at
 that moment** (`POST …/screenshot`), since it changes under a running app, and the note box asks
-what should change there; each capture becomes a numbered badge over the mirror and a line in the
+its question — *what should change here*, or under a review *what to look at here*; each capture
+becomes a numbered badge over the mirror and a line in the
 tray (`captureModel.mjs`, `useDeviceCapture.ts`, `CaptureTray.tsx`). **A mark waits for its
 note**: it is drawn dashed with the number it will take, a second one is not begun over it
 (`beginRefusal`) — the press says so and leaves the keyboard in the note, and the held
 whole-screen button says what waits first —, and the wand and
 the waiting mark are the session's, under the tab's key, so a tab shown again still has them. The
 captures already made stay in reach when the device goes down: they are pictures, not the device.
-The tray's doors are the annotation tray's, shared
-(`ContextTray.tsx`: **Send** to the agent the chip names, as an edit in the checkout's
-conversation; **Attach** to the Agent panel; *Clear*). A capture is one chip kind across the wire:
+
+A capture is one chip kind across the wire:
 `ContextRef::Capture { device, label, shot: AttachmentRef, mark?, note }` — framed for the agent
 as `[capture] <label> · <device> · x 120, y 340 · 200×48`, the note and the file's name; the
 transcript names the picture's path, made on demand from the attachment (`mobile_development::capture_path`),
 and an image-taking harness receives the PNG itself, as it receives a photo. The same spot of the
 same picture is one chip, its note the newer.
+
+### What the tray asks for
+
+The tray's doors are the annotation tray's, shared (`ContextTray.tsx`), and **what Send asks is
+the caller's, as one value** (`TrayAsk` in `editorAgentModel`: the message, the tooltip, the
+toast, the agent it leads with) — `editAsk` for an annotated page, `captureAsk` for a device's
+captures; the shared tray draws and posts, and words nothing itself. A capture tray offers **two
+requests**, both in sight before the message (a segmented control over `CAPTURE_MODES`):
+
+- **Change this** — the agent changes the app's source for the marked spots, as noted, and the
+  change is kept or undone in the conversation. The words name *the app's source*, never *the
+  file*: a capture stands for no file.
+- **Review this screen** — a design review of the screen as it is: what works, what does not and
+  why, what to change, most important first — and **no file is edited**. It **leads with the
+  UI/UX Designer** (`UI_UX_DESIGNER`, the catalog's slug, which is an installed catalog agent's
+  id) when the workspace has it enabled and a checkout can address it, and with the project's
+  default agent otherwise (`leadAgent`). Whoever the person picks on the chip is kept **per
+  request**: who was picked for a change says nothing of who reviews.
+
+What is asked is the draft's (`CaptureDraft.mode`, the session's, beside the captures): the
+note's question, the empty tray's sentence, the request, the tooltip and the toast follow it, and
+it outlives a send, an attach and *Clear* (`clearedDraft`) — the rows and the words leave, what
+was being asked stays. Where a tray offers two requests, what is asked and the message are one
+line and the doors the next, at every width; the agent chip and **Send** wrap as one.
+
+**Send** posts to the checkout's conversation, one chip per capture; **Attach** puts the chips in
+the Agent panel and sends nothing; *Clear* empties the tray. **To a harness**
+(`HarnessHandoffMenu`, [18](18-browser-and-servers.md) §Annotating a page) types the request into
+a harness of the person's own, in a terminal — **only when they pick a row of its menu**; nothing
+is typed on a mark, a note or a change of request, and terminal tabs are handed nothing else of
+the platform's. A terminal reads a picture by its path, so the words (`captureHarnessWords`) are
+the person's own, then the request — a change they keep or undo *by hand*, or the review —, a
+short **design brief** (open each picture before the code; what leads the eye, spacing and
+alignment, text size and contrast, touch targets, safe areas and system bars, the words; light
+and dark, the largest text size), and one block per capture (`captureBlock`): the engine's own
+first line for a capture, then the picture's path, then the note —
+
+```text
+[capture] iPhone 16 Pro · A1B2… · x 120, y 340 · 200×48
+file: <the path of the picture's named copy>
+The title is cut off at the largest text size
+```
+
+The path is the one the node answered the capture with (`MobileDevelopmentShot.path`), kept on
+the capture for the session. The tray keeps its rows after this door, as the annotation tray
+does.
+
+### A capture, seen
+
+On screen a capture's chip is a picture (`_studio/CapturePreview.tsx`): where another chip wears
+a glyph it wears the capture small — the shared thumbnail a photo uses (`usePhotoThumb`), in a
+box whose size never changes with what fills it — and its name opens the picture whole in a
+popover, as the node holds it (`GET /attachments/{sha256}?as=image`): **the screen as it was when
+it was marked**, which the mirror no longer shows, with the rectangle outlined where it was drawn
+(`markBox`: the mark as shares of the picture's own size), the note and where. A line of the tray
+is the same door, and so is the chip on a sent message. A picture this machine does not hold
+shows the device's glyph, and the popover says so in words; a broken image is never drawn.
 
 ## Settings › Capabilities › Mobile Development
 
@@ -458,7 +515,72 @@ skill ([06 § Skills](../06-agents-and-teams.md#skills)) has a device path besid
   control says why where the keyboard reads it.
 - A mark waiting for its note is never replaced by the next one.
 - The picture on a mirror is a frame that arrived whole — the last one, however the next fared.
+- What a capture tray's Send asks is one value its model built: a change words the app's source
+  and is kept or undone, a review edits no file, and the shared tray words neither.
+- A review leads with the UI/UX Designer only where the workspace has it enabled and a checkout
+  can address it; a person's pick always wins, and is kept per request.
+- Nothing is typed into a terminal for a capture until the person picks that terminal, and what
+  is typed names the picture by its path — never its bytes.
+- A capture on screen is the node's own picture or the words that say it is not here — never a
+  broken image, and its thumbnail's box never changes size.
 - No GEP kind: a toolchain, a simulator and a device are one machine's facts.
+
+## What is open
+
+Known, written down, and not built by the pass that hardened this area (2026-11 to 2026-12).
+Each is a limit of what the feature does today, said so that nobody reads a promise into the
+page.
+
+- **An iPhone plugged in is not listed.** iOS devices are read from `simctl` alone — the
+  simulators. *A phone* on this page is an Android phone, read from `adb`: listed, its screen
+  captured, never booted and its look never set. A device of a kind no tool here reads is refused
+  in words — *… is a device: its screen is not captured from here*.
+- **The tools do not tap or type.** An agent's five tools examine the machine, list the devices,
+  boot one, capture a screen and set its look; the mirror is watch-only. A screen past the one the
+  app opens on is reached by the person, in the Simulator's or the emulator's window, or by the
+  app's own code — a route opened at launch, a test. Nothing here drives an app's interface, on
+  either platform.
+- **No tool reads a device's log.** What the app prints is in the *flutter · <device>* terminal
+  the run line opened, the person's to read; an agent that runs the app in a terminal of its own
+  reads its own run's output. There is no log route and no log tool: a crash that shows only in
+  `logcat` or in the Simulator's log is fetched by hand.
+- **iOS off macOS is held by the control, not by the key.** Settings holds *iOS* and *Both* with
+  the reason on a machine that is not a Mac, and shows Android. `mobile_development.platforms`
+  itself takes any of its three words on any machine — the CLI and the API write it — and the iOS
+  side then reads as tools that are not installed: no Xcode, no simulators, and a listing that
+  says what it could not ask.
+- **A Flutter app is recognised at the checkout's root only.** `facts_of_tree` reads the
+  `pubspec.yaml` in the checkout's root — a line `flutter:` or `sdk: flutter` — and takes the
+  platforms from `ios/` and `android/` beside it. An app in a subfolder (a monorepo's
+  `apps/mobile/`) gets no **Devices** button and no run line; a Flutter *package* or plugin,
+  whose pubspec names Flutter too, is taken for an app; and nothing but Flutter is recognised —
+  not a native Xcode or Gradle project, nor another framework's.
+- **Skills are native files on Claude Code alone.** The Flutter skill and the design skill, with
+  its *Native mobile* section, reach Claude Code as files in the platform's own folder; another
+  harness that mounts the platform's servers gets the body and reads a section with `skill_read`;
+  pi, omp and a custom harness get the whole text appended and none of the tools it names
+  ([06 § Skills](../06-agents-and-teams.md#skills)). No other harness's own skills folder is
+  written.
+- **A capture typed into a harness is a path the harness must be able to open.** *To a harness*
+  names the picture's named copy, which the node keeps outside the checkout; a harness that reads
+  only inside its working folder cannot open it, and nothing is copied into the checkout for it.
+- **A review is read from still pictures.** *Review this screen* sends the captures as they were
+  marked: a pressed control, a scrolled list, motion and what a screen reader says are not in
+  them, and the design skill's *Native mobile* section says what a screenshot cannot show.
+- **A mark's picture is kept whether or not the mark is.** The screen is captured the moment a
+  rectangle is drawn, before its note is typed, and stored as an attachment; cancelling the note
+  drops the mark and leaves the picture. Attachments are content-addressed
+  ([08](../08-persistence.md)) and nothing here deletes one.
+- **What the shell itself refuses of a run is an English sentence.** *Run* opens the
+  *flutter · <device>* terminal through the desktop's shell, which holds no catalogue
+  ([17](../17-internationalisation.md)). A refusal of the node's comes through in the node's own
+  words, a catalogue message; the shell's own four — a run asked outside a checkout, a run line it
+  cannot read, a folder the node named outside the checkout or one that is not on this machine —
+  are written in the shell, as its other terminals' are.
+- **Settings shows a device's state; the Devices menu says why.** A row in Settings that has no
+  verb — a device on its way up, one there and not answering — shows its kind and state alone.
+  Why it cannot be used yet (*Plugged in and not answering: unlock it, and trust this computer*,
+  an emulator still starting or stuck) is under the device's line in the **Devices** menu.
 
 ## Tests
 
@@ -487,6 +609,9 @@ skill ([06 § Skills](../06-agents-and-teams.md#skills)) has a device path besid
 | a device tab round-trips and is stored like a document; `openTabBeside` splits a single pane and puts the document in the new half; a device tab is saved with the layout | `desktop/src/views/_workbench/workbenchModel.test.mjs`, `ideLayoutModel.test.mjs` |
 | a tab stands for its device across a boot; every state and kind the wire has is a person's word; the main click shows, runs, waits, boots or opens the setup; the caret lists each device's verbs by state and platform; a held item says why — an act under way, an emulator not answering, a platform or a list that could not be read; what an act did, what failed and what is already under way | `desktop/src/views/_workbench/devicesModel.test.mjs` |
 | the mirror polls while up and awake — behind another window too — and backs off after an error; the picture on screen is the last frame that arrived, a missed one takes nothing off it and no frame is fetched twice; its one line about itself, written once; a drag maps to device pixels and a click is no rectangle; the boot door's words, with no boot for a device on its way up or not answering | `desktop/src/views/_workbench/deviceMirrorModel.test.mjs` |
-| a capture is added with its picture and removed with no id reused; a second mark waits for the first; the chips carry the picture and the mark; the same spot twice is one chip | `desktop/src/views/_workbench/captureModel.test.mjs`, `contextChips.test.mjs` |
+| a capture is added with its picture and its path and removed with no id reused; a second mark waits for the first; the chips carry the picture and the mark; the same spot twice is one chip; what the tray asks for is the draft's and outlives the rows; a change words the app's source and never *the file*, a review edits nothing and says so; each request's message, tooltip, toast and leading agent are one value; the designer's id is the catalog file's slug; the note's question and the empty tray's sentence follow the request; a mark is its picture's shares, and none before the picture is measured | `desktop/src/views/_workbench/captureModel.test.mjs`, `contextChips.test.mjs` |
+| a request leads with the person's pick, then its own agent where the workspace has it enabled and a checkout can address it, then the project's default; an annotated page's request is the edit it always was, byte for byte | `desktop/src/views/_workbench/editorAgentModel.test.mjs` |
+| a capture as a harness reads it: the engine's own first line, held to `framing.rs` and `message.rs`, the picture's path — its name where no path was answered —, the note; the person's words lead, a change is kept or undone by hand, a review asks for no edit, the design brief is short and names what to judge, and the block ends the words | `desktop/src/views/_workbench/harnessHandoffModel.test.mjs` |
 | the setup rows say what was found and the official way in — Xcode's the first launch, not the Command Line Tools — and hold a side that is off; the platforms control holds iOS off macOS; the devices' verbs follow kind and state, none for one on its way up or not answering, *Shut down* held under a running app, the busy row said, each button named with its device | `desktop/src/views/_settings/mobileDevelopmentSettingsModel.test.mjs` |
-| the device document carries its marker, hook and tray, follows its device across a boot and says *off* as off; the Devices button follows the Browser one; the mirror reads its cadence and never pauses on the focus; one list, one busy device and one door for a device's acts across the three surfaces; *Copy the screen* goes through the clipboard door; the words are the feature's own; the page never reads the run line; a device tab is saved; Settings lists the panel; a capture is one chip kind across the wire | `desktop/src/scenarios/mobileDevelopment.test.mjs` |
+| the device document carries its marker, hook and tray, follows its device across a boot and says *off* as off; the Devices button follows the Browser one; the mirror reads its cadence and never pauses on the focus; one list, one busy device and one door for a device's acts across the three surfaces; *Copy the screen* goes through the clipboard door; the words are the feature's own; the page never reads the run line; a device tab is saved; Settings lists the panel; a capture is one chip kind across the wire, drawn as a chip of its own; the doors under a device's captures — what is asked is the draft's and worded by the model, the shared tray posts what it is handed, a pick is kept per request, the secondary doors fold only on the doors' own line, the message and the note keep a floor, a capture keeps its path, the note box asks the tray's question, a chip and a tray line wear the picture and open it, a picture not here is said, and a terminal is typed into only when a row is chosen | `desktop/src/scenarios/mobileDevelopment.test.mjs`, `harnessHandoff.test.mjs` |
+| a body a tray posts is three named keys built by a model, listed with where it is built | `desktop/src/scenarios/bodiesFitTheSchema.test.mjs` |

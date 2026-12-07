@@ -29,3 +29,29 @@ export declare function agentChoices(
 /** The wanted agent when it is among the choices, else the first choice, else null. */
 export declare function chosenAgent<T extends { id: string }>(choices: readonly T[], wanted: string | null | undefined): T | null;
 export declare function sentWords(mode: "ask" | "edit", agentName: string): string;
+/** The pick, else the preferred agent when a workstream can address it, else the default. */
+export declare function leadAgent(
+  agents: readonly AgentDef[] | null | undefined,
+  wanted: string | null | undefined,
+  preferred: string | null | undefined,
+  defaultId: string,
+): string;
+
+/**
+ * What a tray's Send asks an agent for (ide/18, ide/19), as one value the
+ * tray posts and says: an annotated page's edit (`editAsk`), a device
+ * capture's change or review (`captureModel.mjs captureAsk`).
+ */
+export interface TrayAsk {
+  /** The kind of request — a person's pick of an agent is kept per kind. */
+  kind: string;
+  /** The message posted to the agent, with the tray's chips. */
+  body: (agentId: string, chips: readonly ContextRef[]) => { content: string; mentions: string[]; context: ContextRef[] };
+  /** The Send tooltip, naming the agent. */
+  hint: (agentName: string) => string;
+  /** The toast once the message is away. */
+  sent: (agentName: string) => string;
+  /** The agent the request leads with while the person picked none — when a workstream can address it. */
+  prefers: string | null;
+}
+export declare function editAsk(input: { content: string; target: string; about: string; noun: string }): TrayAsk;

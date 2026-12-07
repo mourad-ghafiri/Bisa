@@ -1,6 +1,7 @@
 import type { ContextRef, HarnessRow, SessionRow, SessionState } from "../../types";
 import type { TerminalSessionState, TerminalTarget } from "../../shell/terminalsModel.mjs";
 import type { Annotation } from "./annotationModel.mjs";
+import type { Capture } from "./captureModel.mjs";
 import type { PageRef } from "./contextChips.mjs";
 
 /** A fresh terminal for a harness the node lists, or a live harness tab of the workstream. */
@@ -23,6 +24,8 @@ export interface HarnessTargetRow {
 export declare function contextBlock(chips: readonly ContextRef[]): string;
 export declare function handoffContent(instruction: string, target: string): string;
 export declare function harnessWords(draft: { message: string; count: number; page: PageRef; annotations: readonly Annotation[] }): string;
+export declare function captureBlock(device: string, label: string, captures: readonly Capture[]): string;
+export declare function captureHarnessWords(draft: { mode: string; message: string; device: string; label: string; captures: readonly Capture[] }): string;
 export declare function harnessTargets(
   harnesses: readonly HarnessRow[] | null,
   sessions: readonly SessionRow[],

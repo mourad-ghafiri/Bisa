@@ -1,7 +1,10 @@
 /**
  * Context chips as they appear on screen (ide/09): above the composer,
  * removable, before a message is sent; on a sent message, read-only, so the
- * transcript shows what each message carried.
+ * transcript shows what each message carried. A chip that stands for text
+ * unfolds it, one that stands for a document opens it, and a device's
+ * capture (ide/19) is a picture: its chip wears the picture small and opens
+ * it, with the rectangle where it was marked (`CapturePreview`).
  */
 
 import { useState } from "react";
@@ -10,7 +13,10 @@ import { ICON, Tooltip, cn, useLinkHandler, useLinkRoots } from "../../ui";
 import { chipLabel } from "../_workbench/contextChips.mjs";
 import { markWords } from "../_workbench/captureModel.mjs";
 import type { FrameChip } from "../_workbench/contextChips.mjs";
+import { CapturePreview, CaptureThumb } from "./CapturePreview";
 import { t } from "../../i18n/l10n.mjs";
+
+type CaptureRef = Extract<ContextRef, { kind: "capture" }>;
 
 function detail(ref: ContextRef): string | null {
   switch (ref.kind) {
@@ -23,9 +29,6 @@ function detail(ref: ContextRef): string | null {
     case "annotation":
       // The change wanted, then where, then the element as it was — text, never markup.
       return `${ref.note}\n\n${ref.selector}\n${ref.excerpt}`;
-    case "capture":
-      // The change wanted, then where on which device's screen, then the picture's name (ide/19).
-      return `${ref.note}\n\n${t("workbench-context-chips-capture-where", { where: markWords(ref.mark ?? null), label: ref.label })}\n${ref.shot.name}`;
     default:
       return null;
   }
@@ -46,8 +49,6 @@ function glyph(ref: ContextRef) {
       return ICON.journal;
     case "annotation":
       return ICON.annotate;
-    case "capture":
-      return ICON.device;
     default:
       return ICON.warn;
   }
@@ -69,7 +70,53 @@ function doorOf(item: ContextRef): { path: string; line: number | null } | null 
   }
 }
 
+/** The × of a chip above the composer. */
+function RemoveChip({ item, onRemove }: { item: ContextRef; onRemove: () => void }) {
+  return (
+    <Tooltip label={t("studio-context-chips-remove-agent-will-not-see")}>
+      <button type="button" aria-label={t("studio-context-chips-remove", { item: chipLabel(item) })} className="anim rounded text-text-dim hover:text-danger" onClick={onRemove}>
+        <ICON.close size={10} aria-hidden />
+      </button>
+    </Tooltip>
+  );
+}
+
+/**
+ * One chip. A capture's is a component of its own — its picture is a read
+ * the others never make, and two components keep the hooks of one from ever
+ * running as the other's when a list's rows move.
+ */
 function ContextChip({ item, onRemove }: { item: ContextRef; onRemove?: () => void }) {
+  return item.kind === "capture" ? <CaptureChip item={item} onRemove={onRemove} /> : <TextChip item={item} onRemove={onRemove} />;
+}
+
+/**
+ * A device's capture (ide/19): the picture small where a glyph would be,
+ * and the chip's name the door that shows it whole — with the rectangle
+ * marked on it, the note, and where on which device's screen.
+ */
+function CaptureChip({ item, onRemove }: { item: CaptureRef; onRemove?: () => void }) {
+  return (
+    <span className="inline-flex max-w-full items-center gap-1 rounded-full bg-surface-2 py-0.5 pl-1 pr-2 text-2xs text-text">
+      <CapturePreview
+        shot={item.shot}
+        mark={item.mark ?? null}
+        label={item.label}
+        where={t("workbench-context-chips-capture-where", { where: markWords(item.mark ?? null), label: item.label })}
+        note={item.note}
+        trigger={
+          <button type="button" title={t("workbench-capture-preview-show")} className="anim inline-flex min-w-0 cursor-pointer items-center gap-1 rounded-full hover:underline">
+            <CaptureThumb sha256={item.shot.sha256} />
+            <span className="min-w-0 truncate">{chipLabel(item)}</span>
+          </button>
+        }
+      />
+      {onRemove && <RemoveChip item={item} onRemove={onRemove} />}
+    </span>
+  );
+}
+
+function TextChip({ item, onRemove }: { item: ContextRef; onRemove?: () => void }) {
   const [open, setOpen] = useState(false);
   const Glyph = glyph(item);
   const body = detail(item);
@@ -107,13 +154,7 @@ function ContextChip({ item, onRemove }: { item: ContextRef; onRemove?: () => vo
             {open ? <ICON.expanded size={10} aria-hidden /> : <ICON.collapsed size={10} aria-hidden />}
           </button>
         )}
-        {onRemove && (
-          <Tooltip label={t("studio-context-chips-remove-agent-will-not-see")}>
-            <button type="button" aria-label={t("studio-context-chips-remove", { item: chipLabel(item) })} className="anim rounded text-text-dim hover:text-danger" onClick={onRemove}>
-              <ICON.close size={10} aria-hidden />
-            </button>
-          </Tooltip>
-        )}
+        {onRemove && <RemoveChip item={item} onRemove={onRemove} />}
       </span>
       {open && body && (
         <pre className="mt-1 max-h-40 max-w-md overflow-auto rounded-control border border-border bg-surface p-1.5 font-mono text-2xs leading-relaxed text-text-dim">
