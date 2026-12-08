@@ -111,7 +111,7 @@ pub struct GuardRule {
     /// Where the rule applies: everywhere when unset; `platform` for a rule
     /// that steers an agent to a tool only the platform's own sessions have
     /// (the browser family); `terminal` for a rule about a person's own
-    /// harness alone. A rule stored before this field reads as everywhere.
+    /// harness alone.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub applies_to: Option<Host>,
     #[serde(default)]

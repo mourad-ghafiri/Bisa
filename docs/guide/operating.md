@@ -169,8 +169,9 @@ non-loopback address without `--insecure-allow-remote`.
 Three gates: `approval` (an approval step, adopting a proposed workflow, accepting an amendment),
 `escalation` (a question — a human step, or an agent's `ask_human`) and `publish` (anything that
 leaves the machine). Truth is `governance.json`, enforced when a decision is recorded **and** when
-one arrives from a person on another node. An older `governance.json` — one that names gates that no longer exist — is
-refused at open by name, never defaulted.
+one arrives from a person on another node. A `governance.json` this build cannot read — one that
+names a gate nobody knows — is named at open and read as the owner's alone until it is written
+again, never defaulted in silence.
 
 ```sh
 bisa governance show

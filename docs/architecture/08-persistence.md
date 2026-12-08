@@ -64,7 +64,8 @@ goal makes on its own, written by `set_goal_closed` and `set_goal_archived` alon
 in the index is the column every list filters on. Its row in the index carries a status — `draft`, `running`, `waiting`,
 `done`, `failed`, `closed` — because a list needs to sort by it, but the row is computed from the
 goal snapshot and its current run at index time (`Goal::status`), never written by anything else.
-An older goal snapshot, which carried a `state` and criteria, is refused as `Unreadable` by name.
+A snapshot that is no goal — a key nobody knows, an origin left out — is refused as `Unreadable` by
+name.
 
 **A run is filed in its home.** `Home` (`bisa-core/src/home.rs`) is where a run's truth lives: a
 goal's run in the goal's folder, a **run of the workspace** — a workflow run on its own, started by
@@ -74,12 +75,11 @@ only a goal has (`HomePaths` in `paths.rs`): `journal.jsonl`, `state/` (the run'
 work items), `ledger.jsonl`, `results/`, `scratch/` — the run's writable scratch, where a step with no
 project works. Every run-truth write takes a `&Home` — the journal, the work items, the ledger, the
 results — so one code path serves both. A run never changes scope: a snapshot that says otherwise is
-refused at ingest. There is no older shape to read: a run, work item or journal fact that carries a
-bare `goal` is `Unreadable`, and a development workspace from before 0.1.0 is reset
-(`scripts/reset-dev-workspace`).
+refused at ingest. There is one shape to read: a run, work item or journal fact that names its
+home any other way is `Unreadable`.
 
-**From 0.1.0 a record only grows.** A field added in a minor release is optional, with a default, so
-every file an earlier 0.x wrote still reads; nothing is renamed, removed or retyped inside a major
+**A record only grows.** A field added in a minor release is optional, with a default, so every
+file an earlier release of the major wrote still reads; nothing is renamed, removed or retyped inside a major
 ([Compatibility](../reference/compatibility.md)). The strictness below is what makes that safe: a
 file is read whole, or refused by name.
 
@@ -214,56 +214,19 @@ compiler refuses a `String`.
 ```rust
 /// Bump when SCHEMA changes. The next open discards the file and rebuilds
 /// from truth. This is a cache-invalidation marker, not a migration ladder.
-const SCHEMA_VERSION: i32 = 27;
+const SCHEMA_VERSION: i32 = 1;
 ```
 
 There is no ladder to preserve and nothing to migrate from — a mismatch discards the file and the
-index is rebuilt from truth. Version 10 is
-the archived mark: `goals`, `workflows` and `projects` each carry `archived_at`, the column every
-list filters on, and the test that pins the number says why — *archived arrived; still no ladder*.
+index is rebuilt from truth. The number counts the changes of the schema below and says nothing
+else: what each table holds is the `sql` block's to say, and the chapter of the feature it serves.
 
-Version 14 is the restart mark: `sessions.status` is one of `live` · `parked` · `ended` with a
-`CHECK`, indexed, beside `pid`, `pid_seen_at` and `ended_at`; the signal queue's counts live in the
-queue. Version 15 is the conversations mark: a `conversations` table with its `conversation_agents`,
-a message's scope is a `channel`, a `goal` or a `conversation`, and a session row says its `kind`
-and the `conversation` it is a turn of (the roster's fifth kind, `ask` — one bounded question to a
-model — is never written here: it runs at the read tier in a scratch folder under a deadline, so
-a crash's orphan can hurt no checkout and no restart needs its record; it is a row of the roster
-alone, [06](06-agents-and-teams.md#sessions-and-presence)). Version 17 is the thinking mark: a message carries the
-`thinking` its author's harness streamed before the words (null for a person's post), a body kind
-is `post` or `membership` and nothing else, and a conversation keeps no compaction counters — the
-harness compacts its own context. Version 18 is the project-list mark: `conversations` gains
-`idx_conversations_project` over `(project, archived, last_message_at)`, the index the Project IDE's
-one read by project walks. Version 19 is the connector-poll mark: an outside platform may be
-polled on a clock through a connector's read operation.
-Version 20 is the judge mark: `run_steps.kind` admits `judge`
-([15 — The Decision-Making Agent](15-decision-making-agent.md#the-judge-step)) — no other table changes, because a
-judgement is not a new fact shape: it rides the activity log and, on a goal, a `GOAL_NOTE` the way a
-guard decision does. Version 21 is the mode mark: `conversations` gains `mode` — `manual`, `auto` or
-`plan`, how far an agent goes on its own in a conversation about a checkout
-([ide/20 — Reviewing agent changes](ide/20-reviewing-agent-changes.md)). What a turn changed is not
-indexed at all: the ledger and its blobs are files under `ide/changes/`. Version 22 is the drawing
-mark: a `drawings` table, the locator and every column a list draws
-([19 — Drawings](19-drawings.md)). Version 23 is the note-conversation mark: a conversation's origin
-may be a `note`, and a session's `kind` is `worker`, `guided`, `conversation` or `terminal` — a
-note's answer is a conversation's turn. Version 24 is the workspace-run mark: `workflow_runs` gains
-`scope` — `goal` or `workspace` — with `goal_id` null for a run of the workspace, `CHECK`ed both ways
-and never `queued`, and `idx_runs_workflow` over `(workflow_id, scope, queued_at)` lists a
-workflow's runs; `work_items.goal_id` is nullable beside `run_id` (one of the two, `CHECK`ed);
-`approvals` and `budget_ledger` are keyed by a goal **or** a run, exactly one; a goal's `origin` may
-be `run` (captured by a workspace run's `spawn` step); a project a step made may name no goal.
-Version 25 is the events mark ([03 — Workflows](03-workflows.md#events)): the `triggers` table is
-gone — a listener is a start step of a host that listens, not a row — and `signals` is keyed by
-the listener each occurrence is for (`host_kind`, `host_id`, `step`, all null for a named signal
-kept for a wait to replay), with its `source`, `name`, `chain_json` and `dedupe_key`, unique per
-listener, and the states `waiting`, `held` and `skipped` beside the four before; `workflow_runs`
-gains `listener` and `dispatched` — unique, so one signal makes one run; `workflows` and `goals`
-gain `listening_since`; `run_steps.kind` admits `start`, `emit` and `parallel` and `run_steps.state`
-`diverted`; a goal's `origin`, a tag's `entity` and an activity fact's `concept` lose the words
-the feature before had. Version 26 is the said mark ([17 — Internationalisation](17-internationalisation.md)):
-`messages` gains `said` — the platform's own sentence behind a post it authored, as the message of
-the catalog with its arguments (`Text`, JSON), so a reader in another language renders the note
-and not its English; null for what a person or an agent said.
+Two things a reader might look for here are not indexed at all. A roster's `ask` session — one
+bounded question to a model — runs at the read tier in a scratch folder under a deadline, so a
+crash's orphan can hurt no checkout and no restart needs its record: it is a row of the roster
+alone ([06](06-agents-and-teams.md#sessions-and-presence)). And what an agent's turn changed is a
+ledger and its blobs, files under `ide/changes/`
+([ide/20 — Reviewing agent changes](ide/20-reviewing-agent-changes.md)).
 
 A mismatch deletes `index.sqlite` and its `-wal` / `-shm` siblings and rebuilds. So does a file
 that lies: `Index::open` runs `PRAGMA quick_check` on an existing file, and anything but `ok` —
@@ -864,9 +827,9 @@ A single test asserts a full rebuild of a populated workspace succeeds with
 
 ## Bootstrap and seed
 
-Opening never migrates. There is one path in, and it is the same on a fresh machine and on the
-thousandth open — inside a major nothing needs converting, and the first major's migration is a tool
-of its own, run by the person ([Migrations](../contributing/migrations.md)).
+Opening never converts a file. There is one path in, and it is the same on a fresh machine and on the
+thousandth open: inside a major nothing needs converting
+([Compatibility](../reference/compatibility.md)).
 
 ```mermaid
 graph TB

@@ -54,7 +54,7 @@ credentials. There is no release train, and nothing publishes on its own.
 
 ## Compatibility
 
-- Releases follow Semantic Versioning, held stricter in 0.x: a patch fixes behaviour, a minor adds, and 1.0.0 is the first release allowed to change the contract incompatibly — with a migration tool ([Compatibility](../../reference/compatibility.md), [The first major release](../../reference/compatibility.md#the-first-major-release), [Migrations](../migrations.md)).
+- Releases follow Semantic Versioning from 1.0.0, the first release: a patch fixes behaviour, a minor adds, and only a major may change the contract incompatibly ([Compatibility](../../reference/compatibility.md), [A later major](../../reference/compatibility.md#a-later-major)).
 - The changelog carries the contract's movement: what was added under *Added*, a default that moved under *Changed*, what is retired under *Deprecated* ([Deprecation](../../reference/compatibility.md#deprecation)).
 - The build profiles, the CI and the scripts are not contract. Declare your change's compatibility in the pull request ([Keeping compatibility](../compatibility.md)).
 

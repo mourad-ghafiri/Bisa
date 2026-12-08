@@ -64,8 +64,8 @@ neighbours, the node's IDE routes, five leaf crates — `bisa-vcs`, `bisa-lsp`, 
 ## Compatibility
 
 - The IDE's routes and bus frames are [the HTTP API and its events](../../reference/compatibility.md#the-http-api-and-its-events); its command ids are [the keymap](../../reference/compatibility.md#the-keymap) — `keymap.overrides` is keyed by them; its keys are [settings keys](../../reference/compatibility.md#settings-keys); the browser's and Mobile Development's tools are [MCP tools](../../reference/compatibility.md#mcp-tools); the git and workstream verbs are [the command line](../../reference/compatibility.md#the-command-line). Layout, scrollback and other memories of this machine are not promised.
-- Inside 0.x a minor or patch release never breaks the public contract: add a route, a field, a command, a key.
-- Renaming a command id, a key or a route cannot be made by addition; it waits for 1.0.0, which brings a migration tool ([the first major release](../../reference/compatibility.md#the-first-major-release)).
+- A minor or patch release never breaks the public contract: add a route, a field, a command, a key.
+- Renaming a command id, a key or a route cannot be made by addition; it waits for the next major ([a later major](../../reference/compatibility.md#a-later-major)).
 - Declare the compatibility of your change in the pull request.
 
 ## Review focus

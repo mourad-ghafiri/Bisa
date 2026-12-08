@@ -541,7 +541,7 @@ export function GuardPanel() {
                 value={r.applies_to ?? "everywhere"}
                 aria-label={tr("settings-security-panels-applies")}
                 onChange={(e) => {
-                  // Everywhere is the absence of a scope: the field is left off the stored rule, as it always was.
+                  // Everywhere is the absence of a scope: the field is left off the stored rule.
                   const { applies_to: _was, ...rest } = r;
                   const host = e.target.value;
                   patch(HOSTS.includes(host) ? { ...rest, applies_to: host as GuardRule["applies_to"] } : (rest as GuardRule));

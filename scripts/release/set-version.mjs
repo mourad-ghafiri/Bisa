@@ -12,8 +12,8 @@
  * applies it, then prints the commands it leaves to you — the lockfiles and
  * the generated catalog page are rewritten by their own tools, never here.
  *
- *   node scripts/release/set-version.mjs 0.2.0            what would change
- *   node scripts/release/set-version.mjs 0.2.0 --write    change it
+ *   node scripts/release/set-version.mjs 1.1.0            what would change
+ *   node scripts/release/set-version.mjs 1.1.0 --write    change it
  */
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";

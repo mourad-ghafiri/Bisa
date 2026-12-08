@@ -1,13 +1,13 @@
 //! Agents (definitions: prompt + harness + model plan + skill and MCP
 //! references), Teams (agents + humans), Recall (owner-readable agent
-//! memory), and the runtime session roster (renamed from the old `/agents`).
+//! memory), and the runtime session roster.
 //!
 //! **An agent references skills and MCP servers; it does not contain them.**
-//! There used to be a `POST /agents/{id}/skills` that took markdown, which
-//! meant twenty agents following one checklist were twenty copies drifting
-//! apart. The library ([`crate::skills`]) and the registry ([`crate::mcp`])
-//! hold the content now, and the wiring routes here are the whole vocabulary:
-//! attach an id, detach an id.
+//! No route takes a skill's markdown for one agent: twenty agents following
+//! one checklist would be twenty copies drifting apart. The library
+//! ([`crate::skills`]) and the registry ([`crate::mcp`]) hold the content,
+//! and the wiring routes here are the whole vocabulary: attach an id, detach
+//! an id.
 
 use crate::dto::*;
 use crate::route_docs::RouteDoc;
@@ -471,7 +471,7 @@ async fn delete_team(
     Ok(Json(json!({"ok": true})))
 }
 
-// --- runtime sessions (the old /agents roster, renamed) ---------------------
+// --- runtime sessions --------------------------------------------------------
 
 /// Every session the engine drives, as presence folds it (`presence.rs`):
 /// the one status that leaves the engine, newest state change first. Finished

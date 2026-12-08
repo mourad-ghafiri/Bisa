@@ -136,8 +136,9 @@ impl Agent {
     }
 
     /// What a definition must hold to be made, beyond [`Self::validate`]: a
-    /// prompt. `validate` cannot ask it — it is also asked of records a
-    /// workspace already holds, and one made before this rule keeps working.
+    /// prompt. `validate` does not ask it — it judges an edit's result too,
+    /// and an edit is held to the prompt by [`Self::check_update`], which
+    /// reads what the edit changes.
     pub fn check_new(&self) -> Result<(), AgentError> {
         self.validate()?;
         if self.system_prompt.trim().is_empty() {
@@ -156,8 +157,10 @@ impl Agent {
     /// field that is equal was not changed, so a client that PATCHes the whole
     /// object back still succeeds.
     ///
-    /// No edit may turn a prompt blank; a record that already has none — made
-    /// before a prompt was asked for — is edited as any other.
+    /// No edit may turn a prompt blank. The rule reads the change, as every
+    /// rule here does: a record whose prompt is already blank — a file
+    /// emptied by hand — is renamed, switched off or given one like any
+    /// other.
     pub fn check_update(&self, next: &Agent) -> Result<(), AgentError> {
         if next.id != self.id {
             return Err(AgentError::Immutable("id"));
@@ -307,7 +310,7 @@ pub(crate) mod tests {
     }
 
     /// A new agent needs a prompt, and no edit may take one away; a record
-    /// made before the rule, with none, still validates and is still edited.
+    /// whose prompt is already blank still validates and is still edited.
     #[test]
     fn an_edit_may_not_blank_a_prompt() {
         let made = agent("developer", false);
@@ -316,8 +319,8 @@ pub(crate) mod tests {
         blank.system_prompt = "  \n".into();
         assert_eq!(blank.check_new(), Err(AgentError::EmptyPrompt));
         assert_eq!(made.check_update(&blank), Err(AgentError::EmptyPrompt));
-        // An older record with no prompt: valid, renamed, given one, and
-        // from then on kept.
+        // A record with no prompt — its file emptied by hand: valid,
+        // renamed, given one, and from then on kept.
         assert!(blank.validate().is_ok());
         let mut renamed = blank.clone();
         renamed.name = "Dev".into();

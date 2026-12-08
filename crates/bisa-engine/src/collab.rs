@@ -405,8 +405,7 @@ fn refuse_what_is_moot(inner: &Arc<Inner>, moot: impl Fn(&HeldMessage) -> bool) 
 /// carries — the secret exists in the code and nowhere else.
 ///
 /// A role that is not named is the workspace's (`collab.default_role`) —
-/// read here, so the route, the verb and the dialog agree. Each said *guest*
-/// for itself, and the setting was read by nothing.
+/// read here, so the route, the verb and the dialog agree.
 pub fn create_invite(
     inner: &Arc<Inner>,
     role: Option<MemberRole>,

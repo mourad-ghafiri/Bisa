@@ -262,7 +262,7 @@ export const PET_SIZE_DEFAULT = 100;
  *
  * Anything unusable — absent, `NaN`, a string, negative, absurd — becomes the
  * default rather than an error. This reads `localStorage`, which a person can
- * edit and a previous version can have written, and a pet that refuses to draw
+ * edit and another build can have written, and a pet that refuses to draw
  * because its size is unparseable is a worse outcome than one at 100%.
  */
 /**

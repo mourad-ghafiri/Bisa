@@ -14,10 +14,9 @@
 //!   `approval` step as done is only accepted once a policy-passing approving
 //!   Decision for that step is already in the local journal.
 //!
-//! A `governance.json` written by the lifecycle-shaped code (with `commit` and
-//! `acceptance` keys) is refused as `Unreadable` at open, not defaulted over
-//!: a policy silently replaced by the default is a policy nobody
-//! chose.
+//! A `governance.json` that names a gate nobody knows is `Unreadable`, not
+//! defaulted over: a policy silently replaced by the default is a policy
+//! nobody chose.
 
 use crate::error::StoreError;
 #[cfg(test)]
@@ -540,11 +539,11 @@ mod tests {
     }
 
     #[test]
-    fn an_old_governance_file_is_refused_as_unreadable() {
+    fn a_governance_file_naming_a_gate_nobody_knows_is_refused_as_unreadable() {
         let (_dir, ws) = ws();
         crate::paths::write_atomic(
             &ws.paths().governance_file(),
-            br#"{"commit":{"policy":"owner"},"acceptance":{"policy":"owner"},"escalation":{"policy":"owner"},"publish":{"policy":"owner"}}"#,
+            br#"{"nonesuch":{"policy":"owner"},"publish":{"policy":"owner"}}"#,
         )
         .unwrap();
         match ws.governance() {

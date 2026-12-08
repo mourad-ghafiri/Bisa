@@ -57,7 +57,7 @@ test("the readings of a hit are its longer ones, the longest first, then the pat
   assert.deepEqual(readingsOf(hit("x.rs", "not a list")), [reading("x.rs")]);
 });
 
-test("a path with one reading settles as it always did: the index's word needs nobody, a guess is the node's to confirm", async () => {
+test("a path with one reading settles in one step: the index's word needs nobody, a guess is the node's to confirm", async () => {
   const n = node({ "w1:target": [{ path: "target/out.log", dir: false }, { path: "target/debug", dir: true }] });
   const m = machine({});
   const listed = await settleLink(hit("src/a.rs", undefined, 42, 7), [APP], { ...n, ...m });

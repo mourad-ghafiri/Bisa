@@ -199,7 +199,7 @@ Coding agents read [AGENTS.md](AGENTS.md).
 
 - 🧭 [How to contribute](docs/contributing/how-to-contribute.md) and the [area guides](docs/contributing/areas/README.md)
 - 🔎 [Review](docs/contributing/review/README.md) — code, security, performance, licences, compatibility, docs
-- 🔒 [Compatibility](docs/reference/compatibility.md) — inside 0.x, a minor or patch release never breaks your workspace, scripts or integrations
+- 🔒 [Compatibility](docs/reference/compatibility.md) — from 1.0.0, a minor or patch release never breaks your workspace, scripts or integrations
 - 🛡️ Vulnerabilities are reported privately — [SECURITY.md](SECURITY.md)
 - 💬 Questions and ideas: GitHub Discussions · [SUPPORT.md](SUPPORT.md) · [Code of Conduct](CODE_OF_CONDUCT.md) · [Governance](GOVERNANCE.md)
 

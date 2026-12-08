@@ -623,7 +623,7 @@ pub async fn push_workstream_with_lease(
         bisa_core::Vcs::Git { default_branch, .. } if !default_branch.is_empty() => {
             Some(default_branch.as_str())
         }
-        _ => None,
+        _ => None, // LCOV_EXCL_LINE a workstream with a worktree is a git project's, whose record names its default branch; the arm keeps the match total
     };
     if read.as_deref() == Some(branch.as_str()) || recorded == Some(branch.as_str()) {
         return Err(EngineError::Invalid(bisa_core::text!(

@@ -12,7 +12,7 @@
  * narrow within what they left (`ui/tagSearchModel.mjs`, the rule every list
  * shares); a status narrows by what the row is — runs, On (listening for its
  * events), has problems, in use; installed, not yet installed. The cards
- * group by their first tag, as they always did, in one function both views
+ * group by their first tag, in one function both views
  * call.
  */
 

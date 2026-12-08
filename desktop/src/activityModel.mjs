@@ -638,8 +638,7 @@ function titledWords(e) {
 }
 
 /**
- * The live words for a stored engine fact — and never a throw. The feed is
- * written by every version of the code that ever ran here; a payload whose
+ * The live words for a stored engine fact — and never a throw. A payload whose
  * shape this build did not expect still gets its type as a dim line, so one
  * stored row cannot take the whole page down. `engineLine` guards every
  * field it reads; this is the belt for the one it does not.

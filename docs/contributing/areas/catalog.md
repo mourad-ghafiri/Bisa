@@ -55,7 +55,7 @@ generated from the same parse that installs an entry.
 ## Compatibility
 
 - The catalog's content is not contract: which agents, skills, teams, templates, connectors, addons and pets ship may change in any release, and an upgrade never touches what a person installed — except a built-in connector, which is refreshed to the bundle's revision with its accounts and steps kept ([Workflow, connector and catalog files](../../reference/compatibility.md#workflow-connector-and-catalog-files)).
-- The shapes are: a template is a workflow definition and a built-in connector a connector definition, so every later release of the line accepts what an earlier one did, and a new key is optional.
+- The shapes are: a template is a workflow definition and a built-in connector a connector definition, so every later release of the major accepts what an earlier one did, and a new key is optional.
 - `bisa catalog` and the catalog routes are [the command line](../../reference/compatibility.md#the-command-line) and [the HTTP API](../../reference/compatibility.md#the-http-api-and-its-events). Declare your change's compatibility in the pull request ([Keeping compatibility](../compatibility.md)).
 
 ## Review focus

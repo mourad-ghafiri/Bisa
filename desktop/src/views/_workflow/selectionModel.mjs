@@ -161,7 +161,7 @@ function narrow(sel, keepStep, keepFlow) {
 
 /**
  * A selection as the memory or a link gives it back, made safe to open on:
- * a bare id — how it was always written — or a step or a flow by shape; a
+ * a bare id — how the memory and a link write a step — or a step or a flow by shape; a
  * many, or anything else, is nothing.
  * @param {unknown} raw
  */
@@ -185,7 +185,7 @@ export function storedSelection(sel) {
 
 /**
  * The name a properties pane keeps its scroll under: each step's page its
- * own — `properties:<id>`, as it was always spelt — a flow's its own too,
+ * own — `properties:<id>` — a flow's its own too,
  * and the workflow's the bare name.
  * @param {unknown} sel
  */

@@ -40,7 +40,7 @@ does and does not do today is one page: [Feature status](../feature-status.md).
 | 16 | [The setup gate](16-setup-gate.md) | What the platform needs before it can work — git, a harness and the three core agents — checked at start, put in front of everything until it is there, with the official way to install each and the fixes the node vouches for |
 | 17 | [Internationalisation](17-internationalisation.md) | A sentence is data — a `Text`, an id and its arguments — rendered in the person's language at the edges that talk to people; one Fluent catalog under `locales/`, read by the crates and the desktop alike; English shipped, a language a folder; what is never translated; the ratchet that holds the sources to it |
 | 18 | [Addons](18-addons.md) | A folder of HTML that floats over the desktop as a window: the manifest, the record (kind 33407), the three walls, the bridge and its permissions, what travels |
-| 19 | [Drawings](19-drawings.md) | A picture on a canvas beside Notes: the record (kind 33401, reissued), vector only and travelling; the Excalidraw canvas, templates and shape libraries; the seven drawing tools and what the desktop performs; who may draw; the repository without a pull |
+| 19 | [Drawings](19-drawings.md) | A picture on a canvas beside Notes: the record (kind 33401), vector only and travelling; the Excalidraw canvas, templates and shape libraries; the seven drawing tools and what the desktop performs; who may draw; the repository without a pull |
 | crates | [The crates](crates/README.md) | One page per crate and one for the desktop: every module, every invariant and its test, every extension point |
 | ide | [The Project IDE](ide/README.md) | The editor, git, graph, terminals, workstreams, code host, agents in the IDE |
 
@@ -59,13 +59,12 @@ never the truth.
 
 **2. Forward only; nothing breaks inside a major.**
 A shape grows by addition — a new field has a default, a new value sits beside the old, a number is
-never reused. What one release reads, every later release of that major reads: inside 0.x a minor or
+never reused. What one release reads, every later release of that major reads: a minor or
 a patch never breaks the workspace on disk, the wire, the HTTP API, the CLI, MCP, the settings or the
-addon API. A change that cannot be made by addition waits for the next major, which brings its
-migration. The promise is [Compatibility](../reference/compatibility.md); how a change keeps it is
-[Keeping compatibility](../contributing/compatibility.md). (Before 0.1.0, the first public release,
-the rule was the opposite — a shape changed by becoming the new shape — and the pages record what
-that removed.)
+addon API. A change that cannot be made by addition waits for the next major. 1.0.0 is the first
+release and the baseline: nothing from before it is read. The promise is
+[Compatibility](../reference/compatibility.md); how a change keeps it is
+[Keeping compatibility](../contributing/compatibility.md).
 
 **3. Every domain invariant is enforced in exactly one place, and that place is `bisa-core`.**
 Not in a route handler, not in a database constraint, not in the UI. Constraints in the schema and

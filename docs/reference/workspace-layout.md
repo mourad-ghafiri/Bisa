@@ -116,13 +116,12 @@ machine; the OS keyring holds them only with `BISA_KEYSTORE=keyring`.
 Bootstrap on open, in order: the owner member, the General Agent and the Workflow Agent, the `general` channel — each
 ensured on presence of its file, so a workspace with an unreadable definition elsewhere still opens
 with something that answers. The owner key alone can refuse an open. A goal snapshot or a run
-written by a shape of the code from before 0.1.0 is refused by name when read and skipped by name by
+this build cannot read is refused by name when read and skipped by name by
 every list and the rebuild; a `members.json`, an `invites.json`, a `held.json`, a `general` snapshot
 or a settings layer the open cannot read is moved under `quarantine/` and made again or started
 empty, a `governance.json` it cannot read is read
-as the owner's alone — each named on `GET /workspace` and by `bisa workspace check`; a run, a work
-item or a journal fact filed in the older goal-only shape is unreadable; there is no conversion.
-From 0.1.0 a record only grows ([Compatibility](compatibility.md)).
+as the owner's alone — each named on `GET /workspace` and by `bisa workspace check`; there is no
+conversion. A record only grows ([Compatibility](compatibility.md)).
 
 ## Nothing runs in `~/.bisa` itself
 
@@ -136,6 +135,6 @@ for the Workflow Agent's design session and for a `check` command when the goal 
 ## Upgrades
 
 `SCHEMA_VERSION` is a cache-invalidation marker, not a ladder: a release that changes the index
-rebuilds it from the files. Inside 0.x the files only grow, so a later release opens the workspace as
-it is; going back to an earlier release is not promised — restore the copy you took before upgrading.
-The first major release brings its migration ([Compatibility](compatibility.md)).
+rebuilds it from the files. Inside a major the files only grow, so a later release opens the workspace as
+it is; going back to an earlier release is not promised — restore the copy you took before upgrading
+([Compatibility](compatibility.md)).

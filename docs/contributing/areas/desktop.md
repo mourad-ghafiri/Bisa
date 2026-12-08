@@ -56,8 +56,8 @@ its test.
 
 ## Compatibility
 
-- The desktop's code, the window's place and what each screen remembers are not promised ([Not promised in 0.x](../../reference/compatibility.md#not-promised-in-0x)); a remembered choice of another version is never reinterpreted.
-- What is promised here: every keymap command id — `keymap.overrides` is keyed by them ([The keymap](../../reference/compatibility.md#the-keymap)) — and the settings keys the panels write ([Settings keys](../../reference/compatibility.md#settings-keys)). A new command or key is additive; renaming an id waits for 1.0.0.
+- The desktop's code, the window's place and what each screen remembers are not promised ([Not promised](../../reference/compatibility.md#not-promised)); a remembered choice of another version is never reinterpreted.
+- What is promised here: every keymap command id — `keymap.overrides` is keyed by them ([The keymap](../../reference/compatibility.md#the-keymap)) — and the settings keys the panels write ([Settings keys](../../reference/compatibility.md#settings-keys)). A new command or key is additive; renaming an id waits for the next major.
 - The desktop is a client of [the HTTP API](../../reference/compatibility.md#the-http-api-and-its-events) like any other: it ignores fields and codes it does not know and switches on an error's `code`.
 - Declare your change's compatibility in the pull request ([Keeping compatibility](../compatibility.md)).
 

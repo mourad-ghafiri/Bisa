@@ -581,8 +581,7 @@ fn split_artifact_spec(spec: &str) -> (&str, Option<&str>) {
 /// window shows follows at once — and in the record otherwise. A read is
 /// **up to `at`**, the newest moment its reader was shown, or up to now
 /// when none is named; the mark as it stands is handed back. `at` rides to
-/// the node only when one is named: a node from before it refuses a key it
-/// does not know.
+/// the node only when one is named.
 async fn mark(
     ctx: &Ctx,
     ws: &Workspace,

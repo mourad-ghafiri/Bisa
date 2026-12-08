@@ -103,9 +103,9 @@ export function placementOf(box, viewport) {
 
 /**
  * A stored value as a placement, or the fallback. Exactly the four fields,
- * the two edges, finite offsets at or past zero — anything else, an earlier
- * shape included, is not a placement and takes the fallback. The result is a
- * fresh object, never the value handed in.
+ * the two edges, finite offsets at or past zero — anything else is not a
+ * placement and takes the fallback. The result is a fresh object, never the
+ * value handed in.
  * @template T
  * @param {unknown} value
  * @param {T} fallback

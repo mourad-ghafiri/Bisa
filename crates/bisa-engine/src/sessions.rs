@@ -528,8 +528,8 @@ pub(crate) mod child {
     }
 
     /// Whether the process leads a process group of its own — what a child
-    /// the engine spawned does, and what a child recorded by an older
-    /// engine, or one that put itself elsewhere, does not.
+    /// the engine spawned does, and what one that put itself elsewhere does
+    /// not.
     fn leads_group(pid: rustix::process::Pid) -> bool {
         rustix::process::getpgid(Some(pid)).is_ok_and(|pgid| pgid == pid)
     }
@@ -594,6 +594,51 @@ pub(crate) mod child {
         fn a_pid_nobody_runs_is_not_ours() {
             // No process can have this pid on any machine this runs on.
             assert!(!is_still_ours(u32::MAX - 1, 0, 100));
+        }
+
+        /// A child that leads a group of its own — what a spawn of the
+        /// engine's makes — is told with its group: what it started goes
+        /// with it.
+        #[test]
+        fn a_child_that_leads_its_group_is_terminated_with_what_it_started() {
+            use std::io::BufRead as _;
+            use std::os::unix::process::{CommandExt, ExitStatusExt};
+            // A shell that starts a command of its own, says which, and
+            // waits on it: a harness and its tool.
+            let mut child = std::process::Command::new("sh")
+                .args(["-c", "sleep 300 & echo $!; wait"])
+                .process_group(0)
+                .stdout(std::process::Stdio::piped())
+                .spawn()
+                .unwrap();
+            let mut said = String::new();
+            std::io::BufReader::new(child.stdout.take().unwrap())
+                .read_line(&mut said)
+                .unwrap();
+            let started: u32 = said.trim().parse().expect("the pid of what it started");
+            let pid = child.id();
+            assert!(alive(pid, true), "it leads a group that is there");
+            assert!(alive(started, false), "and what it started runs");
+            // Reaped as it ends, so the wait inside `terminate` sees it go.
+            let reaped = std::thread::spawn(move || child.wait().unwrap());
+            terminate(pid, true);
+            let status = reaped.join().unwrap();
+            assert_eq!(
+                status.signal(),
+                Some(rustix::process::Signal::TERM.as_raw()),
+                "ended by the group's SIGTERM: {status:?}"
+            );
+            // What it started is nobody's child now: the system reaps it.
+            let deadline = std::time::Instant::now() + Duration::from_secs(10);
+            while alive(started, false) && std::time::Instant::now() < deadline {
+                std::thread::sleep(Duration::from_millis(20));
+            }
+            let outlived = alive(started, false);
+            if outlived {
+                // Nothing of this test's is left running, whatever it found.
+                signal(started, false, rustix::process::Signal::KILL);
+            }
+            assert!(!outlived, "what it started went with it");
         }
     }
 }
@@ -1131,7 +1176,7 @@ fn note_terminated(
         .map(|goal| Home::Goal { goal })
         .or(entry.place.run.map(|run| Home::Run { run }));
     let Some(home) = home else {
-        return;
+        return; // LCOV_EXCL_LINE a session of no goal and no run has no home to say it on; the termination itself is the goal's test
     };
     let text = bisa_core::text!(
         "engine-session-terminated-at-deadline",

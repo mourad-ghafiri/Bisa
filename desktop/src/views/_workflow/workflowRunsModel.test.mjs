@@ -37,7 +37,6 @@ test("a run an event started says which kind of event, and the detail the node g
   assert.equal(by("schedule", "Mon 09:00"), "by schedule", "a kind that takes no detail says none");
   assert.equal(by("carrier_pigeon"), "by an event", "a kind this build has no word for");
   assert.equal(by("toString"), "by an event", "nor a word that only looks like one");
-  assert.equal(startedBy(run("r1", "done", { trigger: "01J00000000000000000TRIG42" })), "by you", "the retired trigger field is not read");
 });
 
 test("a run a start event began reads as the plan's words: by schedule, by message from Maya, by signal report.ready, by run #4, test", () => {

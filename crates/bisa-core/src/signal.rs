@@ -100,15 +100,6 @@ mod tests {
     }
 
     #[test]
-    fn a_signal_shaped_by_the_trigger_era_is_refused() {
-        let old = serde_json::json!({
-            "id": "01S", "trigger": "01T", "topic": "webhook", "at": 0,
-            "payload": {}, "scope": {"scope": "workspace"}
-        });
-        assert!(serde_json::from_value::<Signal>(old).is_err());
-    }
-
-    #[test]
     fn a_signal_is_heard_as_it_was_recorded() {
         let s = signal();
         let heard = s.heard();

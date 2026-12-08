@@ -57,7 +57,7 @@ TOML files in the catalog.
 
 ## Compatibility
 
-- A connector definition is one of the files a person writes: a definition a release accepts is accepted, and means the same, by every later release of the line ([Workflow, connector and catalog files](../../reference/compatibility.md#workflow-connector-and-catalog-files)). It grows by an optional key, or by a new scheme, body kind or parameter kind beside the old ones; renaming a key or changing what one means waits for 1.0.0.
+- A connector definition is one of the files a person writes: a definition a release accepts is accepted, and means the same, by every later release of the major ([Workflow, connector and catalog files](../../reference/compatibility.md#workflow-connector-and-catalog-files)). It grows by an optional key, or by a new scheme, body kind or parameter kind beside the old ones; renaming a key or changing what one means waits for the next major.
 - `bisa connector` and the `/connectors` routes, with the status each refusal answers, are [the command line](../../reference/compatibility.md#the-command-line) and [the HTTP API](../../reference/compatibility.md#the-http-api-and-its-events).
 - The forty-five built-ins are catalog content, not contract: one may change in a minor. An installed copy is refreshed at the engine's start when the bundle's `revision` is higher — its accounts, secrets and steps kept; the slug and the operation ids are the contract a workflow step relies on. A peer on an earlier release sets the refreshed snapshot aside, as mixed releases already do.
 - Declare your change's compatibility in the pull request ([Keeping compatibility](../compatibility.md)).

@@ -180,17 +180,3 @@ call or an outside message carries, instead of a generative model's one line. **
 what the rules did not**: a rule's `deny` still refuses, an `ask` still asks, and the classifier's own
 verdict — from any provider — only ever turns a call the rules left undecided into an allow, a hold,
 or a question for you.
-
-## A workspace written before it had this name
-
-The Decision-Making Agent was renamed before 0.1.0, the first public release, and nothing was
-migrated. A development workspace written while it went by its earlier name reads as follows:
-
-| What was stored | What happens |
-|---|---|
-| a workflow, or a run, with its own switch on | refused by name when it is read: the file names a field the platform no longer knows |
-| an agent with its own switch on | opens with the switch off — switch it on again in its edit form |
-| the security classifier set to it by its earlier word | reads as the default, the classifier agent — set it again in Settings › Security › Classifier |
-| the judgements already recorded | read back unchanged |
-
-A development workspace is started again with `scripts/reset-dev-workspace`.

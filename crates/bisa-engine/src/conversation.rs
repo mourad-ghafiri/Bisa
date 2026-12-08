@@ -1067,7 +1067,7 @@ fn dispatch_to(
 
         let key = (scope.to_string(), agent.id.to_string());
         // Which message this wake is for, when a release named it; an
-        // ordinary wake is handed the newest, as it always was.
+        // ordinary wake is handed the newest.
         if released {
             inner
                 .conversation
@@ -2641,7 +2641,7 @@ fn refuse_toolless_owner(inner: &Arc<Inner>, scope: &str, agent: &bisa_core::Age
 /// [`failure_words`] first. The note lands on a conversation surface — a
 /// conversation of any origin, a goal's thread; in a channel, where an
 /// unaddressed message wakes the default agent as best effort, the failure
-/// stays a line in the log as before and only the bus settles: a note on
+/// stays a line in the log and only the bus settles: a note on
 /// every message of a room whose harness is away would be noise.
 fn say_turn_failed(inner: &Arc<Inner>, scope: &str, agent_id: &str, note: bisa_core::Text) {
     let Ok(agent) = AgentId::new(agent_id) else {

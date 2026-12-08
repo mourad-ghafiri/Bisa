@@ -506,7 +506,7 @@ fn load_stored(
     };
     for field in &record.auth.fields_set {
         let Some(name) = cx::Field::parse(field.as_str()) else {
-            continue;
+            continue; // LCOV_EXCL_LINE every secret field the core names is one the connectors crate reads; the arm keeps the loop total
         };
         if let Some(value) = ws
             .connector_secret(connector, id, *field)

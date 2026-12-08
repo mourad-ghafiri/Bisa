@@ -56,8 +56,8 @@ is the client that dials a server a person registered and reports what answered,
 ## Compatibility
 
 - [MCP tools](../../reference/compatibility.md#mcp-tools) are public: every tool name and the inputs it accepts, in each scope; a tool's description is not promised. A server's registry entry is a record of [the workspace on disk](../../reference/compatibility.md#the-workspace-on-disk), and its routes are [the HTTP API and its events](../../reference/compatibility.md#the-http-api-and-its-events).
-- Inside 0.x a minor or patch release never breaks the public contract: add tools and optional inputs.
-- Renaming a tool, removing an input, making one required or moving a tool out of a scope cannot be made by addition; it waits for 1.0.0, which brings a migration tool ([the first major release](../../reference/compatibility.md#the-first-major-release)).
+- A minor or patch release never breaks the public contract: add tools and optional inputs.
+- Renaming a tool, removing an input, making one required or moving a tool out of a scope cannot be made by addition; it waits for the next major ([a later major](../../reference/compatibility.md#a-later-major)).
 - Declare the compatibility of your change in the pull request.
 
 ## Review focus

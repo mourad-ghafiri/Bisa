@@ -358,31 +358,31 @@ export function adoptIncoming(local, confirmed, incoming) {
 /**
  * A parked draft as the storage holds it: the text, and the hash of the note
  * it was typed against — so a draft restored later is known to be typed over
- * a note that has moved since, or not. An older build parked the bare text;
- * it is read as a draft of unknown base.
+ * a note that has moved since, or not. A stored value that is no draft —
+ * changed by hand — is none.
  * @param {string} raw
- * @returns {{body: string, base_hash: string | null}}
+ * @returns {{body: string, base_hash: string} | null}
  */
 export function parseDraft(raw) {
   try {
     const parsed = JSON.parse(raw);
-    if (parsed && typeof parsed === "object" && typeof parsed.body === "string") {
-      return { body: parsed.body, base_hash: typeof parsed.base_hash === "string" ? parsed.base_hash : null };
+    if (parsed && typeof parsed === "object" && typeof parsed.body === "string" && typeof parsed.base_hash === "string") {
+      return { body: parsed.body, base_hash: parsed.base_hash };
     }
   } catch {
-    // Not JSON: an older build's bare text.
+    // Not JSON: no draft.
   }
-  return { body: raw, base_hash: null };
+  return null;
 }
 
 /**
  * What the editor opens with when a draft was parked for the note: no draft,
  * or one that says what the note says, is the note; a draft typed against
  * **this** text is restored and may save as it is typed into; a draft typed
- * against another text — or against nobody knows what — is restored as a
- * conflict, for the person to decide, and never autosaved: a draft from a
- * window that closed must not erase what an agent wrote since.
- * @param {{body: string, base_hash: string | null} | null | undefined} draft
+ * against another text is restored as a conflict, for the person to decide,
+ * and never autosaved: a draft from a window that closed must not erase what
+ * an agent wrote since.
+ * @param {{body: string, base_hash: string} | null | undefined} draft
  * @param {{body: string, hash: string}} note
  * @returns {{body: string, conflict: boolean, restored: boolean}}
  */
@@ -539,9 +539,9 @@ export function scopeQuery(scope) {
    reason every other model in this app gives: `node --test` imports this file
    with no build step, and what a stored preference is *allowed to be* is a
    fact worth a test. The store reads `localStorage`, which a person can edit
-   by hand and an older build can have written — so these clamp rather than
-   validate. A note editor that refuses to draw because a preference will not
-   parse is a worse outcome than one at the default.
+   by hand — so these clamp rather than validate. A note editor that refuses
+   to draw because a preference will not parse is a worse outcome than one at
+   the default.
 --------------------------------------------------------------------------- */
 
 /** The three ways to look at a note, in the order the segmented control draws. */

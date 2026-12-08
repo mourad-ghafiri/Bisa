@@ -61,9 +61,9 @@ run effect, arms waits and boundary events, and dispatches signals.
 
 ## Compatibility
 
-- Definitions are public ([workflow, connector and catalog files](../../reference/compatibility.md#workflow-connector-and-catalog-files)): a definition a release accepts is accepted, and means the same, by every later release of the line. An earlier release refuses, by name, a definition that uses something added later — the stated limit.
-- Inside 0.x a minor or patch release never breaks the public contract: add optional keys, step kinds, start events, conditions, topics and engine events ([the HTTP API and its events](../../reference/compatibility.md#the-http-api-and-its-events)); a topic's word is never renamed. The catalog's content may change in any release; an upgrade never changes an installed copy.
-- A change that cannot be made by addition waits for 1.0.0, which brings a migration tool ([the first major release](../../reference/compatibility.md#the-first-major-release)).
+- Definitions are public ([workflow, connector and catalog files](../../reference/compatibility.md#workflow-connector-and-catalog-files)): a definition a release accepts is accepted, and means the same, by every later release of the major. An earlier release refuses, by name, a definition that uses something added later — the stated limit.
+- A minor or patch release never breaks the public contract: add optional keys, step kinds, start events, conditions, topics and engine events ([the HTTP API and its events](../../reference/compatibility.md#the-http-api-and-its-events)); a topic's word is never renamed. The catalog's content may change in any release; an upgrade never changes an installed copy.
+- A change that cannot be made by addition waits for the next major ([a later major](../../reference/compatibility.md#a-later-major)).
 - Declare the compatibility of your change in the pull request.
 
 ## Review focus

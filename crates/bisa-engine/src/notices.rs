@@ -947,7 +947,13 @@ mod tests {
                 id: goal.to_string()
             })
         );
-        assert!(!InboxKind::ALL.iter().any(|k| k.as_str() == "trigger"));
+        // Every kind's word is the word its row carries on the wire.
+        for kind in InboxKind::ALL {
+            assert_eq!(
+                serde_json::to_value(kind).unwrap(),
+                serde_json::json!(kind.as_str())
+            );
+        }
         let wf: bisa_core::WorkflowId = "01DX5ZZKBKACTAV9WEVGEMMVRZ".parse().unwrap();
         let designed = EngineEvent::global(EnginePayload::WorkflowChanged {
             workflow: wf,

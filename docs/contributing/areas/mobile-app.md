@@ -41,8 +41,8 @@ and the words reserved for it.
 
 ## Compatibility
 
-- A client speaks [the collaboration wire](../../reference/compatibility.md#the-collaboration-wire): every GEP kind's number is promised and never reused. Nodes on different minor releases in one shared workspace are [not promised in 0.x](../../reference/compatibility.md#not-promised-in-0x).
-- The Rust crates' APIs are internals, not contract ([Not promised in 0.x](../../reference/compatibility.md#not-promised-in-0x)); a client that embeds `bisa-guest` builds against a version of it.
+- A client speaks [the collaboration wire](../../reference/compatibility.md#the-collaboration-wire): every GEP kind's number is promised and never reused. Nodes on different minor releases in one shared workspace are [not promised](../../reference/compatibility.md#not-promised).
+- The Rust crates' APIs are internals, not contract ([Not promised](../../reference/compatibility.md#not-promised)); a client that embeds `bisa-guest` builds against a version of it.
 - The wire grows by addition — a new kind, a new control word, a new `client` value; declare a change's compatibility in the pull request ([Keeping compatibility](../compatibility.md)).
 
 ## Review focus

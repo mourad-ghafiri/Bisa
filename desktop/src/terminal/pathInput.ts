@@ -11,7 +11,7 @@
  * `api.pasteImageToTemp`); what is typed, and how a path is quoted, is
  * `pastedPathsModel`'s. Everything goes through `term.paste` — the door a
  * paste takes, bracketed when the program asked for it — never around it.
- * A paste of plain text is left to xterm exactly as before: it is not
+ * A paste of plain text is left to xterm: it is not
  * touched, and not delayed by a question to the shell.
  */
 

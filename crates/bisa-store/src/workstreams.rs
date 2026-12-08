@@ -412,10 +412,9 @@ mod tests {
         let p = ws
             .create_project(NewProject::managed("app").unwrap())
             .unwrap();
-        // A record written by another shape of the code: a path and a
-        // backing, no kind. Nothing converts it; the rebuild names it and
-        // goes on, so an upgrade never turns one torn record into a
-        // workspace that will not open.
+        // A record that is no workstream's: a path and a backing, no kind.
+        // Nothing converts it; the rebuild names it and goes on, so one
+        // torn record never becomes a workspace that will not open.
         let id = WorkstreamId::from_ulid(ulid::Ulid::from_parts(3, 1));
         let path = ws
             .project_paths(&p)

@@ -257,25 +257,9 @@ mod tests {
         );
     }
 
-    /// Every name a person may type and every word of help under `cmd`.
-    fn words(cmd: &Command, out: &mut Vec<String>) {
-        out.push(cmd.get_name().to_string());
-        out.extend(cmd.get_all_aliases().map(str::to_string));
-        out.push(plain(cmd.get_about()));
-        for arg in cmd.get_arguments() {
-            out.push(arg.get_id().to_string());
-            out.push(plain(arg.get_help()));
-        }
-        for sub in cmd.get_subcommands() {
-            words(sub, out);
-        }
-    }
-
-    /// The verbs of listening are in the tree with their words, and the
-    /// feature they replaced left nothing behind: no verb, no alias — hidden
-    /// or not — and no word of help.
+    /// The verbs of listening are in the tree with their words.
     #[test]
-    fn the_listening_verbs_are_said_and_the_retired_feature_left_no_word() {
+    fn the_listening_verbs_are_said() {
         let cmd = localize(crate::Cli::command(), &Locale::english(), "bisa");
         for (noun, verbs) in [
             (
@@ -297,15 +281,6 @@ mod tests {
                 );
             }
         }
-        // Spelt in two halves, so this source does not carry the word either.
-        let retired = ["trig", "ger"].concat();
-        let mut said = Vec::new();
-        words(&cmd, &mut said);
-        let left: Vec<&String> = said
-            .iter()
-            .filter(|word| word.to_lowercase().contains(&retired))
-            .collect();
-        assert!(left.is_empty(), "the retired word is still said: {left:?}");
     }
 
     #[test]

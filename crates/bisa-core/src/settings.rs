@@ -1044,7 +1044,7 @@ pub static REGISTRY: std::sync::LazyLock<Vec<SettingDef>> = std::sync::LazyLock:
         // an unattended run is not one a person answers *Allow Bash?* for —
         // the guard's rules first as ever, a `read` step read-only still;
         // `step`: every step's own ceiling stands, and what is above it is
-        // `goals.auto.permissions`'s to settle — the earlier behaviour.
+        // `goals.auto.permissions`'s to settle.
         def!(
             "goals.auto.ceiling",
             Choice(&["exec", "step"]),
@@ -2053,15 +2053,6 @@ mod tests {
                 Err(SettingsError::InvalidValue { .. })
             ));
         }
-    }
-
-    #[test]
-    fn the_classifiers_retired_provider_word_is_refused() {
-        let retired = json!("decision_maker"); // terminology-lint-ignore: decision-maker - proves the retired word is refused
-        assert!(matches!(
-            check_write("security.classifier.provider", Scope::Workspace, &retired),
-            Err(SettingsError::InvalidValue { .. })
-        ));
     }
 
     // added by the coverage pass: settings.rs

@@ -65,7 +65,7 @@ test("the trust line reads the node's answer and Approve appears only when somet
 test("a changed script reads between the text approved here and the text now — never a trusted one, nor one never approved", () => {
   assert.deepEqual(approvedDiff({ phase: "pre_create", command: "echo two", trusted: false, approved_text: "echo one" }), { approved: "echo one", current: "echo two" });
   assert.equal(approvedDiff({ phase: "pre_create", command: "echo one", trusted: true, approved_text: "echo one" }), null, "trusted: nothing to read");
-  assert.equal(approvedDiff({ phase: "pre_create", command: "echo two", trusted: false }), null, "never approved here, or an older node: the whole text, as before");
+  assert.equal(approvedDiff({ phase: "pre_create", command: "echo two", trusted: false }), null, "never approved here: the whole text");
   assert.equal(approvedDiff({ phase: "pre_create", command: "echo two", trusted: false, approved_text: null }), null);
   assert.equal(approvedDiff({ phase: "pre_create", command: "same", trusted: false, approved_text: "same" }), null, "an equal text is no diff");
   assert.equal(approvedDiff(undefined), null);

@@ -281,8 +281,7 @@ fn scope_of(event: &EngineEvent) -> SignalScope {
 /// What a run event carries, whatever the run did: every key, `null` where
 /// the change lacks it, built in one place — the table the guide and the
 /// designer's form copy. `change` says what happened (`queued`, `started`,
-/// `ended`, `step`); an occurrence written before the word existed is an
-/// end, as `RunFilter::hears` reads it.
+/// `ended`, `step`), and `RunFilter::hears` reads it.
 pub(crate) struct RunMove<'a> {
     pub run: RunId,
     pub workflow: bisa_core::WorkflowId,
@@ -323,9 +322,8 @@ pub(crate) fn run_payload(m: &RunMove<'_>) -> Value {
     })
 }
 
-/// A run that ended, as a `run` start, wait or boundary hears it — the one
-/// run event there was before the others were named: its payload says
-/// `change: ended` beside what it always said.
+/// A run that ended, as a `run` start, wait or boundary hears it: its
+/// payload says `change: ended` beside the outcome.
 fn run_end(event: &EngineEvent) -> Option<Heard> {
     let (run, workflow, outcome) = match &event.payload {
         EnginePayload::RunFinished {

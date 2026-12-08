@@ -134,7 +134,7 @@ check(
 )
 check(
     "pragma excuses a term that carries a hyphen",
-    scan('let old = json!({"decision_maker": true}); // terminology-lint-ignore: decision-maker - proves the retired word is refused'),
+    scan('let field = answer["decision_maker"]; // terminology-lint-ignore: decision-maker - a third-party field name'),
     [],
 )
 check(

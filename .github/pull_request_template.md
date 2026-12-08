@@ -21,7 +21,7 @@ Closes #
 - [ ] **No contract change** — nothing in docs/reference/compatibility.md § Surface by surface changes.
 - [ ] **Adds to the contract** — what is added:
 - [ ] **Deprecates** — what, what replaces it, and the removal issue:
-- [ ] **Breaks** — this cannot be merged into 0.x; it waits for 1.0.0 (say why no additive way exists):
+- [ ] **Breaks** — this cannot be merged into a minor or a patch; it waits for the next major (say why no additive way exists):
 
 ## Tests
 

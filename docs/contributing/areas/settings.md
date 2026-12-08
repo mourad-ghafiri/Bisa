@@ -57,7 +57,7 @@ page generated from the registry.
 
 - Every key, its kind, the scopes it may be set at and its choices are public contract ([Settings keys](../../reference/compatibility.md#settings-keys)); the three files are part of [the workspace on disk](../../reference/compatibility.md#the-workspace-on-disk); the `/settings` routes and `bisa settings` are [the HTTP API](../../reference/compatibility.md#the-http-api-and-its-events) and [the command line](../../reference/compatibility.md#the-command-line).
 - A change stays additive: a new key, or a new choice beside the old ones. A default changes only in a minor release, named under *Changed* in `CHANGELOG.md` — never in a patch.
-- Renaming or removing a key, narrowing its scopes or removing a choice cannot be made by addition: the key is deprecated and still read for the rest of 0.x, and the removal waits for 1.0.0, which brings a migration tool ([Deprecation](../../reference/compatibility.md#deprecation), [Keeping compatibility](../compatibility.md)).
+- Renaming or removing a key, narrowing its scopes or removing a choice cannot be made by addition: the key is deprecated and still read for the rest of the major, and the removal waits for the next one ([Deprecation](../../reference/compatibility.md#deprecation), [Keeping compatibility](../compatibility.md)).
 - Declare your change's compatibility in the pull request.
 
 ## Review focus

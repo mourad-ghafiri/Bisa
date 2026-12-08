@@ -853,12 +853,10 @@ pub async fn run_work_item(inner: Arc<Inner>, mut spec: WorkItemSpec) {
     // with `create_project`), and no workstream is opened for a session that
     // has nowhere to commit.
     //
-    // There used to be a third answer — a caller-supplied `cwd`, defaulting
-    // to the workspace root, optionally copied into `run/iso/<item>` when the
-    // item asked to be isolated. Every part of that was wrong: the default
-    // handed an agent the journal, the index and the key files. The goal's
-    // folder answers all of it: it is the goal's, it is not truth, and it is
-    // still there when the run ends.
+    // There is no third answer — no caller-supplied `cwd`, and never the
+    // workspace root, which would hand an agent the journal, the index and
+    // the key files. The goal's folder answers all of it: it is the goal's,
+    // it is not truth, and it is still there when the run ends.
     // `TMPDIR` keeps a tool's scratch inside the home instead of in the
     // system temp directory, where it outlives the run and belongs to nobody.
     // The home's scratch folder is exactly that — scratch. Well-behaved tools

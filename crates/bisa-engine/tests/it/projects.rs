@@ -3677,7 +3677,7 @@ async fn statuses_start_with_the_primary_which_commits_but_never_closes() {
     let inner = engine.inner();
     let primary = bisa_core::WorkstreamId::primary_of(project.id);
 
-    let statuses = bisa_engine::ide::git::workstream_statuses(inner, Some(project.id))
+    let statuses = bisa_engine::ide::git::workstream_statuses(inner)
         .await
         .unwrap();
     assert_eq!(statuses.len(), 1, "a fresh project has exactly its primary");
@@ -5135,6 +5135,8 @@ async fn the_status_is_never_stale_after_a_write_to_the_index() {
             .unwrap()
     };
     // Read once: what follows is asked well inside the cache's time.
+    assert_eq!(counts(&read().await), (0, 0, 2));
+    // Asked again with nothing done between, the answer is the one held.
     assert_eq!(counts(&read().await), (0, 0, 2));
 
     projects::stage_in(inner, w.id, vec!["cart.rs".into()])

@@ -39,7 +39,7 @@ export const PLACEMENT = ["link", "copy"];
  * The wire `kind` for a provenance and (for `import`) a placement.
  *
  * "Copy it in" is `import` — a managed root the goal owns. "Link it in
- * place" is `adopt`, the operation that has always been there and still writes
+ * place" is `adopt`, the operation that writes
  * nothing into the folder. The default is copy, because "import this folder"
  * most often means the files are the work.
  */

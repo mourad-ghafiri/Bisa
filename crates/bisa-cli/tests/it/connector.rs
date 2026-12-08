@@ -381,6 +381,31 @@ token_auth = "basic"
         shown.contains("secrets client_id, client_secret"),
         "{shown}"
     );
+    // A platform that asks for nothing names no secret to hold.
+    let open = dir.path().join("open.toml");
+    std::fs::write(
+        &open,
+        format!(
+            r#"[connector]
+name = "Open"
+description = "A platform that asks for no key."
+base_url = "https://api.open.example"
+hosts = ["api.open.example"]
+
+[connector.auth]
+scheme = "none"
+{operation}"#
+        ),
+    )
+    .unwrap();
+    let recorded = bisa(
+        dir.path(),
+        &["connector", "new", "--from", &open.to_string_lossy()],
+    );
+    assert_ok(&recorded, "connector new");
+    let shown = stdout(&bisa(dir.path(), &["connector", "show", "open"]));
+    assert!(shown.contains("auth none"), "{shown}");
+    assert!(!shown.contains("secrets "), "{shown}");
 
     // Both keys, each from a file; the record names them and holds neither.
     let (api, app) = (dir.path().join("api.txt"), dir.path().join("app.txt"));

@@ -281,8 +281,7 @@ cut at 1 MiB and handed over as text.
 The record is a definition that reads the same everywhere — what is installed, where from, whether
 it runs, what it was granted — so it is a GEP snapshot: kind **33407**, `d` = the addon id,
 `addons/state/33407-<id>.json`, written like a skill's and admitted by ingest like one
-([09](09-protocol-gep.md)). The number was retired once (a goal's living document) and is one of the two
-numbers reissued before 0.1.0 — `33401`, the drawing's, is the other ([19](19-drawings.md)); no workspace of a public release holds an event of the old kind, and from 0.1.0 no number is reissued.
+([09](09-protocol-gep.md)).
 
 The **bundle's bytes** and the **window's placement** are one machine's and never travel: a record
 that arrived from a peer for an id this machine holds nothing under lists with `files_present:

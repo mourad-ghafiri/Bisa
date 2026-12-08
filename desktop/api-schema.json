@@ -2373,7 +2373,7 @@
         "revision",
         "created_at"
       ],
-      "description": "A signed, durable record of a wanted outcome. The current snapshot of the\naddressable `kind:33400` event; history lives in the journal, and\n`revision` is the snapshot authority (monotonic, never reused).\n\n`deny_unknown_fields`: a goal written by the lifecycle-shaped code carried\n`state`, `criteria`, `contract`, `blocked` and `parent`, and this build\nrefuses it rather than half-reading it."
+      "description": "A signed, durable record of a wanted outcome. The current snapshot of the\naddressable `kind:33400` event; history lives in the journal, and\n`revision` is the snapshot authority (monotonic, never reused).\n\n`deny_unknown_fields`: a goal that carries a key nobody knows is refused by\nname, never half-read."
     },
     "GoalId": {
       "type": "string",
@@ -2631,7 +2631,7 @@
             "origin",
             "parent"
           ],
-          "description": "A `spawn` step of a goal's run — `step` names it, so a restart pairs\nthe child with the step that waits on it and no other — or an agent's\n`spawn_sub_goal` from the goal's design session or its thread, which\nnames no step; refining a parent. A work item's session cannot spawn\ntoday: every item's allowance is zero. A record from before the step\nwas named reads with none."
+          "description": "A `spawn` step of a goal's run — `step` names it, so a restart pairs\nthe child with the step that waits on it and no other — or an agent's\n`spawn_sub_goal` from the goal's design session or its thread, which\nnames no step; refining a parent. A work item's session cannot spawn\ntoday: every item's allowance is zero."
         },
         {
           "type": "object",
@@ -2918,12 +2918,6 @@
           "description": "The workstreams whose records went or were put away — the desktop closes the shells rooted at them."
         },
         "ended": {
-          "default": {
-            "sessions": 0,
-            "terminated": 0,
-            "still_live": 0,
-            "children": []
-          },
           "description": "What the retirement ended, whole: the sessions, the processes it had\nto terminate, what it could not end, the spawned goals closed with\nthe thing.",
           "allOf": [
             {
@@ -2936,7 +2930,8 @@
         "stopped_sessions",
         "unsettled_sessions",
         "projects",
-        "workstreams_retired"
+        "workstreams_retired",
+        "ended"
       ],
       "description": "What retiring did."
     },
@@ -5178,7 +5173,7 @@
           }
         }
       ],
-      "description": "One value or a list of them, as a filter field takes it: `project = \"…\"`\nor `project = [\"…\", \"…\"]`, `change = \"commit\"` or `change = [\"commit\",\n\"push\"]`. A field that takes it hears **any** of the list, each entry\nmatched exactly as a single value is. A single value reads as `One` and\nwrites as the bare value, so a definition written before lists existed\nreads and re-serializes as it was; a list writes as a list, as written.\nAn empty list is refused by name on a required field — a filter that\nhears nothing is a mistake its author should see — and reads as absent\non an optional one ([`none_when_empty`]), which is how a designer clears\nit."
+      "description": "One value or a list of them, as a filter field takes it: `project = \"…\"`\nor `project = [\"…\", \"…\"]`, `change = \"commit\"` or `change = [\"commit\",\n\"push\"]`. A field that takes it hears **any** of the list, each entry\nmatched exactly as a single value is. A single value reads as `One` and\nwrites as the bare value; a list writes as a list, as written.\nAn empty list is refused by name on a required field — a filter that\nhears nothing is a mistake its author should see — and reads as absent\non an optional one ([`none_when_empty`]), which is how a designer clears\nit."
     },
     "MessageFromOrMany": {
       "anyOf": [
@@ -5192,7 +5187,7 @@
           }
         }
       ],
-      "description": "One value or a list of them, as a filter field takes it: `project = \"…\"`\nor `project = [\"…\", \"…\"]`, `change = \"commit\"` or `change = [\"commit\",\n\"push\"]`. A field that takes it hears **any** of the list, each entry\nmatched exactly as a single value is. A single value reads as `One` and\nwrites as the bare value, so a definition written before lists existed\nreads and re-serializes as it was; a list writes as a list, as written.\nAn empty list is refused by name on a required field — a filter that\nhears nothing is a mistake its author should see — and reads as absent\non an optional one ([`none_when_empty`]), which is how a designer clears\nit."
+      "description": "One value or a list of them, as a filter field takes it: `project = \"…\"`\nor `project = [\"…\", \"…\"]`, `change = \"commit\"` or `change = [\"commit\",\n\"push\"]`. A field that takes it hears **any** of the list, each entry\nmatched exactly as a single value is. A single value reads as `One` and\nwrites as the bare value; a list writes as a list, as written.\nAn empty list is refused by name on a required field — a filter that\nhears nothing is a mistake its author should see — and reads as absent\non an optional one ([`none_when_empty`]), which is how a designer clears\nit."
     },
     "MessageFrom": {
       "description": "who wrote a message: `you`, `agents`, `people`, `anyone`, or one agent, person or team — or an input of kind `assignee` naming one",
@@ -5242,7 +5237,7 @@
           }
         }
       ],
-      "description": "One value or a list of them, as a filter field takes it: `project = \"…\"`\nor `project = [\"…\", \"…\"]`, `change = \"commit\"` or `change = [\"commit\",\n\"push\"]`. A field that takes it hears **any** of the list, each entry\nmatched exactly as a single value is. A single value reads as `One` and\nwrites as the bare value, so a definition written before lists existed\nreads and re-serializes as it was; a list writes as a list, as written.\nAn empty list is refused by name on a required field — a filter that\nhears nothing is a mistake its author should see — and reads as absent\non an optional one ([`none_when_empty`]), which is how a designer clears\nit."
+      "description": "One value or a list of them, as a filter field takes it: `project = \"…\"`\nor `project = [\"…\", \"…\"]`, `change = \"commit\"` or `change = [\"commit\",\n\"push\"]`. A field that takes it hears **any** of the list, each entry\nmatched exactly as a single value is. A single value reads as `One` and\nwrites as the bare value; a list writes as a list, as written.\nAn empty list is refused by name on a required field — a filter that\nhears nothing is a mistake its author should see — and reads as absent\non an optional one ([`none_when_empty`]), which is how a designer clears\nit."
     },
     "MessagePlaceOrMany": {
       "anyOf": [
@@ -5256,7 +5251,7 @@
           }
         }
       ],
-      "description": "One value or a list of them, as a filter field takes it: `project = \"…\"`\nor `project = [\"…\", \"…\"]`, `change = \"commit\"` or `change = [\"commit\",\n\"push\"]`. A field that takes it hears **any** of the list, each entry\nmatched exactly as a single value is. A single value reads as `One` and\nwrites as the bare value, so a definition written before lists existed\nreads and re-serializes as it was; a list writes as a list, as written.\nAn empty list is refused by name on a required field — a filter that\nhears nothing is a mistake its author should see — and reads as absent\non an optional one ([`none_when_empty`]), which is how a designer clears\nit."
+      "description": "One value or a list of them, as a filter field takes it: `project = \"…\"`\nor `project = [\"…\", \"…\"]`, `change = \"commit\"` or `change = [\"commit\",\n\"push\"]`. A field that takes it hears **any** of the list, each entry\nmatched exactly as a single value is. A single value reads as `One` and\nwrites as the bare value; a list writes as a list, as written.\nAn empty list is refused by name on a required field — a filter that\nhears nothing is a mistake its author should see — and reads as absent\non an optional one ([`none_when_empty`]), which is how a designer clears\nit."
     },
     "MessagePlace": {
       "type": "string",
@@ -5281,7 +5276,7 @@
           }
         }
       ],
-      "description": "One value or a list of them, as a filter field takes it: `project = \"…\"`\nor `project = [\"…\", \"…\"]`, `change = \"commit\"` or `change = [\"commit\",\n\"push\"]`. A field that takes it hears **any** of the list, each entry\nmatched exactly as a single value is. A single value reads as `One` and\nwrites as the bare value, so a definition written before lists existed\nreads and re-serializes as it was; a list writes as a list, as written.\nAn empty list is refused by name on a required field — a filter that\nhears nothing is a mistake its author should see — and reads as absent\non an optional one ([`none_when_empty`]), which is how a designer clears\nit."
+      "description": "One value or a list of them, as a filter field takes it: `project = \"…\"`\nor `project = [\"…\", \"…\"]`, `change = \"commit\"` or `change = [\"commit\",\n\"push\"]`. A field that takes it hears **any** of the list, each entry\nmatched exactly as a single value is. A single value reads as `One` and\nwrites as the bare value; a list writes as a list, as written.\nAn empty list is refused by name on a required field — a filter that\nhears nothing is a mistake its author should see — and reads as absent\non an optional one ([`none_when_empty`]), which is how a designer clears\nit."
     },
     "ProjectIdOrInput": {
       "anyOf": [
@@ -5314,7 +5309,7 @@
           }
         }
       ],
-      "description": "One value or a list of them, as a filter field takes it: `project = \"…\"`\nor `project = [\"…\", \"…\"]`, `change = \"commit\"` or `change = [\"commit\",\n\"push\"]`. A field that takes it hears **any** of the list, each entry\nmatched exactly as a single value is. A single value reads as `One` and\nwrites as the bare value, so a definition written before lists existed\nreads and re-serializes as it was; a list writes as a list, as written.\nAn empty list is refused by name on a required field — a filter that\nhears nothing is a mistake its author should see — and reads as absent\non an optional one ([`none_when_empty`]), which is how a designer clears\nit."
+      "description": "One value or a list of them, as a filter field takes it: `project = \"…\"`\nor `project = [\"…\", \"…\"]`, `change = \"commit\"` or `change = [\"commit\",\n\"push\"]`. A field that takes it hears **any** of the list, each entry\nmatched exactly as a single value is. A single value reads as `One` and\nwrites as the bare value; a list writes as a list, as written.\nAn empty list is refused by name on a required field — a filter that\nhears nothing is a mistake its author should see — and reads as absent\non an optional one ([`none_when_empty`]), which is how a designer clears\nit."
     },
     "ProjectChange": {
       "oneOf": [
@@ -5373,7 +5368,7 @@
           }
         }
       ],
-      "description": "One value or a list of them, as a filter field takes it: `project = \"…\"`\nor `project = [\"…\", \"…\"]`, `change = \"commit\"` or `change = [\"commit\",\n\"push\"]`. A field that takes it hears **any** of the list, each entry\nmatched exactly as a single value is. A single value reads as `One` and\nwrites as the bare value, so a definition written before lists existed\nreads and re-serializes as it was; a list writes as a list, as written.\nAn empty list is refused by name on a required field — a filter that\nhears nothing is a mistake its author should see — and reads as absent\non an optional one ([`none_when_empty`]), which is how a designer clears\nit."
+      "description": "One value or a list of them, as a filter field takes it: `project = \"…\"`\nor `project = [\"…\", \"…\"]`, `change = \"commit\"` or `change = [\"commit\",\n\"push\"]`. A field that takes it hears **any** of the list, each entry\nmatched exactly as a single value is. A single value reads as `One` and\nwrites as the bare value; a list writes as a list, as written.\nAn empty list is refused by name on a required field — a filter that\nhears nothing is a mistake its author should see — and reads as absent\non an optional one ([`none_when_empty`]), which is how a designer clears\nit."
     },
     "RunChangeOrMany": {
       "anyOf": [
@@ -5387,7 +5382,7 @@
           }
         }
       ],
-      "description": "One value or a list of them, as a filter field takes it: `project = \"…\"`\nor `project = [\"…\", \"…\"]`, `change = \"commit\"` or `change = [\"commit\",\n\"push\"]`. A field that takes it hears **any** of the list, each entry\nmatched exactly as a single value is. A single value reads as `One` and\nwrites as the bare value, so a definition written before lists existed\nreads and re-serializes as it was; a list writes as a list, as written.\nAn empty list is refused by name on a required field — a filter that\nhears nothing is a mistake its author should see — and reads as absent\non an optional one ([`none_when_empty`]), which is how a designer clears\nit."
+      "description": "One value or a list of them, as a filter field takes it: `project = \"…\"`\nor `project = [\"…\", \"…\"]`, `change = \"commit\"` or `change = [\"commit\",\n\"push\"]`. A field that takes it hears **any** of the list, each entry\nmatched exactly as a single value is. A single value reads as `One` and\nwrites as the bare value; a list writes as a list, as written.\nAn empty list is refused by name on a required field — a filter that\nhears nothing is a mistake its author should see — and reads as absent\non an optional one ([`none_when_empty`]), which is how a designer clears\nit."
     },
     "RunChange": {
       "type": "string",
@@ -5411,7 +5406,7 @@
           }
         }
       ],
-      "description": "One value or a list of them, as a filter field takes it: `project = \"…\"`\nor `project = [\"…\", \"…\"]`, `change = \"commit\"` or `change = [\"commit\",\n\"push\"]`. A field that takes it hears **any** of the list, each entry\nmatched exactly as a single value is. A single value reads as `One` and\nwrites as the bare value, so a definition written before lists existed\nreads and re-serializes as it was; a list writes as a list, as written.\nAn empty list is refused by name on a required field — a filter that\nhears nothing is a mistake its author should see — and reads as absent\non an optional one ([`none_when_empty`]), which is how a designer clears\nit."
+      "description": "One value or a list of them, as a filter field takes it: `project = \"…\"`\nor `project = [\"…\", \"…\"]`, `change = \"commit\"` or `change = [\"commit\",\n\"push\"]`. A field that takes it hears **any** of the list, each entry\nmatched exactly as a single value is. A single value reads as `One` and\nwrites as the bare value; a list writes as a list, as written.\nAn empty list is refused by name on a required field — a filter that\nhears nothing is a mistake its author should see — and reads as absent\non an optional one ([`none_when_empty`]), which is how a designer clears\nit."
     },
     "RunEnd": {
       "type": "string",
@@ -5434,7 +5429,7 @@
           }
         }
       ],
-      "description": "One value or a list of them, as a filter field takes it: `project = \"…\"`\nor `project = [\"…\", \"…\"]`, `change = \"commit\"` or `change = [\"commit\",\n\"push\"]`. A field that takes it hears **any** of the list, each entry\nmatched exactly as a single value is. A single value reads as `One` and\nwrites as the bare value, so a definition written before lists existed\nreads and re-serializes as it was; a list writes as a list, as written.\nAn empty list is refused by name on a required field — a filter that\nhears nothing is a mistake its author should see — and reads as absent\non an optional one ([`none_when_empty`]), which is how a designer clears\nit."
+      "description": "One value or a list of them, as a filter field takes it: `project = \"…\"`\nor `project = [\"…\", \"…\"]`, `change = \"commit\"` or `change = [\"commit\",\n\"push\"]`. A field that takes it hears **any** of the list, each entry\nmatched exactly as a single value is. A single value reads as `One` and\nwrites as the bare value; a list writes as a list, as written.\nAn empty list is refused by name on a required field — a filter that\nhears nothing is a mistake its author should see — and reads as absent\non an optional one ([`none_when_empty`]), which is how a designer clears\nit."
     },
     "OperationId": {
       "type": "string",
@@ -5502,7 +5497,7 @@
           }
         }
       ],
-      "description": "One value or a list of them, as a filter field takes it: `project = \"…\"`\nor `project = [\"…\", \"…\"]`, `change = \"commit\"` or `change = [\"commit\",\n\"push\"]`. A field that takes it hears **any** of the list, each entry\nmatched exactly as a single value is. A single value reads as `One` and\nwrites as the bare value, so a definition written before lists existed\nreads and re-serializes as it was; a list writes as a list, as written.\nAn empty list is refused by name on a required field — a filter that\nhears nothing is a mistake its author should see — and reads as absent\non an optional one ([`none_when_empty`]), which is how a designer clears\nit."
+      "description": "One value or a list of them, as a filter field takes it: `project = \"…\"`\nor `project = [\"…\", \"…\"]`, `change = \"commit\"` or `change = [\"commit\",\n\"push\"]`. A field that takes it hears **any** of the list, each entry\nmatched exactly as a single value is. A single value reads as `One` and\nwrites as the bare value; a list writes as a list, as written.\nAn empty list is refused by name on a required field — a filter that\nhears nothing is a mistake its author should see — and reads as absent\non an optional one ([`none_when_empty`]), which is how a designer clears\nit."
     },
     "GoalChange": {
       "oneOf": [
@@ -5577,7 +5572,7 @@
           }
         }
       ],
-      "description": "One value or a list of them, as a filter field takes it: `project = \"…\"`\nor `project = [\"…\", \"…\"]`, `change = \"commit\"` or `change = [\"commit\",\n\"push\"]`. A field that takes it hears **any** of the list, each entry\nmatched exactly as a single value is. A single value reads as `One` and\nwrites as the bare value, so a definition written before lists existed\nreads and re-serializes as it was; a list writes as a list, as written.\nAn empty list is refused by name on a required field — a filter that\nhears nothing is a mistake its author should see — and reads as absent\non an optional one ([`none_when_empty`]), which is how a designer clears\nit."
+      "description": "One value or a list of them, as a filter field takes it: `project = \"…\"`\nor `project = [\"…\", \"…\"]`, `change = \"commit\"` or `change = [\"commit\",\n\"push\"]`. A field that takes it hears **any** of the list, each entry\nmatched exactly as a single value is. A single value reads as `One` and\nwrites as the bare value; a list writes as a list, as written.\nAn empty list is refused by name on a required field — a filter that\nhears nothing is a mistake its author should see — and reads as absent\non an optional one ([`none_when_empty`]), which is how a designer clears\nit."
     },
     "WorkflowChange": {
       "oneOf": [
@@ -5622,7 +5617,7 @@
           }
         }
       ],
-      "description": "One value or a list of them, as a filter field takes it: `project = \"…\"`\nor `project = [\"…\", \"…\"]`, `change = \"commit\"` or `change = [\"commit\",\n\"push\"]`. A field that takes it hears **any** of the list, each entry\nmatched exactly as a single value is. A single value reads as `One` and\nwrites as the bare value, so a definition written before lists existed\nreads and re-serializes as it was; a list writes as a list, as written.\nAn empty list is refused by name on a required field — a filter that\nhears nothing is a mistake its author should see — and reads as absent\non an optional one ([`none_when_empty`]), which is how a designer clears\nit."
+      "description": "One value or a list of them, as a filter field takes it: `project = \"…\"`\nor `project = [\"…\", \"…\"]`, `change = \"commit\"` or `change = [\"commit\",\n\"push\"]`. A field that takes it hears **any** of the list, each entry\nmatched exactly as a single value is. A single value reads as `One` and\nwrites as the bare value; a list writes as a list, as written.\nAn empty list is refused by name on a required field — a filter that\nhears nothing is a mistake its author should see — and reads as absent\non an optional one ([`none_when_empty`]), which is how a designer clears\nit."
     },
     "AgentChange": {
       "oneOf": [
@@ -9873,18 +9868,18 @@
       "properties": {
         "tag": {
           "type": "string",
-          "description": "The tag as GitHub holds it — `v0.2.0`."
+          "description": "The tag as GitHub holds it — `v1.1.0`."
         },
         "version": {
           "type": "string",
-          "description": "The tag without its leading `v` — `0.2.0`, the shape the desktop\ncompares with its own version."
+          "description": "The tag without its leading `v` — `1.1.0`, the shape the desktop\ncompares with its own version."
         },
         "name": {
           "type": [
             "string",
             "null"
           ],
-          "description": "The release's title, when it has one — *Bisa 0.2.0*."
+          "description": "The release's title, when it has one — *Bisa 1.1.0*."
         },
         "published_at": {
           "type": [
@@ -10755,7 +10750,7 @@
               "items": {
                 "$ref": "#/definitions/ExtraKey"
               },
-              "description": "The keys a platform asks for beside the first — an application\nkey next to the API key, say — each a secret field of the account\nsent in its own place. Empty for every definition written before\nthere were any, which reads and writes as it did."
+              "description": "The keys a platform asks for beside the first — an application\nkey next to the API key, say — each a secret field of the account\nsent in its own place. Empty for a platform that asks for one\nkey, and then left unwritten."
             },
             "scheme": {
               "type": "string",
@@ -16298,7 +16293,7 @@
               "type": "null"
             }
           ],
-          "description": "Where the rule applies: everywhere when unset; `platform` for a rule\nthat steers an agent to a tool only the platform's own sessions have\n(the browser family); `terminal` for a rule about a person's own\nharness alone. A rule stored before this field reads as everywhere."
+          "description": "Where the rule applies: everywhere when unset; `platform` for a rule\nthat steers an agent to a tool only the platform's own sessions have\n(the browser family); `terminal` for a rule about a person's own\nharness alone."
         },
         "origin": {
           "default": "user",
@@ -21191,7 +21186,7 @@
         "state",
         "harness_candidates"
       ],
-      "description": "`deny_unknown_fields`: an item written by the plan-shaped code carried\n`plan` and `criteria`, and this build refuses it rather than half-reading it."
+      "description": "`deny_unknown_fields`: an item that carries a key nobody knows is refused\nby name, never half-read."
     },
     "WorkItemState": {
       "oneOf": [
@@ -30852,7 +30847,7 @@
         "source",
         "event"
       ],
-      "description": "One thing that happened, carried as facts rather than as a finished\nsentence.\n\nThe prose used to be composed here and shipped as `text`, which threw the\nevent's type away before the client ever saw it. A stored row could then\nonly guess its glyph from where it pointed, so a criterion failure and a\nnote drew the same symbol; a verification could say it failed but not what\nthe evidence was; and `TurnMetrics` — which both the CLI and the live activity timeline\nrender — produced no row at all. Live rows meanwhile *were* rendered from\ntheir payload, so one event looked one way as it arrived and another way\nafter a reload. Shipping the payload leaves exactly one renderer, on the\nclient, and removes that divergence rather than papering over it."
+      "description": "One thing that happened, carried as facts rather than as a finished\nsentence.\n\nThe row ships the event's payload, never a sentence composed here: prose\nwould throw the event's type away before the client ever saw it, so a\nstored row could only guess its glyph from where it pointed, and — live\nrows being rendered from their payload — one event would look one way as\nit arrived and another way after a reload. Shipping the payload leaves\nexactly one renderer, on the client."
     },
     "PulsePage": {
       "type": "object",

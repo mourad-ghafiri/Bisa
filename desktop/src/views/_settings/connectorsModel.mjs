@@ -46,7 +46,7 @@ export const REQUIRED_SECRETS_BY_SCHEME = Object.freeze({
 
 /**
  * The further keys a key scheme's definition names (`extra_keys`) — none
- * for a scheme known by its word alone, or written before there were any.
+ * for a scheme known by its word alone, or one that names none.
  * @returns {{secret: string, label: string}[]}
  */
 function extraKeys(auth) {
@@ -225,7 +225,8 @@ export function connectorFacts(row) {
 
 /**
  * A catalog connector's row in the Library, before it is installed: how it
- * signs in and what it offers. Nothing for a node that does not say.
+ * signs in and what it offers. Nothing for an entry that carries no such
+ * facts — every kind but a connector.
  * @param {{auth: string, operations: number, writes: number} | null | undefined} facts
  */
 export function catalogConnectorLine(facts) {

@@ -59,8 +59,8 @@ code. A route parses, delegates and renders; it holds no rule of its own.
 ## Compatibility
 
 - [The HTTP API and its events](../../reference/compatibility.md#the-http-api-and-its-events) is public: every route and its method, the fields a request accepts and a response carries with their types, every `ErrorCode`, the streams of `GET /events` and their frames.
-- Inside 0.x a minor or patch release never breaks the public contract: add routes, optional request fields, response fields, codes, events and topics — a client ignores what it does not know and switches on `code`, never on the words.
-- A new required field, a renamed route or field, or a new status for an existing case cannot be made by addition; it waits for 1.0.0, which brings a migration tool ([the first major release](../../reference/compatibility.md#the-first-major-release)).
+- A minor or patch release never breaks the public contract: add routes, optional request fields, response fields, codes, events and topics — a client ignores what it does not know and switches on `code`, never on the words.
+- A new required field, a renamed route or field, or a new status for an existing case cannot be made by addition; it waits for the next major ([a later major](../../reference/compatibility.md#a-later-major)).
 - Declare the compatibility of your change in the pull request.
 
 ## Review focus

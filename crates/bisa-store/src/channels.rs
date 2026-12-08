@@ -1291,15 +1291,38 @@ mod tests {
         say(&ws, &again.id, "the new room's first words");
         assert_eq!(ws.messages("design", None, 10).unwrap().len(), 1);
 
-        // Deleted again in the same second, both logs are kept.
+        // Deleted again in a second whose name is taken — the first room's,
+        // when both go in one second — both logs are kept: the next free
+        // name is used. The names of the seconds this can land in are taken
+        // first, so the clock decides nothing here.
+        let archives = |ws: &Workspace| -> Vec<std::path::PathBuf> {
+            std::fs::read_dir(ws.paths().conversation_dir())
+                .unwrap()
+                .flatten()
+                .map(|e| e.path())
+                .filter(|p| p.to_string_lossy().ends_with(".deleted"))
+                .collect()
+        };
+        let now = now_secs();
+        for at in now..now + 5 {
+            let name = ws.paths().conversation_log_archive("design", at).unwrap();
+            if !name.exists() {
+                std::fs::write(&name, b"").unwrap();
+            }
+        }
+        let before = archives(&ws).len();
         ws.delete_channel(DeletableChannel::new(again).unwrap())
             .unwrap();
-        let kept = std::fs::read_dir(ws.paths().conversation_dir())
-            .unwrap()
-            .flatten()
-            .filter(|e| e.file_name().to_string_lossy().ends_with(".deleted"))
+        let after = archives(&ws);
+        assert_eq!(after.len(), before + 1, "kept under a name of its own");
+        let with_words = after
+            .iter()
+            .filter(|p| std::fs::metadata(p).unwrap().len() > 0)
             .count();
-        assert_eq!(kept, 2);
+        assert_eq!(
+            with_words, 2,
+            "both rooms' logs are kept, neither over the other"
+        );
     }
 
     /// A delete stopped after the record went is finished by the next one,
@@ -1344,7 +1367,7 @@ mod tests {
         ));
     }
 
-    /// What an earlier build's stopped delete left — the record gone, the
+    /// What a delete that stopped midway left — the record gone, the
     /// cache still holding the room and its roster — is finished the same
     /// way: the agent that roster named is no longer held by a room nobody
     /// can reach.

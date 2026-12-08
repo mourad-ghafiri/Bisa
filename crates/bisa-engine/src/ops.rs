@@ -952,7 +952,6 @@ pub struct Stopped {
     pub withdrawn: Vec<RunId>,
     /// The sessions it ended, the harnesses it had to terminate, what it
     /// could not end, the spawned goals it stopped with the thing.
-    #[serde(default)]
     pub ended: sessions::Ended,
 }
 

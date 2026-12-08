@@ -68,14 +68,14 @@ export function clearedDraft(draft) {
  * copy, which is what a harness in a terminal opens. A note with no words
  * adds nothing.
  * @param {CaptureDraft} draft
- * @param {{shot: AttachmentRef, path?: string | null, mark: Mark | null, label: string, width?: number | null, height?: number | null}} taken
+ * @param {{shot: AttachmentRef, path: string, mark: Mark | null, label: string, width?: number | null, height?: number | null}} taken
  * @param {string} note
  * @returns {CaptureDraft}
  */
 export function addCapture(draft, taken, note) {
   const words = String(note ?? "").trim();
   if (!words) return draft;
-  const capture = { id: draft.seq, mark: taken.mark ?? null, note: words, shot: taken.shot, path: String(taken.path ?? ""), label: taken.label, width: taken.width ?? null, height: taken.height ?? null };
+  const capture = { id: draft.seq, mark: taken.mark ?? null, note: words, shot: taken.shot, path: taken.path, label: taken.label, width: taken.width ?? null, height: taken.height ?? null };
   return { ...draft, seq: draft.seq + 1, captures: [...draft.captures, capture] };
 }
 

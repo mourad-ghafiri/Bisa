@@ -484,7 +484,7 @@ test("an account that holds a parameter the definition no longer declares can be
   assert.deepEqual(strayParams(null, declared), []);
   const body = accountBody({ label: "work", values: { site: "acme", port: "8443", team: "T1" }, secrets: {} }, account, declared);
   assert.deepEqual(body.params, { site: "acme", port: 8443 }, "what is not declared is not sent — the store would refuse the whole save for it");
-  // Without the declared list the body is built as before: by what was typed.
+  // Without the declared list — the definition not read yet — the body is built by what was typed.
   assert.deepEqual(accountBody({ label: "x", values: { team: "T1" }, secrets: {} }, null).params, { team: "T1" });
 });
 
@@ -556,7 +556,7 @@ test("the Library says of a connector how it signs in and what it offers, before
   assert.equal(catalogConnectorLine({ auth: "oauth2", operations: 5, writes: 2 }), "OAuth 2 · 5 operations, 2 write");
   assert.equal(catalogConnectorLine({ auth: "bearer", operations: 1, writes: 0 }), "Bearer token · 1 operation");
   assert.equal(catalogConnectorLine({ auth: "none", operations: 3, writes: 1 }), "No sign-in · 3 operations, 1 writes");
-  assert.equal(catalogConnectorLine(null), "", "a node that says nothing of it leaves the row as it was");
+  assert.equal(catalogConnectorLine(null), "", "an entry that is no connector says nothing");
   assert.equal(catalogConnectorLine(undefined), "");
 });
 
@@ -581,7 +581,7 @@ test("a key scheme with more keys asks for each: the account's form, what is sti
   assert.deepEqual(requiredSecrets(TWO_KEYS), ["api_key", "app_key"]);
   // The scheme's word alone — a list row's — knows only the first key.
   assert.deepEqual(secretFields("api_key"), ["api_key"]);
-  assert.deepEqual(secretFields({ scheme: "api_key", place: { in: "query", name: "k" } }), ["api_key"], "a definition from before there were more");
+  assert.deepEqual(secretFields({ scheme: "api_key", place: { in: "query", name: "k" } }), ["api_key"], "a definition that names no further key");
   // The form labels a further key as its platform does; any other field keeps the desktop's own word.
   assert.equal(secretLabel(TWO_KEYS, "app_key"), "Application key");
   assert.equal(secretLabel(TWO_KEYS, "api_key"), SECRET_FIELD_LABEL.api_key);

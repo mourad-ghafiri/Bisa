@@ -1216,7 +1216,7 @@ export const api = {
   stopGoal: (id: string, body?: StopBody, s?: AbortSignal) => post<StopOutcome>(`/goals/${id}/stop`, body ?? {}, s),
   /// Restart the goal: a new run of its last run's workflow and inputs,
   /// started at once ahead of the queue; a live run is cancelled first.
-  restartGoal: (id: string, s?: AbortSignal) => post<{ run: WorkflowRun; status: RunStatus; ended?: SessionsStopped }>(`/goals/${id}/restart`, {}, s),
+  restartGoal: (id: string, s?: AbortSignal) => post<{ run: WorkflowRun; status: RunStatus; ended: SessionsStopped }>(`/goals/${id}/restart`, {}, s),
   /// Point the goal at a workflow (id or slug), at none, or — with a
   /// `definition` — record a design of the goal's own and point at it.
   /// Refused while a run is unfinished.
@@ -1294,17 +1294,17 @@ export const api = {
   /// The workflow's runs of the workspace, newest first, each numbered among them.
   workflowRuns: (wfid: string, s?: AbortSignal) => get<{ workflow: string; runs: RunSummary[] }>(`/workflows/${wfid}/runs`, s),
   /// Stop every run of the workspace of the workflow that is going; answers the runs stopped.
-  stopWorkflow: (wfid: string, s?: AbortSignal) => post<{ workflow: string; runs: string[]; ended?: SessionsStopped }>(`/workflows/${wfid}/stop`, {}, s),
+  stopWorkflow: (wfid: string, s?: AbortSignal) => post<{ workflow: string; runs: string[]; ended: SessionsStopped }>(`/workflows/${wfid}/stop`, {}, s),
   /// Restart every run of the workspace of the workflow that is going; answers the new runs.
-  restartWorkflow: (wfid: string, s?: AbortSignal) => post<{ workflow: string; runs: string[]; ended?: SessionsStopped }>(`/workflows/${wfid}/restart`, {}, s),
+  restartWorkflow: (wfid: string, s?: AbortSignal) => post<{ workflow: string; runs: string[]; ended: SessionsStopped }>(`/workflows/${wfid}/restart`, {}, s),
 
   // --- one run, by its id — a goal's or the workspace's -------------------
   /// One run, whole: its summary, who it waits on and what it owes a person.
   run: (rid: string, s?: AbortSignal) => get<RunView>(`/runs/${rid}`, s),
   /// Stop a run of the workspace. 409 for a goal's run — stop it from its goal.
-  stopRun: (rid: string, body?: StopBody, s?: AbortSignal) => post<{ run: WorkflowRun; ended?: SessionsStopped }>(`/runs/${rid}/stop`, body ?? {}, s),
+  stopRun: (rid: string, body?: StopBody, s?: AbortSignal) => post<{ run: WorkflowRun; ended: SessionsStopped }>(`/runs/${rid}/stop`, body ?? {}, s),
   /// Restart a run of the workspace: a new run at the same start, with its inputs and its event. 409 for a goal's run.
-  restartRun: (rid: string, s?: AbortSignal) => post<{ run: WorkflowRun; status: RunStatus; ended?: SessionsStopped }>(`/runs/${rid}/restart`, {}, s),
+  restartRun: (rid: string, s?: AbortSignal) => post<{ run: WorkflowRun; status: RunStatus; ended: SessionsStopped }>(`/runs/${rid}/restart`, {}, s),
   /// Answer a waiting `human` step of any run; through its gate when one is open.
   answerStep: (rid: string, step: string, answer: Answer, s?: AbortSignal) =>
     post<{ run: WorkflowRun }>(`/runs/${rid}/steps/${step}/answer`, { answer }, s),
@@ -1454,7 +1454,7 @@ export const api = {
 
   sessions: (s?: AbortSignal) => get<SessionsResponse>("/sessions", s),
   session: (id: string, s?: AbortSignal) => get<SessionRow>(`/sessions/${id}`, s),
-  abortSession: (id: string, s?: AbortSignal) => post<{ ok: boolean; ended?: SessionsStopped }>(`/sessions/${id}/abort`, {}, s),
+  abortSession: (id: string, s?: AbortSignal) => post<{ ok: boolean; ended: SessionsStopped }>(`/sessions/${id}/abort`, {}, s),
   transcript: (id: string, fromByte?: number, s?: AbortSignal) =>
     get<{ text: string; next_byte: number }>(
       `/sessions/${id}/transcript${fromByte ? `?from_byte=${fromByte}` : ""}`,

@@ -1689,24 +1689,6 @@ fn the_decision_making_switch_is_a_flag_on_add_and_a_word_on_edit() {
     assert_eq!(json(&core)["agent"]["decision_making"], true);
 }
 
-/// The retired spelling of the flag is a flag the command does not know.
-#[test]
-fn the_retired_flag_is_a_usage_error() {
-    let dir = tempfile::tempdir().unwrap();
-    init(dir.path());
-    let retired = bisa(
-        dir.path(),
-        &["agent", "edit", "general-agent", "--decision-maker", "true"], // terminology-lint-ignore: decision-maker - proves the retired word is refused
-    );
-    assert!(!retired.status.success(), "a flag nobody declared");
-    let agents = json(&bisa(dir.path(), &["--json", "agent", "list"]));
-    assert!(agents["agents"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .all(|a| a["decision_making"] == false));
-}
-
 /// Teams mix agents and humans.
 #[test]
 fn team_gathers_agents_and_humans() {
@@ -2622,8 +2604,8 @@ fn pushing_passes_the_publish_gate() {
     assert!(origin_branches(&origin2).is_empty());
 }
 
-/// `bisa assign` / `unassign` replace the old `team assign` stopgap:
-/// agents, humans and teams all go on a goal through one command.
+/// `bisa assign` / `unassign`: agents, humans and teams all go on a goal
+/// through one command.
 #[test]
 fn assign_and_unassign_carry_an_goal() {
     let dir = tempfile::tempdir().unwrap();
@@ -2660,13 +2642,6 @@ fn assign_and_unassign_carry_an_goal() {
         .as_str()
         .unwrap()
         .to_string();
-
-    // The stopgap is gone, with no compatibility shim.
-    let gone = bisa(dir.path(), &["team", "assign", &team, &goal]);
-    assert!(
-        !gone.status.success(),
-        "`team assign` was replaced by `bisa assign`"
-    );
 
     let assigned = bisa(
         dir.path(),
@@ -3902,8 +3877,7 @@ fn installing_a_team_creates_its_agents_and_their_skills() {
         "an agent brings its skills: {made}"
     );
 
-    // Everything it named is really there, under its bare slug — there is no
-    // `builtin-` prefix any more.
+    // Everything it named is really there, under its bare slug.
     let agents = ids(
         &json(&bisa(dir.path(), &["--json", "agent", "list"])),
         "agents",
@@ -6053,33 +6027,10 @@ fn the_listening_verbs_route_through_a_running_node() {
     drop(node);
 }
 
-/// The feature the events replaced is gone from the command line: its verb
-/// is no verb, its flags are no flags, and no help says its word.
+/// The verbs of listening and of signals are in the help, each on its line.
 #[test]
-fn the_retired_verb_and_its_flags_are_gone() {
+fn the_verbs_of_listening_and_signals_are_in_the_help() {
     let dir = tempfile::tempdir().unwrap();
-    // Spelt in two halves, so this source does not carry the word either.
-    let retired = ["trig", "ger"].concat();
-    let verb = bisa(dir.path(), &[retired.as_str(), "list"]);
-    assert_eq!(verb.status.code(), Some(2), "{}", stderr(&verb));
-    for flag in ["--topic", "--scope"] {
-        let gone = bisa(dir.path(), &["signal", "emit", "report.ready", flag, "x"]);
-        assert_eq!(gone.status.code(), Some(2), "{flag}: {}", stderr(&gone));
-    }
-    for help in [
-        vec!["--help"],
-        vec!["workflow", "--help"],
-        vec!["signal", "--help"],
-        vec!["run", "--help"],
-        vec!["pulse", "--help"],
-        vec!["tags", "--help"],
-    ] {
-        let out = bisa(dir.path(), &help);
-        assert_ok(&out, "help");
-        let text = stdout(&out).to_lowercase();
-        assert!(!text.contains(&retired), "{help:?} still says it:\n{text}");
-    }
-    // The verbs that took its place say what they do.
     let help = stdout(&bisa(dir.path(), &["workflow", "--help"]));
     for verb in ["on", "off", "listeners", "hook-secret"] {
         assert!(

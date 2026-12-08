@@ -65,8 +65,8 @@ and every agent mentioned). The node's `ConversationView` is the row.
 **On disk** the record is `conversations/state/33415-<id>.json` — kind `KIND_CONVERSATION`, a
 replaceable, addressable record with a workspace audience, synced through GEP like a channel's
 ([09 — GEP](09-protocol-gep.md)); its messages are kind-3407 events in `conversation/<id>.jsonl`,
-the stream under the conversation's own id. The index (`conversations`, `conversation_agents`;
-`SCHEMA_VERSION` 26) is rebuilt from both ([08 — Persistence](08-persistence.md)). Deleting a
+the stream under the conversation's own id. The index (`conversations`, `conversation_agents`)
+is rebuilt from both ([08 — Persistence](08-persistence.md)). Deleting a
 goal, a workflow, a project or a workstream removes the conversations with that origin
 (`remove_conversations_of`), their logs with them; deleting a project takes its workstreams'.
 

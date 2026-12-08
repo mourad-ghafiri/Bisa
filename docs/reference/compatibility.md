@@ -6,28 +6,30 @@ before you upgrade, before you build on an interface, and — as a contributor �
 
 ## The promise
 
-Bisa follows [Semantic Versioning 2.0.0](https://semver.org/), held to a stricter rule in the 0.x line
-than the specification asks for. Semantic Versioning lets a 0.y.z release change anything; Bisa does
-not, from 0.1.0, its first public release:
+Bisa follows [Semantic Versioning 2.0.0](https://semver.org/). **1.0.0 is the first release**, and
+the promise starts with it:
 
 | Release | What it may do |
 |---|---|
-| **Patch** — 0.y.**Z** | fix behaviour; nothing on disk, on the wire or in any interface below changes shape |
-| **Minor** — 0.**Y**.0 | add: new routes, verbs, flags, keys, tools, kinds, fields with a default; everything that worked keeps working |
-| **Major** — **1**.0.0 | the first release allowed to change something incompatibly — and only with a migration tool and a migration guide ([The first major release](#the-first-major-release)) |
+| **Patch** — 1.y.**Z** | fix behaviour; nothing on disk, on the wire or in any interface below changes shape |
+| **Minor** — 1.**Y**.0 | add: new routes, verbs, flags, keys, tools, kinds, fields with a default; everything that worked keeps working |
+| **Major** — **2**.0.0 | the only kind of release allowed to change something incompatibly — and it names every such change ([A later major](#a-later-major)) |
 
 A change that cannot be made by addition waits for the next major. It is never released in a minor or
 a patch.
 
-**Upgrading inside 0.x:** install the new release over the old one; your workspace (`~/.bisa`) is read
+**1.0.0 is the baseline.** There is no earlier release to be compatible with: 1.0.0 reads the shapes
+it writes and no others, and it brings no migration tool.
+
+**Upgrading inside 1.x:** install the new release over the old one; your workspace (`~/.bisa`) is read
 as it is. Back it up first all the same — a copy or a Time Machine snapshot. If you might want to go
-back to the earlier release, the backup is the only way: see [Not promised in 0.x](#not-promised-in-0x).
+back to the earlier release, the backup is the only way: see [Not promised](#not-promised).
 
 ## Surface by surface
 
 ### The workspace on disk
 
-- **Promised:** a later 0.x release opens a workspace an earlier 0.x wrote — goals, runs, workflows,
+- **Promised:** a later 1.x release opens a workspace an earlier 1.x wrote — goals, runs, workflows,
   projects, agents, teams, channels, notes, drawings, settings, keys — and keeps it as it is.
 - **May grow:** new files and folders; new fields that have a default when they are absent.
 - **Not promised:** `index.sqlite` — a cache rebuilt from the files whenever its schema changes (a
@@ -78,11 +80,10 @@ back to the earlier release, the backup is the only way: see [Not promised in 0.
 
 ### The collaboration wire
 
-- **Promised:** every GEP kind number. From 0.1.0 a number is never reused: a retired number stays a
-  hole for good.
+- **Promised:** every GEP kind number. A number given to a kind is never given to another.
 - **May grow:** new kinds.
-- **Not promised in 0.x:** nodes on different minor releases in one shared workspace — see
-  [Not promised in 0.x](#not-promised-in-0x).
+- **Not promised:** nodes on different minor releases in one shared workspace — see
+  [Not promised](#not-promised).
 - The reference: [GEP](gep.md).
 
 ### The addon API
@@ -95,7 +96,7 @@ back to the earlier release, the backup is the only way: see [Not promised in 0.
 ### Workflow, connector and catalog files
 
 - **Promised:** a workflow or connector definition a release accepts is accepted, and means the same,
-  by every later release of the line.
+  by every later release of the major.
 - **May grow:** new optional keys; new step kinds, start events, catch events and conditions; a filter field that took one value may take a list of them too, a single value reading and writing as before.
 - **Not promised:** that an earlier release reads a definition using something added later — a key it
   does not know is refused by name, never dropped.
@@ -109,7 +110,7 @@ back to the earlier release, the backup is the only way: see [Not promised in 0.
   brought back to the build's definition: your edits of that definition's words are replaced, and its
   harness, model plan, keys, switch and the people on a team are kept.
 
-## Not promised in 0.x
+## Not promised
 
 | What | Why | What to do |
 |---|---|---|
@@ -123,17 +124,16 @@ A part of the contract that is to be retired:
 
 1. is marked deprecated in the minor release that decides it — on its reference page, and under
    *Deprecated* in the [changelog](../../CHANGELOG.md);
-2. keeps working for the rest of the 0.x line;
-3. is removed only in a major release, by the migration that release brings.
+2. keeps working for the rest of the major;
+3. is removed only in a major release.
 
-## The first major release
+## A later major
 
-1.0.0 is the first release allowed to change the contract incompatibly. It is made only when a change
-cannot be made by addition, and it brings:
+A major release is the only one allowed to change the contract incompatibly. It is made only when a
+change cannot be made by addition, and its changelog names every incompatible change — under
+*Changed* and *Removed* — with what to do about each.
 
-- a **migration tool** that copies the workspace aside before it changes anything, offers a dry run,
-  can be run again safely, verifies what it wrote, and leaves the copy in place as the way back;
-- a **migration guide** that names every incompatible change and what to do about each;
-- **release candidates**, so the migration can be tried on real workspaces before the release.
-
-How a major is prepared is in [Migrations](../contributing/migrations.md).
+What a major does with a workspace the major before it wrote — read it as it is, convert it, or ask
+for a new one — is decided with that release and said in its notes. No migration tool is promised
+here. How a change is kept additive until then is in
+[Keeping compatibility](../contributing/compatibility.md).

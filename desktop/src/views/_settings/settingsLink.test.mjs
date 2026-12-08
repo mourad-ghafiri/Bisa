@@ -45,8 +45,6 @@ test("each catalog kind is its own settings panel, and the ids links were writte
   // Automation reads in the order a goal moves: what wakes it, how it moves, what it runs.
   assert.equal(SETTINGS_TABS.includes("conversations"), false, "a conversation has no setting: the harness keeps its own context");
   assert.equal(SETTINGS_TABS.indexOf("goals"), SETTINGS_TABS.indexOf("events") + 1, "Goals follows Events");
-  assert.equal(SETTINGS_TABS.includes("triggers"), false, "the Triggers panel is Events now");
-  assert.equal(settingsTab("triggers"), SETTINGS_TABS[0], "an old link to it falls back like any unknown panel");
   assert.ok(SETTINGS_TABS.indexOf("goals") < SETTINGS_TABS.indexOf("workflow"), "Workflows follows Goals");
   // What a run may spend closes Automation: a goal's and a run of the workspace's alike.
   assert.equal(SETTINGS_TABS.indexOf("budgets"), SETTINGS_TABS.indexOf("workflow") + 1, "Budgets follows Workflows");
@@ -73,16 +71,13 @@ test("a link into a panel is just its tab; an empty extra is dropped", () => {
   assert.deepEqual(settingsSearch("git", { view: null }), { tab: "git" });
 });
 
-test("Decision Making follows the Security group, and a link to the retired tab falls back like any unknown one", () => {
+test("Decision Making follows the Security group", () => {
   assert.equal(settingsTab("decision-making"), "decision-making");
   assert.equal(SETTINGS_TABS.indexOf("decision-making"), SETTINGS_TABS.indexOf("security-classifier") + 1);
-  assert.equal(SETTINGS_TABS.includes("decisions"), false, "the panel has one id, the new one");
-  assert.equal(settingsTab("decisions"), SETTINGS_TABS[0], "no such panel any more");
 });
 
-test("People replaced Members beside Relays & sync, and a link to the old id falls back", () => {
+test("People stands beside Relays & sync, and a link to it carries a join code", () => {
   assert.equal(settingsTab("people"), "people");
   assert.equal(SETTINGS_TABS.indexOf("sync"), SETTINGS_TABS.indexOf("people") + 1, "Relays & sync follows People");
-  assert.equal(settingsTab("members"), SETTINGS_TABS[0], "no such panel any more");
   assert.deepEqual(settingsSearch("people", { join: "bisa://join/x/y" }), { tab: "people", join: "bisa://join/x/y" });
 });

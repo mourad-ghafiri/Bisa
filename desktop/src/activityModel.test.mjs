@@ -217,8 +217,6 @@ test("every step fact renders with its own state glyph, and a branch is named", 
   assert.deepEqual(branched.detail.find((f) => f.label === "Branch"), { label: "Branch", value: "ship" });
   const every = payloadLine({ type: "step", run: RUN, step: "triage", event: { fact: "done", branches: ["urgent", "billing"] } });
   assert.equal(every.text, "step triage done → urgent, billing", "every rule that held names its branch");
-  const retired = payloadLine({ type: "step", run: RUN, step: "verdict", event: { fact: "done", branch: "ship" } });
-  assert.equal(retired.text, "step verdict done", "the retired single branch is not read");
   const answered = payloadLine({
     type: "step",
     run: RUN,
@@ -1193,7 +1191,7 @@ test("an ask in a conversation is said by its subject: the tool's name, content 
   assert.equal(ask({ kind: "content", source: "evil.example", reason: "r", excerpt: "e" }), "content from outside waits on you in the conversation");
   assert.equal(ask({ kind: "question", options: ["red"] }), "a question waits on you in the conversation");
   assert.equal(ask({ kind: "auth", provider: "github" }), "a sign-in to github waits on you in the conversation");
-  assert.equal(ask(undefined), "a call waits on you in the conversation", "no subject at all is a call, as before");
+  assert.equal(ask(undefined), "a call waits on you in the conversation", "no subject at all is a call");
 });
 
 test("a proposal with no gate is designed, not owed; a retired run says so", () => {

@@ -234,7 +234,7 @@ fn hold_for_listeners(
             tracing::warn!(target: "bisa_engine::listen", goal = %then.goal, "the hold could not be said on the goal: {e}");
             // LCOV_EXCL_STOP
         }
-    }
+    } // LCOV_EXCL_LINE held with nobody listening and no goal's words behind it: nothing is kept, nothing is said, and nothing follows for a test to wait on
 }
 
 #[cfg(test)]

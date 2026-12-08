@@ -848,6 +848,95 @@ async fn a_dangling_working_fact_reads_as_stalled_and_a_restart_rewakes() {
     engine.shutdown().await;
 }
 
+/// A repair that was under way when the process went: at boot the engine
+/// says so on the goal — stalled, interrupted by a restart — and wakes the
+/// repair again for the run that failed.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_repair_a_restart_interrupted_is_said_and_woken_again() {
+    let dir = tempfile::tempdir().unwrap();
+    let ws = workspace(&dir);
+    drive_on(&ws, &AgentId::workflow(), "guided-harness");
+    // The first process: a run that fails, then the process is gone. It
+    // designs nothing, so no wake of its own outlives it and writes over
+    // what is staged below.
+    let engine = Engine::start(
+        ws,
+        catalog(None, Some(worker_yields())),
+        design_off_config(),
+    )
+    .unwrap();
+    let wf = engine
+        .create_workflow(new_workflow(
+            "Doomed",
+            vec![agent_step("do", "doomed-harness")],
+        ))
+        .unwrap();
+    let goal = engine
+        .submit_goal(SubmitRequest {
+            workflow: Some(wf.id),
+            ..guided("fragile")
+        })
+        .unwrap();
+    engine.start_run(goal.id, BTreeMap::new()).unwrap();
+    let failed = finished_run(&engine, goal.id).await;
+    assert_eq!(failed.outcome, Some(RunOutcome::Failed));
+    engine.shutdown().await;
+
+    // What it left behind: a repair that says it is working, and nobody
+    // behind it.
+    let ws = workspace(&dir);
+    let owner = ws.owner_keys().clone();
+    ws.append_journal(
+        &bisa_core::Home::from(goal.id),
+        JournalPayload::Guidance {
+            phase: GuidancePhase::Repair,
+            status: GuidanceStatus::Working,
+            detail: None,
+            session: None,
+        },
+        &owner,
+        None,
+    )
+    .unwrap();
+
+    let repair = IntakeScript::new(vec![
+        json!({"op": "propose_workflow", "agent": DRIVER, "goal": "{{goal}}",
+               "workflow": proposal("Repaired")}),
+    ]);
+    let engine = Engine::start(
+        ws,
+        catalog(Some(repair), Some(worker_yields())),
+        guided_config(),
+    )
+    .unwrap();
+    // Read from the journal, in order: the restart is said, then the
+    // repair proposes.
+    let facts = until("the repair to propose again", || {
+        let facts = guidance_facts(&engine, goal.id);
+        let said = facts.iter().position(|(p, s, d)| {
+            *p == GuidancePhase::Repair
+                && *s == GuidanceStatus::Stalled
+                && d.as_deref().unwrap_or("").contains("restart")
+        })?;
+        facts[said..]
+            .iter()
+            .any(|(p, s, _)| *p == GuidancePhase::Repair && *s == GuidanceStatus::Proposed)
+            .then_some(facts)
+    })
+    .await;
+    assert_eq!(
+        facts.first().map(|(p, s, _)| (*p, *s)),
+        Some((GuidancePhase::Repair, GuidanceStatus::Working)),
+        "nothing but what the lost process left stood before the restart: {facts:?}"
+    );
+    assert_eq!(
+        engine.workspace().get_goal(goal.id).unwrap().run,
+        Some(failed.id),
+        "the failed run is still the goal's until the repair is adopted"
+    );
+    engine.shutdown().await;
+}
+
 /// The Workflow Agent is told who it may name: every enabled agent and team,
 /// with what each does and who is on each team — and nobody disabled, and
 /// never a core agent.
@@ -1244,7 +1333,7 @@ async fn what_the_workflow_agent_says_of_a_failure_carries_no_secret() {
     .unwrap();
     assert!(as_said.contains("guided-say-failed"), "{as_said}");
     assert!(!as_said.contains(TOKEN), "{as_said}");
-    // And the journal's fact, as it always was.
+    // And the journal's fact.
     let facts = guidance_facts(&engine, goal.id);
     assert!(
         facts
@@ -1436,6 +1525,67 @@ async fn a_guided_wake_does_not_hold_the_concurrency_cap() {
             None,
         )
         .unwrap();
+    engine.shutdown().await;
+}
+
+/// A wake asked for while one holds the goal waits its turn: an answer given
+/// while the Workflow Agent is still at work starts no second session beside
+/// it, and the cycle it asked for begins when this one is over.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_wake_asked_for_while_one_holds_the_goal_waits_its_turn() {
+    let dir = tempfile::tempdir().unwrap();
+    let ws = workspace(&dir);
+    drive_on(&ws, &AgentId::workflow(), "guided-harness");
+    // Two questions in one turn: when the first is answered the wake is
+    // still at work — on the second — so nothing here is decided by a clock.
+    let script = IntakeScript::new(vec![
+        json!({"op": "ask_human", "goal": "{{goal}}",
+               "question": "Which tone?", "expects": "answer"}),
+        json!({"op": "await_decision", "gate": "{{gate}}"}),
+        json!({"op": "ask_human", "goal": "{{goal}}",
+               "question": "Which length?", "expects": "answer"}),
+        json!({"op": "await_decision", "gate": "{{gate}}"}),
+    ]);
+    let engine = Engine::start(ws, catalog(Some(script), None), guided_config()).unwrap();
+    let goal = engine.submit_goal(guided("two questions")).unwrap();
+    let question = |engine: &Engine, not: Option<&str>| {
+        engine
+            .inbox()
+            .into_iter()
+            .find(|g| g.home.goal() == Some(goal.id) && Some(g.id.as_str()) != not)
+    };
+    let scheduled = |engine: &Engine| {
+        statuses(engine, goal.id)
+            .into_iter()
+            .filter(|s| *s == GuidanceStatus::Scheduled)
+            .count()
+    };
+
+    let first = until("the first question", || question(&engine, None)).await;
+    engine
+        .decide(&first.id, true, None, Some(&Answer::text("warm")), None)
+        .unwrap();
+    // The answer asks for a wake; the one at work holds the goal, so it is
+    // kept for after — and no second cycle is scheduled beside the first.
+    until("the wake the answer asked for to wait its turn", || {
+        engine.inner().guided.has_pending(goal.id).then_some(())
+    })
+    .await;
+    assert!(engine.inner().guided.busy(goal.id), "the first is at work");
+    assert_eq!(scheduled(&engine), 1, "{:?}", statuses(&engine, goal.id));
+
+    // The first cycle ends on the second answer; the one that waited begins.
+    let second = until("the second question", || {
+        question(&engine, Some(first.id.as_str()))
+    })
+    .await;
+    engine
+        .decide(&second.id, true, None, Some(&Answer::text("short")), None)
+        .unwrap();
+    until("the cycle that waited to begin", || {
+        (scheduled(&engine) >= 2).then_some(())
+    })
+    .await;
     engine.shutdown().await;
 }
 

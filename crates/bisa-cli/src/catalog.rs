@@ -238,8 +238,7 @@ pub async fn catalog(ctx: &Ctx, out: &Out, cmd: CatalogCmd) -> Result<()> {
             // and straight into the store otherwise. A collision is the
             // store's refusal either way; it names the id that is taken and
             // what holds it, so it travels to the user unwrapped. `--update`
-            // is the same door with the flag, sent only when asked: an older
-            // node refuses a key it does not know.
+            // is the same door with the flag, sent only when asked.
             let Updated {
                 installed,
                 restated,

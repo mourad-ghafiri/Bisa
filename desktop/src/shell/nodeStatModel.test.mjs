@@ -27,6 +27,7 @@ const workspace = (over = {}) => ({
   data_dir: "/Users/a/.bisa",
   logs_dir: "/Users/a/.bisa/logs",
   members: [],
+  problems: [],
   ...over,
 });
 const relay = (url, connected) => ({ url, status: connected ? "connected" : "disconnected", connected, attempts: 1, success: connected ? 1 : 0, success_rate: connected ? 1 : 0, bytes_sent: 0, bytes_received: 0 });
@@ -193,6 +194,4 @@ test("what the last open worked around is one warn row of the node section, and 
   assert.equal(section.tone, "warn");
   const one = overlaySections("open", facts({ workspace: { ...facts().workspace, problems: [{ kind: "quarantined", path: "/w/x.json", text: { id: "x" }, at: 1 }] } }));
   assert.equal(rows(one.find((s) => s.key === "node")).Problems, "1 file worked around at the last open");
-  const older = overlaySections("open", facts({ workspace: { ...facts().workspace, problems: undefined } }));
-  assert.equal(rows(older.find((s) => s.key === "node")).Problems, undefined, "an older node says nothing of problems");
 });

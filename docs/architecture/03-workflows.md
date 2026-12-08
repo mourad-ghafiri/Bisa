@@ -33,9 +33,6 @@ research, hiring, an event, a content calendar and an incident alike.
 | **Account** | this machine's login to a connector's platform: a label, non-secret parameters, and secret fields kept in the keystore; never on the wire |
 | **Workflow Agent** | `workflow-agent`, the second core agent: designs, validates and repairs workflows |
 
-Retired words, because they name nothing now: lifecycle state, transition, contract, criterion,
-plan, trigger, trigger source, trigger scope, trigger action, trigger condition, probe, watch.
-
 ---
 
 ## The graph
@@ -281,8 +278,8 @@ pub struct Guard { debounce_secs: u64, overlap: Overlap }   // Queue (default) |
 "commit"` or `change = ["commit", "push"]`, a message's `in`, `from` and `mentions`, a run's
 `workflow`, `outcome`, `step`, `state` and `goal`, a platform start's `topic`, a goal's `goal` and
 `change`, an agent's `agent`, `project` and `harness`. A list hears **any** of its entries, each
-matched exactly as a single value is. A single value reads and writes as the bare value, so a
-definition from before lists existed reads and re-serializes as it was; a list writes as written.
+matched exactly as a single value is. A single value reads and writes as the bare value; a list
+writes as written.
 An empty list is refused by name on a required field and reads as absent on an optional one.
 
 **What each subject's `change` names.** A `project`'s: `commit` · `push` · `pull_request` ·

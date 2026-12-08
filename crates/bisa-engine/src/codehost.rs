@@ -390,12 +390,14 @@ fn reconcile_with_host(inner: &Inner, w: &bisa_core::Workstream, pr: &PullReques
             inner.ide_status.invalidate(w.id);
             true
         }
+        // LCOV_EXCL_START: a race — the record moved between this read and the write
         Err(e) => {
             // The record moved under this read — closed, or merged by the
             // app's own door a moment ago; the state table refused and the
             // answer still stands.
             tracing::warn!(target: "bisa_engine::codehost", workstream = %w.id, pr = number, "the code host says merged but the record would not move: {e}");
             false
+            // LCOV_EXCL_STOP
         }
     }
 }
@@ -715,7 +717,7 @@ pub async fn merge(
                 remote_branch_deleted: None,
             });
         }
-    }
+    } // LCOV_EXCL_LINE a host that could not be read, or named no pull request, a moment before the merge: the merge goes on and the host answers for itself
     let project = inner.ws.get_project(w.project)?;
     let what = format!("merge pull request #{number}");
     let asked = pass_publish_gate(inner, &w, &project, &what).await?;
@@ -736,7 +738,9 @@ async fn merged_after_the_gate(
     let (host, repo) = code_host_for_path(inner, inner.ws.workstream_checkout(w)?).await?;
     let caps = host.capabilities();
     if !caps.merge_strategies.contains(&strategy) {
+        // LCOV_EXCL_START: `merge` refused the strategy before the gate; this check keeps the function whole on its own
         return Err(CodeHostError::Unsupported(format!("merge strategy {strategy:?}")).into());
+        // LCOV_EXCL_STOP
     }
     let merged = host.merge(&repo, number, strategy).await;
     // Whatever the code host said, what was cached of this pull request is

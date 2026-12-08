@@ -7,9 +7,9 @@ before it is merged. This page is the map; each step links to the page that hold
 
 ## What every change protects
 
-- **Stability.** Inside 0.x, a minor or a patch release never breaks what an earlier release left
+- **Stability.** From 1.0.0, a minor or a patch release never breaks what an earlier release left
   behind — a workspace, a script, a workflow, an integration. A change that cannot be made by addition
-  waits for 1.0.0, which brings a migration ([Compatibility](docs/reference/compatibility.md)).
+  waits for the next major ([Compatibility](docs/reference/compatibility.md)).
 - **Safety.** Nothing a change does can make someone's work unrecoverable, leak a secret, or reach
   beyond what the person allowed ([11 — Security](docs/architecture/11-security.md)).
 - **Speed.** The budgets hold; a slower path is argued with numbers
@@ -55,7 +55,7 @@ before it is merged. This page is the map; each step links to the page that hold
 - [ ] It closes an accepted issue and does one thing.
 - [ ] A fix starts with a test that fails without it; new behaviour has its tests.
 - [ ] `just verify` passed on your machine; every CI check is green.
-- [ ] The compatibility class is declared, and *breaks* is never merged into 0.x
+- [ ] The compatibility class is declared, and *breaks* is never merged into a minor or a patch
   ([Keeping compatibility](docs/contributing/compatibility.md)).
 - [ ] The docs that describe the change are updated; *Unreleased* in [CHANGELOG.md](CHANGELOG.md) has its
   entry.
@@ -93,7 +93,7 @@ contribution is licensed under the same terms, and that you have the right to su
 | [Recipes](docs/contributing/recipes.md) | every kind of change, file by file |
 | [Testing rules](docs/contributing/testing-rules.md) | what a test may never do; the guards; how to run |
 | [Review](docs/contributing/review/README.md) | the stages and the checklists |
-| [Keeping compatibility](docs/contributing/compatibility.md) · [Migrations](docs/contributing/migrations.md) | how the promise is kept; how a major is prepared |
+| [Keeping compatibility](docs/contributing/compatibility.md) | how the promise is kept |
 | [Triage](docs/contributing/triage.md) | labels, priorities, response times |
 | [Release](docs/contributing/release.md) | versions, the changelog, how a release is made |
 | [Terminology](docs/contributing/terminology.md) · [Performance](docs/contributing/performance.md) · [Coverage](docs/contributing/coverage.md) | the words, the budgets, what each feature's tests are |

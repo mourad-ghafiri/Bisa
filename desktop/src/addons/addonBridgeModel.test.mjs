@@ -65,7 +65,7 @@ test("the registry names every method's permission, and the routes are real scre
   assert.equal(METHODS["window.close"].needs, "closable");
   for (const route of ADDON_ROUTES) assert.ok(ROUTE_NAMES.includes(route), route);
   assert.ok(!ADDON_ROUTES.includes("goal") && !ADDON_ROUTES.includes("workbench"), "never a record's page");
-  assert.deepEqual([...ADDON_ROUTES], ["inbox", "goals", "pulse", "workflows", "projects", "channels", "messages", "agents", "teams", "settings"], "ten screens; the Triggers screen is gone");
+  assert.deepEqual([...ADDON_ROUTES], ["inbox", "goals", "pulse", "workflows", "projects", "channels", "messages", "agents", "teams", "settings"], "ten screens");
   assert.deepEqual([...EVENTS], ["theme", "system.load", "workspace.summary", "visibility", "media", "scene"]);
   assert.ok(Object.isFrozen(EVENTS) && Object.isFrozen(METHODS));
 });
@@ -177,7 +177,7 @@ test("the network goes only through the broker, and a link only through the pers
   assert.deepEqual(handleCall(s, call("navigate", { route: "inbox" }), ctx()).effect, { type: "navigate", route: "inbox" });
   assert.equal(handleCall(s, call("navigate", { route: "goal" }), ctx()).reply.error.code, "bad_params");
   assert.equal(handleCall(s, call("navigate", { route: "workbench" }), ctx()).reply.error.code, "bad_params");
-  assert.equal(handleCall(s, call("navigate", { route: "triggers" }), ctx()).reply.error.code, "bad_params", "a screen that is gone is no place to go");
+  assert.equal(handleCall(s, call("navigate", { route: "nowhere" }), ctx()).reply.error.code, "bad_params", "a word that names no screen is no place to go");
 });
 
 test("the hello carries the grants as words and the window as the manifest shaped it", () => {

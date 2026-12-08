@@ -4339,7 +4339,7 @@ mod tests {
             Err(RunError::AlreadyStarted)
         );
         assert_eq!(r, before, "refused, it moved nothing");
-        // Every other cause ends a started run as it always did.
+        // Every other cause ends a started run.
         r.apply(
             RunEvent::Cancel {
                 cause: CancelCause::Stopped { rationale: None },
@@ -4578,7 +4578,7 @@ mod tests {
     }
 
     #[test]
-    fn a_run_scope_round_trips_and_a_snapshot_naming_its_goal_at_the_top_is_refused() {
+    fn a_run_scope_round_trips_by_its_word() {
         let ceiling = Budget {
             max_tokens: Some(9),
             ..Budget::default()
@@ -4603,16 +4603,6 @@ mod tests {
             "an unlimited ceiling is absent"
         );
         assert_eq!(RunScope::NAMES, ["workspace", "goal"]);
-        // The shape before scopes named its goal at the top level: this build
-        // refuses it rather than guessing which scope it meant.
-        let mut old = serde_json::to_value(run(workflow(vec![agent("a", &[])]))).unwrap();
-        let goal = old["scope"]["goal"].clone();
-        old.as_object_mut().unwrap().remove("scope");
-        old["goal"] = goal;
-        let err = serde_json::from_value::<WorkflowRun>(old)
-            .unwrap_err()
-            .to_string();
-        assert!(err.contains("goal") || err.contains("scope"), "{err}");
     }
 
     #[test]
@@ -6004,12 +5994,6 @@ mod tests {
         r.apply(RunEvent::Start, 100).unwrap();
         let json = serde_json::to_string(&r).unwrap();
         assert_eq!(serde_json::from_str::<WorkflowRun>(&json).unwrap(), r);
-        let mut old = serde_json::to_value(&r).unwrap();
-        old["signal"] = json!({});
-        assert!(
-            serde_json::from_value::<WorkflowRun>(old).is_err(),
-            "a run of the trigger era is refused, never half-read"
-        );
     }
 
     mod props {

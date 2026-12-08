@@ -63,7 +63,7 @@ test("a hash names a route or names none, and a path is the router's own spellin
   assert.deepEqual(routeOf("#/goals/01G?tab=workflow"), { name: "goal", id: "01G" });
   assert.equal(routeOf(""), null);
   assert.equal(routeOf("#/"), null);
-  assert.equal(routeOf("#/triggers"), null);
+  assert.equal(routeOf("#/nowhere"), null);
   assert.equal(pathOf("#/goals/01G?tab=workflow"), "/goals/01G");
   assert.equal(pathOf("#/goals/"), "/goals", "a trailing slash is the same place");
   assert.equal(pathOf("#/nowhere/"), "/nowhere");
@@ -163,8 +163,8 @@ test("a one-shot key is never remembered and an invitation code never reaches th
 
 test("a hash that names no screen lands as it is and records nothing", () => {
   const before = walk(["#/goals?holder=you"]).places;
-  const out = arrive(before, "#/triggers?x=1");
-  assert.equal(out.land, "#/triggers?x=1");
+  const out = arrive(before, "#/nowhere?x=1");
+  assert.equal(out.land, "#/nowhere?x=1");
   assert.equal(out.places, before);
   assert.equal(out.known, false);
   assert.equal(arrive(before, "").places, before);
@@ -248,7 +248,7 @@ test("nothing remembered opens on the home; a last place opens there", () => {
   assert.equal(launchHash(emptyPlaces()), null);
   const { places } = walk(["#/goals/01G", ["#/goals/01G?tab=workflow&aux=inspector", { exact: true }]]);
   assert.equal(launchHash(places), "#/goals/01G?tab=workflow&aux=inspector");
-  assert.equal(launchHash({ ...places, last: "#/triggers" }), null, "a place that names no screen is no place");
+  assert.equal(launchHash({ ...places, last: "#/nowhere" }), null, "a place that names no screen is no place");
 });
 
 test("another workspace's memory is forgotten whole", () => {
@@ -298,9 +298,9 @@ test("another version is refused, and within this one only what still names a sc
   const read = parsePlaces({
     v: PLACES_VERSION,
     owner: 7,
-    last: "#/triggers?x=1",
+    last: "#/nowhere?x=1",
     sections: { goals: "#/goals/01G?tab=workflow&join=CODE", workflows: "#/goals", pulse: 3 },
-    queries: [["/goals/01G", "tab=workflow&step=build"], ["/triggers", "x=1"], ["/goals"], "words", ["/teams", 4]],
+    queries: [["/goals/01G", "tab=workflow&step=build"], ["/nowhere", "x=1"], ["/goals"], "words", ["/teams", 4]],
   });
   assert.deepEqual(read, {
     v: PLACES_VERSION,

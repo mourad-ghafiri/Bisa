@@ -9,7 +9,7 @@
  * is the first row whose foot is below the viewport's top edge, the offset
  * how far that edge is inside it. **At the bottom** is no place at all
  * (`null`): a thread left at its bottom opens at its bottom, following the
- * newest as it always did.
+ * newest.
  *
  * Putting a place back is a few steps (`restoreStep`): the first page may
  * still be out, and the message may be older than the page — then older
@@ -63,7 +63,7 @@ export function parseThreadPlace(raw) {
 /**
  * One step of putting a thread back where it was being read.
  *
- * - Nothing kept: the thread starts at its bottom, as it always did.
+ * - Nothing kept: the thread starts at its bottom.
  * - The first page is out: nothing moves — a skeleton has no message to stand on.
  * - The kept message is in the page: scroll to it.
  * - It is not, and there is more above: read an older page — `RESTORE_PAGES` at most.

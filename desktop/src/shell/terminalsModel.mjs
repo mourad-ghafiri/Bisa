@@ -808,7 +808,7 @@ export function setPaneRatio(state, splitId, ratio) {
 // Persistence — what survives a restart, and how it comes back
 // ---------------------------------------------------------------------------
 
-export const SESSIONS_VERSION = 3;
+export const SESSIONS_VERSION = 1;
 
 /**
  * What is worth keeping across a restart: the tabs (where, what, whether

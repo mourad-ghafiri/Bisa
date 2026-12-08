@@ -903,18 +903,11 @@ pub async fn workstream_status(
     Ok(s)
 }
 
-/// Every open workstream of a project — or of the workspace, with `None` —
-/// the primary first, each from the cache when fresh. One that cannot be read is skipped rather
-/// than failing the row beside it.
-pub async fn workstream_statuses(
-    inner: &Inner,
-    project: Option<ProjectId>,
-) -> Result<Vec<WorkstreamStatus>, EngineError> {
+/// Every open workstream of the workspace, a project's primary before its
+/// others, each from the cache when fresh. One that cannot be read is skipped
+/// rather than failing the row beside it.
+pub async fn workstream_statuses(inner: &Inner) -> Result<Vec<WorkstreamStatus>, EngineError> {
     use bisa_store::WorkstreamFilter;
-    let filter = match project {
-        Some(p) => WorkstreamFilter::Project(p),
-        None => WorkstreamFilter::All,
-    };
     // Read the workstreams concurrently, not one git subprocess at a time.
     // Bounded so a project with many checkouts doesn't spawn a
     // subprocess storm; the input order (primary first) is restored after.
@@ -926,7 +919,7 @@ pub async fn workstream_statuses(
     // the futures capture only the `Copy` id and the shared `&Inner`.
     let ids: Vec<WorkstreamId> = inner
         .ws
-        .list_workstreams(filter)?
+        .list_workstreams(WorkstreamFilter::All)?
         .into_iter()
         .filter(|w| !w.state.is_terminal())
         .map(|w| w.id)

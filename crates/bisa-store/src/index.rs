@@ -23,7 +23,7 @@ use std::path::Path;
 /// Stamp for the shape below. Bump it whenever [`SCHEMA`] changes; the next
 /// open then throws the cache away and rebuilds from truth. A
 /// cache-invalidation marker, **not** a migration ladder.
-pub const SCHEMA_VERSION: i32 = 27;
+pub const SCHEMA_VERSION: i32 = 1;
 
 /// The row of a scope's last words — its newest live post: a retracted post
 /// and a membership event are nobody's. The one spelling of the rule, read
@@ -4743,10 +4743,10 @@ mod tests {
         );
         let idx = Index::open_in_memory().unwrap();
         let mut bad = goal("01Z");
-        bad.status = "shaping".into();
+        bad.status = "nonesuch".into();
         assert!(
             idx.upsert_goal(&bad).is_err(),
-            "the lifecycle vocabulary is refused"
+            "a word that is no status is refused"
         );
         let version: i32 = idx
             .conn
@@ -4754,8 +4754,8 @@ mod tests {
             .unwrap();
         assert_eq!(version, SCHEMA_VERSION);
         assert_eq!(
-            SCHEMA_VERSION, 27,
-            "the schema grew; still no ladder — 08-persistence.md says twenty-seven too"
+            SCHEMA_VERSION, 1,
+            "a change of the schema bumps the stamp, and 08-persistence.md quotes it"
         );
     }
 

@@ -38,10 +38,8 @@ test("bodyOf carries the decision-making switch through, defaulting to off", () 
   assert.equal(bodyOf({ ...stored(1), decision_making: true }).decision_making, true);
 });
 
-test("bodyOf reads the switch under its one name: the retired field switches nothing on and is not carried", () => {
-  const body = bodyOf({ ...stored(1), decision_maker: true }); // terminology-lint-ignore: decision-maker - proves the retired word is refused
-  assert.equal(body.decision_making, false);
-  assert.deepEqual(Object.keys(body), ["name", "description", "inputs", "steps", "tags", "decision_making"]);
+test("bodyOf builds the definition's six keys by name: what else a stored row carries is no part of a body", () => {
+  assert.deepEqual(Object.keys(bodyOf(stored(1))), ["name", "description", "inputs", "steps", "tags", "decision_making"]);
 });
 
 test("what leaves for the node is the definition by name: a key the definition does not have stays on the canvas, and a save adds the revision alone", () => {

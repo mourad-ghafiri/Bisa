@@ -655,6 +655,24 @@ fn the_wire_is_off_until_it_is_turned_on_and_a_membership_is_changed_and_ended_b
         .to_string();
     guest.ok(&["settings", "set", "machine", "sync.relays", "[]"]);
     guest.refused(&["workspace", "join", &no_way, "--label", "bob"]);
+    // A code naming a relay this machine will not dial — plaintext, off the
+    // machine — adopts nothing, so that join reaches nobody either.
+    let plain = bisa_collab::InviteCode {
+        host: bisa_core::PrincipalId::new(owner.clone()).expect("the host's key"),
+        relays: vec!["ws://relay.example.test".into()],
+        secret: "ab".repeat(32),
+    }
+    .text()
+    .expect("a code");
+    assert_eq!(
+        bisa_collab::InviteCode::parse(&plain)
+            .expect("a code that reads")
+            .relays,
+        ["ws://relay.example.test"],
+        "the code carries its relay as written"
+    );
+    let nobody = guest.refused(&["workspace", "join", &plain, "--label", "bob"]);
+    assert!(nobody.contains("no relay to reach the host"), "{nobody}");
     host.ok(&[
         "settings",
         "set",
@@ -666,6 +684,10 @@ fn the_wire_is_off_until_it_is_turned_on_and_a_membership_is_changed_and_ended_b
     guest.ok(&["settings", "set", "machine", "sync.enabled", "true"]);
     // No relay of the guest's own: the code names the host's, and that is enough.
     guest.ok(&["settings", "set", "machine", "sync.relays", "[]"]);
+    // With no node either, the code whose one relay is not dialled is
+    // refused the same way.
+    let nobody = guest.refused(&["workspace", "join", &plain, "--label", "bob"]);
+    assert!(nobody.contains("no relay to reach the host"), "{nobody}");
     let waiting = guest.json(&["workspace", "join", &code, "--label", "bob"]);
     assert!(
         waiting.to_string().contains("requested"),

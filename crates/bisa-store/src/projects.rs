@@ -951,8 +951,8 @@ mod tests {
         );
     }
 
-    /// A record written before projects carried an origin is refused by name,
-    /// never defaulted over.
+    /// A record that names no origin is refused by name, never defaulted
+    /// over.
     #[test]
     fn an_origin_less_project_record_is_refused_as_unreadable() {
         let (_dir, ws) = ws();

@@ -59,8 +59,8 @@ settles worktrees.
 ## Compatibility
 
 - Project and workstream records are [the workspace on disk](../../reference/compatibility.md#the-workspace-on-disk); the project, workstream and publish routes with their refusal codes are [the HTTP API and its events](../../reference/compatibility.md#the-http-api-and-its-events) — a client switches on `code`, never on the words; `bisa project` and `bisa workstream` are [the command line](../../reference/compatibility.md#the-command-line); `workstreams.*` and `git.*` are [settings keys](../../reference/compatibility.md#settings-keys).
-- Inside 0.x a minor or patch release never breaks the public contract: add a field with a default, a route, a verb, a code.
-- Renaming a lifecycle state, a publish policy or a code cannot be made by addition; it waits for 1.0.0, which brings a migration tool ([the first major release](../../reference/compatibility.md#the-first-major-release)).
+- A minor or patch release never breaks the public contract: add a field with a default, a route, a verb, a code.
+- Renaming a lifecycle state, a publish policy or a code cannot be made by addition; it waits for the next major ([a later major](../../reference/compatibility.md#a-later-major)).
 - Declare the compatibility of your change in the pull request.
 
 ## Review focus

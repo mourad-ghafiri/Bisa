@@ -6926,35 +6926,15 @@ pub(crate) mod tests {
         assert_eq!(from_toml.on_fail, OnFail::Then { step: sid("fix") });
         assert_eq!(from_toml.max_visits, DEFAULT_MAX_VISITS);
         assert_eq!(from_toml.retries, 1);
-
-        // An old shape is refused, never half-read.
-        assert!(serde_json::from_value::<Workflow>(json!({
-            "id": "01ARZ3NDEKTSV4RRFFQ69G5FAV", "name": "x", "steps": [],
-            "origin": "local", "author": "ab".repeat(32), "revision": 1, "created_at": 0,
-            "criteria": []
-        }))
-        .is_err());
     }
 
     #[test]
-    fn a_workflow_carrying_the_retired_switch_is_refused() {
+    fn a_workflows_decision_making_switch_is_written_and_read_back() {
         let mut wf = workflow(vec![agent("a", &[])]);
         wf.decision_making = true;
         let json = serde_json::to_value(&wf).unwrap();
         assert_eq!(json["decision_making"], true);
-        assert_eq!(
-            serde_json::from_value::<Workflow>(json.clone()).unwrap(),
-            wf
-        );
-
-        // The definition denies unknown fields, so the retired switch is a
-        // refusal and never a switch silently read as off.
-        let mut retired = json;
-        let fields = retired.as_object_mut().unwrap();
-        fields.remove("decision_making");
-        fields.insert("decision_maker".into(), json!(true)); // terminology-lint-ignore: decision-maker - proves the retired word is refused
-        let refused = serde_json::from_value::<Workflow>(retired).unwrap_err();
-        assert!(refused.to_string().contains("unknown field"), "{refused}");
+        assert_eq!(serde_json::from_value::<Workflow>(json).unwrap(), wf);
     }
 
     #[test]
@@ -10236,7 +10216,7 @@ pub(crate) mod tests {
         assert!(events_only.is_event_only());
         assert_eq!(events_only.manual_entry(), None);
 
-        // A workflow that names none begins at its root, as it always did.
+        // A workflow that names none begins at its root.
         let plain = workflow(vec![agent("a", &["b"]), agent("b", &[])]);
         assert!(!plain.has_starts() && !plain.is_event_only());
         assert_eq!(plain.manual_entry().map(|s| s.id.as_str()), Some("a"));

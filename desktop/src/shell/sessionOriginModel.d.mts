@@ -42,7 +42,7 @@ export interface SessionOriginWords {
   kindWord: string;
 }
 
-/** A row as this model reads it — a `SessionRow`, or an older node's without `origin` and `cwd`. */
+/** A row as this model reads it — a `SessionRow`, or the part of one a caller holds. */
 export type RowLike = Partial<SessionRow> & { id?: string; kind?: string };
 
 export declare const KINDS: readonly string[];

@@ -283,7 +283,7 @@ function Inner<D extends Record<string, unknown>>({
   const aria = useMemo(ariaLabels, []);
   // The view it opens on, and the fit key it opened with: a canvas handed a
   // place opens there and fits only when the key moves; one handed none
-  // fits at once, as it always did.
+  // fits at once.
   const [opening] = useState<FlowViewport | null>(() => startViewport ?? null);
   const openingFit = useRef(fitKey);
 

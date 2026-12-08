@@ -13,15 +13,13 @@ import { t } from "../i18n/l10n.mjs";
 /**
  * The newer of two words about one row, by the roster's `revision` — the
  * number the node bumps on every change it says, so two frames of one row
- * are ordered however they reached the desktop. A row without one (an older
- * node's) is never older; equal, or unknown, the later word stands.
- * @template {{revision?: number}} R
+ * are ordered however they reached the desktop. Equal, the later word stands.
+ * @template {{revision: number}} R
  * @param {R} held what the desktop holds @param {R} said what arrived
  * @returns {R}
  */
 export function latest(held, said) {
-  const older = typeof said.revision === "number" && typeof held.revision === "number" && said.revision < held.revision;
-  return older ? held : said;
+  return said.revision < held.revision ? held : said;
 }
 
 /**
@@ -60,7 +58,7 @@ export function dropped(sessions, id) {
  * not, so a session a frame said was *aborted* never reads *running* again
  * because a snapshot asked for a moment earlier answered a moment later. One
  * a frame said was gone does not come back, whatever the read says.
- * @template {{id: string, revision?: number}} R
+ * @template {{id: string, revision: number}} R
  * @param {readonly R[]} snapshot what `GET /sessions` answered
  * @param {ReadonlyMap<string, R | null>} since the rows frames moved since the read was asked for — the row, or `null` for one that went
  * @returns {R[]}

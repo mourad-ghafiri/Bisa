@@ -105,8 +105,8 @@ export function trustLine(script) {
 /**
  * The two texts a changed script is read between, before approving it again:
  * what this machine approved, and what the text reads now (ide/07 — *the
- * text syncs; the trust does not*). `null` for a trusted script, one with no
- * approval here, or a node that does not say (the field is additive).
+ * text syncs; the trust does not*). `null` for a trusted script or one with
+ * no approval here.
  * @param {{command: string, trusted: boolean, approved_text?: string | null} | undefined} script
  * @returns {{approved: string, current: string} | null}
  */

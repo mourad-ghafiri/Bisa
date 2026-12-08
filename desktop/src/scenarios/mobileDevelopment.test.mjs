@@ -167,7 +167,7 @@ test("the feature is named Mobile Development everywhere a name is needed, and `
   // The crate, the modules, the keys, the routes, the tools, the event: the one word, in every shape it takes.
   const api = read("api.ts");
   assert.ok(api.includes("`/mobile-development/status`") && api.includes("`/mobile-development/devices`") && api.includes("/mobile-development/simulators`"), "the routes");
-  assert.ok(!/\/mobile[/`"]/.test(api), "nothing is reached under the old prefix any more");
+  assert.ok(!/\/mobile[/`"]/.test(api), "no route is reached under `mobile` alone");
   assert.ok(api.includes("mobileDevelopmentStatus:") && api.includes("workstreamMobileDevelopment:") && api.includes("mobileDevelopmentFrameUrl:"), "the client's verbs");
   const model = read("views/_settings/mobileDevelopmentSettingsModel.mjs");
   for (const key of ['ENABLED_KEY = "mobile_development.enabled"', 'PLATFORMS_KEY = "mobile_development.platforms"', 'AGENTS_KEY = "mobile_development.agents"']) {

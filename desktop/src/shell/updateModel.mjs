@@ -179,7 +179,7 @@ export function waitWords(secs) {
 }
 
 /**
- * The version line under the mark — *Bisa 0.2.0 · latest 0.3.0*, or the
+ * The version line under the mark — *Bisa 1.0.0 · latest 1.1.0*, or the
  * desktop alone while the latest is not known.
  * @param {UpdateState} state
  */

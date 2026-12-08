@@ -58,8 +58,8 @@ integration binary also holds the journeys — the platform end to end through t
 ## Compatibility
 
 - [The command line](../../reference/compatibility.md#the-command-line) is public: every verb and flag of `bisa`, the exit statuses, and under `--json` the output's shape and the rule that a failure prints nothing on stdout. The human-readable output — its wording and layout — is not promised.
-- Inside 0.x a minor or patch release never breaks the public contract: add verbs, flags and `--json` fields.
-- Renaming or removing a verb or a flag, or changing an exit status, cannot be made by addition; it waits for 1.0.0, which brings a migration tool ([the first major release](../../reference/compatibility.md#the-first-major-release)).
+- A minor or patch release never breaks the public contract: add verbs, flags and `--json` fields.
+- Renaming or removing a verb or a flag, or changing an exit status, cannot be made by addition; it waits for the next major ([a later major](../../reference/compatibility.md#a-later-major)).
 - Declare the compatibility of your change in the pull request.
 
 ## Review focus

@@ -47,7 +47,7 @@ export function typedPaths(paths) {
  * carries files — the engine's name for a copy made in the file manager —
  * or no text at all, when the engine may be holding a picture back (the
  * composer's rule, `pastedImageModel.pasteIntake`). Any other paste is plain
- * text, and the terminal pastes it as it always has.
+ * text, and the terminal pastes it itself.
  * @param {{types: Iterable<string> | null | undefined, text: string}} paste
  * @returns {boolean}
  */

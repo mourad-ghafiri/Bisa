@@ -2721,14 +2721,6 @@ async fn agents_teams_and_recall() {
 // The core agent and the catalog
 // ---------------------------------------------------------------------------
 
-/// The milestone in one assertion: a workspace opens with the platform's own
-/// agent and nothing else.
-///
-/// The previous shape put every catalog agent, skill, team and channel into
-/// every workspace on first run, and charged the owner for
-/// an organisation they never chose. What replaces it is one agent — created
-/// inside `Workspace::open`, so no surface has to remember to ask for it — and
-/// a catalog that installs on demand.
 /// A node asked for any free port says the port it bound — the address a
 /// terminal's hooks are handed, and the one the footer shows — and answers
 /// there. The address it was asked for ends in `:0`, where nothing listens.
@@ -3281,15 +3273,15 @@ async fn an_agent_body_carrying_a_key_it_does_not_know_is_refused() {
     node.shutdown().await;
 }
 
-/// The retired spelling of the switch is a key the body does not know.
+/// A key the agent's body does not know is refused, never passed over.
 #[tokio::test(flavor = "multi_thread")]
-async fn an_agent_body_carrying_the_retired_switch_is_refused() {
+async fn an_agent_body_carrying_a_key_nobody_knows_is_refused() {
     let node = Node::start().await;
     let (code, v) = node
         .req(
             "PATCH",
             &format!("/agents/{CORE_AGENT_ID}"),
-            Some(json!({"decision_maker": true})), // terminology-lint-ignore: decision-maker - proves the retired word is refused
+            Some(json!({"nobody_knows": true})),
         )
         .await;
     assert_eq!(code, 400, "{v}");
@@ -5509,7 +5501,7 @@ async fn a_note_write_is_silent_and_an_agent_append_is_not() {
         }
         other => panic!("{other:?}"),
     }
-    // `announce: false` is the silence it always was.
+    // `announce: false` is silence.
     let hash = patched["note"]["hash"].as_str().unwrap().to_string();
     node.post_patch(
         &format!("/notes/{id}"),
@@ -5955,8 +5947,8 @@ async fn initialising_a_repository_over_http_flips_the_record_and_tells_the_bus(
     node.shutdown().await;
 }
 
-/// The other placement for the same folder: link it where it lies. Still the
-/// promise it always was — Bisa writes nothing into it, ever.
+/// The other placement for the same folder: link it where it lies. The
+/// promise holds — Bisa writes nothing into it, ever.
 #[tokio::test(flavor = "multi_thread")]
 async fn linking_a_folder_in_place_writes_nothing_into_it() {
     let node = Node::start().await;
@@ -7735,9 +7727,9 @@ async fn the_primary_workstream_is_the_project_itself() {
     assert_eq!(v["workstream"], json!(pid));
     assert_eq!(v["project"], json!(pid));
 
-    // The project scope is gone from the tree routes; the primary answers instead.
+    // `project` is no scope of the tree routes; the primary answers instead.
     let (code, _) = node.req("GET", &format!("/tree/project/{pid}"), None).await;
-    assert_eq!(code, 400, "`project` is not a scope any more");
+    assert_eq!(code, 400, "`project` is not a scope");
     let v = node.get(&format!("/placement/workstream/{pid}")).await;
     assert_eq!(v["path"], json!(root.display().to_string()));
 
@@ -11785,7 +11777,7 @@ async fn a_closed_goal_refuses_every_verb_that_would_move_it() {
 }
 
 /// **A goal's own ceiling, at capture.** A capture that names no budget
-/// takes the workspace default, as before; one that names a budget keeps it
+/// takes the workspace default; one that names a budget keeps it
 /// as given — an empty one is no ceiling at all, whatever the default says
 /// — and `null` is absent, the default again.
 #[tokio::test(flavor = "multi_thread")]
@@ -11860,7 +11852,7 @@ async fn a_capture_may_name_its_own_budget_and_an_empty_one_lifts_every_ceiling(
 /// this entry's installed copy differs from the catalog, `update: true` on
 /// the install route brings it back and says whether it had to, and the
 /// store's refusals — a kind installed once, an id that is not this entry's —
-/// travel as a 400 in its words. A plain install answers as it always did.
+/// travel as a 400 in its words. A plain install says nothing of an update.
 #[tokio::test(flavor = "multi_thread")]
 async fn an_update_from_the_catalog_restates_one_entry_and_the_listing_says_when_a_copy_differs() {
     let node = Node::start().await;
@@ -11873,7 +11865,7 @@ async fn an_update_from_the_catalog_restates_one_entry_and_the_listing_says_when
     assert_eq!(v["installed"]["skills"], json!(["plain-voice"]));
     assert!(
         v.get("updated").is_none(),
-        "a plain install answers as it always did: {v}"
+        "a plain install says nothing of an update: {v}"
     );
     let row = node.get("/catalog/skill/plain-voice").await;
     assert_eq!(row["entry"]["installed_differs"], json!(false), "{row}");
@@ -12511,7 +12503,7 @@ async fn two_rows_of_one_second_keep_one_order() {
 /// `POST /read` with `at` reads a scope **up to what was shown**: a message
 /// that arrived after the moment named stays unread. The mark never moves
 /// backwards, a moment in the future is now, and a client that names none
-/// reads everything, as before.
+/// reads everything.
 #[tokio::test(flavor = "multi_thread")]
 async fn read_up_to_what_was_shown_leaves_the_newer_message_unread() {
     let node = Node::start().await;

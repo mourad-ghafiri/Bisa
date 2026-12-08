@@ -37,7 +37,7 @@ export interface Retirement {
   retired: Retired;
   /** What this app terminated with it — counted before the call, so it is what the dialog promised. */
   terminated: TerminationCounts;
-  /** The node's own word on what it ended — terminated, not ended, closed with it; `null` from an older node. */
+  /** The node's own word on what it ended — terminated, not ended, closed with it. */
   ended: StopOutcomeBlock | null;
 }
 

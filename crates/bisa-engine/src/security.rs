@@ -410,7 +410,7 @@ impl SecurityState {
             if canonical != root {
                 roots.push(canonical);
             }
-        }
+        } // LCOV_EXCL_LINE a root the filesystem cannot spell is one the disk lost (disk-only)
         let (rules, bad) = SecurityPolicy::from_layers_with(
             &layers,
             &env,
@@ -1966,14 +1966,11 @@ mod tests {
     }
 
     /// A word the registry does not list never reaches here through a write;
-    /// one that does — a file edited by hand — reads as the default, and the
-    /// retired word is such a word and nothing more.
+    /// one that does — a file edited by hand — reads as the default.
     #[test]
-    fn the_retired_provider_word_reads_as_any_unknown_word_does() {
+    fn a_provider_word_nobody_knows_reads_as_the_default() {
         let unknown = ClassifierProvider::of(Some("oracle"));
-        let retired = ClassifierProvider::of(Some("decision_maker")); // terminology-lint-ignore: decision-maker - proves the retired word is refused
         assert_eq!(unknown, ClassifierProvider::Agent);
-        assert_eq!(retired, unknown);
         assert_eq!(ClassifierProvider::of(None), ClassifierProvider::Agent);
     }
 

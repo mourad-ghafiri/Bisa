@@ -35,7 +35,7 @@ test("a harness that has run in the workstream is resumed by its item, and a new
       ["harness:claude-code", "Resume Claude Code here", "claude-code", false],
       ["fresh:claude-code", "New Claude Code here", "claude-code", true],
       ["harness:codex", "New Codex here", "codex", false],
-      // A surface that does not say whether it resumes reads as it always did.
+      // A surface that does not say whether it resumes opens a new session.
       ["harness:omp", "New OMP here", "omp", false],
     ],
   );

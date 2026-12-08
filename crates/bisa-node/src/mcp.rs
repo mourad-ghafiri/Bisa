@@ -1,9 +1,9 @@
 //! The MCP server registry over HTTP: named, tagged, reusable — and local.
 //!
-//! An MCP server used to be a raw JSON blob copied onto each agent and carried
-//! inside the public agent snapshot. A stdio transport is a command line plus
-//! an environment, so that shape published one machine's paths — and anything
-//! an `env` entry named — to every peer. A registry entry is a *local* object
+//! An MCP server is never a raw JSON blob copied onto each agent and carried
+//! inside the public agent snapshot: a stdio transport is a command line plus
+//! an environment, so that shape would publish one machine's paths — and
+//! anything an `env` entry named — to every peer. A registry entry is a *local* object
 //! with an id; agents reference the id, and whether this machine has a server
 //! behind it is this machine's business.
 //!

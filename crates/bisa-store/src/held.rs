@@ -464,7 +464,8 @@ mod tests {
             .restate_held("refused", HeldReason::Pending)
             .unwrap()
             .is_none());
-        // A file written before refusals were kept reads as none refused.
+        // A file that names nobody refused — what is written while there
+        // are none — reads as none refused.
         std::fs::write(ws.paths().held_file(), br#"{"held":[]}"#).unwrap();
         assert!(ws.held_and_refused_ids().unwrap().is_empty());
         // The newest are kept, within the bound.

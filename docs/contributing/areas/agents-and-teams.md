@@ -69,8 +69,8 @@ the store's, and assignment, model failover, effort and sessions the engine's.
 ## Compatibility
 
 - Agent, team, skill and MCP server records are [the workspace on disk](../../reference/compatibility.md#the-workspace-on-disk); their routes are [the HTTP API and its events](../../reference/compatibility.md#the-http-api-and-its-events); the roster's verbs are [the command line](../../reference/compatibility.md#the-command-line); the `agents.*` keys are [settings keys](../../reference/compatibility.md#settings-keys). The catalog's content may change in any release, and an upgrade never changes an installed copy ([workflow, connector and catalog files](../../reference/compatibility.md#workflow-connector-and-catalog-files)).
-- Inside 0.x a minor or patch release never breaks the public contract: add a field with a default, a route, a verb, a key, an effort level.
-- An effort word and a core agent's id are values on disk and on the wire: renaming one cannot be made by addition and waits for 1.0.0, which brings a migration tool ([the first major release](../../reference/compatibility.md#the-first-major-release)).
+- A minor or patch release never breaks the public contract: add a field with a default, a route, a verb, a key, an effort level.
+- An effort word and a core agent's id are values on disk and on the wire: renaming one cannot be made by addition and waits for the next major ([a later major](../../reference/compatibility.md#a-later-major)).
 - Declare the compatibility of your change in the pull request.
 
 ## Review focus

@@ -1,7 +1,7 @@
 /**
  * Where a goal is, in one pill: the current step's kind glyph and name, and
- * the holder word — or, with no live step, the holder alone. The one
- * replacement for the retired status chip on every row that names a goal.
+ * the holder word — or, with no live step, the holder alone. The one mark
+ * of where a goal stands, on every row that names one.
  */
 import { STEP_KIND_ICON, Tooltip } from "../../ui";
 import type { GoalRow, StepKind } from "../../types";

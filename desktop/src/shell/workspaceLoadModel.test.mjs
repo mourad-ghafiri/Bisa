@@ -44,7 +44,7 @@ test("an answer of the wrong shape is a read that did not answer — named, left
   const whole = settleLoads(["goals"], [ok({ goals: [] })], offline, LOAD_SHAPES);
   assert.deepEqual(whole, { ok: { goals: { goals: [] } }, degraded: [], offline: false });
   const unshaped = settleLoads(["goals"], [ok({ items: [] })], offline);
-  assert.deepEqual(Object.keys(unshaped.ok), ["goals"], "no shapes handed in: taken as it came, as before");
+  assert.deepEqual(Object.keys(unshaped.ok), ["goals"], "no shapes handed in: taken as it came");
 });
 
 test("every read the hook makes has a shape, and each shape asks for the one field the hook reads", () => {
@@ -281,10 +281,9 @@ test("what moves no list reloads nothing: tokens, files, terminals, and a type n
   }
 });
 
-test("listening turned on or off, and a start event that could not start a run, move the lists; the retired trigger frames move nothing", () => {
+test("listening turned on or off, and a start event that could not start a run, move the lists", () => {
   assert.equal(reloadsWorkspace("listening_changed"), true, "a workflow On or Off, a goal armed or cleared");
   assert.equal(reloadsWorkspace("listener_failed"), true, "a notice on the workflow's row or the goal's: what is owed moved");
-  for (const type of ["trigger_fired", "trigger_failed"]) assert.equal(reloadsWorkspace(type), false, `${type} is no fact any more`);
   assert.equal(reloadsWorkspace("boundary_fired"), false, "a boundary moves its run, and the run's own facts say so");
 });
 

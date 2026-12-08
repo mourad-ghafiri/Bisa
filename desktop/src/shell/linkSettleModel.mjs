@@ -6,7 +6,7 @@
  *
  * **Who vouches for what.** The index vouches for a path it lists. A path
  * under a root that the index does not list is the node's to confirm — the
- * listing of its folder, one GET — as it always was for a relative guess. A
+ * listing of its folder, one GET — the same as for a relative guess. A
  * path outside every root is the shell's to look at (`look_at_paths`): what
  * is there — a file, a folder, something else, nothing — and the absolute
  * path it names, `~` read from the person's home. One batched look for a

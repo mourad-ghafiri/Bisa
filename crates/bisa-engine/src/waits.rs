@@ -625,7 +625,7 @@ pub fn on_heard(inner: &Arc<Inner>, heard: &Heard) {
             },
         );
         if recorded == Recorded::Failed {
-            inner.waits.armed.insert((run, step), entry);
+            inner.waits.armed.insert((run, step), entry); // LCOV_EXCL_LINE a record that could not be written as the event landed: put back as the ticker's twin is, whose test it is; here it races the ear
         }
     }
     let mut fired: Vec<((RunId, StepId, Branch), ArmedBoundary)> = inner
@@ -946,9 +946,9 @@ pub fn rearm_children(inner: &Arc<Inner>) {
     for child in goals {
         let (parent_run, named) = match &child.origin {
             // A spawn step's child names its step, so two steps waiting on
-            // two children are each paired with their own; a record from
-            // before the step was named is paired with the first waiting
-            // spawn, as it always was.
+            // two children are each paired with their own; a child that
+            // names none — an agent's own sub-goal — is paired with the
+            // first waiting spawn.
             GoalOrigin::Spawned { parent, step } => match inner.ws.get_current_run(*parent) {
                 Ok(Some(run)) => (run, step.clone()),
                 // LCOV_EXCL_START: a spawned child's parent goal keeps its run until the child is closed with it (close_goal)

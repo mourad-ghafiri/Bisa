@@ -28,7 +28,7 @@ elsewhere.
 
 **Where a Mac's hands differ, a command says so.** A command may carry `mac` — its chords on a Mac,
 per preset, in place of `chords` — and `resolveKeymap(preset, overrides, mac)` takes them there (the
-window listener and Settings pass `isMac`; the two-argument call is the rest's, as it always was).
+window listener and Settings pass `isMac`; the two-argument call is the rest's).
 Terminal pane focus is the case that needs it: a Mac's ⌥← and ⌥→ move a word, so `pane_left` …
 `pane_down` are `⌘⌥←→↑↓` on a Mac and `Alt+←→↑↓` elsewhere — VS Code's own split. An override is the
 person's on every platform, and a chord they set wins over a later command's in the same scope as

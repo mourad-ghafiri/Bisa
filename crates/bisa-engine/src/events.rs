@@ -644,7 +644,6 @@ pub enum EnginePayload {
         /// frame, which a reader holding a list of *files* cannot patch from
         /// the name alone. `false` for a path that is gone: nobody can ask
         /// what it was, and a removal is by prefix either way.
-        #[serde(default)]
         dir: bool,
     },
     /// A settings layer changed. `scope` is `machine`, `workspace` or
@@ -1393,7 +1392,6 @@ mod tests {
         deduped.dedup();
         assert_eq!(deduped, listed, "a topic listed twice");
         assert_eq!(matched, listed);
-        assert!(!TOPICS.iter().any(|t| t.starts_with("trigger")));
     }
 
     #[test]
@@ -1537,13 +1535,10 @@ mod edge_tests {
                 serde_json::from_value(stored.clone()).unwrap_or_else(|e| panic!("{stored}: {e}"));
             assert_eq!(serde_json::to_value(&payload).unwrap(), stored);
         }
-        // A fact written before a field existed is read with the field at
-        // its default, never refused: `dir` came after the first rows.
-        let old = json!({"type": "file_changed", "scope": "goal", "id": id, "path": "a.rs", "kind": "modified", "from": null, "ignored": false});
-        assert!(matches!(
-            serde_json::from_value::<EnginePayload>(old).unwrap(),
-            EnginePayload::FileChanged { dir: false, .. }
-        ));
+        // A file's change says whether the path is a folder: a frame that
+        // leaves it out is no frame.
+        let bare = json!({"type": "file_changed", "scope": "goal", "id": id, "path": "a.rs", "kind": "modified", "from": null, "ignored": false});
+        assert!(serde_json::from_value::<EnginePayload>(bare).is_err());
         // The envelope of a frame: every scope it names, or none.
         for frame in [
             json!({"payload": {"type": "paused"}}),

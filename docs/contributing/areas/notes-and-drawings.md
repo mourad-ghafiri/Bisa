@@ -65,7 +65,7 @@ the person watches.
 
 ## Compatibility
 
-- Notes and drawings are part of [the workspace on disk](../../reference/compatibility.md#the-workspace-on-disk): a later 0.x opens them as an earlier one wrote them.
+- Notes and drawings are part of [the workspace on disk](../../reference/compatibility.md#the-workspace-on-disk): a later release of the major opens them as an earlier one wrote them.
 - The drawing's record is kind 33401 on [the collaboration wire](../../reference/compatibility.md#the-collaboration-wire); a kind's number is never reused.
 - `note_read`, `note_append`, `note_write` and the drawing tools are [MCP tools](../../reference/compatibility.md#mcp-tools) — their names and inputs are promised; the `draw.*` keys are [settings keys](../../reference/compatibility.md#settings-keys); the `/notes` and `/drawings` routes are [the HTTP API](../../reference/compatibility.md#the-http-api-and-its-events).
 - A change grows by addition: a new optional field on a record, a new tool, a new optional input. Declare its compatibility in the pull request ([Keeping compatibility](../compatibility.md)).

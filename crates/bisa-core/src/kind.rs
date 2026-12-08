@@ -22,10 +22,7 @@ pub const KIND_GOAL: u16 = 33400;
 /// [`crate::draw::MAX_SCENE_BYTES`]). `d` = the drawing id, in the
 /// `drawings/` namespace. A drawing reads the same everywhere, so it travels;
 /// the `.excalidraw` file beside it is this machine's export for the
-/// repository. The number was retired once — a plan — and is **reissued**
-/// here on purpose, by the rule that reissued `33407`: no workspace this
-/// version opens can hold an event of the old kind
-/// ([09](../../../docs/architecture/09-protocol-gep.md)).
+/// repository.
 pub const KIND_DRAWING: u16 = 33401;
 /// Work item: one executable unit (spec, the step it runs for, output schema,
 /// status).
@@ -42,9 +39,7 @@ pub const KIND_CHANNEL: u16 = 33405;
 /// came from, whether it is enabled, what the person granted. `d` = the addon
 /// id, in the `addons/` namespace. The record reads the same everywhere and
 /// travels; the bundle's bytes and the window's placement are one machine's
-/// and never do (a peer lists the record with its files absent). The number
-/// was retired once — a goal's living document — and is **reissued** here on
-/// purpose ([09](../../../docs/architecture/09-protocol-gep.md)).
+/// and never do (a peer lists the record with its files absent).
 pub const KIND_ADDON: u16 = 33407;
 
 /// Team: agents + humans working together. Content `{name, purpose,
@@ -53,10 +48,9 @@ pub const KIND_TEAM: u16 = 33408;
 /// Project: a folder a goal owns, git or not. `d` = ProjectId. Content
 /// carries the root kind, vcs config and assignees — never a credential.
 pub const KIND_PROJECT: u16 = 33409;
-// 33410 is a retired hole: it numbered a trigger, a standalone object that
-// named a workflow to start. A workflow's own `start` steps say that now, and
+// 33410 is not assigned. What starts a workflow is its own `start` steps, and
 // whether a library workflow listens is this machine's switch — local, like a
-// workstream — so nothing takes the number.
+// workstream — so neither has a kind.
 /// Skill: a named markdown procedure an agent follows. `d` = the skill id.
 /// Content `{name, description, tags, markdown}`. A skill is a document that
 /// reads the same on every node, so unlike a workstream or an MCP command it
@@ -371,26 +365,23 @@ mod tests {
     }
 
     #[test]
-    fn the_four_retired_numbers_stay_holes_and_two_were_reissued() {
-        // 33406 and 3409 (a removed feature's two objects), 3405 (a
-        // criterion's verification) and 33410 (a trigger) stay unassigned.
-        // Two numbers were reissued, each when no workspace this version
-        // opens could hold an event of the old kind (09 — GEP): 33407, a
-        // goal's living document, is the addon record's; 33401, a plan, is
-        // the drawing's.
-        for hole in [33406, 3405, 3409, 33410] {
-            assert!(!is_gep_kind(hole), "{hole} is a retired hole");
-            assert!(!is_addressable(hole));
+    fn four_numbers_are_not_assigned_and_the_addon_and_the_drawing_are_plain_records() {
+        // Four numbers inside the ranges name no kind (09 — GEP).
+        for free in [33406, 3405, 3409, 33410] {
+            assert!(!is_gep_kind(free), "{free} is not assigned");
+            assert!(!is_addressable(free));
         }
-        assert_eq!(KIND_SIGNAL, 3410, "the occurrence's fact keeps its number");
+        assert_eq!(KIND_SIGNAL, 3410);
         assert!(is_gep_kind(KIND_SIGNAL) && !is_addressable(KIND_SIGNAL));
         assert_eq!(KIND_ADDON, 33407);
         assert_eq!(KIND_DRAWING, 33401);
-        for reissued in [KIND_ADDON, KIND_DRAWING] {
-            assert!(is_gep_kind(reissued));
-            assert!(is_addressable(reissued));
-            assert!(!is_human_kind(reissued) && !is_manager_kind(reissued));
-            assert!(!requires_owner_encryption(reissued));
+        // An addon's record and a drawing's travel as any addressable
+        // record does: nobody's alone to sign, nothing sealed to the owner.
+        for record in [KIND_ADDON, KIND_DRAWING] {
+            assert!(is_gep_kind(record));
+            assert!(is_addressable(record));
+            assert!(!is_human_kind(record) && !is_manager_kind(record));
+            assert!(!requires_owner_encryption(record));
         }
     }
 

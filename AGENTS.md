@@ -55,9 +55,10 @@ last step, not the loop. The forms are in [Testing rules](docs/contributing/test
   `docs/reference/http-api.md`, `docs/reference/settings-keys.md`, `docs/reference/catalog.md`,
   `docs/reference/keymap.md`, `THIRD-PARTY-NOTICES.md`, the pages under `website/`. Regenerate them
   ([Regenerate and verify](docs/contributing/recipes.md#22-regenerate-and-verify)).
-- **Keep compatibility** — inside 0.x nothing that worked may stop working: add, never rename, remove
-  or retype ([Keeping compatibility](docs/contributing/compatibility.md)). If your change cannot be
-  made by addition, stop and say so.
+- **Keep compatibility** — from 1.0.0 nothing that worked may stop working inside a major: add,
+  never rename, remove or retype ([Keeping compatibility](docs/contributing/compatibility.md)).
+  1.0.0 is the baseline: write no reader, default or test for a shape from before it. If your
+  change cannot be made by addition, stop and say so.
 - **Keep the layering** — a domain rule in `bisa-core`, a mutation through the engine, the node
   writes nothing to the store, the desktop's facts in models
   ([07 — Layering](docs/architecture/07-layering.md)).

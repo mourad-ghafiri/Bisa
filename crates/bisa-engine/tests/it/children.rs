@@ -250,10 +250,10 @@ async fn a_release_of_a_waiting_spawn_forgets_the_child_pairing() {
     engine.shutdown().await;
 }
 
-/// A child a build before this one made — its origin names the parent and no
-/// step — is paired with the first waiting `spawn` step at a restart, and
-/// counted so the recovery walk spawns no second child for it; the parent's
-/// step completes when that child's run ends.
+/// A child whose origin names the parent and no step — what an agent's own
+/// sub-goal records — is paired with the first waiting `spawn` step at a
+/// restart, and counted so the recovery walk spawns no second child for it;
+/// the parent's step completes when that child's run ends.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_child_with_no_step_named_is_paired_with_the_first_waiting_spawn_at_a_restart() {
     let dir = tempfile::tempdir().unwrap();
@@ -262,7 +262,7 @@ async fn a_child_with_no_step_named_is_paired_with_the_first_waiting_spawn_at_a_
         .create_workflow(held(), bisa_core::WorkflowOrigin::Workspace)
         .unwrap();
     let parent = ws
-        .create_goal(bisa_store::NewGoal::captured("a parent from before"))
+        .create_goal(bisa_store::NewGoal::captured("a parent whose spawn waits"))
         .unwrap()
         .id;
     let parent_wf = ws
@@ -284,14 +284,14 @@ async fn a_child_with_no_step_named_is_paired_with_the_first_waiting_spawn_at_a_
     assert_eq!(
         parent_run.steps[&sid("child")].state.as_str(),
         "waiting",
-        "the spawn step waits, as the build before left it"
+        "the spawn step waits"
     );
-    // The child as that build wrote it: open, its run held, no step named.
+    // The child: open, its run held, no step named in its origin.
     let child = ws
         .create_goal(bisa_store::NewGoal {
             origin: bisa_core::GoalOrigin::Spawned { parent, step: None },
             mode: bisa_core::GoalMode::Manual,
-            ..bisa_store::NewGoal::captured("the child, from before")
+            ..bisa_store::NewGoal::captured("the child, naming no step")
         })
         .unwrap();
     ws.set_goal_workflow(child.id, Some(child_wf.id)).unwrap();

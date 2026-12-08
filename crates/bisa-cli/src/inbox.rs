@@ -86,8 +86,8 @@ pub fn hint_of(row_key: &str, ask: &Value, siblings: &[Value]) -> String {
             format!("bisa answer {id} \"…\"{named}  |  --unsure")
         };
     }
-    // An ask from a node that says no subject is an adoption when it is an
-    // approval of no step — the rule before subjects were on the wire.
+    // An ask that names no subject is an adoption when it is an approval
+    // of no step.
     let adoption = subject.starts_with("adopt:")
         || (subject.is_empty()
             && ask["gate_kind"].as_str() == Some("approval")
@@ -316,12 +316,12 @@ mod tests {
             hint_of("01GOAL", &adopt, std::slice::from_ref(&adopt)),
             "bisa approve 01GOAL [--no] [--input k=v]"
         );
-        // A node that says no subject: an approval of no step is the
-        // adoption it always was.
-        let old = json!({"home": goal_home(), "step": null,
-                         "gate_kind": "approval", "expects": {"kind": "decision"}});
+        // An ask that names no subject: an approval of no step is an
+        // adoption.
+        let bare = json!({"home": goal_home(), "step": null,
+                          "gate_kind": "approval", "expects": {"kind": "decision"}});
         assert_eq!(
-            hint_of("01GOAL", &old, std::slice::from_ref(&old)),
+            hint_of("01GOAL", &bare, std::slice::from_ref(&bare)),
             "bisa approve 01GOAL [--no] [--input k=v]"
         );
     }

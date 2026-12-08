@@ -24,7 +24,7 @@ import { badgeText } from "../ui/badgeModel.mjs";
 const SOURCE = { goal: "goals", channel: "messages", dm: "messages", conversation: "messages", workstream: "projects", project: "projects", workflow: "workflows", people: "people", session: "projects" };
 const row = (over = {}) => ({ key: "K", kind: "goal", source: SOURCE[over.kind ?? "goal"], title: "t", latest_at: 100, unread_count: 0, read: true, handled: false, mentioned: false, needs_action: [], notices: [], unread_notices: 0, ...over });
 const ask = { gate_id: "G1", gate_kind: "escalation", question: "Which database?", subject: "step:R/ask", opened_at: 90 };
-const frame = (over = {}) => ({ key: "K", kind: "goal", unread_count: 0, needs_action_count: 0, latest_at: 100, read: true, handled: false, ...over });
+const frame = (over = {}) => ({ key: "K", kind: "goal", unread_count: 0, needs_action_count: 0, latest_at: 100, read: true, handled: false, notice_count: 0, unread_notices: 0, listed: true, ...over });
 
 /** What the screen does with one bus frame: patch in place, and say whether the list is wanted. */
 function hear(rows, busFrame) {
@@ -48,11 +48,11 @@ test("a morning in the Inbox: what is owed first, read as you go, the badge foll
   assert.deepEqual([badge.needs, badge.unread, badgeText(badge.needs, "sm")], [1, 1, "1"]);
 
   // The person opens the first row: selected, and it stays selected under every filter that still holds it.
-  let selected = nextSelection(visibleRows(rows, "all", "any"), rows, null);
+  let selected = nextSelection(visibleRows(rows, "all", "any"), rows, null, false);
   assert.equal(selected, "asking");
-  selected = nextSelection(visibleRows(rows, "needs_you", "any"), rows, selected);
+  selected = nextSelection(visibleRows(rows, "needs_you", "any"), rows, selected, false);
   assert.equal(selected, "asking");
-  selected = nextSelection(visibleRows(rows, "unread", "messages"), rows, selected);
+  selected = nextSelection(visibleRows(rows, "unread", "messages"), rows, selected, false);
   assert.equal(selected, "asking", "a filter that hides the open row does not close it");
 
   // The channel is read elsewhere: its frame patches the row where it sits — no list, no new order under the reader.
@@ -250,9 +250,9 @@ test("a gate decided elsewhere, a thing renamed, a row gone: the open row is pat
   // The node stops listing a key nobody holds here — a channel read elsewhere: nothing to read again.
   assert.equal(hear(rows, { stream: "inbox", payload: frame({ key: "general", kind: "channel", listed: false }) }).reload, false);
   // The goal is deleted: the next list has no such row, and only then does the selection move on.
-  assert.equal(nextSelection(rows, rows, "asking"), "asking");
+  assert.equal(nextSelection(rows, rows, "asking", false), "asking");
   const after = rows.filter((r) => r.key !== "asking");
-  assert.equal(nextSelection(after, after, "asking"), "other");
+  assert.equal(nextSelection(after, after, "asking", false), "other");
 });
 
 test("a read is up to what was shown, a project is one row, and a rebuilt card names its own question", () => {

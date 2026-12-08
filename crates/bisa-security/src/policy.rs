@@ -437,7 +437,7 @@ mod tests {
         let json = serde_json::to_value(&rule).unwrap();
         assert!(
             json.get("applies_to").is_none(),
-            "a rule that applies everywhere is stored as it always was: {json}"
+            "a rule that applies everywhere says nothing of where: {json}"
         );
         let back: GuardRule = serde_json::from_value(json).unwrap();
         assert_eq!(back, rule);
@@ -449,14 +449,14 @@ mod tests {
         assert_eq!(json["applies_to"], serde_json::json!("terminal"));
         let back: GuardRule = serde_json::from_value(json).unwrap();
         assert_eq!(back, scoped);
-        let stored_before: GuardRule = serde_json::from_value(serde_json::json!({
-            "id": "old", "label": "old", "action": "deny",
+        let unscoped: GuardRule = serde_json::from_value(serde_json::json!({
+            "id": "bare", "label": "bare", "action": "deny",
             "matcher": {"kind": "command", "regex": "^x"}
         }))
         .unwrap();
         assert_eq!(
-            stored_before.applies_to, None,
-            "a rule written before the field reads as everywhere"
+            unscoped.applies_to, None,
+            "a rule that names no host applies everywhere"
         );
         let rule = RedactRule {
             id: "e".into(),

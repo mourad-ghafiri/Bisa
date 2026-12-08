@@ -106,11 +106,9 @@ pub struct EngineConfig {
     ///
     /// **Which** agent drives them is not configurable: it is
     /// `workflow-agent`, one of the two core agents that hold a record in every workspace.
-    /// There used to be a `guided_agent` knob whose default id named an agent
-    /// that was never seeded, so the lookup silently fell through to a
-    /// hardcoded prompt with no model plan. This flag keeps only the question
-    /// a node genuinely answers differently: whether it drives guided goals
-    /// at all, or just runs workers.
+    /// This flag keeps only the question a node genuinely answers
+    /// differently: whether it drives guided goals at all, or just runs
+    /// workers.
     pub design_enabled: bool,
     /// Wall-clock ceiling for one guided wake.
     pub guided_wake_timeout_secs: u64,

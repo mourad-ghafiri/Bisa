@@ -803,19 +803,18 @@ mod tests {
         );
     }
 
-    /// A line written by another shape of the code is skipped, never
-    /// converted: its fields are not a signal's.
+    /// A line whose fields are not a signal's is skipped, never converted.
     #[test]
     fn a_queue_line_of_another_shape_is_skipped() {
         let (_dir, ws, _wf) = ws();
         let path = ws.paths().signal_queue();
         crate::paths::append_line(
             &path,
-            r#"{"op":"enqueued","signal":{"id":"01OLD","trigger":"01T","topic":"cron.tick","at":1,"payload":{},"scope":{"scope":"workspace"}}}"#,
+            r#"{"op":"enqueued","signal":{"id":"01ODD","nobody_knows":"01T","at":1,"payload":{},"scope":{"scope":"workspace"}}}"#,
         )
         .unwrap();
         ws.rebuild_index().unwrap();
-        assert_eq!(ws.signal_state("01OLD").unwrap(), None);
+        assert_eq!(ws.signal_state("01ODD").unwrap(), None);
     }
 
     // added by the coverage pass: s3-signals.rs

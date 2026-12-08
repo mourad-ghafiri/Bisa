@@ -251,9 +251,8 @@ journey is `e2e/muse_code_through_its_host.rs`.
 
 1. The constant in `crates/bisa-core/src/kind.rs` and its membership in `GEP_KINDS` and the
    policy sets (`ADDRESSABLE_KINDS`, `ENCRYPT_TO_OWNER_KINDS`, `EPHEMERAL_KINDS`,
-   `AUTHORITY_CHECKED_KINDS`, `AUDIENCE_SCOPED_KINDS`). Always the next free number, `33416`: from
-   0.1.0 a retired number is never reissued ([Keeping compatibility](compatibility.md)) — `33407` and
-   `33401` were the two reissued before it.
+   `AUTHORITY_CHECKED_KINDS`, `AUDIENCE_SCOPED_KINDS`). Always the next free number, `33416`: a
+   number given to a kind is never given to another ([Keeping compatibility](compatibility.md)).
 2. A route arm in `crates/bisa-store/src/ingest.rs`; a snapshot or journal path through
    `crates/bisa-store/src/paths.rs`.
 3. [09 — GEP](../architecture/09-protocol-gep.md) and [reference/gep.md](../reference/gep.md).
@@ -444,9 +443,8 @@ is a new file at that path and one command. Nothing in code draws or generates a
    notification centre (`killall Dock NotificationCenter usernoted`, or log out and in). If a
    notification still wears the old mark, remove Bisa under System Settings › Notifications; it
    re-registers on the next one. The same registry keys the `bisa://` link claim and the app's
-   folders under `~/Library` by the **bundle identifier**, `dev.bisa.bisa` (`tauri.conf.json`): a
-   build under the earlier `dev.bisa.desktop` keeps its claim on the link until it is unregistered
-   the same way, and its window state and fallback log stay in its own folders, read by nothing. Judge the icon on a **bundled** app only: under `tauri dev` the
+   folders under `~/Library` by the **bundle identifier**, `dev.bisa.bisa` (`tauri.conf.json`).
+   Judge the icon on a **bundled** app only: under `tauri dev` the
    notification plugin posts as Terminal, so a dev build's notifications wear Terminal's icon by
    design.
 

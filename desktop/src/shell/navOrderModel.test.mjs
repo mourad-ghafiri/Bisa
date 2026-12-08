@@ -28,11 +28,11 @@ test("a stranger is dropped, a missing destination is appended in the file's ord
   assert.deepEqual(orderKeys([], DEFAULTS), DEFAULTS);
 });
 
-test("an order stored while Triggers was a destination drops it when read, and the rest keeps the person's order", () => {
-  const before = ["pulse", "triggers", "goals", "workflows", "projects", "teams", "agents", "inbox"];
-  assert.deepEqual(orderKeys(before, DEFAULTS), ["pulse", "goals", "workflows", "projects", "teams", "agents", "inbox"]);
-  assert.equal(homeKey(orderKeys(["triggers", "inbox"], DEFAULTS), DEFAULTS), "inbox", "a home that was Triggers falls to the next one kept");
-  assert.equal(homeKey(orderKeys(["triggers"], DEFAULTS), DEFAULTS), "inbox", "and to the file's first when nothing else was stored");
+test("a stored order that names no destination first drops it when read, the rest keeps the person's order, and the home is the first one kept", () => {
+  const stored = ["pulse", "nowhere", "goals", "workflows", "projects", "teams", "agents", "inbox"];
+  assert.deepEqual(orderKeys(stored, DEFAULTS), ["pulse", "goals", "workflows", "projects", "teams", "agents", "inbox"]);
+  assert.equal(homeKey(orderKeys(["nowhere", "inbox"], DEFAULTS), DEFAULTS), "inbox", "a home that names no destination falls to the next one kept");
+  assert.equal(homeKey(orderKeys(["nowhere"], DEFAULTS), DEFAULTS), "inbox", "and to the file's first when nothing else was stored");
 });
 
 test("a key is placed at an index, clamped to the ends, and nothing moves for nothing", () => {

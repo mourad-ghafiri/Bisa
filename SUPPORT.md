@@ -14,7 +14,7 @@ feature you are using. When you ask, say which release you run (`bisa --version`
 on which machine, what you did, what you expected and what happened. Attach the diagnostic log
 (`bisa logs`) only after reading it: remove anything that is yours alone.
 
-**Supported versions:** the latest 0.x release. Inside 0.x an upgrade is in place and keeps your
+**Supported versions:** the latest release. Inside a major an upgrade is in place and keeps your
 workspace ([Compatibility](docs/reference/compatibility.md)), so the first answer to many problems is
 to upgrade.
 

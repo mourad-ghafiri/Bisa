@@ -102,7 +102,7 @@ export function pathCard(hit, res, { reveal, filesOnly = false }) {
     }
     case "outside": {
       if (res.seen === "missing") return { title: res.absolute, subtitle: t("shell-link-handler-not-found-machine"), verbs: [copy] };
-      // Nobody looked — no shell — is offered as it always was.
+      // Nobody looked — no shell — is offered every door.
       const opens = res.seen === undefined || res.seen === "file";
       const revealed = { id: "reveal", label: reveal, ...(opens ? {} : { primary: true }), absolute: res.absolute };
       return {

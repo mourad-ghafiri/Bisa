@@ -182,6 +182,4 @@ test("a goal that ran or was captured with a workflow is not being designed", ()
     assert.equal(designView(g, auto).kind, "scheduled", phase);
     assert.equal(designInProgress(g, auto), true);
   }
-  // A view with no phase at all — an older node — reads as before.
-  assert.equal(designView({ mode: "auto", design_enabled: true, design: null }, auto).kind, "scheduled");
 });

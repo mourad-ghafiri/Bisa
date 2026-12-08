@@ -18,8 +18,8 @@ import { WORKBENCH_SCOPES } from "../routeModel.mjs";
 import { t } from "../i18n/l10n.mjs";
 
 /** Where the tabs are remembered. */
-export const BROWSER_SESSIONS_KEY = "bisa.browser.sessions.v3";
-const BROWSER_SESSIONS_VERSION = 3;
+export const BROWSER_SESSIONS_KEY = "bisa.browser.sessions";
+const BROWSER_SESSIONS_VERSION = 1;
 
 /** Who may open a tab: a person's act, an agent's request, a window a page asked for. */
 export const OPENERS = Object.freeze(["person", "agent", "page"]);

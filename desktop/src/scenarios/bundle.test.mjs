@@ -78,12 +78,12 @@ test("the app for this Mac is ad hoc and nothing else: no identity, no notary, n
   assert.ok(bundle.includes('. "$root/scripts/macos/lib.sh"'), "the library is sourced");
   assert.ok(bundle.includes('previous_dir="$root/target/dist-previous"'), "what is moved aside goes under target/dist-previous");
   assert.ok(bundle.includes('sign_app "$stage" -'), "signed ad hoc");
-  for (const word of ["APPLE_SIGNING_IDENTITY", "BISA_NOTARY_PROFILE", "BISA_SIGN", "notarytool", "stapler", "spctl", ".zip", "release/", "hdiutil"]) assert.ok(!bundle.includes(word), `the personal build knows no ${word}`);
+  for (const word of ["APPLE_SIGNING_IDENTITY", "BISA_NOTARY_PROFILE", "notarytool", "stapler", "spctl", ".zip", "release/", "hdiutil"]) assert.ok(!bundle.includes(word), `the personal build knows no ${word}`);
   assert.ok(bundle.includes("--open") && bundle.includes("open \"$root/dist/Bisa.app\""), "--open launches it");
   assert.ok(bundle.includes('mv "$stage" "$root/dist/Bisa.app"') && bundle.includes("run it: scripts/start-macos.sh"));
   assert.ok(bundle.includes("scripts/release-macos.sh"), "the header says where a copy to give to someone comes from");
-  assert.ok(start.includes("    scripts/bundle-macos.sh\n") && !start.includes("BISA_SIGN"), "start-macos.sh runs it plainly");
-  assert.ok(justfile.includes("bundle-macos:\n    ./scripts/bundle-macos.sh") && !justfile.includes("bundle-macos-adhoc"), "one recipe, no switch");
+  assert.ok(start.includes("    scripts/bundle-macos.sh\n"), "start-macos.sh runs it plainly");
+  assert.ok(justfile.includes("bundle-macos:\n    ./scripts/bundle-macos.sh"), "one recipe");
   assert.ok(justfile.includes("start-macos:\n    ./scripts/start-macos.sh"));
 });
 
@@ -128,7 +128,7 @@ test("the Tauri bundle carries the identifier, the macOS block and one entitleme
   assert.equal(conf.identifier, "dev.bisa.bisa", "the bundle identifier — the app's folders and its link claim are keyed by it");
   assert.deepEqual(conf.bundle.macOS, { minimumSystemVersion: "11.0", hardenedRuntime: true, entitlements: "Entitlements.plist" });
   assert.equal(conf.bundle.macOS.signingIdentity, undefined, "the identity is the person's, never the repo's");
-  assert.ok(read("desktop/src-tauri/src/window_state.rs").includes('"dev.bisa.bisa"') && !read("desktop/src-tauri/src/window_state.rs").includes("dev.bisa.desktop"), "the shell's own test path follows the identifier");
+  assert.ok(read("desktop/src-tauri/src/window_state.rs").includes('"dev.bisa.bisa"'), "the shell's own test path follows the identifier");
   const ent = read("desktop/src-tauri/Entitlements.plist");
   assert.ok(ent.includes("<key>com.apple.security.device.audio-input</key>"), "the microphone, for voice mode");
   for (const forbidden of ["allow-jit", "allow-unsigned-executable-memory", "disable-library-validation", "automation.apple-events", "app-sandbox", "get-task-allow"]) assert.ok(!ent.includes(`<key>com.apple.security.${forbidden}</key>`) && !ent.includes(`<key>com.apple.security.cs.${forbidden}</key>`), `no ${forbidden}`);

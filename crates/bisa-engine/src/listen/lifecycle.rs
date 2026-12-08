@@ -317,7 +317,7 @@ fn workflow_reading(inner: &Arc<Inner>, event: &EngineEvent) -> Option<Reading> 
 }
 
 // ---------------------------------------------------------------------------
-// A run's move — but its end, which the ear reads as it always did
+// A run's move — but its end, which the ear reads
 // ---------------------------------------------------------------------------
 
 fn run_reading(inner: &Arc<Inner>, event: &EngineEvent) -> Option<Reading> {

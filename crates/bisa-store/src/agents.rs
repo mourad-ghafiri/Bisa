@@ -458,9 +458,10 @@ impl Workspace {
     /// Remove what an agent keeps of its own on disk — its scratch, its
     /// recall — a folder this store created under a validated id.
     ///
-    /// An agent a workspace made before the id was reserved may be called
-    /// `state`: its folder is then the one every agent's snapshot lives in,
-    /// and only its own parts are taken out of it, never the folder.
+    /// The id `state` is reserved, so no agent is made under it; a record
+    /// placed there by hand still lists, and its folder is then the one
+    /// every agent's snapshot lives in — only its own parts are taken out
+    /// of it, never the folder.
     fn remove_agent_folder(&self, id: &AgentId) -> Result<(), StoreError> {
         let own = self.paths.agent(id);
         let gone = |path: &std::path::Path, removed: std::io::Result<()>| match removed {
@@ -934,18 +935,19 @@ mod tests {
         );
     }
 
-    /// A workspace made before the id was reserved may hold an agent
-    /// `state`: it lists, and removing it takes what is its own — its
-    /// scratch, its recall — and leaves every agent's snapshot as it was.
-    /// Removing it used to remove the folder, every snapshot with it.
+    /// A record placed by hand under the reserved id `state` lists as an
+    /// agent, and removing it takes what is its own — its scratch, its
+    /// recall — and leaves every agent's snapshot as it was: the folder it
+    /// shares with them is never removed.
     #[test]
     fn removing_an_agent_called_state_leaves_every_snapshot() {
         let (_d, ws) = ws5();
         let other = ws.add_agent(scout()).unwrap();
-        // The record as an older build wrote it: an agent whose id is `state`.
+        // A record nobody can make through the store: an agent whose id is
+        // `state`, put in place by hand.
         let seeded = ws
             .add_agent(NewAgent {
-                name: "Older".into(),
+                name: "Placed".into(),
                 ..scout()
             })
             .unwrap();

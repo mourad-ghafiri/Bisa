@@ -174,7 +174,6 @@ test("the changelog is Keep a Changelog, with a section with words for the versi
   assert.notEqual(sectionFor(changelog, "Unreleased"), null);
   assert.ok(sectionFor(changelog, VERSION), `a section for ${VERSION} with words in it`);
   assert.match(changelog, new RegExp(`^## \\[${VERSION.replaceAll(".", "\\.")}\\] - \\d{4}-\\d{2}-\\d{2}$`, "m"), "a dated heading");
-  assert.ok(changelog.includes("dev.bisa.bisa") && changelog.includes("dev.bisa.desktop"), "the identifier change is said");
   const slug = repositorySlug(read("Cargo.toml"));
   assert.ok(changelog.includes(`[Unreleased]: https://github.com/${slug}/compare/v${VERSION}...HEAD`), "the compare links at the foot");
   const security = read("SECURITY.md");

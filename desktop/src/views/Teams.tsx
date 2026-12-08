@@ -35,7 +35,7 @@
  * screen's memory (`shell/viewMemoryStore`), and the list and the team open
  * beside it are drawn from what the window last read while the node is read
  * again behind them — so the screen comes back as it was left. The dialog
- * starts as it always did: from the team it edits, or empty.
+ * starts from the team it edits, or empty.
  */
 
 import { filterByTagsAndWords } from "../ui/tagSearchModel.mjs";

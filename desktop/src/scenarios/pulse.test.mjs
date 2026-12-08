@@ -307,7 +307,7 @@ test("more landed than a page holds while nobody looked: the feed starts over fr
 
 test("closing the app and opening it: the tab is the address's, and the feed is read back as deep as it was left — ten pages at most", () => {
   assert.equal(parseConcept("workflows"), "workflows");
-  assert.equal(parseConcept("triggers"), "all", "a link to a tab that is gone reads as All");
+  assert.equal(parseConcept("nowhere"), "all", "a link to a tab nobody knows reads as All");
   const n = node();
   for (let i = 0; i < 1_000; i++) n.say(1_000 + i, "goals", "step_changed");
   // Left at three pages deep.

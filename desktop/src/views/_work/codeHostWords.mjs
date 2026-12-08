@@ -63,7 +63,7 @@ export function settingsTabFor(codeHost) {
 
 /**
  * The review verdicts the host takes — its capabilities' word, every one of
- * the three when a capabilities answer says nothing (a fake, an older node).
+ * the three when a capabilities answer says nothing (a fake).
  * @param {{review_events?: readonly string[]} | null | undefined} caps
  * @returns {readonly ("approve" | "request_changes" | "comment")[]}
  */

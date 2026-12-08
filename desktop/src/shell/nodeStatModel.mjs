@@ -105,7 +105,7 @@ export function overlaySections(conn, { info, status, workspace, sync, checks, p
   // What the last open worked around (`GET /workspace`'s `problems`): one
   // row with the count, in the warn tone — a condition to know about, not
   // one that blocks; the list is the node panel's in the settings.
-  const problems = workspace?.problems?.length ?? 0;
+  const problems = workspace?.problems.length ?? 0;
   if (problems > 0) {
     const node = sections.find((s) => s.key === "node");
     if (node) {

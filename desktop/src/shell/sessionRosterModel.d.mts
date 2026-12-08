@@ -4,9 +4,9 @@
  */
 
 /** The newer of two words about one row, by the roster's `revision`; the later word when either has none. */
-export declare function latest<R extends { revision?: number }>(held: R, said: R): R;
+export declare function latest<R extends { revision: number }>(held: R, said: R): R;
 /** The roster with one row as a frame says it: replaced where it stood, else first; the same array for a frame older than the row held. */
-export declare function upserted<R extends { id: string; revision?: number }>(sessions: readonly R[], row: R): readonly R[];
+export declare function upserted<R extends { id: string; revision: number }>(sessions: readonly R[], row: R): readonly R[];
 /** The roster without a row; the same array when it holds none. */
 export declare function dropped<R extends { id: string }>(sessions: readonly R[], id: string): readonly R[];
 /** A read of the whole roster as it lands beside the frames that arrived while it was out: the newer word of each row by `revision`, a gone row staying gone. */

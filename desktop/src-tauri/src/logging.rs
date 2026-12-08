@@ -105,8 +105,8 @@ pub fn ask_paths(bin: &std::path::Path) -> Result<PathsAnswer, String> {
     paths_answer_of(&String::from_utf8_lossy(&output.stdout))
 }
 
-/// A `bisa paths --json` answer, read. An older binary says nothing of the
-/// holder: nobody.
+/// A `bisa paths --json` answer, read: the two folders, and who holds the
+/// engine — `null` for nobody.
 fn paths_answer_of(text: &str) -> Result<PathsAnswer, String> {
     let answer: serde_json::Value =
         serde_json::from_str(text).map_err(|e| format!("the paths answer is not JSON: {e}"))?;
@@ -119,9 +119,10 @@ fn paths_answer_of(text: &str) -> Result<PathsAnswer, String> {
     };
     let logs_dir = dir("logs_dir")?;
     let data_dir = dir("data_dir")?;
-    let engine_holder = match &answer["engine_holder"] {
-        serde_json::Value::Null => None,
-        holder => Some(
+    let engine_holder = match answer.get("engine_holder") {
+        None => return Err("the paths answer names no engine_holder".to_string()),
+        Some(serde_json::Value::Null) => None,
+        Some(holder) => Some(
             serde_json::from_value::<Holder>(holder.clone())
                 .map_err(|e| format!("the paths answer's engine_holder is not a holder: {e}"))?,
         ),
@@ -294,16 +295,18 @@ mod tests {
 
     #[test]
     fn the_paths_answer_names_the_folders_and_the_holder_or_says_why_not() {
-        let bare =
-            paths_answer_of(r#"{"data_dir":"/x/.bisa","logs_dir":"/x/.bisa/logs"}"#).unwrap();
-        assert_eq!(bare.logs_dir, PathBuf::from("/x/.bisa/logs"));
-        assert_eq!(bare.data_dir, PathBuf::from("/x/.bisa"));
-        assert_eq!(bare.engine_holder, None, "an older binary names no holder");
         let free = paths_answer_of(
             r#"{"data_dir":"/x/.bisa","logs_dir":"/x/.bisa/logs","engine_holder":null}"#,
         )
         .unwrap();
-        assert_eq!(free.engine_holder, None);
+        assert_eq!(free.logs_dir, PathBuf::from("/x/.bisa/logs"));
+        assert_eq!(free.data_dir, PathBuf::from("/x/.bisa"));
+        assert_eq!(free.engine_holder, None, "nobody holds the engine");
+        assert!(
+            paths_answer_of(r#"{"data_dir":"/x/.bisa","logs_dir":"/x/.bisa/logs"}"#)
+                .unwrap_err()
+                .contains("names no engine_holder")
+        );
         let held = paths_answer_of(
             r#"{"data_dir":"/x/.bisa","logs_dir":"/x/.bisa/logs","engine_holder":{"pid":4242,"started_at":1700000000}}"#,
         )
@@ -354,7 +357,7 @@ mod tests {
             dir.path(),
             "answers.sh",
             &format!(
-                "printf '%s\\n' '{{\"data_dir\":\"{}\",\"logs_dir\":\"{}\"}}'",
+                "printf '%s\\n' '{{\"data_dir\":\"{}\",\"logs_dir\":\"{}\",\"engine_holder\":null}}'",
                 dir.path().display(),
                 logs.display()
             ),

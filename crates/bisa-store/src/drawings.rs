@@ -152,8 +152,9 @@ impl Workspace {
     /// keys back in another order has changed nothing.
     ///
     /// What is written is checked, field by field: a new scene as a write
-    /// ([`Scene::validate_for_write`]), a new title as a title. A scene
-    /// stored before a check existed is not held against a rename or a pin.
+    /// ([`Scene::validate_for_write`]), a new title as a title. A stored
+    /// scene that would fail the write's checks — a file changed by hand —
+    /// is not held against a rename or a pin.
     pub fn update_drawing(
         &self,
         id: DrawingId,
@@ -708,11 +709,11 @@ mod tests {
 
     /// A write is checked as a write: two elements under one id, a place no
     /// canvas can draw and a `javascript:` link are each refused with the
-    /// element named, and nothing is written. A scene stored before the
-    /// check that holds one still reads, lists after a rebuild, can be
-    /// renamed and pinned, and is deleted.
+    /// element named, and nothing is written. A stored scene that holds
+    /// one — put there past the store — still reads, lists after a rebuild,
+    /// can be renamed and pinned, and is deleted.
     #[test]
-    fn a_write_is_checked_as_a_write_and_what_was_stored_before_still_reads_and_deletes() {
+    fn a_write_is_checked_as_a_write_and_a_stored_scene_that_fails_it_still_reads_and_deletes() {
         let (_d, ws) = ws();
         let d = drawing(&ws, OwnerScope::Workspace, "Checked");
         let h = scene_hash(&d.scene);
@@ -761,7 +762,7 @@ mod tests {
             })
             .is_err());
 
-        // Stored before the check: put straight into the snapshot.
+        // Stored past the check: put straight into the snapshot.
         let mut old = d.clone();
         old.scene = scene_of(vec![rect("a"), linked]);
         ws.snapshots

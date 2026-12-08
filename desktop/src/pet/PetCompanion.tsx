@@ -44,7 +44,6 @@ import { useBrowserClear } from "../shell/browserClear";
 import { onSessionTransition } from "../shell/sessionsStore";
 import { useSettledSessions } from "../shell/useSettledSessions";
 import { useWorkspace } from "../shell/useWorkspaceData";
-import { counts as sessionCounts } from "../ui/sessionState.mjs";
 import { dockBox, dockStyle, useDockDrag, useDockViewport } from "../ui/Dock";
 import { cn } from "../ui/cn";
 import { PetSprite } from "./PetSprite";
@@ -138,7 +137,7 @@ export function PetCompanion() {
   // Keyed on the three facts `workSummary` reads, not the `ws` object a
   // workspace fact the pet never shows would remake.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const summary = useMemo(() => workSummary(ws, sessionCounts(sessions), sessions), [ws.inbox, ws.waiting, ws.working, sessions]);
+  const summary = useMemo(() => workSummary(ws, sessions), [ws.inbox, ws.waiting, ws.working, sessions]);
   const busyScope = summary.busyScope;
   // The row this pack rests on when nothing is happening (`defaultAnimation`); idle for a pack that names none.
   const rest = restingState(pets.find((p) => p.id === active) ?? null);

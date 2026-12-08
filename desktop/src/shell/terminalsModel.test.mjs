@@ -579,7 +579,8 @@ test("a restored tab learns its open instant only when its PTY reports live", ()
 
 test("a checkpoint from another version restores to nothing, on purpose — a shape this code never wrote is not guessed at", () => {
   const stored = serializeTerminals(openTerminal(emptyTerminals(), PLACE, 500));
-  for (const version of [SESSIONS_VERSION - 1, SESSIONS_VERSION + 1, "3", null, undefined]) {
+  assert.equal(stored.version, 1, "the shape's stamp");
+  for (const version of [SESSIONS_VERSION - 1, SESSIONS_VERSION + 1, String(SESSIONS_VERSION), null, undefined]) {
     const back = restoreTerminals({ ...stored, version });
     assert.deepEqual(back.sessions, [], `version ${String(version)} restores nothing`);
     assert.equal(back.active, null);

@@ -120,9 +120,8 @@ function storedOpen(): boolean {
 }
 
 function storedDock(): Placement {
-  // The model is the one judge of what a placement is: an earlier shape,
-  // a corrupt value, a negative — all take the default, which is always
-  // reachable.
+  // The model is the one judge of what a placement is: a corrupt value, a
+  // negative — all take the default, which is always reachable.
   return readPref(webStorage(), DOCK_KEY, (raw) => placementFrom(jsonPref(raw), DEFAULT_DOCK), DEFAULT_DOCK);
 }
 

@@ -5,18 +5,18 @@ builds and publishes with their own credentials, and nothing that publishes on i
 
 ## Versions and what each may change
 
-Bisa follows Semantic Versioning, held to a stricter rule in the 0.x line
+Bisa follows Semantic Versioning from 1.0.0, its first release
 ([Compatibility](../reference/compatibility.md)):
 
 | Release | May | Never |
 |---|---|---|
-| **Patch** 0.y.**Z** | fix behaviour | change a shape on disk or on the wire; add a field, key, route, verb, kind or tool; change a default |
-| **Minor** 0.**Y**.0 | add to the contract; deprecate; change a default (in the changelog's *Changed*) | rename, remove or retype anything of the contract |
-| **Major** **1**.0.0 | change the contract incompatibly, with its migration ([Migrations](migrations.md)) | leave a person's workspace behind without a way across |
+| **Patch** 1.y.**Z** | fix behaviour | change a shape on disk or on the wire; add a field, key, route, verb, kind or tool; change a default |
+| **Minor** 1.**Y**.0 | add to the contract; deprecate; change a default (in the changelog's *Changed*) | rename, remove or retype anything of the contract |
+| **Major** **2**.0.0 | change the contract incompatibly, every such change named in the changelog ([A later major](../reference/compatibility.md#a-later-major)) | change it without saying so |
 
 A release is a patch when *Unreleased* holds only *Fixed* and *Security* entries; a minor when it holds
-*Added*, *Changed* or *Deprecated*. Nothing declared *breaks* is merged into 0.x
-([Keeping compatibility](compatibility.md)), so a 0.x release never needs *Removed*.
+*Added*, *Changed* or *Deprecated*. Nothing declared *breaks* is merged into a minor or a patch
+([Keeping compatibility](compatibility.md)), so only a major's section holds *Removed*.
 
 ## The gate
 
@@ -123,7 +123,7 @@ re-copies an installed built-in's bundle when the shipped version differs from t
 The same is true of the website (`homepage`) and the repository, declared once beside the version and
 read by the Rust side through Cargo's `CARGO_PKG_HOMEPAGE` / `CARGO_PKG_REPOSITORY` and by the
 desktop through `package.json`. Every member crate also requires the workspace-hack crate at the version's major and minor —
-`bisa-deps = { version = "0.4", path = "../bisa-deps" }`, the line cargo-hakari writes — and a bump
+`bisa-deps = { version = "1.0", path = "../bisa-deps" }`, the line cargo-hakari writes — and a bump
 that moves the minor moves that line with the rest, or nothing resolves. Three guards hold all of it
 equal: `every_addon_is_well_formed` (`crates/bisa-store/src/catalog.rs`) for the built-ins,
 `desktop/src/scenarios/platformIdentity.test.mjs` for every manifest and page, and the release
@@ -273,8 +273,8 @@ script before it builds and by the publishing script as the release's body.
 To move to a new version:
 
 ```sh
-node scripts/release/set-version.mjs 0.2.0            # a dry run: what would change
-node scripts/release/set-version.mjs 0.2.0 --write    # or: just set-version 0.2.0 write=--write
+node scripts/release/set-version.mjs 1.1.0            # a dry run: what would change
+node scripts/release/set-version.mjs 1.1.0 --write    # or: just set-version 1.1.0 write=--write
 ```
 
 `set-version` changes the one `version` line of every manifest that repeats the workspace's — the
@@ -284,8 +284,8 @@ cuts the changelog: Unreleased's body moves under the new dated heading, Unrelea
 the links move on. It refuses, leaving every file as it was, when Unreleased is empty (nothing to
 release), when the version already has a section, or when a manifest has not exactly one version
 line. It also moves the `bisa-deps` requirement in every member crate's `Cargo.toml`
-(`bisa-deps = { version = "0.4", path = "../bisa-deps" }`, the line cargo-hakari writes) to the new
-`0.y` with a minor release, so `hakari verify` still holds. Then it prints what it leaves to you, each
+(`bisa-deps = { version = "1.0", path = "../bisa-deps" }`, the line cargo-hakari writes) to the new
+major and minor when either moves, so `hakari verify` still holds. Then it prints what it leaves to you, each
 rewritten by its own tool: `cargo update
 --workspace` at the root and in `desktop/src-tauri` (the lockfiles' entries for the workspace's own
 crates), `npm install --package-lock-only` in `desktop/`, `just gen-catalog-docs` (the addons'
@@ -349,9 +349,9 @@ Run in order; stop at the first failure.
    `kind: regression` issue is open against the last release.
 3. **Move the version** — [§ The version and the changelog](#the-version-and-the-changelog) — then the
    commands `set-version` prints, then `just verify`.
-4. **Rehearse the upgrade by hand.** Copy a real workspace aside, open it with the previous release,
-   then with this build: goals, a run, a channel, a project, settings and notes are all there, and
-   `bisa logs` shows no record refused.
+4. **Rehearse the upgrade by hand** — from the second release on. Copy a real workspace aside, open
+   it with the previous release, then with this build: goals, a run, a channel, a project, settings
+   and notes are all there, and `bisa logs` shows no record refused.
 5. **Build and check the release** — `just release-macos` ([§ The release](#the-release)).
 6. **Publish** — `just publish-release --dry-run`, then `just publish-release`; read the draft, then
    publish it ([§ Publishing](#publishing)).
@@ -360,9 +360,9 @@ Run in order; stop at the first failure.
 
 ## Supported versions
 
-The latest 0.x minor receives fixes, as patch releases; inside 0.x an upgrade is in place, so nobody
-needs an older one. When 1.0.0 is released, the last 0.x minor keeps receiving security fixes for six
-months ([SECURITY.md](../../SECURITY.md)).
+The latest minor receives fixes, as patch releases; inside a major an upgrade is in place, so nobody
+needs an older one. When a later major is released, the last minor of the one before it keeps
+receiving security fixes for six months ([SECURITY.md](../../SECURITY.md)).
 
 ## Security releases
 
@@ -382,7 +382,7 @@ The desktop learns of a release the same way, from GitHub, when a person opens *
 
 A change is rolled back with `git revert` and a patch release. A **person** who wants an earlier
 release back restores the copy of their workspace they took before upgrading: going back to an earlier
-release on the same workspace is not promised in 0.x, because a later release may write what an
-earlier one does not read ([Compatibility](../reference/compatibility.md#not-promised-in-0x)). A
-development workspace from before 0.1.0 is moved aside with `scripts/reset-dev-workspace`, which
-renames and never deletes.
+release on the same workspace is not promised, because a later release may write what an
+earlier one does not read ([Compatibility](../reference/compatibility.md#not-promised)). A
+development workspace is moved aside with `scripts/reset-dev-workspace`, which renames and never
+deletes.

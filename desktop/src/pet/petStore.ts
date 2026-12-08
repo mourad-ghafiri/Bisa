@@ -70,8 +70,8 @@ let state: PetState = {
   // in a later version, and a number written by the looser one must not be
   // able to draw a pet the current rules would refuse.
   size: readPref(webStorage(), SIZE_KEY, clampPetSize, PET_SIZE_DEFAULT),
-  // The model is the one judge of what a placement is; an earlier shape or
-  // a corrupt value takes the default.
+  // The model is the one judge of what a placement is; a corrupt value
+  // takes the default.
   dock: readPref(webStorage(), DOCK_KEY, (raw) => placementFrom(jsonPref(raw), DEFAULT_DOCK), DEFAULT_DOCK),
 };
 

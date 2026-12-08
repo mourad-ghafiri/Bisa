@@ -1,7 +1,7 @@
 //! `docs/reference/gep.md` is the table of kinds; `bisa_core::kind` is the
 //! registry. The page is held to the code both ways: every number in its two
 //! tables is a kind the registry has and every kind the registry has is a
-//! row, a journal fact is never addressable, the retired holes are the four
+//! row, a journal fact is never addressable, the unassigned numbers are the four
 //! the registry keeps out, the counts and the next free number are the
 //! registry's, and the ephemeral kind is the one named. A kind added to the
 //! code without a row — or a row the code lost — fails here.
@@ -17,10 +17,10 @@ fn page() -> String {
     std::fs::read_to_string(&path).expect("read docs/reference/gep.md")
 }
 
-/// A row of a kinds table: its number, and whether it is a retired hole.
+/// A row of a kinds table: its number, and whether the row says it is not assigned.
 struct Row {
     kind: u16,
-    retired: bool,
+    unassigned: bool,
 }
 
 /// The rows of the two tables in the page's order — the journal facts, then
@@ -48,7 +48,7 @@ fn tables(page: &str) -> (Vec<Row>, Vec<Row>) {
         };
         let row = Row {
             kind,
-            retired: line.contains("*retired*"),
+            unassigned: line.contains("*not assigned*"),
         };
         if second {
             addressable.push(row);
@@ -60,11 +60,17 @@ fn tables(page: &str) -> (Vec<Row>, Vec<Row>) {
 }
 
 fn live(rows: &[Row]) -> BTreeSet<u16> {
-    rows.iter().filter(|r| !r.retired).map(|r| r.kind).collect()
+    rows.iter()
+        .filter(|r| !r.unassigned)
+        .map(|r| r.kind)
+        .collect()
 }
 
-fn retired(rows: &[Row]) -> BTreeSet<u16> {
-    rows.iter().filter(|r| r.retired).map(|r| r.kind).collect()
+fn unassigned(rows: &[Row]) -> BTreeSet<u16> {
+    rows.iter()
+        .filter(|r| r.unassigned)
+        .map(|r| r.kind)
+        .collect()
 }
 
 /// The paragraph that begins with `opening`: its lines up to the next blank
@@ -161,7 +167,7 @@ fn the_two_tables_are_the_registry_and_nothing_else() {
     // The ephemeral kind has no row: it is named in the prose below the
     // tables ("Ephemeral `23400` observer frames are never wrapped"), and
     // the third test holds that sentence to `EPHEMERAL_KINDS`.
-    let prose = paragraph(&page, "Four numbers are **retired as holes**");
+    let prose = paragraph(&page, "Four numbers are **not assigned**");
     let ephemeral: BTreeSet<u16> = EPHEMERAL_KINDS
         .iter()
         .copied()
@@ -204,30 +210,30 @@ fn the_two_tables_are_the_registry_and_nothing_else() {
 }
 
 #[test]
-fn the_retired_holes_are_the_four_the_registry_keeps_out_and_each_is_explained() {
+fn the_unassigned_numbers_are_the_four_the_registry_keeps_out_and_each_is_named() {
     let page = page();
     let (journal, addressable) = tables(&page);
-    let holes: BTreeSet<u16> = retired(&journal)
-        .union(&retired(&addressable))
+    let free: BTreeSet<u16> = unassigned(&journal)
+        .union(&unassigned(&addressable))
         .copied()
         .collect();
     assert_eq!(
-        holes,
+        free,
         [3405, 3409, 33406, 33410]
             .into_iter()
             .collect::<BTreeSet<u16>>()
     );
-    for hole in &holes {
+    for number in &free {
         assert!(
-            !is_gep_kind(*hole) && !is_addressable(*hole),
-            "{hole} is retired on the page and live in the registry"
+            !is_gep_kind(*number) && !is_addressable(*number),
+            "{number} is not assigned on the page and a kind in the registry"
         );
     }
-    let why = paragraph(&page, "Four numbers are **retired as holes**");
-    for hole in &holes {
+    let named = paragraph(&page, "Four numbers are **not assigned**");
+    for number in &free {
         assert!(
-            why.contains(&format!("`{hole}`")),
-            "the holes paragraph does not explain {hole}"
+            named.contains(&format!("`{number}`")),
+            "the paragraph does not name {number}"
         );
     }
 }
@@ -235,7 +241,7 @@ fn the_retired_holes_are_the_four_the_registry_keeps_out_and_each_is_explained()
 #[test]
 fn the_counts_and_the_next_free_number_are_the_registrys() {
     let page = page();
-    let prose = paragraph(&page, "Four numbers are **retired as holes**");
+    let prose = paragraph(&page, "Four numbers are **not assigned**");
     assert_eq!(
         number_word(word_before(&prose, " kinds are GEP kinds")),
         GEP_KINDS.len(),

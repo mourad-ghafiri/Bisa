@@ -244,9 +244,9 @@ fn record_interrupted(
 }
 
 /// The run's `spawn` steps waiting on a child that was never made: no goal
-/// names the step in its origin, and — for a child from before the step was
-/// named — none names the run's goal without a step either, each such child
-/// standing for the first waiting spawn it could be.
+/// names the step in its origin, and — for a child that names no step, an
+/// agent's own sub-goal — none names the run's goal without a step either,
+/// each such child standing for the first waiting spawn it could be.
 fn unmade_spawns(inner: &Arc<Inner>, run: &WorkflowRun) -> Vec<StepId> {
     let waiting: Vec<StepId> = run
         .workflow

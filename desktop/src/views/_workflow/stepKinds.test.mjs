@@ -212,7 +212,6 @@ test("the new kinds are born minimal: a start by hand with no mapping or guard, 
   assert.equal(blankStep("emit", "e").signal, "");
   const end = blankStep("end", "e");
   assert.equal(end.finish, undefined, "ends its path, unwritten");
-  assert.equal(end.outcome, undefined, "the retired field is not written");
 });
 
 test("a fresh catch of every kind carries what the kind needs, and a reference not chosen is null", () => {

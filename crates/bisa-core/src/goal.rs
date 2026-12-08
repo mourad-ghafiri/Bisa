@@ -30,9 +30,8 @@ pub const GOAL_RUNS_KEPT: usize = 50;
 /// addressable `kind:33400` event; history lives in the journal, and
 /// `revision` is the snapshot authority (monotonic, never reused).
 ///
-/// `deny_unknown_fields`: a goal written by the lifecycle-shaped code carried
-/// `state`, `criteria`, `contract`, `blocked` and `parent`, and this build
-/// refuses it rather than half-reading it.
+/// `deny_unknown_fields`: a goal that carries a key nobody knows is refused by
+/// name, never half-read.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Goal {
@@ -375,8 +374,7 @@ pub enum GoalOrigin {
     /// the child with the step that waits on it and no other — or an agent's
     /// `spawn_sub_goal` from the goal's design session or its thread, which
     /// names no step; refining a parent. A work item's session cannot spawn
-    /// today: every item's allowance is zero. A record from before the step
-    /// was named reads with none.
+    /// today: every item's allowance is zero.
     Spawned {
         parent: GoalId,
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -643,7 +641,7 @@ pub(crate) mod tests {
                 .collect::<Vec<_>>(),
             GoalStatus::ALL.to_vec()
         );
-        assert!("shaping".parse::<GoalStatus>().is_err());
+        assert!("nonesuch".parse::<GoalStatus>().is_err());
     }
 
     #[test]
@@ -668,34 +666,6 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn an_old_goal_shape_is_refused() {
-        let old = serde_json::json!({
-            "id": "01ARZ3NDEKTSV4RRFFQ69G5FAV",
-            "statement": "x",
-            "author": "ab".repeat(32),
-            "state": "shaping",
-            "criteria": [],
-            "budget": {},
-            "mode": "guided",
-            "revision": 1,
-            "created_at": 0
-        });
-        let err = serde_json::from_value::<Goal>(old).unwrap_err().to_string();
-        assert!(err.contains("state") || err.contains("origin"), "{err}");
-    }
-
-    /// A goal written before modes carried `guided`; this build refuses it
-    /// rather than guessing which of the three it meant.
-    #[test]
-    fn a_goal_with_the_guided_flag_is_refused() {
-        let mut v = serde_json::to_value(goal()).unwrap();
-        v.as_object_mut().unwrap().remove("mode");
-        v["guided"] = serde_json::json!(true);
-        let err = serde_json::from_value::<Goal>(v).unwrap_err().to_string();
-        assert!(err.contains("guided"), "{err}");
-    }
-
-    #[test]
     fn goal_modes_round_trip_and_say_who_designs_and_who_adopts() {
         for m in GoalMode::ALL {
             let wire = serde_json::to_value(m).unwrap();
@@ -703,7 +673,7 @@ pub(crate) mod tests {
             assert_eq!(serde_json::from_value::<GoalMode>(wire).unwrap(), m);
             assert_eq!(m.as_str().parse::<GoalMode>().unwrap(), m);
         }
-        assert!("interactive".parse::<GoalMode>().is_err());
+        assert!("nonesuch".parse::<GoalMode>().is_err());
         assert_eq!(
             GoalMode::default(),
             GoalMode::Auto,
@@ -764,8 +734,8 @@ pub(crate) mod tests {
             GoalOrigin::Spawned { parent, step: None }.parent(),
             Some(parent)
         );
-        // A spawn step's child names the step; a record from before the
-        // step was named, or an agent's sub-goal, reads with none.
+        // A spawn step's child names the step; an agent's sub-goal names
+        // none.
         let named = GoalOrigin::Spawned {
             parent,
             step: Some(StepId::new("s1").unwrap()),
@@ -779,10 +749,10 @@ pub(crate) mod tests {
             GoalOrigin::Spawned { parent, step: None }
         );
         assert_eq!(GoalOrigin::Captured.parent(), None);
-        let old = serde_json::json!({"origin": "trigger", "trigger": "t", "signal": "s"});
         assert!(
-            serde_json::from_value::<GoalOrigin>(old).is_err(),
-            "no goal is made by a trigger any more"
+            serde_json::from_value::<GoalOrigin>(serde_json::json!({"origin": "nonesuch"}))
+                .is_err(),
+            "an origin nobody knows is refused"
         );
         assert_eq!(
             serde_json::to_value(GoalOrigin::Spawned { parent, step: None }).unwrap()["origin"],

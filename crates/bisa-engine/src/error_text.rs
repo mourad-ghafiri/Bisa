@@ -763,6 +763,7 @@ mod tests {
         for e in [
             V::NotAvailable("n".into()),
             V::NotARepository("/r".into()),
+            V::NoCommits("/r".into()),
             V::Dirty {
                 path: "/r".into(),
                 details: "d".into(),

@@ -12,7 +12,7 @@ export interface ScriptView {
   phase: string;
   command: string;
   trusted: boolean;
-  /** The text this machine approved, when the current one is another (ide/07); absent on an older node. */
+  /** The text this machine approved, when the current one is another (ide/07); absent for a trusted script or one never approved here. */
   approved_text?: string | null;
 }
 

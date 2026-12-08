@@ -164,7 +164,7 @@ test("the Turn on dialog asks what the node names and no default fills — each 
   ];
   // `weekly-review` turned on with nothing listens on its Monday morning: what a default fills is never asked.
   assert.deepEqual(neededInputs(row({ listening_needs: [] }, { inputs })), []);
-  // An older row, or one read a moment before a default was written, may still name it: the dialog does not ask it.
+  // A row read a moment before a default was written may still name it: the dialog does not ask it.
   const r = row({ listening_needs: ["when", "channel"] }, { inputs });
   const needs = neededInputs(r);
   assert.deepEqual(needs.map((d) => [d.name, d.required]), [["when", true]]);

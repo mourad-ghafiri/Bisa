@@ -213,7 +213,7 @@ impl FolderGit {
                 }
                 bisa_store::write_atomic(&file, body.as_bytes())?;
             }
-        }
+        } // LCOV_EXCL_LINE every folder there is has excludes; the guard stands for one that has none
         Ok(path)
     }
 

@@ -763,7 +763,7 @@ fn the_expose_file_refuses_a_key_it_does_not_know() {
     assert_eq!(whole.skills.len(), 1);
     assert_eq!(whole.token.as_deref(), Some("door-secret"));
     assert!(read(json!({ "public_base_url": "http://example.test:1" }))
-        .expect("a file from before the bearer")
+        .expect("a file that names no bearer")
         .token
         .is_none());
 

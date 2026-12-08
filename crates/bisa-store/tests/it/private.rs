@@ -65,7 +65,7 @@ fn the_mcp_truth_and_every_settings_layer_are_private() {
     }
 }
 
-/// A root made before this rule — or by hand — and files written wider are
+/// A root made by hand — or copied here — and files written wider are
 /// the owner's alone after the next open; a file that is not there is nothing
 /// to tighten, and the open never fails on it.
 #[test]

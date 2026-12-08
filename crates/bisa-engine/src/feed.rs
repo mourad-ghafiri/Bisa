@@ -19,15 +19,12 @@ use std::str::FromStr;
 /// One thing that happened, carried as facts rather than as a finished
 /// sentence.
 ///
-/// The prose used to be composed here and shipped as `text`, which threw the
-/// event's type away before the client ever saw it. A stored row could then
-/// only guess its glyph from where it pointed, so a criterion failure and a
-/// note drew the same symbol; a verification could say it failed but not what
-/// the evidence was; and `TurnMetrics` — which both the CLI and the live activity timeline
-/// render — produced no row at all. Live rows meanwhile *were* rendered from
-/// their payload, so one event looked one way as it arrived and another way
-/// after a reload. Shipping the payload leaves exactly one renderer, on the
-/// client, and removes that divergence rather than papering over it.
+/// The row ships the event's payload, never a sentence composed here: prose
+/// would throw the event's type away before the client ever saw it, so a
+/// stored row could only guess its glyph from where it pointed, and — live
+/// rows being rendered from their payload — one event would look one way as
+/// it arrived and another way after a reload. Shipping the payload leaves
+/// exactly one renderer, on the client.
 #[derive(Serialize, JsonSchema)]
 pub struct PulseRow {
     /// The row's place in the feed — the keyset's tiebreak within a second.
@@ -885,8 +882,8 @@ mod tests {
         let mut titles = Titles::new(&ws);
         let note = r#"{"type":"note","text":"x"}"#;
         assert!(typed(record("goals", "node", note), &mut titles).is_some());
-        assert!(typed(record("triggers", "node", note), &mut titles).is_none());
-        assert!(typed(record("goals", "trigger", note), &mut titles).is_none());
+        assert!(typed(record("nonesuch", "node", note), &mut titles).is_none());
+        assert!(typed(record("goals", "nonesuch", note), &mut titles).is_none());
         assert!(typed(record("goals", "node", "not json"), &mut titles).is_none());
     }
 

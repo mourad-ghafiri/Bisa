@@ -65,7 +65,7 @@ test("a link into Settings lands on its panel, an unknown one on the first, and 
   assert.equal(settingsTab("nope"), SETTINGS_TABS[0]);
   assert.equal(settingsTab(null), SETTINGS_TABS[0]);
   assert.ok(SETTINGS_TABS.includes("board") && SETTINGS_TABS.includes("network") && SETTINGS_TABS.includes("ide"), "the panels this scenario walks exist");
-  assert.deepEqual(settingsSearch("catalog-agent", { kind: "agent", extra: "", gone: null, missing: undefined }), { tab: "catalog-agent", kind: "agent" });
+  assert.deepEqual(settingsSearch("people", { join: "bisa1code", extra: "", gone: null, missing: undefined }), { tab: "people", join: "bisa1code" });
   assert.deepEqual(settingsSearch("network"), { tab: "network" });
 });
 
@@ -100,7 +100,6 @@ test("every decisions.* key the panel edits is a registered setting, and a provi
   ];
   for (const key of flat) assert.ok(registry.includes(`"${key}",`), `${key} is registered`);
   assert.ok(SETTINGS_TABS.includes("decision-making"), "Settings has a panel for it");
-  assert.ok(!SETTINGS_TABS.includes("decisions"), "under one id");
 
   // A person choosing a provider sees only its own fields, and only Jev and a
   // bearer-auth RLCD ask for a key.

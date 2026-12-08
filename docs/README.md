@@ -49,7 +49,7 @@ what is partial, and what it does not do is one page: [Feature status](feature-s
 | [Settings keys](reference/settings-keys.md) | every setting, its kind, default and scopes — **generated** from the registry by `just gen-settings-docs` |
 | [Keymap](reference/keymap.md) | every command, its scope and chord per preset — **generated** from the desktop's keymap model by `just gen-keymap-docs` |
 | [The addon API](reference/addon-api.md) | every method `window.bisa` offers an addon, the permission each needs, the events, the refusals |
-| [Compatibility](reference/compatibility.md) | what every release promises about what an earlier one left behind: the 0.x rule, surface by surface, deprecation, the first major |
+| [Compatibility](reference/compatibility.md) | what every release promises about what an earlier one left behind: the rule from 1.0.0, surface by surface, deprecation, a later major |
 
 ## Architecture
 
@@ -68,7 +68,6 @@ Start with [CONTRIBUTING.md](../CONTRIBUTING.md) — the map — and, for a codi
 | [Area guides](contributing/areas/README.md) | every part of Bisa — where it lives, what to read, the rules, the tests, the recipes |
 | [Review](contributing/review/README.md) | the stages, who approves, and the checklists: code, security, performance, licences, compatibility, docs and language |
 | [Keeping compatibility](contributing/compatibility.md) | how a change keeps the promise, surface by surface; deprecating; declaring |
-| [Migrations](contributing/migrations.md) | how a major release and its migration are prepared |
 | [Triage](contributing/triage.md) | labels, priorities, response targets, good first issues |
 | [For maintainers](contributing/maintainers.md) | the repository's settings: Discussions, reporting, the ruleset on `main` |
 | [Setup](contributing/setup.md) | toolchain, `just` targets, the desktop |

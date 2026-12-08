@@ -92,7 +92,7 @@ fn parse_source(raw: Option<&str>) -> Result<Option<&str>, ApiError> {
 }
 
 /// Read the Inbox with the engine's own view of what is live, in the
-/// node's words (English today, as every row always was).
+/// node's words (English today).
 fn read<T>(state: &Shared, with: impl FnOnce(&Reader<'_>) -> T) -> T {
     let live = LiveView::of(state.engine.inner());
     with(&Reader {

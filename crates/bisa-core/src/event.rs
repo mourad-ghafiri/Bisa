@@ -615,12 +615,10 @@ mod tests {
             assert_eq!(serde_json::from_value::<RunFact>(json).unwrap(), *f);
         }
         let json = serde_json::to_value(&runs[5]).unwrap();
-        let old_signal = serde_json::json!({
-            "type": "signal", "signal": "01S", "trigger": "01T", "topic": "webhook", "payload": {}
-        });
+        let sourceless = serde_json::json!({"type": "signal", "signal": "01S", "payload": {}});
         assert!(
-            serde_json::from_value::<JournalPayload>(old_signal).is_err(),
-            "a signal names its source, never a trigger"
+            serde_json::from_value::<JournalPayload>(sourceless).is_err(),
+            "a signal names its source"
         );
         assert_eq!(
             json["cause"]["cause"], "closed",

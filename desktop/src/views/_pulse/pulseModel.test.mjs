@@ -23,7 +23,6 @@ test("the concepts are All and the core's seven, in the core's order, each with 
   }
   assert.deepEqual([...CONCEPTS], ["all", "workspace", "goals", "workflows", "projects", "channels", "agents", "node"], "seven concepts: an event's facts are filed under its workflow or its goal");
   assert.equal(parseConcept("workflows"), "workflows");
-  assert.equal(parseConcept("triggers"), "all", "a link to the retired Triggers tab reads as All");
   assert.equal(parseConcept("everything"), "all", "an unknown word in the URL is All");
   assert.equal(parseConcept(null), "all");
 });

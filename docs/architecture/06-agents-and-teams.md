@@ -501,7 +501,7 @@ not list ends the launch before any session file is written. **A session is neve
 that chooses its model among ones that do not include the model asked, or that refuses it when it
 is set, ends `ModelUnavailable` before any prompt — *a model that says no* — and the walk moves to
 the plan's next. A session that offers no model option cannot be told; it runs the agent's own
-default, as it always did ([crates/adapters](crates/adapters.md)).
+default ([crates/adapters](crates/adapters.md)).
 
 **Which harnesses are walked** is one rule, read once the item is taken
 (`executor::harnesses_for`): the ones the step named — the author's word, whoever takes the item;
@@ -517,8 +517,7 @@ window ([models overview](https://platform.claude.com/docs/en/about-claude/model
 [Claude Code — model configuration](https://code.claude.com/docs/en/model-config), read
 2026-09-29); a test in `bisa-store` holds all thirty-four to it. A workspace keeps the plans its
 agents already have: a core agent is made when it is missing and keeps its harness, its plan and
-its switch at every open — only its shipped words are restated (`restate_core_agent`) — and
-nothing is migrated.
+its switch at every open — only its shipped words are restated (`restate_core_agent`).
 
 ---
 

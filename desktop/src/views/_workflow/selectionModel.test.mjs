@@ -141,7 +141,7 @@ test("what the memory gives back: a bare id is a step, a shape is read by its ki
   assert.equal(storedSelection(null), null);
 });
 
-test("each page of the properties pane keeps its scroll under its own name, a step's as it was always spelt", () => {
+test("each page of the properties pane keeps its scroll under its own name, a step's by its id", () => {
   assert.equal(propertiesScrollName(stepSelection("build")), "properties:build");
   assert.equal(propertiesScrollName(null), "properties:");
   assert.equal(propertiesScrollName(flowRef("a", "b", "yes")), "properties:flow:a->b#yes");

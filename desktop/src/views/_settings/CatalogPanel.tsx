@@ -41,7 +41,7 @@ import { useConversationEvents } from "../../bus";
 import { useReloadOnReconnect } from "../../ui/useReloadOnReconnect";
 import { busyRows, definitionMoved } from "../rosterModel.mjs";
 import { api } from "../../api";
-import { navigate, useSearchValue } from "../../router";
+import { navigate } from "../../router";
 import { settingsSearch } from "./settingsLink.mjs";
 import { catalogConnectorLine } from "./connectorsModel.mjs";
 import type { CatalogEntry, CatalogKind, Installed } from "../../types";
@@ -54,7 +54,6 @@ import {
   ErrorNote,
   ICON,
   NO_TAG_FILTER,
-  SegmentedControl,
   Pending,
   TagChips,
   TagFilterBar,
@@ -72,7 +71,7 @@ import { rich } from "../../i18n/rich";
 /** The six kinds, in the order a workspace is usually built up. */
 const CATALOG_KINDS: readonly CatalogKind[] = ["agent", "skill", "team", "channel", "connector", "workflow"];
 
-/** The kind's plural, in words — *agents*, *skills* — for a search field and a tab. */
+/** The kind's plural, in words — *agents*, *skills* — for a search field. */
 const plural = (kind: CatalogKind): string => t("settings-catalog-panel-kind-plural", { kind });
 
 const KIND_ICON: Record<CatalogKind, LucideIcon> = {
@@ -461,13 +460,10 @@ function FirstRun({ entries }: { entries: CatalogEntry[] }) {
 // The screen
 // ---------------------------------------------------------------------------
 
-export default function CatalogPanel({ kind: fixedKind }: { kind?: CatalogKind } = {}) {
+/** The catalog of one kind — each Library entry of Settings is one. */
+export default function CatalogPanel({ kind }: { kind: CatalogKind }) {
   const toast = useToast();
   const { entries, loading, error, reload } = useCatalog();
-  // A fixed kind (each Library entry is one kind now) hides the kind
-  // switcher; without one the panel still reads `?kind=` and offers the strip.
-  const [kindParam, setKind] = useSearchValue("kind");
-  const kind = fixedKind ?? ((CATALOG_KINDS.includes(kindParam as CatalogKind) ? kindParam : "agent") as CatalogKind);
   const [query, setQuery] = useState("");
   const [tagFilter, setTagFilter] = useState<TagFilterState>(NO_TAG_FILTER);
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -564,26 +560,6 @@ export default function CatalogPanel({ kind: fixedKind }: { kind?: CatalogKind }
         </p>
 
         <div className="flex flex-wrap items-center gap-2">
-          {/* One kind per Library entry now: the switcher only shows
-              when the panel is not pinned to a kind. */}
-          {!fixedKind && (
-            <SegmentedControl
-              label={t("settings-catalog-panel-kind")}
-              value={kind}
-              onChange={(k) => {
-                setKind(k);
-                setExpanded(null);
-              }}
-              options={CATALOG_KINDS.map((k) => ({
-                id: k,
-                icon: KIND_ICON[k],
-                // The count is in the label rather than a badge because the
-                // interesting number here is how much there is to choose from,
-                // and a segmented control has no second line to put it on.
-                label: t("settings-catalog-panel-kind-tab", { kind: k, count: entries.filter((e) => e.kind === k).length }),
-              }))}
-            />
-          )}
           <TextInput
             value={query}
             placeholder={t("settings-catalog-panel-search", { kind: plural(kind) })}

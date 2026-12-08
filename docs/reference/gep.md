@@ -27,11 +27,11 @@ thing happening twice in one second is two events):
 | `3402` | claim of a work item |
 | `3403` | progress |
 | `3404` | result |
-| `3405` | *retired* — never reassigned |
+| `3405` | *not assigned* |
 | `3406` | per-turn metrics |
 | `3407` | message — a post, one of a kind by its `once` tag (a ULID), or a **membership event**, the same event however often its change is processed |
 | `3408` | retraction |
-| `3409` | *retired* — never reassigned |
+| `3409` | *not assigned* |
 | `3410` | signal — `signal { signal, listener?, source, name?, payload }`, the occurrence that started a run, on that run's home; `source` is `schedule` · `hook` · `message` · `signal` · `project` · `run` · `platform` · `connector` · `check` · `test` |
 | `3411` | step or run fact — `step { run, step, event }` with `started`, `waiting`, `done { branches? }`, `failed`, `diverted { by }`, `boundary { boundary }`, `answered`, `decided`, `skipped`, `cancelled`; `run { run, event }` with `queued`, `started { workflow, revision, start?, signal? }`, `amended`, `finished`, `cancelled` (a cancel's cause `stopped` · `restarted` · `withdrawn` · `closed` for a goal's run, `stopped` · `restarted` · `retired` for a run in the workspace) |
 | `7` | reaction (NIP-25) |
@@ -46,25 +46,20 @@ Addressable snapshots (`d` = the object id, `revision` beside it, tags as NIP-12
 | `33403` | agent profile — no command lines, no environment | `agents` |
 | `33404` | engram (recall) — blinded `d`, encrypted content | |
 | `33405` | channel | `channels` |
-| `33406` | *retired* — never reassigned | |
+| `33406` | *not assigned* | |
 | `33407` | addon — the record: its manifest, `origin`, `enabled`, what was granted; never the bundle | `addons` |
 | `33408` | team | `teams` |
 | `33409` | project — with its `origin` (`workspace` · `goal` · `step`), a claim signed by its author like a goal's | `projects` |
-| `33410` | *retired* — never reassigned | |
+| `33410` | *not assigned* | |
 | `33411` | skill | `skills` |
 | `33412` | workflow — with its `origin` (`workspace` · `catalog` · `goal`) | `workflows` for the library; `goals/<id>/state/` for a goal's design |
 | `33413` | workflow run — its `scope` (`goal` with the goal, or `workspace` with its own budget), the frozen workflow, inputs, the start it entered, the event that began it, its chain and every step's record | `goals/<id>/state/` for a goal's run; `workflows/runs/<id>/state/` for a run in the workspace |
 | `33414` | connector — a definition: its base URL, the hosts it may reach, its auth scheme, its operations; never an account | `connectors` |
 | `33415` | conversation — a saved exchange with agents: its origin, its title, whether it is archived; its messages are `3407` events on its own scope | `conversations` |
 
-Four numbers are **retired as holes**, never reassigned — `3405` (a criterion's verification),
-`33406` and `3409` (the two objects of a feature removed whole), and `33410` (a standalone object
-that named the workflow an event starts; a workflow's own `start` steps say that now): nodes that synced before each object
-was removed still hold events of that kind, and an incoming one is ignored by ingest. Two retired
-numbers were **reissued** before 0.1.0, each when no workspace that version opened could hold an event
-of the old kind — from 0.1.0, the first public release, a number is never reissued
-([Compatibility](compatibility.md#the-collaboration-wire)): `33407` (a goal's living document once) for the addon record, and `33401` (a plan once) for the
-drawing ([19](../architecture/19-drawings.md)). Twenty-six kinds are GEP kinds;
+Four numbers are **not assigned** — `3405`, `3409`, `33406` and `33410` — and an incoming event of
+one is ignored by ingest. A number given to a kind is never given to another
+([Compatibility](compatibility.md#the-collaboration-wire)). Twenty-six kinds are GEP kinds;
 fourteen are addressable; the next free addressable number is `33416`. Ephemeral `23400` observer
 frames are never wrapped for relays.
 
@@ -107,7 +102,7 @@ wrap's stamps, never the rumor's) is when it was said, and each side keeps the n
 kind — a guest the membership (`waiting` < `refused` < `welcome` < `removed` within one second),
 the role, the rooms and the directory; a host each member's newest `join` or `leave` and newest
 `profile`. An older word handed back by a relay changes nothing, and one stamped more than a day
-ahead is dropped. No word was added for this — an older node reads the same messages. The words
+ahead is dropped. The words
 (`bisa-collab/control.rs`; [14 — Collaboration](../architecture/14-collaboration.md)):
 
 | A member says | Fields |

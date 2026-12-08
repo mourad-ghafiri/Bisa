@@ -6,13 +6,13 @@ body:
   - type: markdown
     attributes:
       value: |
-        Inside 0.x, an upgrade must keep everything an earlier release left behind (docs/reference/compatibility.md). If yours did not, this is a high-priority bug. Keep your backup and do not delete anything.
+        Inside a major, an upgrade must keep everything an earlier release left behind (docs/reference/compatibility.md). If yours did not, this is a high-priority bug. Keep your backup and do not delete anything.
   - type: input
     id: from
     attributes:
       label: "Upgraded from"
       description: "The release you had before."
-      placeholder: "0.1.0"
+      placeholder: "1.0.0"
     validations:
       required: true
   - type: input
@@ -20,7 +20,7 @@ body:
     attributes:
       label: "Upgraded to"
       description: "The release you have now."
-      placeholder: "0.2.0"
+      placeholder: "1.1.0"
     validations:
       required: true
   - type: dropdown

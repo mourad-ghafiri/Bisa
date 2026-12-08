@@ -442,7 +442,7 @@ mod tests {
                 ns,
                 KIND_GOAL,
                 "01J",
-                &serde_json::json!({"state": "shaping", "statement": "old shape"}),
+                &serde_json::json!({"statement": "no goal", "nobody_knows": true}),
                 1,
                 &keys,
                 100,

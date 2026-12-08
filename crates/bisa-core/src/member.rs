@@ -382,8 +382,8 @@ mod tests {
             assert_eq!(role.to_string(), role.as_str());
         }
         assert!(
-            "collaborator".parse::<MemberRole>().is_err(),
-            "no such role any more"
+            "nonesuch".parse::<MemberRole>().is_err(),
+            "a word that is no role"
         );
         for p in Permission::ALL {
             assert_eq!(serde_json::to_value(p).unwrap(), p.as_str());

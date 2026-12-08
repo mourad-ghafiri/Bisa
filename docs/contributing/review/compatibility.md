@@ -7,12 +7,14 @@ is [Keeping compatibility](../compatibility.md).
 ## The declaration
 - [ ] The class declared — no contract change, adds, deprecates, breaks — is the right one. When in
   doubt the reviewer chooses the stricter class.
-- [ ] A change declared *breaks* is not merged into 0.x: it is labelled `compat: breaking` and moved
-  to the next major's milestone.
+- [ ] A change declared *breaks* is not merged into a minor or a patch: it is labelled
+  `compat: breaking` and moved to the next major's milestone.
+- [ ] Nothing reads, defaults or tests a shape no release wrote: 1.0.0 is the baseline.
 
 ## Each surface it touches
 - [ ] **Records on disk or on the wire:** a new field is optional with a default; nothing is renamed,
-  removed, retyped or given a new meaning; an earlier workspace still opens.
+  removed, retyped or given a new meaning; a workspace an earlier release of the major wrote
+  still opens.
 - [ ] **Enums:** a new variant only; every existing word kept; the index's `CHECK` lists and
   `SCHEMA_VERSION` updated if they name the words.
 - [ ] **HTTP API:** routes, methods and statuses unchanged; request fields optional; response fields

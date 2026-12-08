@@ -466,8 +466,8 @@ fn sanitize_custom(mut spec: CustomHarnessSpec) -> Result<CustomHarnessSpec, Cat
     {
         return Err(CatalogError::ReservedId(spec.id));
     }
-    // Reserved env keys are stripped, not rejected: a descriptor written for
-    // an older version keeps working minus the forbidden keys.
+    // Reserved env keys are stripped, not rejected: a descriptor that names
+    // one keeps working minus the forbidden keys.
     spec.env
         .retain(|k, _| !k.to_ascii_uppercase().starts_with(RESERVED_ENV_PREFIX));
     Ok(spec)

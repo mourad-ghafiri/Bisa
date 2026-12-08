@@ -1471,8 +1471,8 @@ fn evidence_of(run: &bisa_core::WorkflowRun) -> String {
 }
 
 /// **A `check` that names a project runs in it when the goal has several.**
-/// Unnamed, the check still lands in the goal's scratch — nothing there to
-/// judge — as it always did; named, it runs in that project's root; named by
+/// Unnamed, the check lands in the goal's scratch — nothing there to
+/// judge; named, it runs in that project's root; named by
 /// an input of kind project, the same; and a project the goal is not
 /// attached to fails the step with the attach remedy as its evidence.
 #[tokio::test(flavor = "multi_thread")]

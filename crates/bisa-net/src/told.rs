@@ -106,7 +106,7 @@ pub(crate) fn path(data_dir: &Path) -> PathBuf {
 }
 
 /// The record as it was kept; `None` when there is none — a workspace no
-/// pump of this build has served — or it does not read.
+/// pump has served yet, or a record that was lost — or it does not read.
 pub(crate) fn load(data_dir: &Path) -> Option<PeopleFile> {
     let bytes = std::fs::read(path(data_dir)).ok()?;
     match serde_json::from_slice(&bytes) {

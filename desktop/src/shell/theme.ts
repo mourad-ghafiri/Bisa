@@ -475,7 +475,7 @@ export async function syncAppearanceFromNode(): Promise<void> {
     }
     if (changed) notify();
   } catch (e) {
-    // No node yet, or an older one: the cache stands until there is one.
+    // No node yet: the cache stands until there is one.
     log.warn("appearance", "the node's settings were not read", errorFields(e));
   }
 }

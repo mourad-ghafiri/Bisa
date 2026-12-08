@@ -18,8 +18,8 @@ use serde::{Deserialize, Serialize};
 /// agent that took it.
 pub const DEFAULT_HARNESS: &str = "claude-code";
 
-/// `deny_unknown_fields`: an item written by the plan-shaped code carried
-/// `plan` and `criteria`, and this build refuses it rather than half-reading it.
+/// `deny_unknown_fields`: an item that carries a key nobody knows is refused
+/// by name, never half-read.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct WorkItemSpec {
@@ -327,17 +327,10 @@ mod tests {
         let mut odd = wire;
         odd["effort"] = serde_json::json!("ultra");
         assert!(serde_json::from_value::<WorkItemSpec>(odd).is_err());
-        // The shape that named its goal at the top level is refused.
-        let mut goal_keyed = serde_json::to_value(&s).unwrap();
-        let goal = goal_keyed["home"]["goal"].clone();
-        goal_keyed.as_object_mut().unwrap().remove("home");
-        goal_keyed["goal"] = goal;
-        assert!(serde_json::from_value::<WorkItemSpec>(goal_keyed).is_err());
-        // The plan-shaped item is refused, never half-read.
-        let mut old = json;
-        old["plan"] = serde_json::json!(null);
-        old["criteria"] = serde_json::json!([]);
-        assert!(serde_json::from_value::<WorkItemSpec>(old).is_err());
+        // An item is filed under a home: a spec that names none is refused.
+        let mut homeless = json;
+        homeless.as_object_mut().unwrap().remove("home");
+        assert!(serde_json::from_value::<WorkItemSpec>(homeless).is_err());
     }
 
     #[test]

@@ -3,10 +3,10 @@ import { test } from "node:test";
 
 import { NOTHING_ENDED, endedOf, endedParts, endedWords, saidAfter, stopTone, willStopWords } from "./stopOutcomeModel.mjs";
 
-test("the node's block is read tolerantly, from the answer or under its retirement, and an older node says nothing", () => {
+test("the node's block is read tolerantly, from the answer or under its retirement, and an answer with no block says nothing", () => {
   assert.deepEqual(endedOf({ stopped: "r1", ended: { sessions: 2, terminated: 1, still_live: 0, children: ["g2"] } }), { sessions: 2, terminated: 1, still_live: 0, children: ["g2"] });
   assert.deepEqual(endedOf({ retired: { ended: { sessions: 1, terminated: 0, still_live: 0, children: [] } } }), { sessions: 1, terminated: 0, still_live: 0, children: [] });
-  assert.equal(endedOf({ stopped: "r1", withdrawn: [] }), null, "an older node's answer carries no block");
+  assert.equal(endedOf({ goal: { id: "g1", archived: false } }), null, "a goal put back from the archive ended nothing: its answer carries no block");
   assert.equal(endedOf(null), null);
   assert.deepEqual(endedOf({ ended: { sessions: "x", children: "y" } }), { sessions: 0, terminated: 0, still_live: 0, children: [] }, "nonsense reads as nothing");
 });
@@ -31,7 +31,7 @@ test("every part alone and together, in the one order: stopped, terminated, coul
 });
 
 test("the toast is the lead, and after it what was ended — the lead alone when nothing was, the words alone when there is no lead", () => {
-  assert.equal(saidAfter("Stopped.", null), "Stopped.", "an older node: the lead as it was");
+  assert.equal(saidAfter("Stopped.", null), "Stopped.", "no block: the lead alone");
   assert.equal(saidAfter("Stopped.", NOTHING_ENDED), "Stopped.");
   assert.equal(saidAfter("Stopped.", { sessions: 2, terminated: 0, still_live: 0, children: [] }), "Stopped. — 2 sessions stopped");
   assert.equal(saidAfter("", { sessions: 0, terminated: 1, still_live: 0, children: [] }), "1 harness did not answer and was terminated");

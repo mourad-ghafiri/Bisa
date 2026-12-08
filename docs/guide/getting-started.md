@@ -163,15 +163,8 @@ bisa init
 
 `init` does by hand what the first launch of the desktop or the node does on its own: it creates
 `~/.bisa/` and mints your keypair, and prints the npub. `--data-dir <path>` on any command keeps
-a separate workspace. From 0.1.0, a later 0.x release opens your workspace as it is
-([Compatibility](../reference/compatibility.md)); take a copy before you upgrade all the same. A
-workspace a development build wrote before 0.1.0 has no upgrade path: move it aside and start fresh;
-copy `identity/` across (or keep the keyring), so the new workspace opens as the same person:
-
-```sh
-mv ~/.bisa ~/.bisa.old
-bisa init
-```
+a separate workspace. A later release of the same major opens your workspace as it is
+([Compatibility](../reference/compatibility.md)); take a copy before you upgrade all the same.
 
 Check which harnesses Bisa can see:
 

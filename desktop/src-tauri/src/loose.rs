@@ -5,7 +5,7 @@
 //! **A machine capability, so it is the shell's** (ide/01): the node may hold
 //! any capability whose blast radius is the workspace, and a file at an
 //! arbitrary path is the machine's. The node keeps its three scopes and never
-//! learns an absolute path; the webview names one here, as it always has for
+//! learns an absolute path; the webview names one here, as it does for
 //! *Reveal*. The shell writes as the person would with any editor — nothing
 //! here is narrower than their account, and nothing is wider.
 //!

@@ -74,8 +74,8 @@ renderer each.
 
 - `GET /inbox`, `GET /pulse`, their query words and row shapes, and the frames of `GET /events` are [the HTTP API and its events](../../reference/compatibility.md#the-http-api-and-its-events); `bisa inbox`, `bisa answer`, `bisa approve` and `bisa pulse` are [the command line](../../reference/compatibility.md#the-command-line).
 - The activity log is part of [the workspace on disk](../../reference/compatibility.md#the-workspace-on-disk); read marks live in the index, which a rebuild clears and which is not promised.
-- A change stays additive: a new notice kind, source, concept or field sits beside the old ones, and a client ignores what it does not know. Renaming a source word, a concept or a field, or dropping one, cannot be made by addition and waits for 1.0.0 ([Keeping compatibility](../compatibility.md)).
-- Inside 0.x a minor or a patch never breaks the public contract; declare your change's compatibility in the pull request ([Compatibility](../../reference/compatibility.md)).
+- A change stays additive: a new notice kind, source, concept or field sits beside the old ones, and a client ignores what it does not know. Renaming a source word, a concept or a field, or dropping one, cannot be made by addition and waits for the next major ([Keeping compatibility](../compatibility.md)).
+- A minor or a patch never breaks the public contract; declare your change's compatibility in the pull request ([Compatibility](../../reference/compatibility.md)).
 
 ## Review focus
 

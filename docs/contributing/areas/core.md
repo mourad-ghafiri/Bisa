@@ -56,9 +56,9 @@ function with a unit test beside it.
 
 ## Compatibility
 
-- The core's types are what most of the [public contract](../../reference/compatibility.md) is made of: a stored record's fields ([the workspace on disk](../../reference/compatibility.md#the-workspace-on-disk)), a definition's keys and step kinds ([workflow, connector and catalog files](../../reference/compatibility.md#workflow-connector-and-catalog-files)), the registry ([settings keys](../../reference/compatibility.md#settings-keys)), the kind numbers ([the collaboration wire](../../reference/compatibility.md#the-collaboration-wire)). The crate's Rust API is an internal ([not promised in 0.x](../../reference/compatibility.md#not-promised-in-0x)).
-- Inside 0.x a minor or patch release never breaks the public contract, so a change here is additive: a new optional field with a default when absent, a new variant, key or kind number.
-- A rename, a retype, a removal or a reused number cannot be made by addition; it waits for 1.0.0, which brings a migration tool ([the first major release](../../reference/compatibility.md#the-first-major-release)).
+- The core's types are what most of the [public contract](../../reference/compatibility.md) is made of: a stored record's fields ([the workspace on disk](../../reference/compatibility.md#the-workspace-on-disk)), a definition's keys and step kinds ([workflow, connector and catalog files](../../reference/compatibility.md#workflow-connector-and-catalog-files)), the registry ([settings keys](../../reference/compatibility.md#settings-keys)), the kind numbers ([the collaboration wire](../../reference/compatibility.md#the-collaboration-wire)). The crate's Rust API is an internal ([not promised](../../reference/compatibility.md#not-promised)).
+- A minor or patch release never breaks the public contract, so a change here is additive: a new optional field with a default when absent, a new variant, key or kind number.
+- A rename, a retype, a removal or a reused number cannot be made by addition; it waits for the next major ([a later major](../../reference/compatibility.md#a-later-major)).
 - Declare the compatibility of your change in the pull request.
 
 ## Review focus

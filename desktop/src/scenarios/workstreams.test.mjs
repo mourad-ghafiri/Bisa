@@ -326,7 +326,7 @@ test("a project and a group are hidden with one click and come back from the Hid
   // The toast's one button is the kit's: every earlier call is unchanged.
   const toastKit = read("../ui/Toast.tsx");
   assert.ok(toastKit.includes("info: (text: string, opts?: ToastOptions) => void;") && toastKit.includes("actionButton: ACTION,"));
-  assert.ok(toastKit.includes("if (!action) return { duration: ms };"), "a toast without a button is shown as it always was");
+  assert.ok(toastKit.includes("if (!action) return { duration: ms };"), "a toast without a button is shown for its own time");
 });
 
 test("a project removed takes its roots with it, and a close says what ends — after the node has answered", () => {

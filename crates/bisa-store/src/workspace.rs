@@ -396,8 +396,8 @@ impl Workspace {
         }
         crate::identity::ensure_private_dir(&paths.run_dir())?;
         // The root holds keys, tokens and settings: the owner's alone from
-        // this open on, and so are the files that carry a secret — written
-        // wider before this rule, or copied here by hand.
+        // this open on, and so are the files that carry a secret — made
+        // wider by another tool, or copied here by hand.
         let mut private_files = vec![paths.machine_settings(), paths.workspace_settings()];
         private_files.extend(
             paths
@@ -1831,8 +1831,8 @@ impl Workspace {
     ///
     /// One bad record never stops it: a file this build cannot read is
     /// skipped and named in [`Self::problems`], the way the goal and run
-    /// walks always did, so an upgrade that rebuilds the index never turns a
-    /// torn note or session record into a workspace that will not open. The
+    /// walks do, so a rebuild of the index never turns a torn note or
+    /// session record into a workspace that will not open. The
     /// stamp comes off first and goes back on last, so a rebuild cut short
     /// is rebuilt again at the next open rather than trusted half-empty.
     pub fn rebuild_index_observed(
@@ -3207,21 +3207,17 @@ mod tests {
     }
 
     #[test]
-    fn an_old_goal_snapshot_is_refused_as_unreadable() {
+    fn a_goal_snapshot_that_is_no_goal_is_refused_as_unreadable() {
         let (_dir, ws) = ws();
-        let goal = ws
-            .create_goal(NewGoal::captured("from another era"))
-            .unwrap();
-        // Overwrite the snapshot with the lifecycle-shaped goal, signed by the
-        // owner, at a later revision — exactly what an older build wrote.
+        let goal = ws.create_goal(NewGoal::captured("soon no goal")).unwrap();
+        // Overwrite the snapshot with a record that is no goal — it names
+        // no origin and carries a key nobody knows — signed by the owner,
+        // at a later revision.
         let old = serde_json::json!({
             "id": goal.id.to_string(),
-            "statement": "from another era",
+            "statement": "soon no goal",
             "author": goal.author.as_hex(),
-            "state": "shaping",
-            "criteria": [],
-            "budget": {},
-            "mode": "guided",
+            "nobody_knows": true,
             "revision": goal.revision + 1,
             "created_at": goal.created_at
         });

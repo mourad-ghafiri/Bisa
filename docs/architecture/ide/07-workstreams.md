@@ -258,8 +258,7 @@ you, words when there is nothing to offer, a toast naming both ends (`attachGoal
 
 Branch, ahead/behind of its base, dirty counts, and running agents — on the workbench header,
 About › Settings and the Workstreams occupant (`GET /workstreams/{wid}/git/status`,
-`GET /workstreams/status`; the per-project `GET /projects/{pid}/workstreams/status` is kept for
-compatibility and read by nothing in the desktop). The rail's rows carry the ahead/behind counts alone
+`GET /workstreams/status`). The rail's rows carry the ahead/behind counts alone
 (`railFactsModel.workstreamFacts`, tested: `+3 · −1`, the sentence on hover) — never a word for
 the tree's state, which on a working checkout is nearly always on and would say nothing on every
 row; that is the Git tab's mark on the right panel's rail (`railBadgesModel.gitBadge`).

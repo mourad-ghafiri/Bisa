@@ -77,8 +77,8 @@ Every field that names a thing takes one value or a list of them, heard as **any
 `project = "…"` or `project = ["…", "…"]`, `change = "commit"` or `change = ["commit", "push"]`, a
 message's `in`, `from` and `mentions`, a run's `workflow`, `outcome`, `step`, `state` and `goal`, a
 platform start's `topic`, a goal's `goal` and `change`, an agent's `agent`, `project` and `harness`.
-Each entry matches exactly as a single value does. A single value reads and writes as it always
-did; an empty list is refused on a field that needs one and reads as nothing on one that is
+Each entry matches exactly as a single value does. A single value reads and writes as the bare
+value; an empty list is refused on a field that needs one and reads as nothing on one that is
 optional — how the designer clears it.
 
 A workflow that names no `start` step begins by hand at its one root. *New workflow* and every

@@ -167,10 +167,11 @@ test("what is remembered survives a round trip and a wrong shape reads as nothin
   assert.equal(back.seq, 3, "the next key is never one already issued");
   assert.equal(parseBrowsers(null), EMPTY_BROWSERS);
   assert.deepEqual(back.sessions.map((x) => x.by), [PERSON, PERSON, PERSON], "and who opened each");
-  assert.equal(BROWSER_SESSIONS_KEY, "bisa.browser.sessions.v3");
-  assert.equal(parseBrowsers({ version: 1, sessions: [] }), EMPTY_BROWSERS, "an older shape is not read");
-  assert.equal(parseBrowsers({ version: 2, sessions: [{ key: "b1", home: null, url: "http://x/", title: "", headless: false, pane: null }], active: "b1", seq: 1 }), EMPTY_BROWSERS, "the shape before an opener was kept is not read either");
-  const junk = parseBrowsers({ version: 3, sessions: [{ key: "nope", home: null, by: PERSON }, { key: "b6", home: null, url: "http://y/" }, { key: "b7", home: { scope: "nowhere", id: "w" }, url: "http://x/", by: { kind: "person" } }], active: "b7", seq: 1 });
+  assert.equal(BROWSER_SESSIONS_KEY, "bisa.browser.sessions");
+  assert.equal(raw.version, 1, "the shape's stamp");
+  assert.equal(parseBrowsers({ ...raw, version: 2 }), EMPTY_BROWSERS, "another stamp is a shape this build does not know: not read");
+  assert.equal(parseBrowsers({ ...raw, sessions: null }), EMPTY_BROWSERS, "no list of tabs: not read");
+  const junk = parseBrowsers({ version: 1, sessions: [{ key: "nope", home: null, by: PERSON }, { key: "b6", home: null, url: "http://y/" }, { key: "b7", home: { scope: "nowhere", id: "w" }, url: "http://x/", by: { kind: "person" } }], active: "b7", seq: 1 });
   assert.deepEqual(junk.sessions.map((x) => [x.key, x.home]), [["b7", null]], "a key that was never minted is dropped, a tab that names no opener is dropped; an unknown home is the workspace");
   assert.equal(junk.seq, 7, "the seq never falls under a remembered key");
 });

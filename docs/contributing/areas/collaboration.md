@@ -60,9 +60,9 @@ Engineering Protocol, over ordinary Nostr relays.
 
 ## Compatibility
 
-- [The collaboration wire](../../reference/compatibility.md#the-collaboration-wire) is public: every GEP kind number, and from 0.1.0 a number is never reused — a retired one stays a hole. What a synced record carries follows [the workspace on disk](../../reference/compatibility.md#the-workspace-on-disk).
-- Inside 0.x a minor or patch release never breaks the public contract: add a kind, or a field with a default when absent. Nodes on different minor releases in one shared workspace are not promised — upgrade every node together ([not promised in 0.x](../../reference/compatibility.md#not-promised-in-0x)).
-- A change that cannot be made by addition waits for 1.0.0, which brings a migration tool ([the first major release](../../reference/compatibility.md#the-first-major-release)).
+- [The collaboration wire](../../reference/compatibility.md#the-collaboration-wire) is public: every GEP kind number, and a number given to a kind is never given to another. What a synced record carries follows [the workspace on disk](../../reference/compatibility.md#the-workspace-on-disk).
+- A minor or patch release never breaks the public contract: add a kind, or a field with a default when absent. Nodes on different minor releases in one shared workspace are not promised — upgrade every node together ([not promised](../../reference/compatibility.md#not-promised)).
+- A change that cannot be made by addition waits for the next major ([a later major](../../reference/compatibility.md#a-later-major)).
 - Declare the compatibility of your change in the pull request.
 
 ## Review focus

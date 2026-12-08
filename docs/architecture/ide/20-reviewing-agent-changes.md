@@ -31,7 +31,7 @@ afterwards is `set_mode`, refused for a conversation whose origin is not a check
 | | reads | file edits | commands (`Exec` tier) | pending changes |
 |---|---|---|---|---|
 | **manual** | run | land on disk, pending and owed a word | the guard's rules first; a call no rule decided is **asked in the conversation** | stay until Keep or Undo |
-| **auto** | run | land, pending but never owed | run under the guard and the classifier as before; a guard rule's own `ask` is now asked in the conversation (it used to be refused) | kept automatically when the person's next message begins the next turn; still restorable |
+| **auto** | run | land, pending but never owed | run under the guard and the classifier; a guard rule's own `ask` is asked in the conversation | kept automatically when the person's next message begins the next turn; still restorable |
 | **plan** | run | **refused**, with a sentence | asked in the conversation | the reply is the plan; *Build this plan* returns the mode to what it was and posts a hand-off message |
 
 ### Mode → tier ceiling → `Reach`

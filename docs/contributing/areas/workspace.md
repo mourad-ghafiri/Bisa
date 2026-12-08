@@ -36,7 +36,7 @@ records and reads them back; it never creates a working directory, runs `git` or
 - Truth is written through `write_atomic`, logs through `append_line`, one fsynced line per call ([08 § Writing truth](../../architecture/08-persistence.md#writing-truth)).
 - The store writes records; directories, `git` and processes are the engine's (rule 4). Its writers are called by the engine alone — the node only reads ([07 § Rule 2](../../architecture/07-layering.md#rule-2--the-node-reads-the-store-every-write-goes-through-the-engine)).
 - A schema change bumps `SCHEMA_VERSION` and the next open rebuilds the index; the index never needs a migration.
-- An older on-disk shape is refused by name (`StoreError::Unreadable`), never converted or silently dropped; one unreadable file costs its own row, never the list ([08 § A list tolerates one broken file](../../architecture/08-persistence.md#a-list-tolerates-one-broken-file)).
+- A record this build cannot read is refused by name (`StoreError::Unreadable`), never converted or silently dropped; one unreadable file costs its own row, never the list ([08 § A list tolerates one broken file](../../architecture/08-persistence.md#a-list-tolerates-one-broken-file)).
 - A snapshot is replaced only by a higher revision (I5a); a peer's run lands only with a local decision for every approval it passed (I4).
 - Nothing is deleted while something points at it, and the refusal names the holders (I15); a secret is created at mode 0600 and never widened (I31).
 
@@ -60,9 +60,9 @@ records and reads them back; it never creates a working directory, runs `git` or
 
 ## Compatibility
 
-- [The workspace on disk](../../reference/compatibility.md#the-workspace-on-disk) is public: a later 0.x release opens a workspace an earlier 0.x wrote and keeps it as it is. The index, the diagnostic log and this machine's window memories are not promised, so an index change is free — bump the version and the next open rebuilds.
-- Inside 0.x a minor or patch release never breaks the public contract: a change may add a file, a folder, or a field with a default when absent.
-- Renaming, retyping or removing a field, or moving a folder, cannot be made by addition; it waits for 1.0.0, whose migration tool copies the workspace aside first ([the first major release](../../reference/compatibility.md#the-first-major-release)). Going back to an earlier release is not promised ([not promised in 0.x](../../reference/compatibility.md#not-promised-in-0x)).
+- [The workspace on disk](../../reference/compatibility.md#the-workspace-on-disk) is public: a later 1.x release opens a workspace an earlier 1.x wrote and keeps it as it is. The index, the diagnostic log and this machine's window memories are not promised, so an index change is free — bump the version and the next open rebuilds.
+- A minor or patch release never breaks the public contract: a change may add a file, a folder, or a field with a default when absent.
+- Renaming, retyping or removing a field, or moving a folder, cannot be made by addition; it waits for the next major ([a later major](../../reference/compatibility.md#a-later-major)). Going back to an earlier release is not promised ([not promised](../../reference/compatibility.md#not-promised)).
 - Declare the compatibility of your change in the pull request.
 
 ## Review focus

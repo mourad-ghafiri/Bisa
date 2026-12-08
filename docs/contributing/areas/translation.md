@@ -52,7 +52,7 @@ language is a folder ([Add a locale](../recipes.md#25-add-a-locale)).
 
 ## Compatibility
 
-- The words of messages are not part of the contract ([Not promised in 0.x](../../reference/compatibility.md#not-promised-in-0x)), nor is the command line's human-readable output ([The command line](../../reference/compatibility.md#the-command-line)). A client switches on an error's `code`, never on its words, so a sentence may be reworded in any release; an id stays stable all the same.
+- The words of messages are not part of the contract ([Not promised](../../reference/compatibility.md#not-promised)), nor is the command line's human-readable output ([The command line](../../reference/compatibility.md#the-command-line)). A client switches on an error's `code`, never on its words, so a sentence may be reworded in any release; an id stays stable all the same.
 - `appearance.language` and its choices are [settings keys](../../reference/compatibility.md#settings-keys): a new language is a new choice beside the old ones — additive.
 - Declare your change's compatibility in the pull request ([Keeping compatibility](../compatibility.md)).
 

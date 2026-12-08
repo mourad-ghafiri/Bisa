@@ -49,17 +49,6 @@ pub struct ListenerRuntime {
     /// which learns what is there and starts nothing.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub seen: Option<Vec<String>>,
-    /// A project start's last view of its refs: branch (or remote branch) →
-    /// commit. `None` until the first look, which learns them.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub heads: Option<BTreeMap<String, String>>,
-    /// A files start's last view of its tree: path → what the status or the
-    /// scan said of it.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub files: Option<BTreeMap<String, String>>,
-    /// The pull requests' states last seen: number → state word.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub pr_states: Option<BTreeMap<String, String>>,
     /// When pull request states were last asked of the code host.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pr_polled_at: Option<u64>,
@@ -72,10 +61,7 @@ pub struct ListenerRuntime {
     pub failed: Option<String>,
     /// A project start's memory **per project** it names — a list of
     /// projects keeps one memory each, so one project's refs never stand in
-    /// for another's. The flat `heads`/`files`/`pr_states` above are the
-    /// memory of a single project as it was always kept, read when this map
-    /// lacks the project (a record from before) and written beside it while
-    /// one project alone is named (a record an earlier release still reads).
+    /// for another's.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub projects: BTreeMap<ProjectId, ProjectMemory>,
 }
@@ -96,34 +82,15 @@ pub struct ProjectMemory {
 }
 
 impl ListenerRuntime {
-    /// The memory of one project: its own entry; with no entry at all, the
-    /// flat fields a single-project record kept before the map existed;
-    /// with entries for other projects alone, nothing — the flat fields are
-    /// the first project's and never another's.
+    /// The memory of one project: its own entry, and nothing until a look
+    /// at it has learned something — never another project's.
     pub fn project_memory(&self, project: ProjectId) -> ProjectMemory {
-        if let Some(memory) = self.projects.get(&project) {
-            return memory.clone();
-        }
-        if !self.projects.is_empty() {
-            return ProjectMemory::default();
-        }
-        ProjectMemory {
-            heads: self.heads.clone(),
-            files: self.files.clone(),
-            pr_states: self.pr_states.clone(),
-        }
+        self.projects.get(&project).cloned().unwrap_or_default()
     }
 
-    /// Keep what a look at `project` saw. While it is the only project
-    /// remembered, the flat fields say the same, so a record written here
-    /// reads on a release that knows no map.
+    /// Keep what a look at `project` saw, under the project.
     pub fn remember_project(&mut self, project: ProjectId, memory: ProjectMemory) {
-        self.projects.insert(project, memory.clone());
-        if self.projects.len() == 1 {
-            self.heads = memory.heads;
-            self.files = memory.files;
-            self.pr_states = memory.pr_states;
-        }
+        self.projects.insert(project, memory);
     }
 }
 
@@ -714,8 +681,7 @@ mod tests {
         );
     }
     #[test]
-    fn a_project_starts_memory_is_kept_per_project_and_a_record_from_before_reads_as_the_only_one()
-    {
+    fn a_project_starts_memory_is_kept_per_project_and_under_the_project_alone() {
         let a = bisa_core::ProjectId::from_ulid(ulid::Ulid::from_parts(1, 1));
         let b = bisa_core::ProjectId::from_ulid(ulid::Ulid::from_parts(1, 2));
         let heads = |sha: &str| {
@@ -724,16 +690,14 @@ mod tests {
                 sha.to_string(),
             )]))
         };
-        // A record written before the map: its flat fields are the one
-        // project's memory, whichever project asks.
-        let before: ListenerRuntime =
-            serde_json::from_value(serde_json::json!({"heads": {"refs/heads/main": "a1"}}))
-                .unwrap();
-        assert_eq!(before.project_memory(a).heads, heads("a1"));
-        assert_eq!(before.project_memory(b).heads, heads("a1"));
-        // One project remembered: the flat fields say the same, so an
-        // earlier release reads the record.
         let mut rt = ListenerRuntime::default();
+        assert_eq!(
+            rt.project_memory(a),
+            ProjectMemory::default(),
+            "nothing until a look has learned something"
+        );
+        // One project remembered: the record files what was seen under the
+        // project, and nowhere else.
         rt.remember_project(
             a,
             ProjectMemory {
@@ -741,16 +705,16 @@ mod tests {
                 ..ProjectMemory::default()
             },
         );
-        assert_eq!(rt.heads, heads("a2"));
         let json = serde_json::to_value(&rt).unwrap();
-        assert_eq!(json["heads"]["refs/heads/main"], "a2");
         assert_eq!(
-            json["projects"][a.to_string()]["heads"]["refs/heads/main"],
-            "a2"
+            json,
+            serde_json::json!({
+                "projects": {a.to_string(): {"heads": {"refs/heads/main": "a2"}}}
+            })
         );
         assert_eq!(serde_json::from_value::<ListenerRuntime>(json).unwrap(), rt);
-        // Two projects: each keeps its own, and the flat fields stay the
-        // first's — never one project's refs read as another's.
+        // Two projects: each keeps its own — never one project's refs read
+        // as another's.
         rt.remember_project(
             b,
             ProjectMemory {
@@ -760,12 +724,11 @@ mod tests {
         );
         assert_eq!(rt.project_memory(a).heads, heads("a2"));
         assert_eq!(rt.project_memory(b).heads, heads("b1"));
-        assert_eq!(rt.heads, heads("a2"));
         let c = bisa_core::ProjectId::from_ulid(ulid::Ulid::from_parts(1, 3));
         assert_eq!(
             rt.project_memory(c),
             ProjectMemory::default(),
-            "a project the map lacks, beside others it has, has no memory yet: the flat fields are the first project's, never its"
+            "a project the map lacks, beside others it has, has no memory yet"
         );
     }
 }

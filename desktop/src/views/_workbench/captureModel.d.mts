@@ -33,7 +33,7 @@ export declare function setCaptureMode(draft: CaptureDraft, mode: string): Captu
 export declare function clearedDraft(draft: CaptureDraft): CaptureDraft;
 export declare function addCapture(
   draft: CaptureDraft,
-  taken: { shot: AttachmentRef; path?: string | null; mark: Mark | null; label: string; width?: number | null; height?: number | null },
+  taken: { shot: AttachmentRef; path: string; mark: Mark | null; label: string; width?: number | null; height?: number | null },
   note: string,
 ): CaptureDraft;
 export declare function beginRefusal(facts: { up: boolean; taking: boolean; pending: boolean }): "down" | "taking" | "pending" | null;

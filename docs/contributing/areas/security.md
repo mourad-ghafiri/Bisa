@@ -57,7 +57,7 @@ vulnerability is never an issue: report it privately, as [SECURITY.md](../../../
 
 - The `security.*` keys and their choices are [settings keys](../../reference/compatibility.md#settings-keys); a built-in's id is a stored word (the `builtins_off` keys name it), so it is never renamed.
 - `bisa security`, `bisa session guard`, the security routes and the publish refusals' error codes are [the command line](../../reference/compatibility.md#the-command-line) and [the HTTP API](../../reference/compatibility.md#the-http-api-and-its-events).
-- A change grows by addition; one that cannot waits for 1.0.0. Declare its compatibility in the pull request ([Keeping compatibility](../compatibility.md)).
+- A change grows by addition; one that cannot waits for the next major. Declare its compatibility in the pull request ([Keeping compatibility](../compatibility.md)).
 
 ## Review focus
 

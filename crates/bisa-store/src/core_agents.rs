@@ -50,8 +50,8 @@ impl Workspace {
     /// Create each core agent this workspace does not have, and restate the
     /// ones it has to the shipped definition: a core agent's description,
     /// prompt and respond policy are the platform's — fixed to a person
-    /// ([`bisa_core::Agent::check_update`]), so an older workspace would
-    /// otherwise keep an older method forever — while its harness, model
+    /// ([`bisa_core::Agent::check_update`]), so a workspace would otherwise
+    /// keep the method it was made with forever — while its harness, model
     /// plan, decision-making switch, photo, key, origin, birth and
     /// attestation are kept exactly (`Workspace::restate_core_agent`); a
     /// harness swap survives every open, and a second open writes nothing.
@@ -105,12 +105,12 @@ mod tests {
         serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap()
     }
 
-    /// An older workspace's core agent takes the shipped description, prompt
-    /// and respond policy at the next open, and keeps the harness, plan and
-    /// switch a person chose, its key, its birth and its attestation; a
-    /// second open writes nothing.
+    /// A core agent whose words are not the shipped ones takes the shipped
+    /// description, prompt and respond policy at the next open, and keeps
+    /// the harness, plan and switch a person chose, its key, its birth and
+    /// its attestation; a second open writes nothing.
     #[test]
-    fn an_older_workspace_takes_the_shipped_prompt_and_keeps_its_harness_plan_switch_and_key() {
+    fn a_core_agent_takes_the_shipped_prompt_at_open_and_keeps_its_harness_plan_switch_and_key() {
         let dir = tempfile::tempdir().unwrap();
         let ws = open(&dir);
         let id = AgentId::workflow();
@@ -119,11 +119,12 @@ mod tests {
         chosen.models = bisa_core::ModelPlan::pinned("gpt-5");
         chosen.decision_making = true;
         ws.update_agent(chosen).unwrap();
-        // An older release's words, as its file would hold them.
+        // Words that are not the shipped ones, as the file of another
+        // release holds them.
         let path = ws.paths().agent_file(&id);
         let mut file = file_json(&path);
-        file["system_prompt"] = serde_json::Value::String("an older method".into());
-        file["description"] = serde_json::Value::String("an older description".into());
+        file["system_prompt"] = serde_json::Value::String("another method".into());
+        file["description"] = serde_json::Value::String("another description".into());
         file["respond"] = serde_json::json!("owner_only");
         std::fs::write(&path, serde_json::to_vec_pretty(&file).unwrap()).unwrap();
         let before = file_json(&path);

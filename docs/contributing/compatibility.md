@@ -5,13 +5,16 @@ keeps it. The rule underneath every row below:
 
 > **Forward only; nothing breaks inside a major.** A shape grows by addition — a new field has a
 > default, a new value sits beside the old, a number is never reused. What one release reads, every
-> later release of that major reads. A change that cannot be made that way waits for the next major,
-> which brings its migration ([Migrations](migrations.md)).
+> later release of that major reads. A change that cannot be made that way waits for the next major
+> ([A later major](../reference/compatibility.md#a-later-major)).
+
+**The baseline is 1.0.0**, the first release. No release before it exists, so nothing reads a shape
+from before it: no reader, default, fallback or test is written for one.
 
 Nothing checks this automatically. **You declare it** in the pull request — *no contract change*,
 *adds to the contract*, *deprecates*, or *breaks* — and **review decides** with
 [the compatibility checklist](review/compatibility.md). A change declared *breaks* is not merged into
-0.x: it is labelled `compat: breaking` and parked for the next major.
+a minor or a patch: it is labelled `compat: breaking` and parked for the next major.
 
 ## The additive way, surface by surface
 
@@ -28,7 +31,7 @@ Nothing checks this automatically. **You declare it** in the pull request — *n
 | add a setting | a new key in the registry | rename or remove a key; narrow its scopes; remove a choice |
 | change a default | do it in a minor, and name it in the changelog's *Changed* | change one in a patch |
 | add a keymap command | a new id | rename an id (`keymap.overrides` is keyed by it) |
-| add a GEP kind | the next free number ([GEP](../reference/gep.md)) | reuse a retired number; change a kind's content incompatibly |
+| add a GEP kind | the next free number ([GEP](../reference/gep.md)) | give a number a second meaning; change a kind's content incompatibly |
 | add to the addon API | a new method, permission or event | remove or rename one; widen what an existing permission grants |
 | add to a workflow or connector definition | an optional key; a new step kind, start event or condition | rename a key; change what an existing key means |
 | retire something | deprecate it ([below](#deprecating-something)) | remove it before the next major |
@@ -58,11 +61,11 @@ Two consequences that surprise people:
 
 1. Mark it deprecated where it is documented — its reference page, and *Deprecated* in
    `CHANGELOG.md` *Unreleased* — saying what replaces it.
-2. Keep it working, unchanged, for the rest of the 0.x line. A deprecated setting is still read; a
+2. Keep it working, unchanged, for the rest of the major. A deprecated setting is still read; a
    deprecated flag still works; a deprecated route still answers.
 3. Where a person meets it, say so in words a person reads (a message of the catalog — [Say something
    to a person](recipes.md#26-say-something-to-a-person)).
-4. Open an issue labelled `compat: breaking` for its removal, with the 1.0.0 milestone.
+4. Open an issue labelled `compat: breaking` for its removal, with the next major's milestone.
 
 ## Declaring your change
 
@@ -73,7 +76,7 @@ The pull request template asks one question, with four answers:
 | **No contract change** | nothing under [Surface by surface](../reference/compatibility.md#surface-by-surface) changes | nothing more |
 | **Adds to the contract** | something new, nothing changed or removed | list what, and add it under *Added* in the changelog |
 | **Deprecates** | something keeps working and is marked for removal | follow [Deprecating something](#deprecating-something) |
-| **Breaks** | something that worked no longer would | the change waits for 1.0.0 — open or join the `compat: breaking` issue instead |
+| **Breaks** | something that worked no longer would | the change waits for the next major — open or join the `compat: breaking` issue instead |
 
 When you are unsure, declare *breaks* and say why: review would rather lower the class than discover it.
 

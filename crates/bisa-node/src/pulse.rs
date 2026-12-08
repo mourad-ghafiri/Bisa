@@ -13,9 +13,8 @@
 //! `activity.ts` turns it into a line, with the same words a live frame gets
 //! — so a row reads one way as it arrives and the same way after a reload.
 //!
-//! **One row this build cannot type costs that row, never the page.** The
-//! feed is written by every version of the code that ever ran here; a row
-//! whose concept, source or event no longer reads is skipped and said at
+//! **One row this build cannot type costs that row, never the page.** A row
+//! whose concept, source or event does not read is skipped and said at
 //! `warn` with its `seq`, and the cursor is the records' — so the page after
 //! it is still reachable. A page that failed whole on one row was a feed a
 //! person could never open again, since the newest rows are the first page.

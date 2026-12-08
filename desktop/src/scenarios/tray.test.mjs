@@ -93,7 +93,6 @@ test("one count outside the window: the tray hook wears the Dock badge, notifica
   assert.ok(read("views/_settings/SystemPanel.tsx").includes("<NotificationsCard"), "the switches are drawn under System");
   const settingsRs = read("../../crates/bisa-core/src/settings.rs");
   for (const key of ["notifications.enabled", "notifications.asks", "notifications.failures", "notifications.done", "notifications.workflows", "notifications.addons"]) assert.ok(settingsRs.includes(`"${key}",`), key);
-  assert.ok(!settingsRs.includes("agents.notify"), "the old keys are gone");
   const prefs = read("shell/trayPrefs.ts");
   assert.ok(prefs.includes('invoke<{ visible: boolean; supported: boolean; detail?: string }>("tray_dock"'), "the setting applies itself to the Dock");
   const app = read("App.tsx");

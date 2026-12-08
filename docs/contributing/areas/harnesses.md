@@ -59,9 +59,9 @@ adapter per harness, the only place a harness's own wording is ever read.
 
 ## Compatibility
 
-- A harness id is written into agent records and settings (`terminal.default_harness`, `decisions.harness.id`), so it belongs to [the workspace on disk](../../reference/compatibility.md#the-workspace-on-disk) and [settings keys](../../reference/compatibility.md#settings-keys); the harness listing and usage routes are [the HTTP API and its events](../../reference/compatibility.md#the-http-api-and-its-events). The traits and each adapter's wire handling are internals ([not promised in 0.x](../../reference/compatibility.md#not-promised-in-0x)): a harness that changes its own CLI is met in its adapter, not in the contract.
-- Inside 0.x a minor or patch release never breaks the public contract: a new harness id may be added.
-- Renaming or removing an existing id cannot be made by addition; it waits for 1.0.0, which brings a migration tool ([the first major release](../../reference/compatibility.md#the-first-major-release)).
+- A harness id is written into agent records and settings (`terminal.default_harness`, `decisions.harness.id`), so it belongs to [the workspace on disk](../../reference/compatibility.md#the-workspace-on-disk) and [settings keys](../../reference/compatibility.md#settings-keys); the harness listing and usage routes are [the HTTP API and its events](../../reference/compatibility.md#the-http-api-and-its-events). The traits and each adapter's wire handling are internals ([not promised](../../reference/compatibility.md#not-promised)): a harness that changes its own CLI is met in its adapter, not in the contract.
+- A minor or patch release never breaks the public contract: a new harness id may be added.
+- Renaming or removing an existing id cannot be made by addition; it waits for the next major ([a later major](../../reference/compatibility.md#a-later-major)).
 - Declare the compatibility of your change in the pull request.
 
 ## Review focus

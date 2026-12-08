@@ -104,8 +104,8 @@ test("every row sits under the source the node says — a conversation under wha
   assert.equal(matchesSource(aboutGoal, "goals"), true);
   assert.equal(matchesSource(aboutGoal, "messages"), false, "a conversation about a goal is no direct message");
   assert.equal(matchesSource(row({ kind: "conversation", source: "messages", origin: { kind: "workspace" } }), "messages"), true);
-  assert.equal(matchesSource(row({ kind: "trigger", source: undefined }), "any"), true, "a row with no source this build knows is under Any alone");
-  assert.equal(matchesSource(row({ kind: "trigger", source: undefined }), "messages"), false);
+  assert.equal(matchesSource(row({ kind: "something-new", source: undefined }), "any"), true, "a row with no source this build knows is under Any alone");
+  assert.equal(matchesSource(row({ kind: "something-new", source: undefined }), "messages"), false);
   const rows = [
     row({ key: "a", kind: "dm", source: "messages", read: false }),
     row({ key: "b", kind: "goal", source: "goals", read: false }),
@@ -142,7 +142,7 @@ test("a conversation about a thing says so and wears that thing's glyph; one abo
   assert.equal(rowGlyph(row({ kind: "conversation", origin: { kind: "workspace" } })), "conversation", "a conversation's own glyph");
   assert.notEqual(rowGlyph(row({ kind: "conversation", origin: { kind: "workspace" } })), rowGlyph(row({ kind: "dm" })), "never the direct message's bubble");
   for (const kind of ["goal", "channel", "dm", "workstream", "project", "workflow", "people", "session"]) assert.equal(typeof rowGlyph(row({ kind })), "string", kind);
-  assert.equal(rowGlyph(row({ kind: "trigger" })), "inbox", "a kind this build no longer knows wears the inbox's");
+  assert.equal(rowGlyph(row({ kind: "something-new" })), "inbox", "a kind this build does not know wears the inbox's");
   // The screen draws through the model: the glyph and the words, on the row and on the detail's header.
   const screen = readFileSync(new URL("../Inbox.tsx", import.meta.url), "utf8");
   assert.ok(screen.includes("ICON[rowGlyph(row)]") && screen.includes("ICON[rowGlyph(current)]"), "the glyph is the model's, on the row and the header");
@@ -164,8 +164,7 @@ test("the strip's counts say what each bucket holds, and each source within the 
   assert.deepEqual(c.buckets, { needs_you: 1, unread: 4, all: 6 });
   assert.deepEqual(c.sources, { any: 4, messages: 1, projects: 0, workflows: 0, goals: 2, people: 1 }, "within Unread, the read workstream and the read workflow are not counted; the goal's conversation counts under Goals");
   assert.deepEqual(counts(rows, "all").sources, { any: 6, messages: 1, projects: 1, workflows: 1, goals: 2, people: 1 });
-  assert.equal(counts([row({ key: "t", kind: "trigger", source: undefined, read: false })], "all").sources.any, 1, "a row with no source this build knows is counted under Any alone, never a source of its own");
-  assert.ok(!("triggers" in c.sources), "no Triggers source");
+  assert.equal(counts([row({ key: "t", kind: "something-new", source: undefined, read: false })], "all").sources.any, 1, "a row with no source this build knows is counted under Any alone, never a source of its own");
   assert.deepEqual(Object.keys(c.sources), SOURCES.map((s) => s.id), "the counts stand in the tabs' order");
 });
 
@@ -203,88 +202,62 @@ test("selection_stays_put_when_a_filter_hides_it", () => {
   const known = [row({ key: "a", read: true }), row({ key: "b", read: false })];
   const visible = visibleRows(known, "unread", "any");
   assert.deepEqual(visible.map((r) => r.key), ["b"]);
-  assert.equal(nextSelection(visible, known, "a"), "a");
+  assert.equal(nextSelection(visible, known, "a", false), "a");
 });
 
 test("selection_moves_only_when_the_conversation_is_gone", () => {
   const known = [row({ key: "b" })];
-  assert.equal(nextSelection(known, known, "vanished"), "b");
-  assert.equal(nextSelection([], [], "vanished"), null);
+  assert.equal(nextSelection(known, known, "vanished", false), "b");
+  assert.equal(nextSelection([], [], "vanished", false), null);
 });
 
 test("selection_is_chosen_when_there_is_none", () => {
   const known = [row({ key: "a" }), row({ key: "b" })];
-  assert.equal(nextSelection(known, known, null), "a");
+  assert.equal(nextSelection(known, known, null, false), "a");
 });
+
+/** One `inbox` frame as the node says it: every count on every frame, and whether the key has a row. */
+const frameOf = (over = {}) => ({ key: "a", kind: "goal", unread_count: 0, needs_action_count: 0, latest_at: 1, read: true, handled: false, notice_count: 0, unread_notices: 0, listed: true, ...over });
 
 test("a_delta_changes_a_row_in_place", () => {
   const rows = [row({ key: "a", read: false, unread_count: 3, notices: [notice()], unread_notices: 1 }), row({ key: "b" })];
-  const next = applyDelta(rows, {
-    key: "a",
-    unread_count: 0,
-    needs_action_count: 0,
-    latest_at: 200,
-    read: true,
-    handled: true,
-  });
+  const next = applyDelta(rows, frameOf({ key: "a", latest_at: 200, read: true, handled: true, notice_count: 1, unread_notices: 1 }));
   assert.equal(next[0].read, true);
   assert.equal(next[0].unread_count, 0);
   assert.equal(next[0].latest_at, 200);
   assert.equal(next[0].title, "build the thing", "identity survives the patch");
-  assert.equal(next[0].notices.length, 1, "a frame without the notice counts leaves the notices as they are");
+  assert.equal(next[0].notices.length, 1, "a notice the frame still counts stays");
   assert.equal(next[0].unread_notices, 1);
   assert.equal(next[1], rows[1], "an untouched row is not rebuilt");
 });
 
 test("a delta's notice counts clear what they can and never invent what they cannot carry", () => {
   const rows = [row({ key: "a", read: false, notices: [notice()], unread_notices: 1 })];
-  const read = applyDelta(rows, { key: "a", unread_count: 0, needs_action_count: 0, latest_at: 200, read: true, handled: false, notice_count: 1, unread_notices: 0 });
+  const read = applyDelta(rows, frameOf({ latest_at: 200, notice_count: 1 }));
   assert.equal(read[0].notices.length, 1, "the notice stays, read");
   assert.equal(read[0].unread_notices, 0);
-  const gone = applyDelta(rows, { key: "a", unread_count: 0, needs_action_count: 0, latest_at: 200, read: true, handled: false, notice_count: 0, unread_notices: 0 });
+  const gone = applyDelta(rows, frameOf({ latest_at: 200 }));
   assert.deepEqual(gone[0].notices, [], "a count of zero clears");
-  const more = { key: "a", unread_count: 0, needs_action_count: 0, latest_at: 300, read: false, handled: false, notice_count: 2, unread_notices: 2 };
+  const more = frameOf({ latest_at: 300, read: false, notice_count: 2, unread_notices: 2 });
   assert.equal(applyDelta(rows, more)[0].notices.length, 1, "the frame carries no text to add a notice with");
   assert.equal(needsReload(rows, more), true, "so the list is read again");
   assert.equal(needsReload(rows, { ...more, notice_count: 1 }), false);
-  assert.equal(needsReload(rows, { key: "a", unread_count: 0, needs_action_count: 1, latest_at: 1, read: false, handled: false }), true, "a question the row does not hold");
-  assert.equal(needsReload(rows, { key: "zz", unread_count: 0, needs_action_count: 0, latest_at: 1, read: false, handled: false }), true, "a row nobody holds");
+  assert.equal(needsReload(rows, frameOf({ needs_action_count: 1, read: false, notice_count: 1, unread_notices: 1 })), true, "a question the row does not hold");
+  assert.equal(needsReload(rows, frameOf({ key: "zz", read: false })), true, "a row nobody holds");
 });
 
 test("a_delta_for_an_unknown_row_changes_nothing", () => {
   const rows = [row({ key: "a" })];
-  const frame = {
-    key: "z",
-    unread_count: 1,
-    needs_action_count: 0,
-    latest_at: 1,
-    read: false,
-    handled: false,
-  };
-  assert.equal(applyDelta(rows, frame), rows);
+  assert.equal(applyDelta(rows, frameOf({ key: "z", unread_count: 1, read: false })), rows);
 });
 
 test("a_delta_never_invents_a_question_it_does_not_carry", () => {
   // The frame counts what is waiting; it has no text to refill a list with,
   // so it may clear one and never trim one.
   const rows = [row({ key: "a", needs_action: [gate(), gate()] })];
-  const keep = applyDelta(rows, {
-    key: "a",
-    unread_count: 0,
-    needs_action_count: 1,
-    latest_at: 1,
-    read: true,
-    handled: false,
-  });
+  const keep = applyDelta(rows, frameOf({ needs_action_count: 1 }));
   assert.equal(keep[0].needs_action.length, 2);
-  const cleared = applyDelta(rows, {
-    key: "a",
-    unread_count: 0,
-    needs_action_count: 0,
-    latest_at: 1,
-    read: true,
-    handled: true,
-  });
+  const cleared = applyDelta(rows, frameOf({ handled: true }));
   assert.deepEqual(cleared[0].needs_action, []);
 });
 
@@ -420,7 +393,6 @@ test("a row's kind has a word, and a kind this list has no word for is itself", 
   assert.equal(kindLabel("conversation"), "Conversation");
   assert.equal(kindLabel("project"), "Project");
   assert.equal(kindLabel("workflow"), "Workflow");
-  assert.equal(kindLabel("trigger"), "trigger", "a retired kind has no word of its own");
   assert.equal(kindLabel("something_else"), "something_else");
   assert.equal(kindLabel(undefined), "");
 });
@@ -431,7 +403,7 @@ test("every kind has a door, and a message stream when it has one — a conversa
   assert.deepEqual(doorOf(row({ kind: "channel", key: "c" })).route, { name: "channel", id: "c" });
   assert.deepEqual(doorOf(row({ kind: "workstream", key: "w" })).route, { name: "workbench", scope: "workstream", id: "w" });
   assert.deepEqual(doorOf(row({ kind: "project", key: "p" })).route, { name: "workbench", scope: "workstream", id: "p" });
-  assert.equal(doorOf(row({ kind: "trigger", key: "t" })), null, "a retired kind has no door: there is no Triggers screen");
+  assert.equal(doorOf(row({ kind: "something_else", key: "t" })), null, "a kind this build does not know has no door");
   assert.deepEqual(doorOf(row({ kind: "workflow", key: "wf" })), { route: { name: "workflow", id: "wf" }, search: null }, "the designer");
   const asked = row({ kind: "workflow", key: "wf", needs_action: [{ id: "a1", kind: "step", home: { home: "run", run: "R1" } }] });
   assert.deepEqual(doorOf(asked), { route: { name: "run", id: "R1" }, search: null }, "a run of the workspace that asks: its page");
@@ -481,7 +453,7 @@ test("the list's keys are the list's: on a control elsewhere — a tab, a filter
     assert.notEqual(keyAction(key, { ...ctx, onControl: false }), null, `${key} in the list, or with nothing focused`);
   }
   assert.equal(keyAction("Escape", { ...ctx, onControl: true }), null, "an Escape that closes a menu keeps the selection");
-  assert.equal(keyAction("j", ctx), "next", "said without the flag, the list has the keys — as before");
+  assert.equal(keyAction("j", ctx), "next", "said without the flag, the list has the keys");
   const view = readFileSync(new URL("../Inbox.tsx", import.meta.url), "utf8");
   assert.ok(view.includes("onControl,") && view.includes("document.activeElement"), "the screen says where focus stands, from the document");
 });
@@ -588,7 +560,7 @@ test("an id is a direct channel, a standing channel or nothing; only a channel o
 test("a frame that is not the inbox's is worth the list only when it moves what is owed or what happened", () => {
   const engine = (type) => ({ stream: "engine", payload: { payload: { type } } });
   for (const type of ["gate_opened", "run_finished", "listener_failed", "listener_fired", "listening_changed", "invite_changed"]) assert.ok(wantsList(engine(type)), type);
-  for (const type of ["agent_streamed", "agent_thinking", "changes_moved", "invented_later", "trigger_fired", "trigger_failed", undefined]) assert.ok(!wantsList(engine(type)), `${type} moves nothing here`);
+  for (const type of ["agent_streamed", "agent_thinking", "changes_moved", "invented_later", undefined]) assert.ok(!wantsList(engine(type)), `${type} moves nothing here`);
   assert.ok(wantsList({ stream: "conversation", payload: { snapshot: true } }), "a thread that was rewritten");
   assert.ok(!wantsList({ stream: "conversation", payload: { scope: "K", snippet: "hi" } }), "a message has its own inbox frame");
   assert.ok(!wantsList({ stream: "inbox", payload: { key: "K" } }), "the inbox's own frames are applyDelta's and needsReload's");
@@ -633,7 +605,7 @@ test("the address names a bucket and a source, and anything else is the first of
   for (const id of ["needs_you", "unread", "all"]) assert.equal(filterOf(id), id);
   for (const raw of [undefined, null, "", "handled", "ALL", 7, {}]) assert.equal(filterOf(raw), "needs_you", `${JSON.stringify(raw)}`);
   for (const s of SOURCES) assert.equal(sourceIdOf(s.id), s.id);
-  for (const raw of [undefined, null, "", "triggers", "Goals", 7]) assert.equal(sourceIdOf(raw), "any", `${JSON.stringify(raw)}`);
+  for (const raw of [undefined, null, "", "nowhere", "Goals", 7]) assert.equal(sourceIdOf(raw), "any", `${JSON.stringify(raw)}`);
 });
 
 test("every kind's door has its words, and a kind this list has no word for opens plainly", () => {
@@ -779,8 +751,7 @@ test("j from a hidden selection lands on the first row, k on the last — never 
 test("escape clears and nothing re-picks: a selection dismissed stays none until the person picks again", () => {
   const known = [row({ key: "a" }), row({ key: "b" })];
   assert.equal(nextSelection(known, known, null, true), null, "dismissed: no row is chosen for them");
-  assert.equal(nextSelection(known, known, null, false), "a", "never dismissed: the first row, as before");
-  assert.equal(nextSelection(known, known, null), "a", "a caller from before the flag picks as it always has");
+  assert.equal(nextSelection(known, known, null, false), "a", "never dismissed: the first row");
   // A selection that stands is never moved by the flag, and one whose thing is gone is not replaced while dismissed.
   assert.equal(nextSelection(known, known, "b", true), "b");
   assert.equal(nextSelection(known, known, "vanished", true), null);
@@ -823,7 +794,6 @@ test("an unlisted frame reloads nothing, and a frame for a row nobody holds stil
   const frame = { key: "general", kind: "channel", unread_count: 1, needs_action_count: 0, latest_at: 9, read: false, handled: false, notice_count: 0, unread_notices: 0 };
   assert.equal(needsReload(rows, { ...frame, listed: false }), false, "the node says there is no row: nothing to read again");
   assert.equal(needsReload(rows, { ...frame, listed: true }), true, "a row we do not hold yet");
-  assert.equal(needsReload(rows, frame), true, "a node from before the word: as it always was");
   // A row we hold that the node no longer lists is patched, never dropped under the reader.
   const held = { ...frame, key: "a", listed: false, read: true, unread_count: 0 };
   assert.equal(needsReload(rows, held), false);

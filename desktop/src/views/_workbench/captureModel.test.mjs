@@ -38,13 +38,13 @@ import { sentWords } from "./editorAgentModel.mjs";
 const shot = (n) => ({ sha256: String(n).repeat(64).slice(0, 64), name: `mobile-A-${n}.png`, mime: "image/png", size: 1000 });
 
 test("a capture is added with the next id and its picture, removed with no id reused, and a note with no words adds nothing", () => {
-  let draft = addCapture(EMPTY_CAPTURE_DRAFT, { shot: shot(1), mark: { x: 120, y: 340, width: 200, height: 48 }, label: "iPhone 16", width: 1170, height: 2532 }, " make the button blue ");
+  let draft = addCapture(EMPTY_CAPTURE_DRAFT, { shot: shot(1), path: "/p/1.png", mark: { x: 120, y: 340, width: 200, height: 48 }, label: "iPhone 16", width: 1170, height: 2532 }, " make the button blue ");
   assert.equal(draft.captures.length, 1);
   assert.equal(draft.captures[0].id, 1);
   assert.equal(draft.captures[0].note, "make the button blue", "trimmed");
   assert.equal(draft.seq, 2);
-  assert.equal(addCapture(draft, { shot: shot(2), mark: null, label: "iPhone 16" }, "   "), draft, "no words, nothing added");
-  draft = addCapture(draft, { shot: shot(2), mark: null, label: "iPhone 16" }, "too dark");
+  assert.equal(addCapture(draft, { shot: shot(2), path: "/p/2.png", mark: null, label: "iPhone 16" }, "   "), draft, "no words, nothing added");
+  draft = addCapture(draft, { shot: shot(2), path: "/p/2.png", mark: null, label: "iPhone 16" }, "too dark");
   assert.equal(draft.captures[1].mark, null, "the whole screen");
   assert.equal(draft.captures[1].width, null);
   const fewer = removeCapture(draft, 1);
@@ -55,8 +55,8 @@ test("a capture is added with the next id and its picture, removed with no id re
 });
 
 test("the captures become one chip each carrying the picture and the mark, the same spot twice is one chip, and the request is an edit about the marked screen", () => {
-  let draft = addCapture(EMPTY_CAPTURE_DRAFT, { shot: shot(1), mark: { x: 120, y: 340, width: 200, height: 48 }, label: "iPhone 16" }, "blue");
-  draft = addCapture(draft, { shot: shot(2), mark: null, label: "iPhone 16" }, "too dark");
+  let draft = addCapture(EMPTY_CAPTURE_DRAFT, { shot: shot(1), path: "/p/1.png", mark: { x: 120, y: 340, width: 200, height: 48 }, label: "iPhone 16" }, "blue");
+  draft = addCapture(draft, { shot: shot(2), path: "/p/2.png", mark: null, label: "iPhone 16" }, "too dark");
   const chips = captureChips("AAAA-1", "iPhone 16", draft.captures);
   assert.equal(chips.length, 2);
   assert.equal(chips[0].kind, "capture");
@@ -92,10 +92,9 @@ test("a mark's words name the whole screen or the rectangle", () => {
   assert.equal(captureLabel(2, { id: 2, mark: null, note: "too dark", shot: shot(1), label: "iPhone 16", width: null, height: null }), "2 · the whole screen — too dark");
 });
 
-test("a capture keeps the path of its picture — what a harness in a terminal opens — and a draft from before paths reads as none", () => {
+test("a capture keeps the path of its picture — what a harness in a terminal opens", () => {
   const draft = addCapture(EMPTY_CAPTURE_DRAFT, { shot: shot(1), path: "/ws/attachments/named/mobile-A-1.png", mark: null, label: "iPhone 16" }, "too dark");
   assert.equal(draft.captures[0].path, "/ws/attachments/named/mobile-A-1.png");
-  assert.equal(addCapture(EMPTY_CAPTURE_DRAFT, { shot: shot(2), mark: null, label: "iPhone 16" }, "x").captures[0].path, "", "no path said, none kept");
 });
 
 test("what the tray asks for is the draft's: a change until a review is chosen, kept through a new capture and when the rows leave", () => {

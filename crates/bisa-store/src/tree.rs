@@ -925,7 +925,7 @@ mod tests {
         assert_eq!(
             layout.classify(&rel(goal.dir().join("notes")), true),
             EntryKind::Dir,
-            "a goal's folder holds no notes any more: they are the notes repository's"
+            "a goal's folder holds no notes: they are the notes repository's"
         );
         assert_eq!(
             layout.classify(&rel(goal.scratch().join("notes.md")), false),

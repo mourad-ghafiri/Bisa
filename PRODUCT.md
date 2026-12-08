@@ -33,7 +33,7 @@ Local-first and account-free: the person's keys, repositories and workspace stay
 
 ## Capabilities and Constraints
 
-- Inside 0.x nothing that worked may stop working: features, routes, shortcuts and settings are preserved.
+- From 1.0.0 nothing that worked may stop working inside a major: features, routes, shortcuts and settings are preserved.
 - Every sentence a person reads is a catalog message with an id (`locales/`); no English literals in code.
 - The desktop's facts live in `.mjs` models with tests; components only draw.
 - Generated files (`desktop/api-schema.json`, `desktop/src/types.gen.ts`, the pages under `website/`) are never hand-edited.

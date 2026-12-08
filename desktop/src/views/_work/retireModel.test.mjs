@@ -204,7 +204,7 @@ test("once it happened, one sentence says the thing, its fate and what stopped w
   assert.equal(retiredWords("goal", "delete", some, node), "Goal deleted — 1 harness terminated and 2 agent sessions aborted, and 1 harness did not answer and was terminated and 1 spawned goal closed too.");
   assert.equal(retiredWords("goal", "archive", NONE, node), "Goal archived — 1 harness did not answer and was terminated and 1 spawned goal closed too.");
   assert.equal(retiredWords("goal", "archive", NONE, { sessions: 3, terminated: 0, still_live: 0, children: [] }), "Goal archived.", "the sessions this app counted are not said twice");
-  assert.equal(retiredWords("goal", "archive", NONE, null), "Goal archived.", "an older node says nothing more");
+  assert.equal(retiredWords("goal", "archive", NONE, null), "Goal archived.", "no block read: nothing more is said");
   for (const screen of ["../GoalDetail.tsx", "../WorkflowDesigner.tsx", "../_workflow/WorkflowCard.tsx"]) {
     const text = readFileSync(new URL(screen, import.meta.url), "utf8");
     assert.ok(text.includes("retiredWords(") && !text.includes("terminationWords("), `${screen} says the model's sentence`);

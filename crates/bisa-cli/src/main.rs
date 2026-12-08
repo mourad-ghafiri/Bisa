@@ -1500,8 +1500,7 @@ struct Named {
 }
 
 /// The body of a decide, as the node takes it. `subject` rides only when
-/// the person named one: a node from before it refuses a key it does not
-/// know, and every other decide is the body it always was.
+/// the person named one.
 fn decide_body(
     approve: bool,
     rationale: Option<&str>,
@@ -2313,8 +2312,8 @@ async fn node(
     // stdin: when the shell goes — a quit, a crash, a Force Quit — the pipe
     // closes and the node stops as gracefully as on SIGTERM, so no stray
     // node is left holding the workspace against the next launch. Opt-in by
-    // environment, never a flag: an older binary on PATH ignores a variable
-    // and would refuse a flag.
+    // environment, never a flag: a binary on PATH that does not know it
+    // ignores a variable and would refuse a flag.
     let leashed = std::env::var("BISA_STOP_ON_STDIN_CLOSE").is_ok_and(|v| v == "1");
     let engine = ctx.node_engine_observed(&BootWords { out }).await?;
     let socket = paths.node_socket();

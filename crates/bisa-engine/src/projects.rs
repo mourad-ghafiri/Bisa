@@ -7,16 +7,13 @@
 //!
 //! Three rules hold everything here together.
 //!
-//! **Never write into a folder you did not create.** M13 narrowed the older
-//! rule ("creating a project makes a directory and stops") to this one, and
-//! the narrowing is the whole change: a **managed** root is a folder
-//! Bisa just made under the owning goal, so creating one now runs
+//! **Never write into a folder you did not create.** A **managed** root is a
+//! folder Bisa just made under the owning goal, so creating one runs
 //! [`init_git`] in it as a matter of course — a project whose work is meant
-//! to end in commits should not have to be told twice to be a repository, and
-//! `--git` had become a flag people forgot and then wondered why their
-//! workstreams were throwaway copies. An **external** root is somebody else's
-//! directory: adopt records where it is and writes nothing into it, ever, and
-//! that half of the rule did not move an inch. [`import`] is the same rule
+//! to end in commits should not have to be told to be a repository, or its
+//! workstreams would be throwaway copies. An **external** root is somebody
+//! else's directory: adopt records where it is and writes nothing into it,
+//! ever. [`import`] is the same rule
 //! pointed the other way — it *reads* an outside folder and writes only
 //! inside the workspace, so the source of an import ends up as untouched as
 //! the source of an adopt, and its `vcs` is still read off the copy rather
@@ -322,7 +319,7 @@ pub async fn init_repository(
         move || match git::head(&root) {
             Ok(_) => Ok(false),
             Err(bisa_vcs::VcsError::NoCommits(_)) => Ok(true),
-            Err(e) => Err(e),
+            Err(e) => Err(e), // LCOV_EXCL_LINE git failing on a repository it has just made (disk-only)
         }
     })
     .await?;

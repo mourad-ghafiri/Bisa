@@ -25,7 +25,6 @@ import { useDiskUsage, useHostLoad } from "../shell/statsStore";
 import { useWorkspace } from "../shell/useWorkspaceData";
 import type { Addon } from "../types";
 import { ConfirmDialog, ErrorBoundary, toaster } from "../ui";
-import { counts as sessionCounts } from "../ui/sessionState.mjs";
 import { AddonScene } from "./AddonScene";
 import { AddonWindow } from "./AddonWindow";
 import type { AddonLoad, AddonSummary } from "./addonBridge";
@@ -67,7 +66,7 @@ export function AddonLayer() {
   const ws = useWorkspace();
   const sessions = useSettledSessions();
   const summary: AddonSummary = useMemo(() => {
-    const { waiting, review, working } = workSummary(ws, sessionCounts(sessions), sessions);
+    const { waiting, review, working } = workSummary(ws, sessions);
     return { waiting, review, working };
     // Keyed on the three facts `workSummary` reads: `ws` is a new object on
     // every workspace fact, and following it would wake every listening

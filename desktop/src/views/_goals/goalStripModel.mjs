@@ -151,7 +151,7 @@ export function sortByActivity(rows) {
 
 /**
  * The holder option that means "no holder filter" — an id of its own, so a
- * link that says `?holder=all` reads as no filter, as it always has. It is
+ * link that says `?holder=all` reads as no filter. It is
  * not a holder word.
  */
 export const HOLDER_FILTER_ALL = "all";

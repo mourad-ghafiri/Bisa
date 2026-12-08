@@ -1630,12 +1630,12 @@ mod tests {
             ws1.ingest_remote_event(&unknown).unwrap(),
             IngestOutcome::Rejected { .. }
         ));
-        // A retired kind is unknown, whatever it once meant.
-        let retired = EventBuilder::new(Kind::from(33406u16), "{}")
+        // A number inside the ranges that is not assigned is unknown too.
+        let unassigned = EventBuilder::new(Kind::from(33406u16), "{}")
             .finalize(&keys)
             .unwrap();
         assert!(matches!(
-            ws1.ingest_remote_event(&retired).unwrap(),
+            ws1.ingest_remote_event(&unassigned).unwrap(),
             IngestOutcome::Rejected { .. }
         ));
     }

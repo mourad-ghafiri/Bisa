@@ -149,12 +149,12 @@ pub enum UpdateFailure {
 /// A published release as the desktop reads it.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct LatestRelease {
-    /// The tag as GitHub holds it — `v0.2.0`.
+    /// The tag as GitHub holds it — `v1.1.0`.
     pub tag: String,
-    /// The tag without its leading `v` — `0.2.0`, the shape the desktop
+    /// The tag without its leading `v` — `1.1.0`, the shape the desktop
     /// compares with its own version.
     pub version: String,
-    /// The release's title, when it has one — *Bisa 0.2.0*.
+    /// The release's title, when it has one — *Bisa 1.1.0*.
     pub name: Option<String>,
     /// When it was published, unix seconds, when GitHub said.
     pub published_at: Option<u64>,

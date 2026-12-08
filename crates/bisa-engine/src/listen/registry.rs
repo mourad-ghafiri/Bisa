@@ -270,38 +270,24 @@ pub fn runtime_of(inner: &Inner, armed: &Armed) -> ListenerRuntime {
     // What a person's start already paced survives a change of the start,
     // and so does what was seen of each project the start still names: the
     // memory is the project's, not the start's, so editing a list is not a
-    // fresh first look at every project. A record from before the per-project
-    // map, naming one project, carries its flat memory over the same way.
+    // fresh first look at every project.
     let projects = match &armed.on {
         StartOn::Project { filter } => {
             let ids = filter.project_ids();
-            let mut kept: BTreeMap<_, _> = rt
-                .projects
+            rt.projects
                 .iter()
                 .filter(|(p, _)| ids.contains(p))
                 .map(|(p, m)| (*p, m.clone()))
-                .collect();
-            if kept.is_empty() && rt.projects.is_empty() {
-                if let [only] = ids.as_slice() {
-                    let flat = rt.project_memory(*only);
-                    if flat != bisa_store::ProjectMemory::default() {
-                        kept.insert(*only, flat);
-                    }
-                }
-            }
-            kept
+                .collect()
         }
         _ => BTreeMap::new(),
     };
-    let mut fresh = ListenerRuntime {
+    ListenerRuntime {
         armed: Some(armed.digest.clone()),
         last_dispatch_at: rt.last_dispatch_at,
+        projects,
         ..ListenerRuntime::default()
-    };
-    for (project, memory) in projects {
-        fresh.remember_project(project, memory);
     }
-    fresh
 }
 
 /// Keep a listener's memory, said when it cannot be. What is wrong with the

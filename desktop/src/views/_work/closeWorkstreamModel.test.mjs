@@ -36,9 +36,8 @@ test("a close counts the live tabs rooted at the workstream — harnesses apart 
   assert.deepEqual(terminationCounts(null, null, "w1"), { harnesses: 0, shells: 0, agents: 0 });
 });
 
-test("the fixtures speak the store's kinds: `terminal` is one, `interactive` is not", () => {
+test("the fixtures speak the store's kinds: `terminal` and `worker` are two of them", () => {
   assert.ok(RUST_KINDS.includes("terminal") && RUST_KINDS.includes("worker"), `the store's kinds: ${RUST_KINDS.join(", ")}`);
-  assert.ok(!RUST_KINDS.includes("interactive"), "the old word is gone from the Rust, so it is gone from here");
 });
 
 test("an exited tab is not terminated, a terminal row is its tab and not a second count, an idle engine session is live and a done one is not", () => {

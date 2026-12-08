@@ -799,7 +799,7 @@ pub struct JudgementRecord {
 
 /// The newest `limit` judgements this node asked for, newest first — read
 /// from the activity feed, which keeps every one, goal or no goal. A row that
-/// no longer reads as a judgement is passed over.
+/// does not read as a judgement is passed over.
 pub fn recent(inner: &Inner, limit: usize) -> Result<Vec<JudgementRecord>, EngineError> {
     let rows = inner.ws.activity_by_kinds(&[JUDGED_KIND], limit)?;
     Ok(rows

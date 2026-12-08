@@ -103,7 +103,7 @@ test("a path outside every checkout the shell looked at: a file opens, a folder 
   // The same on every surface: a folder outside could never open.
   assert.deepEqual(pathCard(hit("/opt/notes"), outsideSeen("/opt/notes", "folder"), { ...REVEAL, filesOnly: true }).verbs.map((v) => v.id), ["reveal", "copy"]);
   assert.deepEqual(pathCard(hit("/opt/notes/a.txt"), outsideSeen("/opt/notes/a.txt", "file"), { ...REVEAL, filesOnly: true }).verbs.map((v) => v.id), ["open_loose", "reveal", "copy"]);
-  // Nobody could look — no shell: as it always was.
+  // Nobody could look — no shell: every door is offered.
   assert.deepEqual(pathCard(hit("/etc/hosts"), { kind: "outside", absolute: "/etc/hosts", line: null, col: null }, { ...REVEAL, filesOnly: true }).verbs.map((v) => v.id), ["open_loose", "reveal", "copy"]);
 });
 
@@ -122,7 +122,7 @@ test("a surface that opens files only — a terminal — offers a folder of a ch
   // A folder of a checkout with no place on this machine: nothing to reveal either.
   const nowhere = pathCard(hit("src/"), resolveLink(hit("src/"), [root("w9", null, ["src/a.rs"])]), FILES);
   assert.deepEqual(verbsOf(nowhere), [["copy", "Copy the path", false]]);
-  // A file is as it always was, there and everywhere.
+  // A file has every door, there and everywhere.
   const file = pathCard(hit("src/a.rs", 42), resolveLink(hit("src/a.rs", 42), [APP]), FILES);
   assert.deepEqual(file, pathCard(hit("src/a.rs", 42), resolveLink(hit("src/a.rs", 42), [APP]), REVEAL));
   assert.deepEqual(verbsOf(file)[0], ["open", "Open src/a.rs:42 in the IDE", true]);

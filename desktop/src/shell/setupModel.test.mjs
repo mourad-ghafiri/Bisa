@@ -61,9 +61,9 @@ test("a check's card wears its glyph, its tone and its state word", () => {
   assert.equal(checkWords(null).icon, "warn");
 });
 
-test("a check id the node no longer says is no check of the gate's", () => {
-  assert.equal(CHECK_IDS.includes("decision_maker"), false); // terminology-lint-ignore: decision-maker - proves the retired word is refused
-  assert.equal(checkWords({ id: "decision_maker", state: "unready" }).icon, "warn"); // terminology-lint-ignore: decision-maker - proves the retired word is refused
+test("a check this build does not know is no check of the gate's, and reads as a caution", () => {
+  assert.equal(CHECK_IDS.includes("a_later_check"), false);
+  assert.equal(checkWords({ id: "a_later_check", state: "unready" }).icon, "warn");
 });
 
 test("a door opens Settings on its tab or Agents, and says so", () => {
@@ -74,7 +74,7 @@ test("a door opens Settings on its tab or Agents, and says so", () => {
   assert.equal(doorLabel({ door: "settings", tab: "harnesses" }), "Open Settings › Capabilities › Harnesses", "the path as the rail shows it: group, then panel");
   assert.equal(doorLabel({ door: "settings" }), "Open Settings › Capabilities › Harnesses", "a door that names no tab opens Harnesses, and says so");
   assert.equal(doorLabel({ door: "settings", tab: "decision-making" }), "Open Settings › Decision Settings › Decision Making");
-  assert.equal(doorLabel({ door: "settings", tab: "decisions" }), "Open Settings › You › Identity", "the retired tab names no door of its own: the button says where an unknown tab lands");
+  assert.equal(doorLabel({ door: "settings", tab: "nowhere" }), "Open Settings › You › Identity", "a tab this build does not know names no door of its own: the button says where an unknown tab lands");
   assert.equal(doorLabel({ door: "agents" }), "Open Agents");
   assert.equal(doorLabel({ door: "none" }), "");
 });

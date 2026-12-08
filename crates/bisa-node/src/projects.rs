@@ -130,10 +130,6 @@ pub(crate) fn routes() -> Router<Shared> {
         .route("/workstreams/{wid}/status", get(workstream_status))
         .route("/workstreams/{wid}/board/place", put(place_workstream_card))
         .route("/workstreams/status", get(all_workstream_statuses))
-        .route(
-            "/projects/{pid}/workstreams/status",
-            get(project_workstream_statuses),
-        )
         .route("/workstreams/{wid}/push", post(push))
         .route("/workstreams/{wid}/push-with-lease", post(push_with_lease))
         .route("/workstreams/{wid}/pr", post(open_pr))
@@ -1364,10 +1360,9 @@ async fn git_commit(
     let root = ws.workstream_checkout(&ws.get_workstream(wid)?)?;
     // The commit landed; the rows after it are a second read. One git cannot
     // give — a lock another process took, a budget — is said as such: the
-    // list stays a list, empty as it always was, and `files_error` carries
-    // the reason beside it, so a reader reloads rather than showing a tree
-    // it was never told about as clean. The field is additive: a reader that
-    // never looks at it sees the answer it saw before.
+    // list stays a list, empty, and `files_error` carries the reason beside
+    // it, so a reader reloads rather than showing a tree it was never told
+    // about as clean.
     let files = tokio::task::spawn_blocking(move || git::status_files(&root))
         .await
         .map_err(|e| e.to_string())
@@ -1865,17 +1860,6 @@ async fn workstream_status(
     Ok(Json(json!({"status": s})))
 }
 
-/// The live status of every open workstream of a project — the switcher's rows.
-async fn project_workstream_statuses(
-    State(state): State<Shared>,
-    AxPath(pid): AxPath<String>,
-) -> Result<Json<serde_json::Value>, ApiError> {
-    let pid = parse_project_id(&pid)?;
-    state.engine.workspace().get_project(pid)?;
-    let s = bisa_engine::ide::git::workstream_statuses(state.engine.inner(), Some(pid)).await?;
-    Ok(Json(json!({"project": pid.to_string(), "statuses": s})))
-}
-
 /// The most lines a blame answers with.
 const BLAME_CAP: usize = 20_000;
 
@@ -1883,7 +1867,7 @@ const BLAME_CAP: usize = 20_000;
 async fn all_workstream_statuses(
     State(state): State<Shared>,
 ) -> Result<Json<serde_json::Value>, ApiError> {
-    let s = bisa_engine::ide::git::workstream_statuses(state.engine.inner(), None).await?;
+    let s = bisa_engine::ide::git::workstream_statuses(state.engine.inner()).await?;
     Ok(Json(json!({"statuses": s})))
 }
 
@@ -2115,8 +2099,7 @@ pub const ROUTES: &[RouteDoc] = &[
     RouteDoc { method: "GET", path: "/projects/{pid}/workstream-scripts", summary: "The project's workstream scripts — `pre_create`, `post_create`, `clean`, and `run` (ide/18) — each with its text and whether this machine has approved it (`trusted`), plus `timeout_secs`. The texts are the `workstreams.script.*` settings; write them through `PUT /settings/project`." },
     RouteDoc { method: "GET", path: "/workstreams/{wid}/run-command", summary: "The project's run command for this checkout (ide/18): `{command, trusted, digest, cwd}` — what the IDE's Terminal menu opens in a terminal, once this machine approved it (`POST /projects/{pid}/workstream-scripts/approve`). 404 when the project sets none." },
     RouteDoc { method: "POST", path: "/projects/{pid}/workstream-scripts/approve", summary: "Approve the project's current scripts on this machine: their digests join the machine-scoped `workstreams.script.trusted`. A script that is not approved here never runs here. Answers the same view." },
-    RouteDoc { method: "GET", path: "/projects/{pid}/workstreams/status", summary: "Live status of the project's open workstreams — branch, ahead/behind base and upstream, dirty counts, running agents — cached two seconds per workstream." },
-    RouteDoc { method: "GET", path: "/workstreams/status", summary: "Live status of every open workstream in the workspace, cached." },
+    RouteDoc { method: "GET", path: "/workstreams/status", summary: "Live status of every open workstream in the workspace — branch, ahead/behind base and upstream, dirty counts, running agents — cached two seconds per workstream." },
     RouteDoc { method: "GET", path: "/workstreams/{wid}/status", summary: "One workstream's live status, cached two seconds." },
     RouteDoc { method: "GET", path: "/workstreams", summary: "Every workstream in the workspace, each project's primary first, then oldest first." },
     RouteDoc { method: "GET", path: "/workstreams/{wid}", summary: "One workstream with its diff summary." },

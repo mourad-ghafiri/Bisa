@@ -1400,13 +1400,7 @@ async fn workstreams_have_live_status_and_close_saving_a_recovery() {
     // A tracked change too: it is what a recovery ref saves when the tree
     // goes (an untracked file is stashed only when asked — ide/04).
     std::fs::write(wt.join("a.txt"), "changed\n").unwrap();
-    let (_, v) = request(
-        &socket,
-        "GET",
-        &format!("/projects/{pid}/workstreams/status"),
-        None,
-    )
-    .await;
+    let (_, v) = request(&socket, "GET", "/workstreams/status", None).await;
     let rows = v["statuses"].as_array().unwrap();
     assert_eq!(rows.len(), 2, "the primary checkout and the worktree: {v}");
     let row = rows
@@ -1424,8 +1418,9 @@ async fn workstreams_have_live_status_and_close_saving_a_recovery() {
         json!(true),
         "nothing was written in the primary"
     );
-    let (_, v) = request(&socket, "GET", "/workstreams/status", None).await;
-    assert_eq!(v["statuses"].as_array().unwrap().len(), 2);
+    // Asked again at once, the rows are the ones just read.
+    let (_, again) = request(&socket, "GET", "/workstreams/status", None).await;
+    assert_eq!(again["statuses"], v["statuses"]);
 
     // Closing with the tree removed is consented and saves what was there.
     let (status, v) = request(
@@ -1472,13 +1467,7 @@ async fn workstreams_have_live_status_and_close_saving_a_recovery() {
         "{v}"
     );
     // A closed workstream drops out of the status rows; the primary checkout stays.
-    let (_, v) = request(
-        &socket,
-        "GET",
-        &format!("/projects/{pid}/workstreams/status"),
-        None,
-    )
-    .await;
+    let (_, v) = request(&socket, "GET", "/workstreams/status", None).await;
     let rows = v["statuses"].as_array().unwrap();
     assert_eq!(rows.len(), 1, "{v}");
     assert_eq!(

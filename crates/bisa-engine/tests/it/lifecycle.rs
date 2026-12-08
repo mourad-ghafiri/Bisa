@@ -351,7 +351,7 @@ async fn a_workflow_start_hears_a_save_and_a_deletion_and_not_a_proposal() {
 
 /// A `run` start that names a step's move hears the failing step with its
 /// state and kind, and a `run` start that says nothing of `change` hears the
-/// run's end alone, as it always did — its payload now saying so.
+/// run's end alone, its payload saying so.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_run_start_hears_a_steps_move_and_an_unchanged_run_start_hears_ends_alone() {
     let dir = tempfile::tempdir().unwrap();

@@ -496,8 +496,7 @@ fn text_contains(haystack: Option<&serde_json::Value>, needle: &str) -> bool {
 /// or `project = ["…", "…"]`, `change = "commit"` or `change = ["commit",
 /// "push"]`. A field that takes it hears **any** of the list, each entry
 /// matched exactly as a single value is. A single value reads as `One` and
-/// writes as the bare value, so a definition written before lists existed
-/// reads and re-serializes as it was; a list writes as a list, as written.
+/// writes as the bare value; a list writes as a list, as written.
 /// An empty list is refused by name on a required field — a filter that
 /// hears nothing is a mistake its author should see — and reads as absent
 /// on an optional one ([`none_when_empty`]), which is how a designer clears
@@ -1223,8 +1222,8 @@ impl RunFilter {
     pub const FIELDS: &'static [&'static str] =
         &["workflow", "change", "outcome", "step", "state", "goal"];
 
-    /// What a `run` event said before `change` was written: ends alone —
-    /// left unwritten, so a definition from before reads back as it was.
+    /// The default — ends alone — which is left unwritten: a filter that
+    /// says nothing of `change` reads back as it was written.
     fn ended_alone(change: &OneOrMany<RunChange>) -> bool {
         *change == OneOrMany::One(RunChange::Ended)
     }
@@ -1255,15 +1254,17 @@ impl RunFilter {
     }
 
     /// The payload the engine builds: `{ run, workflow, change, outcome,
-    /// position, start, step, state, kind, goal }` — a payload with no
-    /// `change` (written before it was) is an end.
+    /// position, start, step, state, kind, goal }`. An occurrence says what
+    /// the run did; one that says no `change` is heard by nothing.
     pub fn hears(&self, heard: &Heard) -> bool {
         if heard.source != SignalSource::Run {
             return false;
         }
         let p = &heard.payload;
         let said = |k: &str| p.get(k).and_then(serde_json::Value::as_str);
-        let change = said("change").unwrap_or("ended");
+        let Some(change) = said("change") else {
+            return false;
+        };
         if !self.change.iter().any(|c| c.as_str() == change) {
             return false;
         }
@@ -1959,7 +1960,7 @@ mod tests {
             heard(
                 SignalSource::Run,
                 None,
-                json!({"run": "r", "workflow": wf_id.to_string(), "outcome": outcome}),
+                json!({"run": "r", "workflow": wf_id.to_string(), "change": "ended", "outcome": outcome}),
             )
         };
         let any_failure = RunFilter {
@@ -2366,7 +2367,7 @@ mod tests {
         assert_eq!(
             serde_json::to_value(&filter).unwrap(),
             json!({}),
-            "ends alone is left unwritten, as it always was"
+            "ends alone is left unwritten"
         );
         let steps: RunFilter =
             serde_json::from_value(json!({"change": ["started", "step"], "step": "build"}))
@@ -2589,16 +2590,16 @@ mod tests {
     }
 
     #[test]
-    fn a_run_filter_hears_what_the_run_did_and_an_occurrence_with_no_change_is_an_end() {
+    fn a_run_filter_hears_what_the_run_did_and_nothing_of_an_occurrence_that_says_no_change() {
         let moved = |payload: serde_json::Value| heard(SignalSource::Run, None, payload);
         let w = wf(3);
         let g = goal(4);
         let ends = RunFilter::default();
         assert!(
-            ends.hears(&moved(
+            !ends.hears(&moved(
                 json!({"run": "r", "workflow": w.to_string(), "outcome": "done"})
             )),
-            "written before `change` existed"
+            "an occurrence says what the run did"
         );
         assert!(ends.hears(&moved(
             json!({"run": "r", "workflow": w.to_string(), "change": "ended", "outcome": "failed"})
@@ -2642,10 +2643,10 @@ mod tests {
             ..RunFilter::default()
         };
         assert!(outcomes.hears(&moved(
-            json!({"run": "r", "workflow": "w", "outcome": "cancelled"})
+            json!({"run": "r", "workflow": "w", "change": "ended", "outcome": "cancelled"})
         )));
         assert!(!outcomes.hears(&moved(
-            json!({"run": "r", "workflow": "w", "outcome": "done"})
+            json!({"run": "r", "workflow": "w", "change": "ended", "outcome": "done"})
         )));
         assert_eq!(steps.templates(), vec![g.to_string().as_str()]);
         let render = |t: &str| -> Result<String, String> { Ok(format!("{t}!")) };

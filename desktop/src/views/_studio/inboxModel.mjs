@@ -73,7 +73,7 @@ export const SOURCES = [
 
 /**
  * The bucket the address names, *Needs you* for anything else — a link
- * written by hand, an older build's word.
+ * written by hand.
  * @param {unknown} raw
  * @returns {"needs_you" | "unread" | "all"}
  */
@@ -401,7 +401,7 @@ export function groupRows(visible) {
  * is chosen for them until they pick a row again — a selection re-picked at
  * once is a key that does nothing.
  */
-export function nextSelection(visible, known, selected, dismissed = false) {
+export function nextSelection(visible, known, selected, dismissed) {
   if (selected && known.some((r) => r.key === selected)) return selected;
   if (dismissed) return null;
   if (visible.length > 0) return visible[0].key;
@@ -474,14 +474,10 @@ export function applyDelta(rows, frame) {
       // gate, so the count only ever *clears* the list.
       needs_action: frame.needs_action_count === 0 ? [] : needsOf(r),
     };
-    // The notice counts ride on every frame of a node that projects the
-    // row; one from before leaves them out, and what is held stays. The
-    // same rule: a count of zero clears, a count the row cannot fill is
-    // `needsReload`'s to say.
-    if (typeof frame.notice_count === "number") {
-      patched.notices = frame.notice_count === 0 ? [] : noticesOf(r);
-      patched.unread_notices = frame.unread_notices ?? 0;
-    }
+    // The notice counts ride on every frame. The same rule: a count of
+    // zero clears, a count the row cannot fill is `needsReload`'s to say.
+    patched.notices = frame.notice_count === 0 ? [] : noticesOf(r);
+    patched.unread_notices = frame.unread_notices;
     return patched;
   });
   return changed ? next.filter((r) => r !== null) : rows;
@@ -508,7 +504,7 @@ export function needsReload(rows, frame) {
   // over is `applyDelta`'s to drop.
   if (row.kind === "session") return frame.waiting === true;
   if (frame.needs_action_count > needsOf(row).length) return true;
-  return typeof frame.notice_count === "number" && frame.notice_count > noticesOf(row).length;
+  return frame.notice_count > noticesOf(row).length;
 }
 
 /**

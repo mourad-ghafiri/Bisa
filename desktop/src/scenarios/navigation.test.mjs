@@ -20,7 +20,6 @@ const destinations = [...nav.matchAll(/\{ key: "([a-z_]+)", glyph: "[a-z_]+", la
 test("every sidebar destination is a route the model prints and parses back, lit under its own key", () => {
   assert.equal(destinations.length, 7, `the sidebar lists ${destinations.length} destinations`);
   assert.deepEqual(destinations.map((d) => d.key), ["inbox", "agents", "teams", "projects", "workflows", "goals", "pulse"], "what concerns you first, what happened last");
-  assert.ok(!destinations.some((d) => d.key === "triggers"), "no Triggers destination: a workflow's start events say what it listens for");
   for (const d of destinations) {
     assert.ok(ROUTE_NAMES.includes(d.route.name), `${d.label} opens a known route`);
     const link = href(d.route);

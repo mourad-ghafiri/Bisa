@@ -485,8 +485,7 @@ export type Uint64OrInput =
  * or `project = ["…", "…"]`, `change = "commit"` or `change = ["commit",
  * "push"]`. A field that takes it hears **any** of the list, each entry
  * matched exactly as a single value is. A single value reads as `One` and
- * writes as the bare value, so a definition written before lists existed
- * reads and re-serializes as it was; a list writes as a list, as written.
+ * writes as the bare value; a list writes as a list, as written.
  * An empty list is refused by name on a required field — a filter that
  * hears nothing is a mistake its author should see — and reads as absent
  * on an optional one ([`none_when_empty`]), which is how a designer clears
@@ -498,8 +497,7 @@ export type StringOrMany = string | string[];
  * or `project = ["…", "…"]`, `change = "commit"` or `change = ["commit",
  * "push"]`. A field that takes it hears **any** of the list, each entry
  * matched exactly as a single value is. A single value reads as `One` and
- * writes as the bare value, so a definition written before lists existed
- * reads and re-serializes as it was; a list writes as a list, as written.
+ * writes as the bare value; a list writes as a list, as written.
  * An empty list is refused by name on a required field — a filter that
  * hears nothing is a mistake its author should see — and reads as absent
  * on an optional one ([`none_when_empty`]), which is how a designer clears
@@ -528,8 +526,7 @@ export type AssigneeOrInput =
  * or `project = ["…", "…"]`, `change = "commit"` or `change = ["commit",
  * "push"]`. A field that takes it hears **any** of the list, each entry
  * matched exactly as a single value is. A single value reads as `One` and
- * writes as the bare value, so a definition written before lists existed
- * reads and re-serializes as it was; a list writes as a list, as written.
+ * writes as the bare value; a list writes as a list, as written.
  * An empty list is refused by name on a required field — a filter that
  * hears nothing is a mistake its author should see — and reads as absent
  * on an optional one ([`none_when_empty`]), which is how a designer clears
@@ -541,8 +538,7 @@ export type AssigneeOrInputOrMany = AssigneeOrInput | AssigneeOrInput[];
  * or `project = ["…", "…"]`, `change = "commit"` or `change = ["commit",
  * "push"]`. A field that takes it hears **any** of the list, each entry
  * matched exactly as a single value is. A single value reads as `One` and
- * writes as the bare value, so a definition written before lists existed
- * reads and re-serializes as it was; a list writes as a list, as written.
+ * writes as the bare value; a list writes as a list, as written.
  * An empty list is refused by name on a required field — a filter that
  * hears nothing is a mistake its author should see — and reads as absent
  * on an optional one ([`none_when_empty`]), which is how a designer clears
@@ -938,8 +934,7 @@ export type StringOrInput =
  * or `project = ["…", "…"]`, `change = "commit"` or `change = ["commit",
  * "push"]`. A field that takes it hears **any** of the list, each entry
  * matched exactly as a single value is. A single value reads as `One` and
- * writes as the bare value, so a definition written before lists existed
- * reads and re-serializes as it was; a list writes as a list, as written.
+ * writes as the bare value; a list writes as a list, as written.
  * An empty list is refused by name on a required field — a filter that
  * hears nothing is a mistake its author should see — and reads as absent
  * on an optional one ([`none_when_empty`]), which is how a designer clears
@@ -964,8 +959,7 @@ export type ProjectIdOrInput =
  * or `project = ["…", "…"]`, `change = "commit"` or `change = ["commit",
  * "push"]`. A field that takes it hears **any** of the list, each entry
  * matched exactly as a single value is. A single value reads as `One` and
- * writes as the bare value, so a definition written before lists existed
- * reads and re-serializes as it was; a list writes as a list, as written.
+ * writes as the bare value; a list writes as a list, as written.
  * An empty list is refused by name on a required field — a filter that
  * hears nothing is a mistake its author should see — and reads as absent
  * on an optional one ([`none_when_empty`]), which is how a designer clears
@@ -981,8 +975,7 @@ export type ProjectChange = "commit" | "push" | "pull_request" | "merge" | "file
  * or `project = ["…", "…"]`, `change = "commit"` or `change = ["commit",
  * "push"]`. A field that takes it hears **any** of the list, each entry
  * matched exactly as a single value is. A single value reads as `One` and
- * writes as the bare value, so a definition written before lists existed
- * reads and re-serializes as it was; a list writes as a list, as written.
+ * writes as the bare value; a list writes as a list, as written.
  * An empty list is refused by name on a required field — a filter that
  * hears nothing is a mistake its author should see — and reads as absent
  * on an optional one ([`none_when_empty`]), which is how a designer clears
@@ -994,8 +987,7 @@ export type WorkflowIdOrMany = WorkflowId | WorkflowId[];
  * or `project = ["…", "…"]`, `change = "commit"` or `change = ["commit",
  * "push"]`. A field that takes it hears **any** of the list, each entry
  * matched exactly as a single value is. A single value reads as `One` and
- * writes as the bare value, so a definition written before lists existed
- * reads and re-serializes as it was; a list writes as a list, as written.
+ * writes as the bare value; a list writes as a list, as written.
  * An empty list is refused by name on a required field — a filter that
  * hears nothing is a mistake its author should see — and reads as absent
  * on an optional one ([`none_when_empty`]), which is how a designer clears
@@ -1014,8 +1006,7 @@ export type RunChange = "queued" | "started" | "ended" | "step";
  * or `project = ["…", "…"]`, `change = "commit"` or `change = ["commit",
  * "push"]`. A field that takes it hears **any** of the list, each entry
  * matched exactly as a single value is. A single value reads as `One` and
- * writes as the bare value, so a definition written before lists existed
- * reads and re-serializes as it was; a list writes as a list, as written.
+ * writes as the bare value; a list writes as a list, as written.
  * An empty list is refused by name on a required field — a filter that
  * hears nothing is a mistake its author should see — and reads as absent
  * on an optional one ([`none_when_empty`]), which is how a designer clears
@@ -1031,8 +1022,7 @@ export type RunEnd = "done" | "failed" | "cancelled";
  * or `project = ["…", "…"]`, `change = "commit"` or `change = ["commit",
  * "push"]`. A field that takes it hears **any** of the list, each entry
  * matched exactly as a single value is. A single value reads as `One` and
- * writes as the bare value, so a definition written before lists existed
- * reads and re-serializes as it was; a list writes as a list, as written.
+ * writes as the bare value; a list writes as a list, as written.
  * An empty list is refused by name on a required field — a filter that
  * hears nothing is a mistake its author should see — and reads as absent
  * on an optional one ([`none_when_empty`]), which is how a designer clears
@@ -1069,8 +1059,7 @@ export type FireOn = "starts_failing" | "failing" | "passing" | "always";
  * or `project = ["…", "…"]`, `change = "commit"` or `change = ["commit",
  * "push"]`. A field that takes it hears **any** of the list, each entry
  * matched exactly as a single value is. A single value reads as `One` and
- * writes as the bare value, so a definition written before lists existed
- * reads and re-serializes as it was; a list writes as a list, as written.
+ * writes as the bare value; a list writes as a list, as written.
  * An empty list is refused by name on a required field — a filter that
  * hears nothing is a mistake its author should see — and reads as absent
  * on an optional one ([`none_when_empty`]), which is how a designer clears
@@ -1098,8 +1087,7 @@ export type GoalChange =
  * or `project = ["…", "…"]`, `change = "commit"` or `change = ["commit",
  * "push"]`. A field that takes it hears **any** of the list, each entry
  * matched exactly as a single value is. A single value reads as `One` and
- * writes as the bare value, so a definition written before lists existed
- * reads and re-serializes as it was; a list writes as a list, as written.
+ * writes as the bare value; a list writes as a list, as written.
  * An empty list is refused by name on a required field — a filter that
  * hears nothing is a mistake its author should see — and reads as absent
  * on an optional one ([`none_when_empty`]), which is how a designer clears
@@ -1115,8 +1103,7 @@ export type WorkflowChange = "deleted" | "saved" | "proposed" | "archived" | "re
  * or `project = ["…", "…"]`, `change = "commit"` or `change = ["commit",
  * "push"]`. A field that takes it hears **any** of the list, each entry
  * matched exactly as a single value is. A single value reads as `One` and
- * writes as the bare value, so a definition written before lists existed
- * reads and re-serializes as it was; a list writes as a list, as written.
+ * writes as the bare value; a list writes as a list, as written.
  * An empty list is refused by name on a required field — a filter that
  * hears nothing is a mistake its author should see — and reads as absent
  * on an optional one ([`none_when_empty`]), which is how a designer clears
@@ -2048,8 +2035,8 @@ export type AuthScheme =
       /**
        * The keys a platform asks for beside the first — an application
        * key next to the API key, say — each a secret field of the account
-       * sent in its own place. Empty for every definition written before
-       * there were any, which reads and writes as it did.
+       * sent in its own place. Empty for a platform that asks for one
+       * key, and then left unwritten.
        */
       extra_keys?: ExtraKey[];
       scheme: "api_key";
@@ -5128,9 +5115,8 @@ export interface BisaApi {
  * addressable `kind:33400` event; history lives in the journal, and
  * `revision` is the snapshot authority (monotonic, never reused).
  *
- * `deny_unknown_fields`: a goal written by the lifecycle-shaped code carried
- * `state`, `criteria`, `contract`, `blocked` and `parent`, and this build
- * refuses it rather than half-reading it.
+ * `deny_unknown_fields`: a goal that carries a key nobody knows is refused by
+ * name, never half-read.
  */
 export interface Goal {
   id: GoalId;
@@ -5343,7 +5329,7 @@ export interface Retired {
    * to terminate, what it could not end, the spawned goals closed with
    * the thing.
    */
-  ended?: SessionsStopped;
+  ended: SessionsStopped;
   [k: string]: unknown;
 }
 export interface ProjectFate {
@@ -6136,16 +6122,16 @@ export interface UsageWindow {
  */
 export interface LatestRelease {
   /**
-   * The tag as GitHub holds it — `v0.2.0`.
+   * The tag as GitHub holds it — `v1.1.0`.
    */
   tag: string;
   /**
-   * The tag without its leading `v` — `0.2.0`, the shape the desktop
+   * The tag without its leading `v` — `1.1.0`, the shape the desktop
    * compares with its own version.
    */
   version: string;
   /**
-   * The release's title, when it has one — *Bisa 0.2.0*.
+   * The release's title, when it has one — *Bisa 1.1.0*.
    */
   name?: string | null;
   /**
@@ -8326,7 +8312,7 @@ export interface GuardRule {
    * Where the rule applies: everywhere when unset; `platform` for a rule
    * that steers an agent to a tool only the platform's own sessions have
    * (the browser family); `terminal` for a rule about a person's own
-   * harness alone. A rule stored before this field reads as everywhere.
+   * harness alone.
    */
   applies_to?: GuardHost | null;
   origin?: RuleOrigin & string;
@@ -9523,8 +9509,8 @@ export interface Team {
   created_at: number;
 }
 /**
- * `deny_unknown_fields`: an item written by the plan-shaped code carried
- * `plan` and `criteria`, and this build refuses it rather than half-reading it.
+ * `deny_unknown_fields`: an item that carries a key nobody knows is refused
+ * by name, never half-read.
  */
 export interface WorkItemSpec {
   id: WorkItemId;
@@ -12500,15 +12486,12 @@ export interface WaitingSession {
  * One thing that happened, carried as facts rather than as a finished
  * sentence.
  *
- * The prose used to be composed here and shipped as `text`, which threw the
- * event's type away before the client ever saw it. A stored row could then
- * only guess its glyph from where it pointed, so a criterion failure and a
- * note drew the same symbol; a verification could say it failed but not what
- * the evidence was; and `TurnMetrics` — which both the CLI and the live activity timeline
- * render — produced no row at all. Live rows meanwhile *were* rendered from
- * their payload, so one event looked one way as it arrived and another way
- * after a reload. Shipping the payload leaves exactly one renderer, on the
- * client, and removes that divergence rather than papering over it.
+ * The row ships the event's payload, never a sentence composed here: prose
+ * would throw the event's type away before the client ever saw it, so a
+ * stored row could only guess its glyph from where it pointed, and — live
+ * rows being rendered from their payload — one event would look one way as
+ * it arrived and another way after a reload. Shipping the payload leaves
+ * exactly one renderer, on the client.
  */
 export interface PulseRow {
   /**

@@ -110,10 +110,10 @@ of their rooms and of the directory, and the refusals said), and `host::reconcil
 differs from what stands — at start, whenever the people or the channels move (in a task of its
 own, woken by the store's events), and on every round while something is owed. A word is noted as
 told only after a relay took it. A read that fails skips its part: nobody is told they reach
-nothing, or that nobody is here, because a file would not read. The first time this build serves a
-workspace an older pump served, what stands is taken as told for everyone the ledger shows a
-delivery to — nobody is welcomed again, no history sent twice — and somebody admitted while no
-pump ran is owed their welcome.
+nothing, or that nobody is here, because a file would not read. When no record of what was told is
+kept — the first time a pump serves the workspace, or a record that was lost or does not read —
+what stands is taken as told for everyone the ledger shows a delivery to — nobody is welcomed
+again, no history sent twice — and somebody admitted while no pump ran is owed their welcome.
 
 **A member's words stand by their time.** A join, a leave and a profile carry `at`; the pump keeps
 each person's newest join or leave (two of one second: the join, then the leave) and newest
@@ -125,8 +125,7 @@ floor for a leave.
 **The ledger forgets with the person.** `net_published.jsonl` keeps `(member, event)` delivered
 once. When a person is removed — or their node, a member's still, asks to join again because it
 lost its copy (answered with the history at most once in ten minutes) — a line `-<member>` forgets
-what was delivered to them, so the history follows them back; an older build passes over the
-line. A first welcome forgets too: a fact relayed before it found a node that keeps nothing until
+what was delivered to them, so the history follows them back. A first welcome forgets too: a fact relayed before it found a node that keeps nothing until
 it is a member's. While no relay takes it a fact waits once for each person (`Outbox`), not once
 more every round.
 

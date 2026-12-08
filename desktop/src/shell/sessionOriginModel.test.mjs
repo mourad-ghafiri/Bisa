@@ -67,6 +67,7 @@ test("a design wake, a turn, a terminal and an ask each say what they are for, a
   assert.equal(originWords({ kind: "conversation", goal: "g1", origin: { origin: "turn", scope: "g1" } }, index), "a turn in the thread of Ship the cart");
   assert.equal(originWords({ kind: "conversation", workstream: "w1", conversation: "k1", origin: { origin: "turn", scope: "k1" } }, index), "a turn about Bisa › feat/a");
   assert.deepEqual(doorOf({ kind: "conversation", workstream: "w1", conversation: "k1", origin: { origin: "turn", scope: "k1" } }, index), { name: "conversation", id: "k1" });
+  assert.equal(originWords({ kind: "conversation", conversation: "k9", origin: { origin: "turn", scope: "k9" } }, index), "a turn in a conversation", "no goal, no channel, no direct message, no checkout: a conversation of its own");
   assert.equal(originWords({ kind: "terminal", workstream: "w1", origin: { origin: "terminal" } }, index), "a terminal in Bisa › feat/a");
   assert.equal(originWords({ kind: "terminal", origin: { origin: "terminal" } }, index), "a terminal");
   assert.deepEqual(doorOf({ kind: "terminal", workstream: "w1", origin: { origin: "terminal" } }, index), { name: "workbench", scope: "workstream", id: "w1" });
@@ -81,15 +82,13 @@ test("a design wake, a turn, a terminal and an ask each say what they are for, a
   assert.equal(kindWord("ask"), originOf(ask({ kind: "classifier" }), index).kindWord);
 });
 
-test("a row from an older node — no origin, no cwd — reads by its kind and its ids, and stays a client of it", () => {
-  assert.deepEqual(originOfRow({ kind: "worker", goal: "g1" }), { origin: "step", resumed: false });
-  assert.deepEqual(originOfRow({ kind: "guided" }), { origin: "design", phase: "design" });
-  assert.deepEqual(originOfRow({ kind: "conversation", conversation: "k1" }), { origin: "turn", scope: "k1" });
-  assert.deepEqual(originOfRow({ kind: "terminal" }), { origin: "terminal" });
-  assert.equal(originWords({ kind: "worker", goal: "g1" }, index), "a step of a run on Ship the cart");
-  assert.equal(originWords({ kind: "guided", goal: "g1" }, index), "the Workflow Agent designing Ship the cart");
-  assert.equal(placeOf({ kind: "worker" }, index), "not in a checkout");
+test("the origin read is the row's own: a kind implies none, one this build does not know is said by its wire word, and no row at all makes nothing up", () => {
+  const step = { origin: "step", resumed: false };
+  assert.equal(originOfRow({ kind: "guided", goal: "g1", origin: step }), step, "the row's own word, whatever its kind");
+  assert.equal(originWords({ kind: "guided", goal: "g1", origin: step }, index), "a step of a run on Ship the cart");
+  assert.deepEqual(originOfRow({ kind: "guided", goal: "g1" }), originOfRow(null), "a kind is no origin");
+  assert.equal(placeOf({ kind: "worker", origin: step }, index), "not in a checkout", "a session with no folder of its own");
   assert.equal(originWords({ kind: "worker", origin: { origin: "launch" } }, emptyOriginIndex()), "launch", "an origin this build does not know is said by its wire word");
-  assert.equal(doorOf({ kind: "ask" }, emptyOriginIndex()), null, "nowhere to open");
+  assert.equal(doorOf({ kind: "ask", origin: { origin: "ask", purpose: null } }, emptyOriginIndex()), null, "nowhere to open");
   assert.deepEqual(originOf(null), { title: "a session", origin: "a session", place: "not in a checkout", door: null, kindWord: "" }, "nothing to go on: nothing made up");
 });

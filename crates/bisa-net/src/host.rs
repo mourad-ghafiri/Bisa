@@ -123,8 +123,8 @@ fn ledger_path(data_dir: &std::path::Path) -> PathBuf {
 }
 
 /// The ledger's line that forgets a person: everything above it that was
-/// delivered to them. It has no space, so a build that knows only
-/// `<member> <event>` lines passes over it.
+/// delivered to them. It has no space, so it is never read as a
+/// `<member> <event>` line.
 fn forgetting_line(member: &str) -> String {
     format!("-{member}")
 }
@@ -278,8 +278,9 @@ impl Host {
             iroh: iroh_state,
         });
 
-        // What each person was told: as kept — or, the first time this
-        // build serves the workspace, taken from what stands.
+        // What each person was told: as kept — or, the first time a pump
+        // serves the workspace and when the record is lost, taken from what
+        // stands.
         let people = match people_init {
             Some(kept) => kept,
             None => {
@@ -638,8 +639,9 @@ async fn welcome(inner: &Arc<Inner>, person: &PrincipalId, role: MemberRole) -> 
     true
 }
 
-/// What stands, taken as told — the first time this build serves a
-/// workspace an older pump served. Whoever the ledger shows a delivery to
+/// What stands, taken as told — when no record of what was told is kept:
+/// the first time a pump serves the workspace, or a record that was lost
+/// or does not read. Whoever the ledger shows a delivery to
 /// was welcomed by it; they are welcomed by nothing again and sent no
 /// history twice. Somebody it shows nothing for — admitted while no pump
 /// ran — is owed their welcome. The refusals already made were said.
@@ -1783,7 +1785,7 @@ mod tests {
         host.stop().await;
     }
 
-    /// The first time this build serves a workspace an older pump served:
+    /// A pump that finds a ledger and no record of what was told:
     /// whoever the ledger shows a delivery to was welcomed by it and is
     /// told nothing again; somebody admitted while no pump ran is owed
     /// their welcome; a refusal already made is not said twice.

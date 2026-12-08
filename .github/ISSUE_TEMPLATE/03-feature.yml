@@ -72,7 +72,7 @@ body:
     id: compatibility
     attributes:
       label: Compatibility
-      description: Inside 0.x nothing that worked may stop working (docs/reference/compatibility.md).
+      description: Inside a major nothing that worked may stop working (docs/reference/compatibility.md).
       options:
         - "It only adds — nothing existing changes"
         - "It changes or removes something that exists"

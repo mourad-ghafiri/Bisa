@@ -9,8 +9,8 @@
 //! assignment, because approving it spends the owner's credentials against a
 //! remote the owner is accountable for.
 //!
-//! There is no gate on *moving* a goal any more: a goal has no lifecycle to
-//! move through, only a run whose steps say when a person is needed.
+//! There is no gate on *moving* a goal: a goal has no lifecycle to move
+//! through, only a run whose steps say when a person is needed.
 
 use serde::{Deserialize, Serialize};
 
@@ -84,10 +84,9 @@ mod tests {
             assert_eq!(g.defers_to_assignment(), g != Gate::Publish);
         }
         assert!(
-            "commit".parse::<Gate>().is_err(),
-            "commit is not a gate any more"
+            "nonesuch".parse::<Gate>().is_err(),
+            "a word that is no gate"
         );
-        assert!("acceptance".parse::<Gate>().is_err());
         assert_eq!(Gate::ALL.len(), 3);
     }
 

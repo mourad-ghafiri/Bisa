@@ -56,7 +56,7 @@ records and acts.
 
 - The `decisions.*` keys and their choices are [settings keys](../../reference/compatibility.md#settings-keys); a point's word is what `decisions.points_off` stores, so it is never renamed.
 - The `/decisions` routes, `bisa decisions` and the `decide` tool are [the HTTP API](../../reference/compatibility.md#the-http-api-and-its-events), [the command line](../../reference/compatibility.md#the-command-line) and [MCP tools](../../reference/compatibility.md#mcp-tools); the `judge` step is part of a workflow definition ([Workflow, connector and catalog files](../../reference/compatibility.md#workflow-connector-and-catalog-files)).
-- A change grows by addition — a new point, provider or field beside the old ones; what cannot be added waits for 1.0.0. Declare your change's compatibility in the pull request ([Keeping compatibility](../compatibility.md)).
+- A change grows by addition — a new point, provider or field beside the old ones; what cannot be added waits for the next major. Declare your change's compatibility in the pull request ([Keeping compatibility](../compatibility.md)).
 
 ## Review focus
 

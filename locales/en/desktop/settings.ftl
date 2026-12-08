@@ -101,7 +101,6 @@ settings-catalog-panel-installed = installed
 settings-catalog-panel-installed-2 = Installed { $entry }
 settings-catalog-panel-installed-3 = Installed { $entry }: { $installed }.
 settings-catalog-panel-installing = Installing…
-settings-catalog-panel-kind = Kind
 settings-catalog-panel-nobody-works-here-yet = Nobody works here yet
 settings-catalog-panel-nothing-here-exists-workspace-until-install = Nothing here exists in your workspace until you install it.
 settings-catalog-panel-nothing-matches = Nothing matches
@@ -1464,15 +1463,6 @@ settings-catalog-panel-kind-plural = { $kind ->
     [addon] addons
    *[workflow] workflows
   }
-settings-catalog-panel-kind-tab = { $kind ->
-    [agent] Agents
-    [skill] Skills
-    [team] Teams
-    [channel] Channels
-    [connector] Connectors
-   *[workflow] Workflows
-    [addon] Addons
-  } { $count }
 settings-network-did-not-answer = { $url } did not answer, { $way }: { $error }.
 settings-network-direct = direct
 settings-network-directly = directly

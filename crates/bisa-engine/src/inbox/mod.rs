@@ -21,13 +21,12 @@
 //!
 //! # A row is earned once and kept
 //!
-//! This used to be `if actions.is_empty() && n_unread == 0 { continue; }`: a
-//! conversation had a row *while* it had an open gate or an unread message,
-//! and lost it the instant either went away. Reading a thread deleted it.
-//! Deciding a gate deleted it. The one screen whose whole promise is "you can
-//! come back to this" was the one screen that threw a row away for being
-//! attended to — and the selection then silently landed on somebody else's
-//! conversation.
+//! A conversation does not have a row only *while* it has an open gate or an
+//! unread message: under a rule like that it loses the row the instant
+//! either goes away — reading a thread deletes it, deciding a gate deletes
+//! it, and the selection silently lands on somebody else's conversation. The
+//! one screen whose whole promise is "you can come back to this" never
+//! throws a row away for being attended to.
 //!
 //! So membership is derived from facts that outlive both reading and an index
 //! rebuild. A scope belongs here once it has **ever** needed a human:
@@ -1896,7 +1895,7 @@ mod tests {
     /// A journal is read only for a home that can owe something from it: a
     /// goal that journaled a question and is still open, a run whose
     /// workflow's rows hold one. When the feed cannot say, every journal is
-    /// read, as before.
+    /// read.
     #[test]
     fn a_journal_is_read_only_for_a_home_that_asked_and_is_open() {
         let dir = tempfile::tempdir().unwrap();

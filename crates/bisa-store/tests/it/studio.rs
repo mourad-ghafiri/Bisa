@@ -1062,8 +1062,8 @@ fn an_unreadable_member_is_said_unreadable_at_every_door() {
 
 /// An agent is made with a prompt and keeps one: a blank prompt is refused
 /// where the agent is made — at the store, so by every door — and by an edit
-/// that would blank it. A record made before the rule, with none, is still
-/// listed and still edited.
+/// that would blank it. A record whose file holds none is still listed and
+/// still edited.
 #[test]
 fn an_edit_may_not_blank_a_prompt() {
     let (_d, ws) = ws();
@@ -1096,16 +1096,16 @@ fn an_edit_may_not_blank_a_prompt() {
         agent.system_prompt
     );
 
-    // A record from before the rule: its file holds no prompt.
+    // A record whose file was emptied by hand holds no prompt.
     let path = ws.paths().agent_file(&agent.id);
     let mut file: serde_json::Value =
         serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
     file["system_prompt"] = "".into();
     std::fs::write(&path, serde_json::to_vec_pretty(&file).unwrap()).unwrap();
-    let mut older = ws.get_agent(&agent.id).unwrap();
-    assert_eq!(older.system_prompt, "");
-    older.description = Some("edited as any other".into());
-    let saved = ws.update_agent(older).unwrap();
+    let mut emptied = ws.get_agent(&agent.id).unwrap();
+    assert_eq!(emptied.system_prompt, "");
+    emptied.description = Some("edited as any other".into());
+    let saved = ws.update_agent(emptied).unwrap();
     assert_eq!(saved.description.as_deref(), Some("edited as any other"));
     ws.set_agent_enabled(&agent.id, false).unwrap();
 }

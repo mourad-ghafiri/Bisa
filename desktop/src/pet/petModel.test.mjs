@@ -109,7 +109,7 @@ test("only events about the work play something once", () => {
   assert.equal(transientFor({ type: "run_finished", outcome: "failed" }), "failed");
   assert.equal(transientFor({ type: "run_finished", outcome: "done" }), "jumping");
   assert.equal(transientFor("listener_failed"), "failed", "a start event that could not start a run");
-  assert.equal(transientFor("trigger_failed"), null, "a retired frame plays nothing");
+  assert.equal(transientFor("something_later"), null, "an event this build does not know plays nothing");
   assert.equal(transientFor("gate_decided"), "jumping");
   assert.equal(transientFor("result_accepted"), "jumping");
   assert.equal(transientFor({ type: "guided", status: "proposed" }), "jumping");

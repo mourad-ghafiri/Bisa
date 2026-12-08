@@ -54,7 +54,7 @@ and the library an addon loads lives in `addons/sdk/`.
 
 ## Compatibility
 
-- Every method, permission and event of the bridge, and every field of the manifest, are public contract ([The addon API](../../reference/compatibility.md#the-addon-api)). A change grows by a new method, permission or event; removing or renaming one, or widening what an existing permission grants, waits for 1.0.0 ([Keeping compatibility](../compatibility.md)).
+- Every method, permission and event of the bridge, and every field of the manifest, are public contract ([The addon API](../../reference/compatibility.md#the-addon-api)). A change grows by a new method, permission or event; removing or renaming one, or widening what an existing permission grants, waits for the next major ([Keeping compatibility](../compatibility.md)).
 - The addon's record is kind 33407 on [the collaboration wire](../../reference/compatibility.md#the-collaboration-wire).
 - The built-ins are catalog content: they change with a release and wear its version.
 - Declare your change's compatibility in the pull request.

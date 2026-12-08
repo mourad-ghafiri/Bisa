@@ -138,8 +138,7 @@ test("a conversation about a workflow reaches the Workflow Agent unnamed: the th
   assert.ok(pane.includes('hint={t("workflow-workflow-agent-pane-hint")}'), "the pane's hint is one id");
   const ftl = readFileSync(new URL("../../../locales/en/desktop/workflow.ftl", import.meta.url), "utf8");
   const hint = ftl.split("\n").find((line) => line.startsWith("workflow-workflow-agent-pane-hint = "));
-  assert.ok(hint && hint.includes("Workflow Agent") && !hint.includes("Mention @") && !hint.includes("runs"), `the hint no longer asks for a mention, and names flows, not runs: ${hint}`);
-  assert.ok(!ftl.includes("workflow-workflow-agent-pane-mention-workflow-agent-analyse-fix-finish"), "the old id is gone");
+  assert.ok(hint && hint.includes("Workflow Agent") && !hint.includes("Mention @") && !hint.includes("runs"), `the hint asks for no mention, and names flows, not runs: ${hint}`);
 });
 
 test("naming, a second conversation, coming back, searching, archiving — and what a restart brings back", () => {

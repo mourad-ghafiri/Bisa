@@ -132,7 +132,7 @@ node's errors took. Until then the desktop and the command line render these as 
 **A platform sentence in a post travels as its message.** A note the platform authors — the
 Workflow Agent's in a goal's thread, the reply-cut note — is written as `MessageBody::said(text)`:
 its English as the content, the `Text` beside it, and the index carries it on the row (`MessageRow.said`,
-the said mark, schema version 26), so a reader renders the message in their language and never
+the said mark), so a reader renders the message in their language and never
 its English (held by `bisa-store` `conversation::a_platform_sentence_rides_its_row_and_survives_a_rebuild`).
 The desktop's timeline draws it through `timelineModel.contentOf` — `tx(said)` when the installed
 catalog has the message, the content otherwise, never an id

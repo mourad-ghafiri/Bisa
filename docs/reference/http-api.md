@@ -211,8 +211,7 @@ graph, a connector not chosen yet — but stored with its `problems`; only a sta
 | `GET /projects/{pid}/workstream-scripts` | The project's workstream scripts — `pre_create`, `post_create`, `clean`, and `run` (ide/18) — each with its text and whether this machine has approved it (`trusted`), plus `timeout_secs`. The texts are the `workstreams.script.*` settings; write them through `PUT /settings/project`. |
 | `GET /workstreams/{wid}/run-command` | The project's run command for this checkout (ide/18): `{command, trusted, digest, cwd}` — what the IDE's Terminal menu opens in a terminal, once this machine approved it (`POST /projects/{pid}/workstream-scripts/approve`). 404 when the project sets none. |
 | `POST /projects/{pid}/workstream-scripts/approve` | Approve the project's current scripts on this machine: their digests join the machine-scoped `workstreams.script.trusted`. A script that is not approved here never runs here. Answers the same view. |
-| `GET /projects/{pid}/workstreams/status` | Live status of the project's open workstreams — branch, ahead/behind base and upstream, dirty counts, running agents — cached two seconds per workstream. |
-| `GET /workstreams/status` | Live status of every open workstream in the workspace, cached. |
+| `GET /workstreams/status` | Live status of every open workstream in the workspace — branch, ahead/behind base and upstream, dirty counts, running agents — cached two seconds per workstream. |
 | `GET /workstreams/{wid}/status` | One workstream's live status, cached two seconds. |
 | `GET /workstreams` | Every workstream in the workspace, each project's primary first, then oldest first. |
 | `GET /workstreams/{wid}` | One workstream with its diff summary. |

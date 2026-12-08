@@ -322,8 +322,8 @@ async fn a_decide_that_picks_every_rule_takes_every_path_that_holds() {
     engine.shutdown().await;
 }
 
-/// `pick = "first"` — the default — is what a `decide` always was: the first
-/// rule that holds, one branch, whatever else would hold.
+/// `pick = "first"` — the default — takes the first rule that holds: one
+/// branch, whatever else would hold.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_decide_that_picks_the_first_rule_takes_one_path() {
     let dir = tempfile::tempdir().unwrap();

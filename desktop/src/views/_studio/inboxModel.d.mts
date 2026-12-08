@@ -63,7 +63,7 @@ export declare function counts(
 export declare function filterSegments(buckets: Record<FilterId, number>): { id: FilterId; label: string }[];
 export declare function sourceTabs(sources: Record<SourceId, number>): { id: SourceId; label: string; icon: IconName; count: number }[];
 export declare function groupRows(visible: readonly InboxRow[]): { id: GroupId; title: string; rows: InboxRow[] }[];
-export declare function nextSelection(visible: readonly InboxRow[], known: readonly InboxRow[], selected: string | null, dismissed?: boolean): string | null;
+export declare function nextSelection(visible: readonly InboxRow[], known: readonly InboxRow[], selected: string | null, dismissed: boolean): string | null;
 /** The row a move lands on: one step from the selection, the first or the last row when the selection is not in view. */
 export declare function moveTarget(visible: readonly Pick<InboxRow, "key">[], selected: string | null | undefined, delta: number): string | null;
 /** The row a key acts on: the focused one, else the selected one. */

@@ -332,9 +332,12 @@ test("a copy identical to the buffer is not a change at all", () => {
 
 test("a parked draft carries the hash it was typed against, and is restored as a conflict when the note moved since", () => {
   assert.deepEqual(parseDraft(JSON.stringify({ body: "typed", base_hash: "h1" })), { body: "typed", base_hash: "h1" });
-  assert.deepEqual(parseDraft("bare text from an older build"), { body: "bare text from an older build", base_hash: null });
-  assert.deepEqual(parseDraft('{"body": 1}'), { body: '{"body": 1}', base_hash: null }, "not a draft's shape: the raw text");
-  assert.deepEqual(parseDraft("[1]"), { body: "[1]", base_hash: null });
+  // A stored value that is no draft — changed by hand — is none: nothing is restored from it.
+  assert.equal(parseDraft("some words"), null, "not JSON");
+  assert.equal(parseDraft('{"body": 1, "base_hash": "h1"}'), null, "no text");
+  assert.equal(parseDraft('{"body": "typed"}'), null, "no hash of what it was typed against");
+  assert.equal(parseDraft("[1]"), null);
+  assert.equal(parseDraft("null"), null);
   const note = { body: "saved", hash: "h1" };
   assert.deepEqual(restoredDraft(null, note), { body: "saved", conflict: false, restored: false }, "no draft");
   assert.deepEqual(restoredDraft({ body: "saved", base_hash: "h0" }, note), { body: "saved", conflict: false, restored: false }, "a draft that says what the note says is none");
@@ -342,7 +345,6 @@ test("a parked draft carries the hash it was typed against, and is restored as a
   // The window closed with a draft; an agent appended since. Before, the draft
   // autosaved against the fresh hash and erased the agent's block.
   assert.deepEqual(restoredDraft({ body: "typed", base_hash: "h0" }, note), { body: "typed", conflict: true, restored: true }, "typed against another text: the person decides");
-  assert.deepEqual(restoredDraft({ body: "typed", base_hash: null }, note), { body: "typed", conflict: true, restored: true }, "an older build's draft is of unknown base: never a silent save");
 });
 
 test("a list read lands under the saves that landed while it was out, and a save never replaces a strictly newer row", () => {

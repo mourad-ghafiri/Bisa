@@ -155,8 +155,7 @@ export function decideBody(action, form) {
   // An ask rebuilt after a restart has no gate; one that is no step's — a
   // proposal, an amendment, an agent's question — is named by its subject,
   // so that question is decided and never a step that waits beside it. It
-  // rides only then: a live gate and a step are named already, and a node
-  // from before the key never sees it.
+  // rides only then: a live gate and a step are named already.
   const subject = !gate && !step && typeof action?.subject === "string" && action.subject ? action.subject : undefined;
   const typed = text(form?.text);
 

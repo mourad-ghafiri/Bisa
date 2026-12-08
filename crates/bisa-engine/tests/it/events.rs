@@ -5498,9 +5498,7 @@ async fn a_project_start_on_two_projects_hears_each_and_a_branch_made_or_deleted
 
 /// Editing a project start keeps what was seen of each project it still
 /// names: the memory is the project's, not the start's, so a changed list is
-/// no silent first look — the next commit is heard. A record from before the
-/// per-project memory, naming one project, carries its flat memory over the
-/// same way.
+/// no silent first look — the next commit is heard.
 #[tokio::test(flavor = "multi_thread")]
 async fn editing_a_project_start_keeps_what_was_seen_of_the_projects_it_still_names() {
     let dir = tempfile::tempdir().unwrap();
@@ -5516,18 +5514,8 @@ async fn editing_a_project_start_keeps_what_was_seen_of_the_projects_it_still_na
     engine.tick_listeners_at(t0).await;
     assert!(signals(&engine, &host).is_empty(), "the first look learns");
 
-    // A record from before the per-project memory: the flat fields alone,
-    // under the digest of some earlier start. Naming one project, the
-    // start reads them as that project's — no first look again.
-    let mut before = ws.listener_runtime(&listener);
-    assert_eq!(before.projects.len(), 1);
-    assert!(
-        before.heads.is_some(),
-        "the flat fields mirror the one project"
-    );
-    before.projects.clear();
-    before.armed = Some("from before".into());
-    ws.put_listener_runtime(&listener, &before).unwrap();
+    // What the first look saw is filed under the project it was seen of.
+    assert_eq!(ws.listener_runtime(&listener).projects.len(), 1);
     let first = commit(&api_root, "a.rs", "fn a() {}\n", "api commit");
     engine.tick_listeners_at(t0 + 5).await;
     let queued = signals(&engine, &host);
@@ -5575,7 +5563,7 @@ async fn editing_a_project_start_keeps_what_was_seen_of_the_projects_it_still_na
 /// A pull — a local branch caught up with its remote-tracking branch — is
 /// its own change: the remote already held the tip on an earlier look. A
 /// fetch and a merge landing inside one look read as a push and a commit
-/// alone, as they always did, and this machine's own commit is no pull.
+/// alone, and this machine's own commit is no pull.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_pull_is_a_head_that_caught_up_with_its_remote() {
     let dir = tempfile::tempdir().unwrap();

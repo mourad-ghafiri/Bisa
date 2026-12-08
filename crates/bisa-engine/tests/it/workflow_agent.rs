@@ -1302,7 +1302,7 @@ async fn an_auto_goals_amendment_applies_without_a_gate() {
 /// and `validate_workflow` for the goal read its roster, a proposal naming
 /// someone else installed here is refused, and a member of a named team,
 /// named alone, lands. Without the goal — and for a goal that names nobody —
-/// the roster is the whole enabled staff, as it always was.
+/// the roster is the whole enabled staff.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_goal_that_names_who_carries_it_is_staffed_from_them_alone() {
     use bisa_core::{Assignee, Tags};

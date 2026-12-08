@@ -80,7 +80,7 @@ test("a start event that could not start a run and a failed workstream script re
   const goal = onFrame({ type: "listener_failed", listener: "goal:01J0G/ticket", error: "the goal's budget is spent" }, emptyMemory()).notice;
   assert.equal(goal.body, "A goal's start event could not start a run: the goal's budget is spent", "a listening goal's start event, by its listener");
   assert.equal(onFrame({ type: "listener_failed", listener: "workspace:01J0WF/ticket" }, emptyMemory()).notice.body, "A workflow's start event could not start a run.", "no error: the sentence alone");
-  assert.equal(onFrame({ type: "trigger_failed", trigger: "t1", signal: "s1", error: "x" }, emptyMemory()).notice, null, "a retired frame is nobody's news");
+  assert.equal(onFrame({ type: "something_later", error: "x" }, emptyMemory()).notice, null, "a frame this build does not know is nobody's news");
 
   const script = { type: "workstream_script_ran", workstream: "w1", project: "p1", phase: "clean", ok: false, output: "failed: exit 2\nrm: cannot" };
   const ran = onFrame(script, emptyMemory());
@@ -122,13 +122,12 @@ test("the person's switches: one master over everything — the app's own word i
   assert.equal(namesNotifyKey(null), false);
 });
 
-test("every switch is a registry key of the notifications group, and nothing names the old agents.notify keys", () => {
+test("every switch is a registry key of the notifications group", () => {
   const settings = readFileSync(new URL("../../../crates/bisa-core/src/settings.rs", import.meta.url), "utf8");
   for (const key of Object.values(NOTIFY_KEYS)) {
     assert.ok(key.startsWith("notifications."), key);
     assert.ok(settings.includes(`"${key}",`), `${key} is registered`);
   }
-  assert.ok(!settings.includes("agents.notify"), "the old keys are gone, not aliased");
 });
 
 test("a notice's body says who and what in the wait's own words — never a label with its first words cut off", () => {

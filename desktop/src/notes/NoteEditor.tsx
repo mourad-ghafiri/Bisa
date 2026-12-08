@@ -133,7 +133,7 @@ export function NoteEditor({
   onDeleted,
 }: {
   note: NoteRow;
-  /** What became of the note while it was open, when the list lost it: deleted elsewhere, or a file this build can no longer read. */
+  /** What became of the note while it was open, when the list lost it: deleted elsewhere, or a file this build cannot read. */
   fate?: "gone" | "unreadable" | null;
   /** What the note is about, in the words the list's chip uses. */
   scopeName: string;

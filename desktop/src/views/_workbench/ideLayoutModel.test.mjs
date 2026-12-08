@@ -21,19 +21,20 @@ test("a layout round-trips with its panes and pins, and a terminal tab is never 
   assert.equal(serializeLayout([], null).panes.kind, "leaf", "no tree given: one pane");
 });
 
-test("garbage in a saved layout is dropped, never thrown; an older layout is refused", () => {
+test("garbage in a saved layout is dropped, never thrown; a layout of another stamp is refused", () => {
   assert.equal(restoreLayout(null), null);
-  assert.equal(restoreLayout({ version: 2, tabs: [], active: null }), null, "no ladder");
-  assert.equal(restoreLayout({ version: 3, tabs: [{ kind: "git" }], active: null, panes: null, pinned: [] }), null, "a v3 layout could name the Git document, which is gone: refused, not reinterpreted");
-  assert.equal(restoreLayout({ version: 4, tabs: [], active: null, panes: null, pinned: [] }), null, "a v4 layout has no strip order: refused, never reinterpreted");
+  assert.equal(LAYOUT_VERSION, 1);
+  for (const version of [LAYOUT_VERSION + 1, LAYOUT_VERSION - 1, String(LAYOUT_VERSION), undefined]) {
+    assert.equal(restoreLayout({ version, tabs: [{ kind: "diff" }], active: null, panes: null, pinned: [], strip: [] }), null, `version ${String(version)}: refused, never reinterpreted`);
+  }
   const r = restoreLayout({
     version: LAYOUT_VERSION,
-    tabs: [{ kind: "file", path: "a.rs" }, { kind: "about" }, { kind: "git" }, 7, { kind: "file" }],
+    tabs: [{ kind: "file", path: "a.rs" }, { kind: "nonsense" }, 7, { kind: "file" }],
     active: 3,
     panes: { kind: "leaf", id: "d1", tabs: ["file:a.rs", "file:nope.rs"], active: "file:nope.rs" },
     pinned: ["file:a.rs", "file:nope.rs", 4],
   });
-  assert.deepEqual(r.tabs, [{ kind: "file", path: "a.rs" }], "about and git are not tabs any more");
+  assert.deepEqual(r.tabs, [{ kind: "file", path: "a.rs" }], "a kind that is no tab, a thing that is no object and a file with no path are dropped");
   assert.equal(r.active, null);
   assert.deepEqual(leaves(r.panes).flatMap((l) => l.tabs), ["file:a.rs"], "a tab the tree names but the layout does not is dropped");
   assert.deepEqual(r.pinned, ["file:a.rs"]);

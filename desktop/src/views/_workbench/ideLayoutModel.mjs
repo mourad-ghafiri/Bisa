@@ -14,17 +14,16 @@
  * **loose** file (a file from this machine by absolute path) is saved and
  * restored like a root file: a tab you had open is a thing you meant to come
  * back to, and its path says everything about it. The **strip's order** —
- * documents and terminals as they were opened or dragged — is saved too
- * (version 5); the terminal store restores its sessions under the same keys,
- * so the interleaving survives a restart. Version 3
- * added panes and pins; version 4 dropped the Git document, so a saved layout
- * that could name one is refused rather than reinterpreted.
+ * documents and terminals as they were opened or dragged — is saved too;
+ * the terminal store restores its sessions under the same keys, so the
+ * interleaving survives a restart. The shape is stamped (`LAYOUT_VERSION`):
+ * a saved layout of another stamp is refused, never reinterpreted.
  */
 
 import { findLeaf, leafOfTab, leaves, parseTree, removeTab, setActiveTab, singleLeaf } from "../../shell/paneTreeModel.mjs";
 import { tabId } from "./workbenchModel.mjs";
 
-export const LAYOUT_VERSION = 5;
+export const LAYOUT_VERSION = 1;
 
 /**
  * From the model's tabs, the active id, the pane tree, the pins and the

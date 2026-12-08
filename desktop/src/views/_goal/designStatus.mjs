@@ -96,7 +96,7 @@ export function designView(guidance, goal, { now = nowSecs(), paused = false, ac
     // goal that has a workflow or has run is not about to be designed —
     // captured with a workflow and not started, or between runs. The page
     // then offers what the card offers: a start, a restart, another workflow.
-    if (guidance?.phase && guidance.phase !== "design" && guidance.phase !== "repair") {
+    if (guidance && guidance.phase !== "design" && guidance.phase !== "repair") {
       return {
         ...base,
         kind: "ready",

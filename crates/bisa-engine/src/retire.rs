@@ -146,7 +146,6 @@ pub struct Retired {
     /// What the retirement ended, whole: the sessions, the processes it had
     /// to terminate, what it could not end, the spawned goals closed with
     /// the thing.
-    #[serde(default)]
     pub ended: sessions::Ended,
 }
 

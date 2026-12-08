@@ -333,9 +333,7 @@ async fn the_safe_reads_at_their_edges() {
 
     std::fs::write(place.cwd.join(".git"), "gitdir: /nowhere/at/all\n").unwrap();
     inner.ide_status.invalidate(w.id);
-    let rows = ide_git::workstream_statuses(inner, Some(project.id))
-        .await
-        .unwrap();
+    let rows = ide_git::workstream_statuses(inner).await.unwrap();
     assert_eq!(rows.len(), 1, "the broken checkout is skipped: {rows:?}");
     assert_eq!(rows[0].workstream, primary);
 

@@ -1,14 +1,12 @@
 //! The catalog: the staff a workspace can install, and installs nothing until
 //! it is asked.
 //!
-//! An earlier shape seeded the whole library — every agent, skill, team and
-//! channel it shipped — into every workspace on its first run. That answered the wrong
-//! question. A platform that starts empty asks the owner to invent a staff
-//! before they can use it — but a platform that starts with a whole
-//! organisation charges them for one, in a roster nobody chose and sessions
-//! nobody asked for. So the same library is here, and it is a **catalog**: a
-//! browsable list of definitions, each installed on demand. The one agent a
-//! workspace opens with are the two in [`crate::core_agents`].
+//! Nothing of the library is seeded into a workspace. A platform that starts
+//! empty asks the owner to invent a staff before they can use it — but a
+//! platform that starts with a whole organisation charges them for one, in a
+//! roster nobody chose and sessions nobody asked for. So the library is a
+//! **catalog**: a browsable list of definitions, each installed on demand. The
+//! agents a workspace opens with are the two in [`crate::core_agents`].
 //!
 //! An install is **transitive**: a team installs its agents, an agent installs
 //! its skills, a channel installs its roster. It is **idempotent**: something
@@ -21,9 +19,9 @@
 //! somebody chose.
 //!
 //! **Ids are the bare slugs.** The Developer is `developer`, the Engineering
-//! team is `engineering`. There is no `builtin-` prefix any more: it existed
-//! to keep seed data from colliding with definitions the owner made, and
-//! nothing is seeded now. The bundled TOMLs already name each other by slug.
+//! team is `engineering`. No prefix marks a built-in: nothing is seeded, so
+//! nothing is there to collide with a definition the owner made, and the
+//! bundled TOMLs name each other by slug.
 //!
 //! Order matters inside an install and is owned here, not by callers: a skill
 //! before the agent that carries it, an agent before the team or channel that

@@ -842,7 +842,7 @@ fn a_read_mark_reads_up_to_what_was_shown_and_never_moves_backwards() {
         kept >= said_at && kept <= said_at + 60,
         "clamped to now: {kept}"
     );
-    // No moment named is now, as it always was.
+    // No moment named is now.
     assert!(ws.mark_read_up_to(&scope, None).unwrap() >= said_at);
     ws.mark_read(&scope).unwrap();
     assert_eq!(unread_of(&ws, &scope), 0);

@@ -7,11 +7,11 @@ repositories. A security fault is treated before any other work.
 
 | Version | Receives security fixes |
 |---|---|
-| The latest minor release of 0.x | yes — as a patch release (0.y.Z) |
-| Earlier 0.x minor releases | no — upgrade to the latest; inside 0.x an upgrade is in place and keeps your workspace ([Compatibility](docs/reference/compatibility.md)) |
+| The latest minor release | yes — as a patch release (1.y.Z) |
+| Earlier minor releases | no — upgrade to the latest; inside a major an upgrade is in place and keeps your workspace ([Compatibility](docs/reference/compatibility.md)) |
 
-Releases are on [GitHub Releases](https://github.com/mourad-ghafiri/Bisa/releases). When 1.0.0 is
-released, the last 0.x minor keeps receiving security fixes for six months.
+Releases are on [GitHub Releases](https://github.com/mourad-ghafiri/Bisa/releases). When a later
+major is released, the last minor of the one before it keeps receiving security fixes for six months.
 
 ## Reporting a vulnerability
 

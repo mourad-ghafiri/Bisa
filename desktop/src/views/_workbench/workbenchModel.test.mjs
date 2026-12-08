@@ -39,7 +39,6 @@ test("a tab id round-trips a path that contains a colon", () => {
   assert.equal(parseTabId("git"), null, "the Git views live in the right panel alone; there is no Git document");
   assert.deepEqual(parseTabId("diff"), { kind: "diff" });
   assert.equal(parseTabId("file:"), null);
-  assert.equal(parseTabId("about"), null, "there is no About tab any more");
   const transcript = { kind: "transcript", session: "s-9f", title: "dev" };
   assert.equal(tabId(transcript), "transcript:s-9f");
   assert.deepEqual(parseTabId("transcript:s-9f"), { ...transcript, title: "" }, "a reload keeps the session; the title is read again from the roster");

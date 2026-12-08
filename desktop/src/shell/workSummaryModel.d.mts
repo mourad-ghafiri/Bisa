@@ -14,9 +14,9 @@ export interface WorkSummary {
 }
 
 /**
- * The counts from the shell's lists and the roster's tally. What waits is the
+ * The counts from the shell's lists and the roster's rows. What waits is the
  * Inbox's count alone — every wait the roster knows is an Inbox row — so the
- * tally's `waiting` is not added again; its `working` is.
+ * roster's waits are not added again; what it has working is.
  */
 export declare function workSummary(
   workspace: {
@@ -24,7 +24,6 @@ export declare function workSummary(
     waiting: number;
     working: Readonly<Record<string, readonly string[]>>;
   },
-  sessions: { waiting: number; working: number },
-  /** The roster's rows, when the caller holds them: `working` is then `sessionCountsModel.workingCount`'s, a turn counted once. */
-  rows?: readonly SessionRow[] | null,
+  /** The roster's rows: `working` is `sessionCountsModel.workingCount`'s, a turn counted once. */
+  rows: readonly SessionRow[],
 ): WorkSummary;

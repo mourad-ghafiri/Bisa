@@ -50,8 +50,8 @@ the agent created goes through the same `Disposal` an explorer delete does
 ([20 — Reviewing agent changes](20-reviewing-agent-changes.md)).
 
 A mutation that is refused writes nothing. A move is refused before a folder is made for it: of
-the root, of nothing, onto something that exists, and **into its own subtree** — the parents of
-the new place used to be made first, inside the very tree that was about to move, and left behind
+the root, of nothing, onto something that exists, and **into its own subtree** — so no parent of
+the new place is ever made inside the very tree that was about to move and left behind
 by the refusal. A rename that only changes a name's case (`Readme.md` → `README.md`) is a rename on
 a disk that folds case too: there the new name resolves to the file itself, and the name asked for
 is what it is renamed to. A folder that holds something — or nothing — is deleted only with
@@ -598,7 +598,7 @@ the first (`parseTree`). A document is a file or the workstream's
   exactly what stays, so nothing asks); `⌘J` shows the terminal and, pressed on it, goes back to the
   document that was showing.
 - **Session restore** — the open tabs, the active one, the pane tree and the pins are written to
-  `ide/layout/<scope>-<id>.json` on a debounce (`ideLayoutModel.mjs`, `LAYOUT_VERSION = 5` — the
+  `ide/layout/<scope>-<id>.json` on a debounce (`ideLayoutModel.mjs`, stamped `LAYOUT_VERSION` — the
   strip's order saved with them, terminal ids included, since the terminal store restores its
   sessions under the same keys) and
   read back when the workbench opens on that root; a file of another version is refused, never

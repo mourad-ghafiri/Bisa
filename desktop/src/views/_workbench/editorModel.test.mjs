@@ -303,7 +303,7 @@ test("the size a file is drawn plain above is the editable size nobody set, byte
   // *Editable up to* is this machine's to move (`editor.large_file.editable_mib`);
   // what it is when nobody moved it is the engine's (`EditorCaps::UNSET`, read by
   // the node where a file is read and saved), and the editor tokenises up to the
-  // same number: a file within it is edited as it always was.
+  // same number: a file within it is edited whole.
   const here = dirname(fileURLToPath(import.meta.url));
   const src = readFileSync(join(here, "../../../../crates/bisa-engine/src/ide/files.rs"), "utf8");
   const unset = src.match(/pub const UNSET: EditorCaps = EditorCaps \{\s*editable: (\d+) \* MIB,/);
@@ -425,7 +425,7 @@ test("a document read-only for a reason the node did not name is said read-only,
   assert.equal(sizeNote({ readOnly: true, plain: true }), "Read-only.");
 });
 
-test("a frame that lands mid-save is the save's to settle: no conflict is raised on a keystroke typed since, and the answer clears or refuses as it always did", () => {
+test("a frame that lands mid-save is the save's to settle: no conflict is raised on a keystroke typed since, and the answer clears or refuses", () => {
   const file = { path: "a.ts", size: 2, binary: false, editable: true, truncated: false, text: "a\n", hash: "h0" };
   let b = loaded(emptyBuffer("a.ts"), file);
   b = edited(b, "ab\n", 10);

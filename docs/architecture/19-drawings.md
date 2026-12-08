@@ -56,12 +56,8 @@ only when it is listed here: one about a goal this workspace does not hold is ke
 alone. Two machines that both edited one drawing would meet as last-writer-wins on
 `(revision, created_at)`; that is [open](#what-is-open) until something sends.
 
-The number is **reissued**. `33401` was a plan's once and was retired as a hole; it comes back for
-the drawing by the same rule that gave `33407` to the addon record: no workspace this version opens
-can hold an event of the old kind, because the index carries no ladder and an older shape is refused
-at open — the rule before 0.1.0; from that first public release no number is reissued
-([Compatibility](../reference/compatibility.md#the-collaboration-wire)). Two numbers were reissued; four stay holes (`3405`, `3409`, `33406`, `33410`); the next free
-addressable number is still `33416` ([reference/gep.md](../reference/gep.md)).
+The record's kind is `33401`; the next free addressable number is `33416`
+([reference/gep.md](../reference/gep.md)).
 
 **Vector only.** A record crosses the wire whole, and one frame of the sync carries a mebibyte with
 the envelope around it. So a scene is bounded at `MAX_SCENE_BYTES` (768 KiB) and `MAX_DRAWING_ELEMENTS`
@@ -77,8 +73,8 @@ under one id; `x`, `y`, `width` and `height` finite and within 10⁹ of the orig
 person may follow — `http`, `https`, `mailto`, the app's own scheme, or relative (a path, a
 `#fragment`, a `?query`), at most 2048 bytes, with no control character. `javascript:`, `data:`,
 `file:` and every other scheme are refused, with the element named. The two checks are apart on
-purpose: a scene stored before a check existed still **reads**, lists, renames, pins and deletes —
-it is its next save that is refused. A skeleton an agent hands `drawing_draw` is held to the same
+purpose: a stored scene that would fail a write's checks — a file changed by hand — still
+**reads**, lists, renames, pins and deletes — it is its next save that is refused. A skeleton an agent hands `drawing_draw` is held to the same
 numbers and links before the canvas draws it, and so is a drawing from another machine before it
 is stored.
 
@@ -319,7 +315,7 @@ Notes keep their consented fast-forward pull, since a note has no other way to a
 |---|---|
 | A drawing is a signed snapshot of kind 33401; the `.excalidraw` file is its export and is rewritten by every write and every ingest; a save whose file cannot be written has still saved | `crates/bisa-store/src/drawings.rs` (`a_save_whose_file_cannot_be_written_has_still_saved`); `crates/bisa-store/tests/it/drawings.rs` |
 | A deletion waits its turn behind a write, and goes by the row: a drawing whose snapshot will not read is deleted like any other | `drawings.rs` tests (`a_delete_is_never_undone_by_a_save_that_was_in_flight`, `a_drawing_whose_snapshot_will_not_read_can_still_be_deleted`) |
-| A write is checked as a write — one element per id, drawable numbers, followable links — and what was stored before still reads and deletes | `bisa_core::draw` tests; `drawings.rs` tests (`a_write_is_checked_as_a_write_…`) |
+| A write is checked as a write — one element per id, drawable numbers, followable links — and a stored scene that fails it still reads and deletes | `bisa_core::draw` tests; `drawings.rs` tests (`a_write_is_checked_as_a_write_…`) |
 | A drawing from another machine is checked before it is stored, and said only when it landed | `ingest.rs` (`ingest_drawing_snapshot`); `drawings.rs` tests (`a_peers_drawing_is_checked_before_it_is_stored_…`) |
 | A scene is vector only, under 768 KiB and 4000 elements, every element typed, placed and named; an image is refused by name wherever it is written | `bisa_core::draw` tests; the store's and the node's `drawings` tests |
 | A scene change is compare-and-swap on the store's hash under the one writer's lock (`drawings_writes`); a stale one answers 409 with the current scene; a title or a pin needs no hash; a write that changes nothing writes nothing and keeps the hash | `Workspace::update_drawing`; `owner::conflict_or`; `crates/bisa-store/tests/it/drawings.rs` (`a_save_of_the_same_scene_writes_nothing_and_keeps_the_hash`) |
@@ -335,7 +331,7 @@ Notes keep their consented fast-forward pull, since a note has no other way to a
 | A call naming no drawing means the conversation's; a new drawing in a conversation about a goal is the goal's | `drawings::Standing`; `crates/bisa-engine/tests/it/drawings.rs` |
 | The drawings repository excludes `state/` through its own `.git/info/exclude` and offers no pull | `folder_git.rs`; `crates/bisa-engine/tests/it/folder_git.rs`; `crates/bisa-node/tests/it/drawings.rs` |
 | Every catalog agent carries the Drawing skill; the seven tools are named in the note, the skill and the reference | `catalog.rs` tests; `bisa_core::draw` tests; `bisa-mcp/tests/it/docs.rs` |
-| 26 GEP kinds, 14 addressable, four holes, two reissued, 33416 free | `kind.rs` tests |
+| 26 GEP kinds, 14 addressable, four numbers not assigned, 33416 free | `kind.rs` tests |
 
 ## What is open
 

@@ -19,8 +19,8 @@ How Bisa is run: who decides, how, and how a contributor comes to share the work
   ([How to contribute](docs/contributing/how-to-contribute.md#2-design-first-when-the-change-is-large)).
 - **Direction** — proposals start in Discussions (*Ideas*). A maintainer moves an agreed proposal to
   an accepted issue; the owner decides the ones that change what Bisa is.
-- **Breaking the contract** — only for a major release, with a migration
-  ([Migrations](docs/contributing/migrations.md)).
+- **Breaking the contract** — only in a major release, every change named
+  ([Compatibility](docs/reference/compatibility.md#a-later-major)).
 - **Disagreement** — argued on the issue with reasons; when two rounds do not settle it, the
   maintainers decide by consensus, and the owner when they cannot.
 - Decisions are written where they were taken — the issue, the pull request, the discussion — so

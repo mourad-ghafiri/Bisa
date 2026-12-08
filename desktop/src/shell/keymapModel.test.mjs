@@ -56,12 +56,11 @@ test("the default preset has no conflicts, and overrides sit on top", () => {
   assert.equal(chordFor(resolveKeymap("vim", null), "omnibox"), "Mod+K", "vim keeps the app-level chords");
 });
 
-test("the Triggers occupant took its command with it: 93 named commands and the eight numbered tabs, and ⌘⇧Y is nobody's", () => {
+test("93 named commands and the eight numbered tabs; an id that names no command has no chord, and ⌘⇧Y is nobody's", () => {
   assert.equal(COMMANDS.length, 101, "93 named commands, and tab_1 … tab_8 from one row");
   assert.equal(COMMANDS.filter((c) => /^tab_[1-8]$/.test(c.id)).length, 8);
-  assert.ok(!COMMANDS.some((c) => c.id === "panel_triggers"), "no Triggers panel to show");
   const km = resolveKeymap("default", null);
-  assert.equal(chordFor(km, "panel_triggers"), null);
+  assert.equal(chordFor(km, "panel_nowhere"), null, "an id that names no command");
   assert.equal(commandForEvent(km, ev("y", { metaKey: true, shiftKey: true }), ["workbench"], true), null, "⌘⇧Y is free in a root");
   assert.equal(conflictFor(km, "panel_files", "Mod+Shift+Y"), null, "and free to rebind");
 });
@@ -294,7 +293,7 @@ test("a Mac's hands: pane focus is ⌘⌥+arrows and ⌥←/→ is free for a wo
     assert.deepEqual(rest.warnings, [], `${preset}: none elsewhere`);
     for (const [id, key] of [["pane_left", "Left"], ["pane_right", "Right"], ["pane_up", "Up"], ["pane_down", "Down"]]) {
       assert.equal(chordFor(mac, id), `Mod+Alt+${key}`, `${preset}: ${id} on a Mac, as VS Code's ⌥⌘ arrows`);
-      assert.equal(chordFor(rest, id), `Alt+${key}`, `${preset}: ${id} elsewhere, as before`);
+      assert.equal(chordFor(rest, id), `Alt+${key}`, `${preset}: ${id} elsewhere`);
     }
     const typed = { line_start: "Mod+Left", line_end: "Mod+Right", word_left: "Alt+Left", word_right: "Alt+Right", delete_to_line_start: "Mod+Backspace", delete_word_right: "Alt+Delete" };
     for (const [id, chord] of Object.entries(typed)) {
@@ -302,7 +301,7 @@ test("a Mac's hands: pane focus is ⌘⌥+arrows and ⌥←/→ is free for a wo
       assert.equal(chordFor(rest, id), null, `${preset}: ${id} unbound elsewhere — the terminal's own Home, End and Ctrl+arrows do it`);
     }
   }
-  // The two-argument call is the rest's, exactly as before the platform was a parameter.
+  // A platform nobody names is not a Mac: the two-argument call is the rest's.
   assert.deepEqual(resolveKeymap("default", null), resolveKeymap("default", null, false));
 });
 

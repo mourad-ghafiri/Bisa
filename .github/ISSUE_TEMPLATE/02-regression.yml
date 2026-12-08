@@ -51,8 +51,8 @@ body:
     id: worked
     attributes:
       label: "Last release where it worked"
-      description: "For example 0.1.0."
-      placeholder: "0.1.0"
+      description: "For example 1.0.0."
+      placeholder: "1.0.0"
     validations:
       required: true
   - type: input
@@ -60,7 +60,7 @@ body:
     attributes:
       label: Bisa version
       description: From About in the app, or `bisa --version`.
-      placeholder: "0.1.0"
+      placeholder: "1.1.0"
     validations:
       required: true
   - type: dropdown

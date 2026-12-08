@@ -299,9 +299,8 @@ no goal — a judgement additionally becomes a
 `JournalPayload::Judgement { judgement, run?, step? }` fact — type tag `judgement` — on kind 3400
 `GOAL_NOTE` in that home's journal, signed as the platform, exactly like the Tool & Commands Guard's
 own fact; the bus event is scoped to the same home, so a run of the workspace's judgement files under
-its workflow's row. The index's `SCHEMA_VERSION` was bumped for it: `run_steps.kind`'s `CHECK` admits
-`'judge'`, one of the workflow's eighteen step kinds — no migration, since a stale index is simply rebuilt
-from truth.
+its workflow's row. In the index, `run_steps.kind`'s `CHECK` admits `'judge'`, one of the workflow's
+eighteen step kinds.
 
 A `Judgement` never carries the state it judged: only the questions as they were asked (already
 redacted) and the answers. Nothing here keeps the text of what was decided about — only the shape of

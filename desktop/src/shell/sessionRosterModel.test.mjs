@@ -12,7 +12,7 @@ import { test } from "node:test";
 import { dropped, landedRead, latest, stopWords, stoppedAlready, transitionsBetween, upserted } from "./sessionRosterModel.mjs";
 import { isStoppable } from "../ui/sessionState.mjs";
 
-const row = (id, state, extra = {}) => ({ id, harness: "claude", kind: "engine", since: 1, state: { state }, children: [], ...extra });
+const row = (id, state, extra = {}) => ({ id, harness: "claude", kind: "engine", since: 1, revision: 1, state: { state }, children: [], ...extra });
 const ids = (rows) => rows.map((r) => `${r.id}:${r.state.state}`);
 
 test("a frame older than the row held moves nothing: two reports landing together reach the desktop in either order", () => {
@@ -25,9 +25,8 @@ test("a frame older than the row held moves nothing: two reports landing togethe
   assert.equal(upserted(roster, late), roster, "the same array: nothing repaints, and no transition to a word the row already left");
   assert.deepEqual(ids(upserted(roster, row("s1", "running", { revision: 8 }))), ["s1:running", "s2:idle"], "the newer word replaces");
   assert.deepEqual(ids(upserted(roster, row("s1", "running", { revision: 7 }))), ["s1:running", "s2:idle"], "equal: the later word stands");
-  assert.deepEqual(ids(upserted(roster, row("s1", "running"))), ["s1:running", "s2:idle"], "an older node's frame carries no revision and is never older");
   assert.equal(latest(held, late), held);
-  assert.equal(latest(held, row("s1", "running")).state.state, "running", "a frame without a revision is the later word");
+  assert.equal(latest(held, row("s1", "running", { revision: 7 })).state.state, "running");
   // A read that answered after the frames carries the later number and wins; one from before does not.
   const heard = new Map([["s1", row("s1", "aborted", { revision: 9 })], ["s3", row("s3", "running", { revision: 2 })]]);
   const answered = [row("s1", "aborted", { revision: 10 }), row("s3", "waiting", { revision: 4 }), row("s2", "idle", { revision: 3 })];

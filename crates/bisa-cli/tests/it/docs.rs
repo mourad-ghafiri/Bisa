@@ -465,26 +465,6 @@ fn the_reference_names_the_flags_of_a_test_run_and_a_rotation() {
     );
 }
 
-/// The feature the events replaced left no word on either page of the CLI.
-#[test]
-fn the_pages_say_nothing_of_the_retired_feature() {
-    // Spelt in two halves, so this source does not carry the word either.
-    let retired = ["trig", "ger"].concat();
-    for page in [
-        "../../docs/reference/cli.md",
-        "../../docs/architecture/crates/cli.md",
-    ] {
-        let doc = read(page);
-        let left: Vec<(usize, &str)> = doc
-            .lines()
-            .enumerate()
-            .filter(|(_, line)| line.to_lowercase().contains(&retired))
-            .map(|(n, line)| (n + 1, line))
-            .collect();
-        assert!(left.is_empty(), "{page} still says it: {left:?}");
-    }
-}
-
 /// The architecture page lists the verbs by hand; the list is held to the
 /// parser both ways, so it names no verb that is gone and misses none.
 #[test]

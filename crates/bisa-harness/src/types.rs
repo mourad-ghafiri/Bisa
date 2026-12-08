@@ -215,9 +215,8 @@ pub struct SessionSpec {
     pub env_remove: Vec<String>,
     /// Whether the harness may load a checkout's own settings — a
     /// repository's permission allow-lists, hooks and MCP servers, which act
-    /// before the engine's judgement. `false` by default, and for a spec
-    /// stored before the field: the person's own settings alone.
-    #[serde(default)]
+    /// before the engine's judgement. `false` loads the person's own
+    /// settings alone.
     pub harness_project_settings: bool,
     /// Whether the working folder is the platform's own — an agent's or a
     /// goal's scratch, the ask's folder — and never a checkout, adopted or
@@ -225,9 +224,7 @@ pub struct SessionSpec {
     /// such a folder, so a harness may load the folder's own project-level
     /// files there (Claude Code: the skill files the engine wrote under
     /// `.claude/skills`, which load only with the `project` setting source);
-    /// a checkout is a repository, whose own files stay unread. `false` by
-    /// default and for a spec stored before the field.
-    #[serde(default)]
+    /// a checkout is a repository, whose own files stay unread.
     pub scratch_cwd: bool,
     /// Highest tool tier the session may use without a gate decision.
     pub tier_ceiling: ToolTier,
@@ -271,7 +268,6 @@ pub struct ModelInfo {
     /// The efforts this model takes on this harness, lowest first — what a
     /// picker offers beside it. Empty means the harness has no effort
     /// control for it, or learns the levels only from a live session.
-    #[serde(default)]
     pub efforts: Vec<Effort>,
 }
 
@@ -843,6 +839,13 @@ mod effort_tests {
         let mut auto = serde_json::to_value(spec()).unwrap();
         auto["effort"] = serde_json::json!("auto");
         assert!(serde_json::from_value::<SessionSpec>(auto).is_err());
+        // A spec says whose settings load and whether its folder is the
+        // platform's own: one that leaves either out is no spec.
+        for key in ["harness_project_settings", "scratch_cwd"] {
+            let mut cut = serde_json::to_value(spec()).unwrap();
+            assert!(cut.as_object_mut().unwrap().remove(key).is_some(), "{key}");
+            assert!(serde_json::from_value::<SessionSpec>(cut).is_err(), "{key}");
+        }
     }
 
     #[test]
@@ -855,9 +858,8 @@ mod effort_tests {
         assert_eq!(wire["efforts"], serde_json::json!(["low", "xhigh", "max"]));
         assert!(wire.get("label").is_none());
         assert_eq!(serde_json::from_value::<ModelInfo>(wire).unwrap(), some);
-        // A listing written before efforts were known reads as none.
-        let old: ModelInfo = serde_json::from_str(r#"{"id":"x"}"#).unwrap();
-        assert!(old.efforts.is_empty());
+        // And one that leaves them out is no listing.
+        assert!(serde_json::from_str::<ModelInfo>(r#"{"id":"x"}"#).is_err());
     }
 
     #[test]
@@ -879,8 +881,8 @@ mod effort_tests {
         assert_eq!(wire["effort"], "high");
         assert_eq!(serde_json::from_value::<ResumeToken>(wire).unwrap(), token);
 
-        // A session launched with neither says neither, and a token stored
-        // before either was kept still reads.
+        // A session launched with neither says neither, and a token that
+        // names neither reads.
         let plain = ResumeToken::of("pi", "s", &spec());
         let wire = serde_json::to_value(&plain).unwrap();
         assert!(wire.get("model").is_none());

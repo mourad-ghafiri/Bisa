@@ -26,7 +26,7 @@ test("several paths are typed one space apart; none types nothing", () => {
   assert.equal(typedPaths(undefined), "");
 });
 
-test("only a paste carrying files, or no text, asks the shell — plain text is the terminal's as it always was", () => {
+test("only a paste carrying files, or no text, asks the shell — plain text is the terminal's own", () => {
   assert.equal(pasteAsksShell({ types: ["Files"], text: "" }), true, "a copy in the file manager");
   assert.equal(pasteAsksShell({ types: ["text/plain", "Files"], text: "shot.png" }), true, "the engine's name beside the files");
   assert.equal(pasteAsksShell({ types: [], text: "" }), true, "a picture the engine holds back");

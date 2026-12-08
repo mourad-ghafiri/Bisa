@@ -36,13 +36,12 @@ import { COMMANDS } from "../../shell/keymapModel.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 
-test("the rail is five occupants in two groups — Files · Git | Workstreams · Agent · About — each with a label and a chord command; no Pull request occupant: the lifecycle is the Workstreams panel's", () => {
+test("the rail is five occupants in two groups — Files · Git | Workstreams · Agent · About — each with a label and a chord command", () => {
   assert.deepEqual(RAIL_GROUPS.map((g) => [...g]), [["files", "git"], ["workstreams", "agents", "about"]]);
   assert.deepEqual([...OCCUPANTS], ["files", "git", "workstreams", "agents", "about"], "the rail's order is the occupants' order");
-  assert.ok(!isOccupant("triggers") && !("triggers" in OCCUPANT_LABEL) && !("triggers" in OCCUPANT_COMMAND), "no Triggers occupant");
+  assert.ok(!isOccupant("nowhere"), "a word that names no occupant is none");
   assert.equal(OCCUPANT_LABEL.workstreams, "Workstreams");
   assert.equal(OCCUPANT_LABEL.agents, "Agent", "the tab is the conversation with the agent; one word");
-  assert.ok(!("pr" in OCCUPANT_LABEL) && !isOccupant("pr"), "the pull request is not an occupant");
   assert.equal(new Set(OCCUPANTS).size, OCCUPANTS.length, "disjoint");
   for (const o of OCCUPANTS) assert.ok(OCCUPANT_LABEL[o], `${o} has a label`);
   assert.deepEqual(Object.keys(OCCUPANT_LABEL).sort(), [...OCCUPANTS].sort());
@@ -93,7 +92,6 @@ test("an unavailable or unknown occupant resolves to Files", () => {
   assert.equal(resolveOccupant("nonsense", [...OCCUPANTS]), "files");
   assert.equal(resolveOccupant(undefined, [...OCCUPANTS]), "files");
   assert.equal(resolveOccupant("workstreams", [...OCCUPANTS]), "workstreams");
-  assert.equal(resolveOccupant("triggers", [...OCCUPANTS]), "files", "a panel stored open on the retired Triggers occupant opens on Files");
 });
 
 test("a rail press opens, switches, or closes the column — for every occupant, never a fourth state", () => {
@@ -105,14 +103,12 @@ test("a rail press opens, switches, or closes the column — for every occupant,
 });
 
 test("remembered tabs keep any occupant and drop anything else; nothing is mapped", () => {
-  assert.deepEqual(parseRememberedTabs({ a: "about", b: "nonsense", c: 7, d: "workstreams", e: "git", f: "files", g: "pr" }), {
+  assert.deepEqual(parseRememberedTabs({ a: "about", b: "nonsense", c: 7, d: "workstreams", e: "git", f: "files" }), {
     a: "about",
     d: "workstreams",
     e: "git",
     f: "files",
   });
-  assert.ok(!("g" in parseRememberedTabs({ g: "pr" })), "a root that remembered the retired Pull request occupant opens on Files, like any unknown word");
-  assert.deepEqual(parseRememberedTabs({ "workstream:a": "triggers", "workstream:b": "agents" }), { "workstream:b": "agents" }, "a root that remembered the retired Triggers occupant is dropped, and opens on Files");
   assert.deepEqual(parseRememberedTabs([]), {});
   assert.deepEqual(parseRememberedTabs(null), {});
   assert.deepEqual(parseRememberedTabs("git"), {});

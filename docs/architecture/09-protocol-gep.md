@@ -38,19 +38,19 @@ was opened — rides an existing progress fact instead.
 
 ## The kind registry
 
-Numbers are permanent. Names change; numbers never do. Retired numbers stay holes — and from 0.1.0, the first public release, a number is never reissued ([Compatibility](../reference/compatibility.md#the-collaboration-wire)). Two were reissued before it, each when no workspace that version opened could hold an event of the old kind: `33407`, a goal's living document once, is the addon record's; `33401`, a plan's once, is the drawing's ([19](19-drawings.md)). The holes are `3405`, `3409`, `33406` and `33410`: the last numbered a standalone object that named the workflow an event starts, and a workflow's own `start` steps say that now ([03 — Workflows](03-workflows.md#events)).
+Numbers are permanent. Names change; numbers never do, and a number given to a kind is never given to another ([Compatibility](../reference/compatibility.md#the-collaboration-wire)). Four numbers inside the ranges are not assigned: `3405`, `3409`, `33406` and `33410`.
 
 ### Addressable — `33xxx`, latest revision wins
 
 | Kind | Name | `d` tag | Notes |
 |---|---|---|---|
 | 33400 | `GOAL` | `GoalId` | the goal snapshot; `revision` is the authority |
-| 33401 | `DRAWING` | `DrawingId` | a drawing's **record** — its title, what it is attached to, its scene (Excalidraw's elements, vector only, under 768 KiB) — in `drawings/`; its `.excalidraw` file is this machine's export ([19](19-drawings.md)). Reissued after a retirement, like 33407 |
+| 33401 | `DRAWING` | `DrawingId` | a drawing's **record** — its title, what it is attached to, its scene (Excalidraw's elements, vector only, under 768 KiB) — in `drawings/`; its `.excalidraw` file is this machine's export ([19](19-drawings.md)) |
 | 33402 | `WORK_ITEM` | `WorkItemId` | bound to its run and step, filed in the run's home |
 | 33403 | `AGENT_PROFILE` | `AgentId` | carries `enabled`, from which channel membership is derived |
 | 33404 | `ENGRAM` | blinded slug | agent memory, encrypted to the owner. **Does not sync in v1** |
 | 33405 | `CHANNEL` | `ChannelId` | `{name, topic, kind, audience, roster_policy}` |
-| 33407 | `ADDON` | `AddonId` | an addon's **record** — manifest, origin, enabled, grants — in `addons/`; its bundle never travels ([18](18-addons.md)). Reissued after a retirement, like 33401 |
+| 33407 | `ADDON` | `AddonId` | an addon's **record** — manifest, origin, enabled, grants — in `addons/`; its bundle never travels ([18](18-addons.md)) |
 | 33408 | `TEAM` | `TeamId` | carries `enabled` |
 | 33409 | `PROJECT` | `ProjectId` | the record; **never a path a peer could use** |
 | 33411 | `SKILL` | `SkillId` | a markdown procedure reads the same everywhere |

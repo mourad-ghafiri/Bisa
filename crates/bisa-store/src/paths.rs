@@ -1060,8 +1060,8 @@ pub fn write_atomic(path: &Path, bytes: &[u8]) -> Result<(), StoreError> {
 /// byte — for a file that holds a secret's hash, a person's word about
 /// people, a settings layer with a proxy login, an MCP server's environment
 /// and headers. The temporary is created `0600`, so no reader ever finds the
-/// bytes wider, and since the rename replaces the inode, a file written wider
-/// before this rule is the owner's alone at its next write.
+/// bytes wider, and since the rename replaces the inode, a file that was
+/// wider — copied here by hand — is the owner's alone at its next write.
 pub fn write_private(path: &Path, bytes: &[u8]) -> Result<(), StoreError> {
     write_atomic_with(path, bytes, Some(0o600))
 }

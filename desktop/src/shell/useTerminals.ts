@@ -99,7 +99,7 @@ function storedLaunched(): string[] {
  * shell is respawned, with its checkpoint replayed first. Only in the desktop
  * shell: a browser session has no PTY to respawn and nothing to restore into.
  */
-const SESSIONS_KEY = "bisa.terminal.sessions.v3";
+const SESSIONS_KEY = "bisa.terminal.sessions";
 
 function storedSessions(): unknown {
   return readPref(webStorage(), SESSIONS_KEY, jsonPref, null);

@@ -594,8 +594,8 @@ mod tests {
         }
     }
 
-    /// With nothing remembered, a late shell is a `None` — as it always was —
-    /// and a memo that does not look like a `PATH` is nobody's answer.
+    /// With nothing remembered, a late shell is a `None`, and a memo that
+    /// does not look like a `PATH` is nobody's answer.
     #[cfg(unix)]
     #[test]
     fn no_memo_and_a_late_shell_is_a_none_and_a_broken_memo_is_ignored() {

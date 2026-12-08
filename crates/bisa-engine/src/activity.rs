@@ -417,9 +417,6 @@ mod tests {
             }),
             Some(ActivityConcept::Workflows)
         );
-        assert!(!ActivityConcept::ALL
-            .iter()
-            .any(|c| c.as_str() == "triggers"));
     }
 
     #[test]

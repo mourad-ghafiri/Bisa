@@ -186,7 +186,7 @@ test("a path ⌘-clicked in a terminal: a file opens, a folder is revealed, a `~
     return { card, verbs: card.verbs.map((v) => v.id), res: settled.res };
   };
 
-  // A file of the checkout opens at its line, as it always did.
+  // A file of the checkout opens at its line.
   const inFile = await clicked(["error at src/main.rs:42:7"], 0, "main.rs");
   assert.deepEqual([inFile.verbs, inFile.card.verbs[0].label], [["open", "reveal", "copy"], "Open src/main.rs:42:7 in the IDE"]);
   // A folder of the checkout, and the checkout itself, go to the file manager — never to the IDE.

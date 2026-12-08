@@ -112,12 +112,13 @@ export declare function adoptIncoming(
   incoming: string,
 ): Adoption;
 
-/** A parked draft: the text and the hash of the note it was typed against (`null` for an older build's bare text). */
+/** A parked draft: the text and the hash of the note it was typed against. */
 export interface NoteDraft {
   body: string;
-  base_hash: string | null;
+  base_hash: string;
 }
-export declare function parseDraft(raw: string): NoteDraft;
+/** The draft a stored value holds, or `null` for one that is no draft. */
+export declare function parseDraft(raw: string): NoteDraft | null;
 /** What the editor opens with for a note with a parked draft: restored and typed into, or restored as a conflict when the note moved since. */
 export declare function restoredDraft(draft: NoteDraft | null | undefined, note: { body: string; hash: string }): { body: string; conflict: boolean; restored: boolean };
 /** The newer of a read's row and a save's answer: the save stands unless the read is strictly newer. */

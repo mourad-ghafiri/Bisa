@@ -144,13 +144,9 @@ pub struct HostedMessage {
 pub struct Heard {
     /// The membership's newest word: its time, and its rank among words of
     /// one second ([`Heard::takes_membership`]).
-    #[serde(default)]
     pub membership: (u64, u8),
-    #[serde(default)]
     pub role: u64,
-    #[serde(default)]
     pub channels: u64,
-    #[serde(default)]
     pub members: u64,
 }
 
@@ -430,10 +426,6 @@ impl GuestStore {
     pub fn set_channels(&self, channels: &[Channel]) -> Result<(), GuestError> {
         let births_path = self.dir.join(BIRTHS_FILE);
         let mut births: HashMap<String, u64> = read_json_or(&births_path, HashMap::new())?;
-        // A copy older than the record of births: what it lists is what it knows.
-        for was in self.channels()? {
-            births.entry(was.id.to_string()).or_insert(was.created_at);
-        }
         let mut moved = false;
         for now in channels {
             let known = births.insert(now.id.to_string(), now.created_at);
@@ -943,12 +935,15 @@ mod tests {
         assert_eq!(reopened.messages("design", None, 10).unwrap().len(), 1);
         assert!(reopened.messages("general", None, 10).unwrap().is_empty());
 
-        // A copy from before births were remembered knows what it lists.
+        // The births are read from their own record and nowhere else: with
+        // it gone, the list that comes is what the copy knows of each room,
+        // and no log is moved aside.
         std::fs::remove_file(store.dir().join(BIRTHS_FILE)).unwrap();
         store
             .set_channels(&[room("general", 2), room("design", 12)])
             .unwrap();
-        assert!(store.messages("design", None, 10).unwrap().is_empty());
+        assert_eq!(store.messages("design", None, 10).unwrap().len(), 1);
+        assert_eq!(gone_logs(&store).len(), 2, "nothing more was moved");
     }
 
     /// A line cut short by a stop is ended before the next is written: the
@@ -1091,10 +1086,11 @@ mod tests {
         assert_eq!(kept.len(), 3, "three copies, none written over");
     }
 
-    /// The marks of what was heard round-trip, and read as nothing heard on
-    /// a copy made before they were kept.
+    /// The marks of what was heard round-trip; a copy that has heard no word
+    /// reads as nothing heard, and every mark is written — a record that
+    /// leaves one out does not read.
     #[test]
-    fn what_was_heard_is_kept_and_an_older_copy_has_heard_nothing() {
+    fn what_was_heard_is_kept_whole_and_nothing_is_heard_until_a_word_is() {
         let root = tempfile::tempdir().unwrap();
         let host = Keys::generate();
         let store = GuestStore::open(root.path(), &host.public_key()).unwrap();
@@ -1113,8 +1109,16 @@ mod tests {
         assert!(!heard.takes_membership(20, 1));
         assert!(!heard.takes_membership(20, 0));
         assert!(!heard.takes_membership(19, 2));
-        std::fs::write(store.dir().join(HEARD_FILE), b"{}").unwrap();
+        std::fs::write(
+            store.dir().join(HEARD_FILE),
+            br#"{"membership":[20,2],"role":30,"channels":40}"#,
+        )
+        .unwrap();
         assert_eq!(store.heard().unwrap(), Heard::default());
+        assert!(
+            !store.dir().join(HEARD_FILE).exists(),
+            "a record with a mark left out is moved aside like any that does not read"
+        );
         // And each state in the words a section says under its title.
         let words = |state: HostedState| state.words();
         assert_eq!(words(HostedState::Requested), "waiting for the host");

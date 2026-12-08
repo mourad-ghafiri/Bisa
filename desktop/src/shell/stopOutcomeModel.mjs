@@ -4,8 +4,8 @@
  * children`) worded once for every toast and confirm on the desktop: the
  * sessions stopped; the harnesses that ignored it and were terminated at the
  * deadline; the sessions that could not be ended; the spawned goals stopped
- * or closed with the thing. A node that answers no block (an older one)
- * says nothing more than the lead.
+ * or closed with the thing. An answer that carries no block — a goal put
+ * back from the archive — says nothing more than the lead.
  *
  * Plain `.mjs` with a `.d.mts` beside it, so `node --test` reads it.
  */
@@ -17,7 +17,7 @@ export const NOTHING_ENDED = Object.freeze({ sessions: 0, terminated: 0, still_l
 
 /**
  * The block a verb's answer carries — on the answer itself, or under its
- * `retired` — read tolerantly; `null` for an older node that says none.
+ * `retired` — read tolerantly; `null` for an answer that carries none.
  * @param {unknown} answer
  * @returns {{sessions: number, terminated: number, still_live: number, children: string[]} | null}
  */

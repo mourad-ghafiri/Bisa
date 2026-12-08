@@ -6,9 +6,7 @@
  * 06 — Agents and teams §Sessions and presence); this model puts them into
  * words with what the window knows — goals by their labels, workstreams by
  * their places, agents by their names, channels by theirs — and never by an
- * id where a name is to hand. A row from an older node that carries no
- * `origin` is read by its kind and the ids it does carry, so the desktop
- * stays a client of any 0.x node.
+ * id where a name is to hand.
  *
  * Plain `.mjs` with a `.d.mts` beside it; the test reads the Rust enums.
  */
@@ -64,27 +62,15 @@ export function emptyOriginIndex() {
   return originIndex({});
 }
 
+/** No row to go on: no origin, and nothing made up for one. */
+const NO_ORIGIN = Object.freeze({});
+
 /**
- * The origin a row carries, or the one its kind and ids imply — a row from a
- * node that did not say: a worker is a step's, a design wake designs, a turn
- * is a turn of its conversation, a terminal a terminal.
+ * The origin a row carries — the node says one on every row.
  * @param {object | null | undefined} row
  */
 export function originOfRow(row) {
-  const o = row?.origin;
-  if (o && typeof o === "object" && typeof o.origin === "string") return o;
-  switch (row?.kind) {
-    case "guided":
-      return { origin: "design", phase: "design" };
-    case "conversation":
-      return { origin: "turn", scope: row.conversation ?? row.goal ?? "" };
-    case "terminal":
-      return { origin: "terminal" };
-    case "ask":
-      return { origin: "ask", purpose: null };
-    default:
-      return { origin: "step", resumed: false };
-  }
+  return row?.origin ?? NO_ORIGIN;
 }
 
 /** The word of an ask's purpose, for a title. */
@@ -213,8 +199,9 @@ export function originWords(row, index = emptyOriginIndex()) {
     case "ask":
       return askWords(row, o.purpose, index);
     default:
-      // An origin this build does not know — a newer node's — is said by its wire word, never by nothing.
-      return String(o.origin ?? "");
+      // An origin this build does not know — a newer node's — is said by its
+      // wire word; no origin at all is a session nobody can say more of.
+      return o.origin ? String(o.origin) : tr("shell-session-origin-unknown");
   }
 }
 

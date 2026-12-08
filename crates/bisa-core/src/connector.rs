@@ -121,8 +121,8 @@ pub enum AuthScheme {
         prefix: Option<String>,
         /// The keys a platform asks for beside the first — an application
         /// key next to the API key, say — each a secret field of the account
-        /// sent in its own place. Empty for every definition written before
-        /// there were any, which reads and writes as it did.
+        /// sent in its own place. Empty for a platform that asks for one
+        /// key, and then left unwritten.
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         extra_keys: Vec<ExtraKey>,
     },
@@ -3493,18 +3493,17 @@ mod tests {
         assert_eq!(scheme.word(), "api_key");
     }
 
-    /// A second key is additive: a definition written before there were any
-    /// reads and writes as it did, and one that names more keys holds a
-    /// secret field for each.
+    /// A definition that names one key writes no list of others, and one
+    /// that names more keys holds a secret field for each.
     #[test]
     fn a_second_key_is_a_secret_field_of_the_account() {
-        let old = serde_json::json!({"scheme": "api_key", "place": {"in": "header", "name": "DD-API-KEY"}});
-        let scheme: AuthScheme = serde_json::from_value(old.clone()).unwrap();
+        let one = serde_json::json!({"scheme": "api_key", "place": {"in": "header", "name": "DD-API-KEY"}});
+        let scheme: AuthScheme = serde_json::from_value(one.clone()).unwrap();
         assert_eq!(scheme.fields(), vec![SecretField::ApiKey]);
         assert_eq!(
             serde_json::to_value(&scheme).unwrap(),
-            old,
-            "nothing new is written"
+            one,
+            "an empty list is left unwritten"
         );
 
         let two: AuthScheme = serde_json::from_value(serde_json::json!({

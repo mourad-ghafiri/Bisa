@@ -65,7 +65,7 @@ Targets, not guarantees:
 
 - A change with a red check, or a check skipped, disabled or made weaker to turn green.
 - A test removed or loosened to make a change pass, unless the test itself was wrong — said and shown.
-- A change declared *breaks* into 0.x ([Compatibility](../compatibility.md)).
+- A change declared *breaks* into a minor or a patch ([Compatibility](../compatibility.md)).
 - A secret, key, token, personal path or e-mail address anywhere in the change.
 - A generated file edited by hand.
 - A new dependency whose licence is outside the allow list ([Licences](licences.md)).

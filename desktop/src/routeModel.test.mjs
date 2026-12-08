@@ -42,12 +42,6 @@ test("parse and href are inverses for every route, and every name in the table i
   assert.equal(ROUTE_TABLE.length, 20, "ten index screens, ten detail screens");
 });
 
-test("the Triggers screen is gone: its hash is no place, and lands on the caller's home", () => {
-  assert.ok(!ROUTE_NAMES.includes("triggers"), "no route is named triggers");
-  assert.deepEqual(parse("#/triggers", HOME), HOME, "an old link to the Triggers screen opens the home");
-  assert.deepEqual(parse("#/triggers?trigger=01T", HOME), HOME);
-});
-
 test("a hash the table does not name lands on the caller's home; the bare and empty hashes too; a workbench scope the node has no tree for lands on the index", () => {
   assert.deepEqual(parse("", HOME), HOME, "a launch has no hash: the home");
   assert.deepEqual(parse("#", HOME), HOME);

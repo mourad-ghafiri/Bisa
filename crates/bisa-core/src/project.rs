@@ -377,20 +377,21 @@ mod tests {
         }
     }
 
-    /// A record written before projects carried an origin — or carrying any
-    /// field this shape does not — is refused, never read as something else
-    /// (no backward compatibility).
+    /// A record that names no origin — or carries a field this shape does
+    /// not — is refused, never read as something else.
     #[test]
-    fn an_old_project_shape_is_refused() {
-        let mut json =
+    fn a_project_record_names_its_origin_and_refuses_a_field_nobody_knows() {
+        let whole =
             serde_json::to_value(storefront(crate::origin::ProjectOrigin::Workspace)).unwrap();
-        let obj = json.as_object_mut().unwrap();
-        obj.remove("origin");
-        assert!(serde_json::from_value::<Project>(json.clone()).is_err());
-        json.as_object_mut()
+        let mut no_origin = whole.clone();
+        no_origin.as_object_mut().unwrap().remove("origin");
+        assert!(serde_json::from_value::<Project>(no_origin).is_err());
+        let mut stray = whole;
+        stray
+            .as_object_mut()
             .unwrap()
-            .insert("owner_goal".into(), serde_json::Value::Null);
-        assert!(serde_json::from_value::<Project>(json).is_err());
+            .insert("zzz_nobody_knows".into(), serde_json::Value::Null);
+        assert!(serde_json::from_value::<Project>(stray).is_err());
     }
 
     #[test]

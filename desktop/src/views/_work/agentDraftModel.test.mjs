@@ -160,9 +160,9 @@ test("a save of an agent of yours names what the editor changed, and nothing it 
   assert.deepEqual(saveOf(seeded, agent, false, seeded).body, {}, "nothing changed: nothing named");
   // `enabled` is no field of the editor's: a save never undoes a switch.
   assert.ok(!("enabled" in saveOf({ ...seeded, name: "x" }, agent, false, seeded).body));
-  // With nothing to compare with, the whole definition — the shape the node has always taken.
+  // With nothing to compare with, the whole definition.
   assert.equal(Object.keys(saveOf(seeded, agent, false).body).length, 11);
-  // A core agent's three fields are sent as before, whatever was seeded.
+  // A core agent's three fields are sent, whatever was seeded.
   assert.deepEqual(Object.keys(saveOf(seeded, agent, true, seeded).body), [...CORE_FIELDS]);
   assert.ok(readFileSync(new URL("./AgentEditor.tsx", import.meta.url), "utf8").includes("const save = saveOf(d, agent, core, seeded.current);"));
 });

@@ -502,7 +502,7 @@ export type EnginePayload =
       from?: string | null;
       ignored: boolean;
       /** The path is a folder: a whole tree made, moved or copied in one frame. `false` for a path that is gone. */
-      dir?: boolean;
+      dir: boolean;
     }
   | {
       /** A language server spoke (ide/10): diagnostics, or its own lifecycle. `uri` fields are root-relative. */
@@ -883,8 +883,8 @@ export interface WorkspaceInfo {
   logs_dir: string;
   /** The owner first, then the people hosted here. Relays are the `sync.relays` setting; the wire is `GET /sync`. */
   members: MemberRow[];
-  /** What the last open and index rebuild found wrong and worked around; empty for a sound workspace. An older node says nothing. */
-  problems?: WorkspaceProblem[];
+  /** What the last open and index rebuild found wrong and worked around; empty for a sound workspace. */
+  problems: WorkspaceProblem[];
 }
 
 /** One thing the open or the rebuild found wrong and worked around — a file moved under `quarantine/`, a record skipped, a run ended at the open (`bisa_store::WorkspaceProblem`). */
@@ -976,11 +976,11 @@ export interface InboxFrame {
   latest_at: number;
   read: boolean;
   handled: boolean;
-  /** The row's notice counts; absent on a frame from a node that sent them only when their cause could have moved them. */
-  notice_count?: number;
-  unread_notices?: number;
-  /** Whether the key has a row at all; `false` is a frame with nothing owed that no list needs to read again. Absent from a node before the word. */
-  listed?: boolean;
+  /** The row's notice counts, on every frame. */
+  notice_count: number;
+  unread_notices: number;
+  /** Whether the key has a row at all; `false` is a frame with nothing owed that no list needs to read again. */
+  listed: boolean;
   /** A `session` row's frame: whether the harness still waits in its terminal — false drops the row. */
   waiting?: boolean;
 }
