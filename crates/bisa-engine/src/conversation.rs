@@ -504,10 +504,11 @@ impl ConvSession {
 /// kept back — and every one refused left out (14-collaboration, C5). The
 /// one read behind everything an agent reads of a room: the transcript of
 /// a fresh session, the message a live one is handed, the files and the
-/// chips of the newest. The hold stopped the wake and nothing else: the
-/// next fresh session in that room was given the held message in its
+/// chips of the newest, and the thread a guided wake's brief quotes
+/// (`guided.rs`). The hold stopped the wake and nothing else: the next
+/// fresh session in that room was given the held message in its
 /// transcript, unread.
-fn heard_tail(inner: &Inner, scope: &str, limit: usize) -> Vec<bisa_store::MessageRow> {
+pub(crate) fn heard_tail(inner: &Inner, scope: &str, limit: usize) -> Vec<bisa_store::MessageRow> {
     let withheld = match inner.ws.held_and_refused_ids() {
         Ok(ids) => ids,
         // LCOV_EXCL_START: the held file unreadable under a read; a disk arm

@@ -86,7 +86,7 @@ is stored.
 |---|---|---|
 | The record | `drawings/state/33401-<DrawingId>.json` | the truth: a signed, addressable event; `revision` is the authority |
 | The file | `drawings/workspace/<id>.excalidraw`, `drawings/goals/<GoalId>/<id>.excalidraw`, `drawings/projects/<slug>/…`, `drawings/workflows/<WorkflowId>/…`, `drawings/channels/<ChannelId>/…`, `drawings/node/…` | the **export**, rewritten by every write and every ingest: the standard `{type: "excalidraw", version, source, elements, appState, files: {}}` — it opens anywhere Excalidraw does — plus a `bisa` block (`id`, `title`, `scope`, `scope_id`, `updated_at`) Excalidraw's reader ignores, so the title is in the diff and in the commit message |
-| The repository | `drawings/` | one git repository, made by the first drawing (`folder_git::FolderGit::ensure`); its own `.git/info/exclude` names `state/`, so the snapshots are never committed and no tracked file is written for it |
+| The repository | `drawings/` | one git repository, made by the first drawing (`folder_git::FolderGit::ensure`) and the folder's own — never part of a repository that stands above the workspace (`Inner::git_bound`); its own `.git/info/exclude` names `state/`, so the snapshots are never committed and no tracked file is written for it |
 | The index | the `drawings` table | the locator and every column a list draws — `title`, `pinned`, `hash`, `element_count`, the timestamps — so a listing never reads a scene; the snapshot is the truth a rebuild reads back (`reindex_drawings`), and the files are drawn again with it |
 
 The layout is the notes' (`Paths::scoped_dir`), and the two share one type for what a record hangs

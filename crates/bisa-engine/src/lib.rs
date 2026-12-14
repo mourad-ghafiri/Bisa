@@ -453,6 +453,13 @@ pub struct Inner {
     /// under test so a developer's global config never reaches an assertion
     /// (`EngineConfig::git`).
     pub git: bisa_vcs::Git,
+    /// Where this engine's `git` stops looking: the workspace's folder, for
+    /// as long as the engine lives (`bisa_vcs::Bound`). What the platform
+    /// makes there — a project's tree, the notes' folder, the drawings' — is
+    /// a repository of its own, never part of one that stands above the
+    /// workspace. `None` only where the folder's path cannot be written in
+    /// the list git reads — said once in the log, at start.
+    pub git_bound: Option<bisa_vcs::Bound>,
     /// SSH for git hosts, when this engine was given it (`EngineConfig::ssh`).
     pub ssh: Option<bisa_ssh::Ssh>,
     /// The projects nobody has said who commits in yet.
@@ -711,6 +718,11 @@ impl Engine {
         // The lock comes first: a refused start must bind nothing and spawn
         // nothing, so a second engine leaves no trace but its error.
         let lock = EngineLock::acquire(ws.paths())?;
+        // Before the first `git` this engine runs: none of them looks above
+        // the workspace's folder (`Inner::git_bound`).
+        let git_bound = bisa_vcs::Bound::at(ws.root())
+            .inspect_err(|e| tracing::warn!("{e}"))
+            .ok();
         let preferred = config.socket_path.clone().unwrap_or_else(|| {
             // Per-process socket name: an embedded engine (one-shot CLI
             // command) must never steal a running daemon's intake socket.
@@ -783,6 +795,7 @@ impl Engine {
             presence,
             interactive: interactive::InteractiveDesk::default(),
             git: config.git.clone().unwrap_or_default(),
+            git_bound,
             ssh: config.ssh.clone(),
             updates: config.updates.clone(),
             committers: identity::CommitterDesk::default(),

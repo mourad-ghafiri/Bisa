@@ -1146,13 +1146,13 @@ fn goal_brief(inner: &Arc<Inner>, goal: &Goal) -> String {
         .into_iter()
         .map(|a| (a.pubkey.as_hex().to_string(), a.name))
         .collect();
-    let mut tail: Vec<bisa_store::MessageRow> = inner
-        .ws
-        .messages(&goal.id.to_string(), None, THREAD_TAIL)
-        .unwrap_or_default()
-        .into_iter()
-        .filter(|m| m.body_kind == "post" && !m.retracted)
-        .collect();
+    // The thread as an agent is given a room: a post that is held, or that a
+    // person refused, is read by no agent, the designer among them.
+    let mut tail: Vec<bisa_store::MessageRow> =
+        crate::conversation::heard_tail(inner, &goal.id.to_string(), THREAD_TAIL)
+            .into_iter()
+            .filter(|m| m.body_kind == "post" && !m.retracted)
+            .collect();
     tail.sort_by_key(|m| m.created_at);
     if !tail.is_empty() {
         out.push_str(&format!("Thread (last {}):\n", tail.len()));

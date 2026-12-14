@@ -220,10 +220,10 @@ not depend on a tree walk.
 
 | Operation | Effect on disk | Reversible | Approval |
 |---|---|---|---|
-| **Create project** | `projects/<slug>/tree/`, `git init` | by deleting | — |
+| **Create project** | `projects/<slug>/tree/`, `git init` — a repository of its own even when the workspace's folder stands inside one: git is kept under the workspace's folder (`bisa_vcs::Bound`) | by deleting | — |
 | **Clone project** | `projects/<slug>/tree/`, `git clone` | by deleting | — |
 | **Import project** | copy a folder into `projects/<slug>/tree/`, `.git` and all; symlinks skipped and counted | by deleting | — |
-| **Adopt project** | **nothing** — a record naming an external root | by deleting the record | — |
+| **Adopt project** | **nothing** — a record naming an external root; what git the folder has is read as git reads it, a larger repository around it included | by deleting the record | — |
 | **Born by hand** (`POST /projects`, `project new`, a channel or DM session) | the record says `origin: workspace`, attached to nothing | — | — |
 | **Born from a goal** (`POST /goals/{id}/projects`, `project new --goal`, a goal-scoped session, or a step of the goal's own design) | `origin: goal { goal, step? }` — `step {run, step, workflow}` when a design's step made it — attached to that goal | detach; the origin stays | — |
 | **Born of a step** (an `agent` step of a **library** workflow, its own `create_project` or the engine's) | `origin: step { goal?, run, step, workflow }`, attached to the step's goal — a workspace run's step names no goal, and its project is attached to nothing | detach; the origin stays | — |

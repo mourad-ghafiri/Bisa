@@ -420,7 +420,7 @@ graph TB
 | | Agent step (a work item) | Guided wake (the Workflow Agent) | Conversation turn about a checkout (a workstream or a project) | Conversation turn about a goal, a workflow, the workspace or the node |
 |---|---|---|---|---|
 | goal statement | ✅ on a goal's run (`framing::goal_note`); none in a workspace run | ✅ | — | — |
-| the agent's role — its system prompt, opening the first prompt (`framing::role_block`; a step with no agent has none) | ✅ | — (the directive is the role) | ✅ | ✅ |
+| the agent's role — its system prompt, opening the first prompt (`framing::role_block`; a step with no agent has none) | ✅ | ✅ (its system prompt, then the directive: `guided::wake_prompt`) | ✅ | ✅ |
 | the step's instructions, rendered | ✅ | — | — | — |
 | the result protocol, and the step's `output_schema` when it has one | ✅ | — | — | — |
 | the unattended line — decide with defaults, say the assumptions, ask only for what a person alone holds (`executor::UNATTENDED_APPENDIX`) | ✅ on an auto goal | — (the design directive says it) | — | — |

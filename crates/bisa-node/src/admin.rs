@@ -280,7 +280,7 @@ pub const ROUTES: &[RouteDoc] = &[
     RouteDoc {
         method: "GET",
         path: "/sessions/{id}/transcript",
-        summary: "Tail a session transcript by byte offset: `?from=` → `{text, next_byte, reset}`.",
+        summary: "Tail a session transcript by byte offset, a megabyte at most a read: `?from_byte=` (the start when absent) → `{text, next_byte, reset}` — `reset` when the file shrank under the offset and was read again from its start. `id` is the session's own id; 404 for one no record names, for one whose harness keeps no transcript, and for a transcript whose file is gone.",
     },
     RouteDoc {
         method: "GET",

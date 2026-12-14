@@ -675,7 +675,7 @@ graph, a connector not chosen yet — but stored with its `problems`; only a sta
 | `GET /governance` | Who may sign each gate: `approval`, `escalation`, `publish`. |
 | `PUT /governance` | Replace the governance policy. Only the owner may widen a gate. |
 | `GET /search` | Full-text search over goals: `?q=` → `{hits}`. |
-| `GET /sessions/{id}/transcript` | Tail a session transcript by byte offset: `?from=` → `{text, next_byte, reset}`. |
+| `GET /sessions/{id}/transcript` | Tail a session transcript by byte offset, a megabyte at most a read: `?from_byte=` (the start when absent) → `{text, next_byte, reset}` — `reset` when the file shrank under the offset and was read again from its start. `id` is the session's own id; 404 for one no record names, for one whose harness keeps no transcript, and for a transcript whose file is gone. |
 | `GET /pause` | Whether the engine is paused — the read half of `POST /pause`. |
 | `POST /pause` | Pause scheduling; running sessions finish, nothing new starts. |
 | `POST /resume` | Resume scheduling. |

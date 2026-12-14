@@ -11,15 +11,23 @@ invariant comes out stronger.
 
 `exec.rs` — argv only, never a shell; `GIT_TERMINAL_PROMPT=0` and a null stdin so no prompt can
 hang; every invocation time-boxed with the child terminated on expiry; option-injection refused up front
-— is shared unchanged, and the runner above it holds two more properties: **a read never takes the
+— is shared unchanged, and the runner above it holds three more properties: **a read never takes the
 index lock** (`GIT_OPTIONAL_LOCKS=0` on every child — a `status` or a `diff` used to refresh the
 index and take `index.lock` to write it back, and a commit that asked in that instant failed with
-*another git process seems to be running*) and **writes to one checkout queue** (`repo_lock.rs`:
+*another git process seems to be running*), **writes to one checkout queue** (`repo_lock.rs`:
 every invocation that writes the index, the refs, the config or the tree holds its checkout's slot,
 keyed by the canonical path, through `Git::write` / `write_input` / `write_capture`; the reads
 never do). A lock some other process holds — an editor waiting on a message, an agent's own `git`
 in a terminal — is `VcsError::RepositoryBusy`, answered as 409 `repository_busy`, one sentence to
-try again. Above it, two modules:
+try again. And **git looks no further up than the workspace's folder** (`bounds.rs`: the engine holds
+a `Bound` there for as long as it lives, and every child carries the folder in
+`GIT_CEILING_DIRECTORIES`). A workspace kept inside somebody's repository — a home directory under
+version control, a checkout that holds a scratch workspace — would otherwise have git answer, for
+every folder the platform makes, with the repository above: a new project would *adopt* it, its
+config written, its branches and worktrees added to. Bounded, a managed project's tree, the notes'
+folder and the drawings' are repositories only when the repository is their own, and nothing is
+written into the one above; an adopted folder stands outside the bound and is read as git reads it,
+a larger repository around it included, because the person chose it. Above it, two modules:
 
 ```mermaid
 graph LR
@@ -973,7 +981,8 @@ never defers to an assignment; that rule is unchanged.
 `channels/<channel>/<id>.md`, `node/<id>.md`, Markdown with a front matter block, so a pushed
 repository reads as notes on any code host. The engine makes it lazily (`folder_git::FolderGit::ensure`: `git
 init` the first time a note is written or the repository is asked about) and the store stays
-git-free. The same `Git` handle every project operation uses runs it, so the injected environment,
+git-free. It is the folder's own repository wherever the workspace is kept: git is not let look
+above the workspace's folder, so a repository that stands above it never takes the notes' place. The same `Git` handle every project operation uses runs it, so the injected environment,
 the identity chain (local, then global) and the refusal to discard all hold.
 
 What the overlay offers is the safe tier and three outward verbs, no more:

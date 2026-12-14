@@ -184,7 +184,11 @@ impl FolderGit {
     }
 
     /// The repository, made if it is not one yet — with its excludes where
-    /// the folder has any. Idempotent and cheap once made.
+    /// the folder has any. Idempotent and cheap once made. The folder's
+    /// *own* repository: it stands under the workspace's folder, and git is
+    /// not let look above that (`Inner::git_bound`), so a workspace kept
+    /// inside somebody's repository never records its notes or its drawings
+    /// in theirs.
     pub fn ensure(&self, inner: &Inner) -> Result<PathBuf, EngineError> {
         let path = self.root(inner);
         let git = inner.git();

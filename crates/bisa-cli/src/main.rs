@@ -721,6 +721,13 @@ async fn main() {
         log.clone(),
         locale,
     );
+    // This process is about one data folder, and no `git` it runs looks
+    // above it — the reads a command makes with no engine included
+    // (`bisa_vcs::Bound`): what stands under the folder is the workspace's,
+    // never part of a repository that happens to stand above it.
+    let _git_bound = bisa_vcs::Bound::at(&ctx.data_dir)
+        .inspect_err(|e| tracing::warn!("{e}"))
+        .ok();
     // Where the file goes. The node and a one-shot command write under
     // their own workspace; a child personality — an MCP server, a hook —
     // is spawned without `--data-dir` and writes only where its parent

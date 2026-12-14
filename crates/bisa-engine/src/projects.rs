@@ -237,9 +237,13 @@ pub async fn materialize(inner: &Inner, project: &Project) -> Result<PathBuf, En
 /// the only caller that reaches this with one is [`init_repository`]: a
 /// person's explicit ask, because adopt itself writes nothing.
 ///
-/// Idempotent: a folder that is already a repository is adopted rather than
+/// Idempotent: a folder that is already a repository is kept rather than
 /// re-initialised, which is what makes it safe on a re-run and on a cloned or
-/// imported tree that arrived with its own `.git`.
+/// imported tree that arrived with its own `.git`. *Already a repository*
+/// is the folder's own: a managed tree stands under the workspace's folder,
+/// and git is not let look above that (`Inner::git_bound`) — a workspace
+/// kept inside somebody's repository gives its projects repositories of
+/// their own, and writes nothing into the one above.
 pub async fn init_git(inner: &Inner, project: &Project) -> Result<Project, EngineError> {
     let path = materialize(inner, project).await?;
     let default_branch = blocking({
@@ -1503,7 +1507,10 @@ pub fn place_workstream_card(
 
 /// Read what git a folder already has. Read-only by construction: `is_repo`,
 /// `default_branch` and `remote_get` never write, and the code host is read
-/// from `origin` alone.
+/// from `origin` alone. A folder a person points at is read as git reads it:
+/// one that stands inside a larger repository is part of that repository,
+/// because they chose it — the engine's bound is on its own workspace's
+/// folder, and an adopted folder stands outside it.
 pub async fn detect_vcs(inner: &Inner, path: PathBuf) -> Vcs {
     let facts = tokio::task::spawn_blocking({
         let path = path.clone();

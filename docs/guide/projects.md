@@ -10,7 +10,12 @@ Three rules shape everything below.
 
 - **Never write into a folder you did not create.** Adopting an existing folder writes nothing into
   it, ever; importing one only *reads* it. Inside a folder Bisa just made there is nothing to
-  protect, which is why `bisa project new` runs `git init` unconditionally.
+  protect, which is why `bisa project new` runs `git init` unconditionally. The repository it makes
+  is the project's own wherever the workspace is kept: when the workspace's folder stands inside
+  another repository — a home directory under version control — Bisa's `git` never looks above the
+  workspace's folder, so a new project, the notes and the drawings do not become part of that
+  repository and nothing is written into it. A folder you *adopt* is the other case: it is read as
+  git reads it, so a folder inside a larger repository is part of that repository.
 - **Outward actions pass the `publish` gate.** A commit is local. A push or a pull request leaves
   the machine and cannot be taken back, so it passes a gate.
 - **The safe tier never reverts a file.** What an agent reaches — `bisa-vcs`'s `git.rs` — creates,

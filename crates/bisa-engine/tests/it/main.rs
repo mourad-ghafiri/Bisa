@@ -30,6 +30,7 @@ mod documents;
 mod drawings;
 mod durable;
 mod effects_edges;
+mod enclosed;
 mod ending;
 mod engine;
 mod events;

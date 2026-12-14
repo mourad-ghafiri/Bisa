@@ -18,7 +18,7 @@
 //! - **Synchronous.** Everything blocks; the engine drives it from
 //!   `spawn_blocking`. No tokio in this crate.
 //!
-//! Five properties are load-bearing for an unattended orchestrator and are
+//! Six properties are load-bearing for an unattended orchestrator and are
 //! enforced in one shared runner rather than left to call sites:
 //!
 //! 1. **argv only, never a shell.** Commands are argv arrays. A branch name of
@@ -41,6 +41,12 @@
 //!    (`repo_lock`) while it runs, so two writers of this process never meet
 //!    the lock either. A lock some *other* process holds is
 //!    [`VcsError::RepositoryBusy`], typed, for the caller to say and try again.
+//! 6. **git looks no further up than it is let.** While a [`Bound`] is held,
+//!    every child carries its folder in `GIT_CEILING_DIRECTORIES`: a folder
+//!    beneath it is a repository only when the repository is beneath it too.
+//!    The engine holds one at its workspace's folder, so what the platform
+//!    makes there is never read as — or written into — a repository that
+//!    stands above the workspace (`bounds`).
 //!
 //! Three things this crate deliberately does *not* do. It never writes global
 //! git config — the one config write it makes is `user.name`/`user.email` in a
@@ -79,6 +85,7 @@
 
 use std::path::PathBuf;
 
+mod bounds;
 pub mod config_schema;
 mod exec;
 pub mod git;
@@ -88,6 +95,7 @@ mod parse;
 mod repo_lock;
 pub mod snapshot;
 
+pub use bounds::{Bound, Unbounded};
 pub use config_schema::{
     default_account_key, key_def, validate_config_value, validate_login, writable_key,
     ConfigKeyDef, ConfigKind, ConfigScope, ACCOUNT_KEY, GIT_CONFIG_KEYS, KIND_KEY,

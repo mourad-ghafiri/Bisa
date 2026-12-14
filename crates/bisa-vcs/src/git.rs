@@ -800,13 +800,14 @@ pub fn summarise_helper(raw: &str) -> String {
 }
 
 /// The environment [`Git::command`] pins; [`Git::with_env`] refuses to override it.
-const HARDENED_ENV: [&str; 6] = [
+const HARDENED_ENV: [&str; 7] = [
     "GIT_TERMINAL_PROMPT",
     "GIT_ASKPASS",
     "SSH_ASKPASS",
     "GIT_PAGER",
     "LC_ALL",
     "GIT_OPTIONAL_LOCKS",
+    crate::bounds::CEILING_ENV,
 ];
 
 /// Variables of the node's own environment no `git` may inherit: the
@@ -928,6 +929,12 @@ impl Git {
     /// for the lock in that instant fails. With it off, a read never locks;
     /// the writes, which queue per checkout (`repo_lock`), refresh instead.
     ///
+    /// `GIT_CEILING_DIRECTORIES` is the one that keeps a repository *ours*:
+    /// while a [`crate::Bound`] is held, git looks no further up than the
+    /// folders beneath it, so a folder the platform makes under a
+    /// workspace's folder is never read as — or written into — a repository
+    /// that happens to stand above the workspace.
+    ///
     /// Note what is *not* here: no `--no-verify`, and no `core.hooksPath`
     /// override. The user's hooks run on commits and pushes made through this
     /// crate, exactly as they would by hand.
@@ -951,6 +958,9 @@ impl Git {
             .env("GIT_PAGER", "cat")
             .env("LC_ALL", "C")
             .env("GIT_OPTIONAL_LOCKS", "0");
+        if let Some(ceilings) = crate::bounds::ceilings() {
+            cmd.env(crate::bounds::CEILING_ENV, ceilings);
+        }
         for (k, v) in &self.env {
             cmd.env(k, v);
         }
@@ -1124,8 +1134,9 @@ impl Git {
         }
     }
 
-    /// Is `path` inside a git repository? A plain bool: callers use this to
-    /// choose a code path, not to report an error.
+    /// Is `path` inside a git repository — as far up as git is let look
+    /// ([`crate::Bound`])? A plain bool: callers use this to choose a code
+    /// path, not to report an error.
     pub fn is_repo(&self, path: &Path) -> bool {
         self.capture(Some(path), &[s("rev-parse"), s("--git-dir")], false)
             .map(|o| o.success)
@@ -4204,7 +4215,35 @@ mod tests {
             Some("1"),
             "a name outside the hardened set is the caller's"
         );
-        assert_eq!(HARDENED_ENV.len(), 6);
+        assert_eq!(HARDENED_ENV.len(), 7);
+    }
+
+    #[test]
+    fn command_carries_a_held_bound_and_a_caller_cannot_write_the_list_itself() {
+        let dir = tempfile::tempdir().unwrap();
+        let real = dir.path().canonicalize().unwrap();
+        let git = Git::new()
+            .with_env(crate::bounds::CEILING_ENV, "/a/callers/own")
+            .without_env(crate::bounds::CEILING_ENV);
+        let ceilings = |git: &Git| -> Option<Vec<PathBuf>> {
+            let cmd = git.command(None);
+            let set = cmd
+                .get_envs()
+                .find(|(k, _)| *k == OsStr::new(crate::bounds::CEILING_ENV))?;
+            Some(std::env::split_paths(set.1.expect("set, never removed")).collect())
+        };
+        let held = |git: &Git| ceilings(git).is_some_and(|l| l.contains(&real));
+        assert!(!held(&git));
+        let bound = crate::Bound::at(dir.path()).unwrap();
+        assert!(held(&git), "every child is told the bound while it is held");
+        assert!(
+            !ceilings(&git)
+                .unwrap()
+                .contains(&PathBuf::from("/a/callers/own")),
+            "the seam cannot put a folder of its own in the list"
+        );
+        drop(bound);
+        assert!(!held(&git));
     }
 
     #[test]
