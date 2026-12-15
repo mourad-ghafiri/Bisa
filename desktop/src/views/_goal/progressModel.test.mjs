@@ -83,6 +83,17 @@ test("without a run the strip's definition ghosts as pending rows", () => {
   assert.deepEqual(rows[0].actions, []);
 });
 
+test("a row names the connector its step calls — a run's row and a plan's ghost alike — and no other kind names one", () => {
+  const steps = [step("ask", "human"), step("hand-over", "connector", { connector: "zapier", operation: "trigger" }), step("unchosen", "connector")];
+  const run = { workflow: { steps }, steps: {} };
+  assert.deepEqual(progressRows(run, { current: [], steps: [] }).map((r) => r.connector), [null, "zapier", null]);
+  // Before a run the strip is all there is, and its rows say it too.
+  const ghost = { current: [], steps: [{ id: "ask", name: "Ask", kind: "human", connector: null, state: { state: "pending" } }, { id: "hand-over", name: "Hand over", kind: "connector", connector: "zapier", state: { state: "pending" } }, { id: "unchosen", name: "Unchosen", kind: "connector", state: { state: "pending" } }] };
+  assert.deepEqual(progressRows(null, ghost).map((r) => r.connector), [null, "zapier", null]);
+  // A field of that name on another kind is not a connector the step calls.
+  assert.equal(progressRows({ workflow: { steps: [step("odd", "agent", { connector: "zapier" })] }, steps: {} }, { current: [], steps: [] })[0].connector, null);
+});
+
 test("the finished banner names the failed step and its reason, newest failure first", () => {
   const run = {
     outcome: "failed",

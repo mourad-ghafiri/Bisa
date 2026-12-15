@@ -369,9 +369,18 @@ function Inner<D extends Record<string, unknown>>({
   pickRef.current = propsPick;
   const onSelectRef = useRef(onSelect);
   onSelectRef.current = onSelect;
+  // Forgotten again when the effects are torn down: a mount React replays
+  // — StrictMode's in development — has xyflow make its mount's call a second
+  // time, and with `ready` left standing that call read as the person
+  // clearing the selection the props carry. The clear and its echo then
+  // chased each other until React gave up: a designer opened on a remembered
+  // step crashed.
   const ready = useRef(false);
   useEffect(() => {
     ready.current = true;
+    return () => {
+      ready.current = false;
+    };
   }, []);
   const handleSelection: OnSelectionChangeFunc<Node<D>, Edge> = useCallback(({ nodes: picked, edges: pickedEdges }) => {
     if (!ready.current) return;

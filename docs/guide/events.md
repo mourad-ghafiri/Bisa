@@ -140,7 +140,9 @@ A hook start begins a run when the node is called. It is **local by default**: t
 this machine under the control-plane token. With `public = true` — and with public hooks allowed
 on this machine (`events.public_hooks`, off by default) — it also answers a caller outside, who
 proves itself with the start's secret ([Hooks](#hooks)). The body is the payload: an object as it
-came, text as `{ text }`, anything else as `{ value }`.
+came, text as `{ text }`, anything else as `{ value }`. How a Zap, an n8n workflow or a Camunda
+process makes that call is in
+[Connectors § Working with another workflow engine](connectors.md#being-started-by-one).
 
 ### Message
 

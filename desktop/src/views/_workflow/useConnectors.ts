@@ -15,12 +15,15 @@ import type { ConnectorDetail, ConnectorRow } from "../../types";
 import { detailReloads, listReloads } from "../_settings/connectorHealthModel.mjs";
 import { useAsync } from "../_work/useAsync";
 
+/** No rows yet, as one list: what is read by identity (`connectorIndex`) sees no change while none has come. */
+const NONE: ConnectorRow[] = [];
+
 export function useConnectors() {
   const list = useAsync((s) => api.connectors(null, s), []);
   useEngineEvents((e) => {
     if (listReloads(e.payload)) list.reload();
   });
-  const rows: ConnectorRow[] = list.data?.connectors ?? [];
+  const rows: ConnectorRow[] = list.data?.connectors ?? NONE;
   return { rows, loading: list.loading, error: list.error, refreshing: list.refreshing, reload: list.reload };
 }
 

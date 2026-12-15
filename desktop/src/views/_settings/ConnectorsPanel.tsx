@@ -12,7 +12,7 @@
  * field to paste the code for a platform that cannot send the browser back.
  * A custom definition is added and edited as JSON and validated on the node
  * before anything is written. The list is searched, and a card is a line
- * until it is opened — its detail read then, never before — so forty-five
+ * until it is opened — its detail read then, never before — so forty-nine
  * definitions are a list to scan and a token refresh re-reads only what is
  * open. Every fact is the node's and every sentence
  * `connectorsModel.mjs`'s or `connectorHealthModel.mjs`'s.
@@ -21,13 +21,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api, openExternal } from "../../api";
 import type { AccountCheck, AuthScheme, ConnectorAccountRow, ConnectorDefinition, ConnectorParamDef, ConnectorRow, ConnectorValidation, SecretField } from "../../types";
-import { Button, Card, Chip, ConfirmDialog, Dialog, EmptyState, ErrorNote, Field, ICON, MoreMenu, Pending, SecretInput, SecretTextArea, TextArea, TextInput, Tooltip, failureText, cn, useToast } from "../../ui";
+import { Button, Card, Chip, ConfirmDialog, ConnectorMark, Dialog, EmptyState, ErrorNote, Field, ICON, MoreMenu, Pending, SecretInput, SecretTextArea, TextArea, TextInput, Tooltip, failureText, cn, useToast } from "../../ui";
 import type { MenuItem } from "../../ui";
 import { attempt } from "../_work/useAsync";
 import { useResolvedSettings } from "../../shell/settingsStore";
 import { useConnectorDetail, useConnectors } from "../_workflow/useConnectors";
 import { pendingRows } from "./loadModel.mjs";
 import {
+  secretHint,
   secretLabel,
   secretWhat,
   accountBody,
@@ -107,7 +108,7 @@ function SecretFields({ auth, fields, value, storedFields, onChange }: { auth: A
   return (
     <>
       {fields.map((f) => (
-        <Field key={f} label={secretLabel(auth, f)} hint={isMultilineSecret(f) ? t("settings-connectors-panel-paste-whole-pem-block-begin-end") : t("settings-connectors-panel-stored-keystore-machine-never-shown-back")}>
+        <Field key={f} label={secretLabel(auth, f)} hint={secretHint(auth, f)}>
           {isMultilineSecret(f) ? (
             <SecretTextArea what={secretWhat(auth, f)} value={value[f] ?? ""} stored={storedFields.includes(f)} onChange={(v) => onChange({ ...value, [f]: v })} />
           ) : (
@@ -167,7 +168,7 @@ function AccountDialog({
     setBusy(false);
   };
   return (
-    <Dialog open onClose={() => !busy && onClose()} title={account ? t("settings-connectors-panel-edit-2", { account: account.label }) : t("settings-connectors-panel-add-account", { connector: connector.name })} width="max-w-md"
+    <Dialog open onClose={() => !busy && onClose()} lead={<ConnectorMark origin={connector.origin} name={connector.name} size={20} />} title={account ? t("settings-connectors-panel-edit-2", { account: account.label }) : t("settings-connectors-panel-add-account", { connector: connector.name })} width="max-w-md"
       footer={
         <>
           <Button variant="ghost" disabled={busy} onClick={onClose}>{t("settings-connectors-panel-cancel")}</Button>
@@ -489,7 +490,8 @@ function ConnectorCard({
           className="anim -m-1 flex min-w-0 flex-1 flex-wrap items-center gap-2 rounded-control p-1 text-left hover:bg-surface-2/50"
         >
           <ICON.collapsed size={12} aria-hidden className={cn("anim shrink-0 text-text-dim", open && "rotate-90")} />
-          <ICON.connector size={14} aria-hidden className="shrink-0 text-text-dim" />
+          {/* 18px: where a lettered connector's tile has room for both its letters. */}
+          <ConnectorMark origin={row.origin} name={row.name} size={18} />
           <h3 className="text-sm font-semibold text-text">{row.name}</h3>
           <code className="font-mono text-2xs text-text-dim">{row.id}</code>
           <Chip tone="neutral">{originWords(row.origin)}</Chip>

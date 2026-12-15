@@ -14,6 +14,10 @@ export declare function isMultilineSecret(field: string): boolean;
 export declare function secretLabel(auth: string | AuthScheme | null | undefined, field: SecretField): string;
 /** The noun a sentence names a field by: a further key's own name, else the desktop's noun. */
 export declare function secretWhat(auth: string | AuthScheme | null | undefined, field: SecretField): string;
+/** Whether a key of a key scheme is sent as part of the address — a webhook's shape. */
+export declare function keyInAddress(auth: string | AuthScheme | null | undefined, field: SecretField): boolean;
+/** The line under a secret field: what to paste, and where it is kept. */
+export declare function secretHint(auth: string | AuthScheme | null | undefined, field: SecretField): string;
 export declare function needsAccount(auth: string | AuthScheme | null | undefined): boolean;
 export declare function connectApplies(auth: string | AuthScheme | null | undefined): boolean;
 /** The verb an account row shows, and the rest its menu lists. */

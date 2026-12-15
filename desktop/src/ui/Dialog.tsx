@@ -47,6 +47,7 @@ export function Dialog({
   open,
   onClose,
   title,
+  lead,
   description,
   children,
   footer,
@@ -56,6 +57,13 @@ export function Dialog({
   open: boolean;
   onClose: () => void;
   title: string;
+  /**
+   * A mark before the title, for a dialog that is about one named thing — a
+   * connector's account wears the connector's. Decoration: the title says
+   * what the dialog is, so the mark carries no name of its own. Sized for
+   * the title's line, 20px.
+   */
+  lead?: ReactNode;
   description?: string;
   children: ReactNode;
   footer?: ReactNode;
@@ -86,6 +94,8 @@ export function Dialog({
           }}
         >
           <header className={cn(HEADER, "flex items-start gap-3")}>
+            {/* On the title's first line, whatever the description under it adds. */}
+            {lead && <span className="mt-0.5 flex shrink-0">{lead}</span>}
             <div className="min-w-0 flex-1">
               <D.Title className="text-base font-semibold tracking-tight">{title}</D.Title>
               {description && (

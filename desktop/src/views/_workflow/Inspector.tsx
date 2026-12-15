@@ -26,11 +26,11 @@
 
 import { Fragment, useMemo } from "react";
 import type { Answer, InputDef, ListenerView, NewWorkflowBody, Problem, Step, Workflow, WorkflowRun } from "../../types";
-import { Button, Chip, Field, ICON, Labelled, Note, RelativeTime, SectionHeader, StepStateChip, Switch, TAG_VOCABULARY, TagInput, TextArea, TextInput, cn, stepKindIcon, useCollapsed } from "../../ui";
+import { Button, Chip, Field, ICON, Labelled, Note, RelativeTime, SectionHeader, StepStateChip, Switch, TAG_VOCABULARY, TagInput, TextArea, TextInput, useCollapsed } from "../../ui";
 
 /** One array for the life of the module: a literal per render is a new identity to memoise on. */
 const TAG_SUGGESTIONS: string[] = [...TAG_VOCABULARY];
-import { familyInk } from "./familyInk";
+import { StepGlyph, connectorOf } from "./StepGlyph";
 import { AgentStepForm } from "./forms/AgentStepForm";
 import { ApprovalStepForm } from "./forms/ApprovalStepForm";
 import { BranchName } from "./forms/BranchName";
@@ -219,7 +219,6 @@ export function Inspector<D extends NewWorkflowBody | Workflow>({
 
   if (view.kind === "step") {
     const { step, frozen } = view;
-    const Icon = stepKindIcon(step.kind);
     const token = `step:${step.id}`;
     // A form's patch and a rename land on the body as it stands: a step gone
     // by then — deleted, or the body replaced under the form — is left gone.
@@ -291,7 +290,7 @@ export function Inspector<D extends NewWorkflowBody | Workflow>({
         <Fragment key={step.id}>
           <BackToWorkflow onSelect={onSelect} />
           <div className="-mt-3 flex items-center gap-2">
-            <Icon size={14} aria-hidden className={cn("shrink-0", familyInk(step.kind))} />
+            <StepGlyph kind={step.kind} connector={connectorOf(step)} />
             <h3 className="min-w-0 flex-1 truncate text-sm font-semibold">{view.title}</h3>
             {view.problems.count > 0 && (
               <Chip tone="danger" icon={ICON.warn}>{t("workflow-goal-workflow-tab-problems-count", { n: view.problems.count })}</Chip>
@@ -445,10 +444,9 @@ export function Inspector<D extends NewWorkflowBody | Workflow>({
 /** A step named in the flow's or the many's page, as a door to its own page — or its bare id when the workflow no longer has it. */
 function StepDoor({ step, id, onSelect }: { step: Step | null; id: string; onSelect: (selection: Selection) => void }) {
   if (!step) return <code className="font-mono text-2xs text-text-dim">{id}</code>;
-  const Icon = stepKindIcon(step.kind);
   return (
     <Button size="sm" variant="ghost" className="-ml-2 max-w-full" onClick={() => onSelect(stepSelection(step.id))}>
-      <Icon size={12} aria-hidden className={familyInk(step.kind)} />
+      <StepGlyph kind={step.kind} connector={connectorOf(step)} size={12} />
       <span className="truncate">{step.name || step.id}</span>
     </Button>
   );

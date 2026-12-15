@@ -93,6 +93,106 @@ async fn a_500_fails_the_step_with_a_redacted_reason() {
     engine.shutdown().await;
 }
 
+/// A webhook's shape: the key is the address. The step calls the address
+/// the key completes, and neither a good answer that names it nor a refusal
+/// that does leaves the key — whole, or the hook alone — in the step or in
+/// the journal.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_key_in_the_address_calls_the_hook_and_is_said_nowhere() {
+    const HOOK: &str = "/hooks/catch/u-1234567/h-abcdefg/";
+    let hooked = |engine: &Engine, stub: &Stub| {
+        let ws = engine.workspace();
+        let mut def = chat(
+            stub,
+            AuthScheme::ApiKey {
+                place: bisa_core::KeyPlace::Path {},
+                prefix: None,
+                extra_keys: vec![],
+            },
+        );
+        def.base_url = format!("{}/hooks/catch", stub.base_url);
+        def.operations[0].path = "/".into();
+        ws.create_connector(def).unwrap();
+        let account = ws
+            .create_connector_account(NewConnectorAccount {
+                connector: ConnectorId::new("chat").unwrap(),
+                label: "the zap".into(),
+                params: BTreeMap::new(),
+                default: true,
+            })
+            .unwrap();
+        ws.set_connector_secrets(
+            &ConnectorId::new("chat").unwrap(),
+            account.id,
+            &BTreeMap::from([(SecretField::ApiKey, "u-1234567/h-abcdefg".to_string())]),
+        )
+        .unwrap();
+    };
+    let said_nowhere = |engine: &Engine, goal: bisa_core::GoalId, step: &bisa_core::StepRecord| {
+        let mut texts = notes(engine, goal);
+        texts.push(format!("{:?} / {:?}", step.output, step.error));
+        for text in texts {
+            assert!(
+                !text.contains("h-abcdefg") && !text.contains("u-1234567"),
+                "the key is said: {text}"
+            );
+        }
+    };
+
+    let dir = tempfile::tempdir().unwrap();
+    let stub = Stub::start(vec![canned(
+        "POST",
+        HOOK,
+        200,
+        json!({"ts": format!("caught at {HOOK}"), "status": "success"}),
+    )])
+    .await;
+    let engine = engine_with(&dir, vec![MockAdapter::default()]);
+    hooked(&engine, &stub);
+    let (goal, _) = run_on(
+        &engine,
+        "the launch",
+        new_workflow("posts", vec![post_step("say", None, None)]),
+    );
+    let done = finished_run(&engine, goal.id).await;
+    assert_eq!(done.outcome, Some(RunOutcome::Done));
+    let calls = stub.calls();
+    assert_eq!(calls.len(), 1);
+    assert_eq!(calls[0].path, HOOK, "the key completes the address");
+    assert!(calls[0].authorization.is_none());
+    assert_eq!(calls[0].body["text"], json!("hello the launch"));
+    said_nowhere(&engine, goal.id, &done.steps[&sid("say")]);
+    engine.shutdown().await;
+
+    // The hook is off: the platform's refusal names the address it was
+    // called on.
+    let dir = tempfile::tempdir().unwrap();
+    let stub = Stub::start(vec![canned(
+        "POST",
+        HOOK,
+        404,
+        json!({"message": format!("no hook at {HOOK}; h-abcdefg is off")}),
+    )])
+    .await;
+    let engine = engine_with(&dir, vec![MockAdapter::default()]);
+    hooked(&engine, &stub);
+    let (goal, _) = run_on(
+        &engine,
+        "the launch",
+        new_workflow("posts", vec![post_step("say", None, None)]),
+    );
+    let failed = finished_run(&engine, goal.id).await;
+    assert_eq!(failed.outcome, Some(RunOutcome::Failed));
+    let step = &failed.steps[&sid("say")];
+    assert_eq!(
+        step.error.as_deref(),
+        Some("not found: no hook at /hooks/catch/«redacted»/; «redacted» is off"),
+        "the refusal is the platform's own, less the key"
+    );
+    said_nowhere(&engine, goal.id, step);
+    engine.shutdown().await;
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn a_missing_account_is_refused_before_a_run() {
     let dir = tempfile::tempdir().unwrap();

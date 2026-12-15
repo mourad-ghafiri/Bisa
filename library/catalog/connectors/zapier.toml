@@ -1,0 +1,60 @@
+# Built-in connector: Zapier — start a Zap through its Catch Hook.
+#
+# A Zap that begins with Webhooks by Zapier's Catch Hook is started by a
+# request to the hook's own address, which Zapier writes as
+# `https://hooks.zapier.com/hooks/catch/1234567/f8f22dgg/` — the owner's
+# Zapier id, then the hook's. Nothing else signs the request: "The URL is
+# secured by obscurity", and Zapier asks to "Treat the URL like a password
+# or any other secret". So the account keeps the address as its key, and
+# the key is placed in the address: the part after `/hooks/catch/`, or the
+# whole address pasted. A Catch Hook "Triggers when a POST, PUT, or GET
+# request is made"; this posts JSON, which Zapier parses, flattening
+# nested names "with a double underscore". An array starts the Zap "once
+# for each object in the array". While the Zap is on, its address "returns
+# a 200 response"; turned off or deleted it answers 404 — after "a system
+# update delay of up to several hours" in which it still answers 200. A
+# payload is 10MB at most, 413 beyond; 429 is answered past "20,000
+# requests every 5 minutes per user". Webhooks by Zapier "is a premium
+# app": it needs a paid Zapier account. Zapier's pages say all this of the
+# Zaps it calls Classic.
+#
+# No check is named: every request to a Catch Hook starts the Zap, so no
+# call proves the account without running it. The answer's fields — a
+# status and three ids — are shown on Zapier's page only in a picture, so
+# none is selected or expected here. Left out: the `silent/` ending, which
+# answers an empty body; several hooks joined by commas in one address;
+# Catch Raw Hook. Zapier's pages name no API that starts a Zap by its id.
+#
+# Reference: https://help.zapier.com/hc/en-us/articles/51051555581581
+# Reference: https://help.zapier.com/hc/en-us/articles/8496288690317-Trigger-Zaps-from-webhooks
+# Reference: https://help.zapier.com/hc/en-us/articles/8496083355661-How-to-get-started-with-Webhooks-by-Zapier
+# Reference: https://help.zapier.com/hc/en-us/articles/29972220283789-Webhooks-by-Zapier-rate-limits
+# Reference: https://help.zapier.com/hc/en-us/articles/8496291737485-Troubleshoot-webhooks-in-Zapier
+
+[connector]
+name = "Zapier"
+description = "Start a Zap that begins with Webhooks by Zapier's Catch Hook, handing it a JSON object. The account's key is the hook's address — paste it whole; it is kept as a secret. Needs a paid Zapier account."
+tags = ["ops", "business"]
+base_url = "https://hooks.zapier.com/hooks/catch"
+hosts = ["hooks.zapier.com"]
+revision = 1
+
+[connector.auth]
+scheme = "api_key"
+place = { in = "path" }
+
+[[connector.operations]]
+id = "trigger"
+name = "Start the Zap"
+description = "Post a JSON object to the Catch Hook: the Zap runs with it — once for each object when a list is sent."
+method = "post"
+path = "/"
+body = { kind = "raw", content_type = "application/json", from = "payload" }
+writes = true
+
+[[connector.operations.params]]
+name = "payload"
+label = "Payload"
+kind = "json"
+required = true
+doc = "A JSON object the Zap reads as its trigger's data: {\"order\": \"A-1042\", \"total\": 129.5}. Zapier flattens nested names, joined with a double underscore."

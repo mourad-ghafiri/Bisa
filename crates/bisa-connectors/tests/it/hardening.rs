@@ -709,19 +709,14 @@ async fn a_call_to_this_machine_never_goes_through_a_proxy() {
         bisa_http::Clients::new(&policy).unwrap(),
     ));
     let port = stub.host().rsplit(':').next().unwrap().to_string();
+    let mut request = Request::new(
+        Method::Get,
+        format!("http://0.0.0.0:{port}/v1/items/1").parse().unwrap(),
+        std::time::Duration::from_secs(5),
+    );
+    request.headers = vec![("Authorization".into(), "Bearer t".into())];
     let answer = transport
-        .send(
-            &Request {
-                method: Method::Get,
-                url: format!("http://0.0.0.0:{port}/v1/items/1").parse().unwrap(),
-                headers: vec![("Authorization".into(), "Bearer t".into())],
-                body: None,
-                timeout: std::time::Duration::from_secs(5),
-                hidden_headers: vec![],
-                secret_query: vec![],
-            },
-            false,
-        )
+        .send(&request, false)
         .await
         .expect("answered directly");
     assert_eq!(answer.status, 200);
@@ -736,15 +731,11 @@ async fn a_platform_nobody_can_find_is_unreachable() {
     use bisa_connectors::http::{HttpTransport, Request, ReqwestTransport};
     let answer = ReqwestTransport::new()
         .send(
-            &Request {
-                method: bisa_connectors::spec::Method::Get,
-                url: "http://nobody.invalid/".parse().unwrap(),
-                headers: vec![],
-                body: None,
-                timeout: std::time::Duration::from_secs(5),
-                hidden_headers: vec![],
-                secret_query: vec![],
-            },
+            &Request::new(
+                bisa_connectors::spec::Method::Get,
+                "http://nobody.invalid/".parse().unwrap(),
+                std::time::Duration::from_secs(5),
+            ),
             false,
         )
         .await;

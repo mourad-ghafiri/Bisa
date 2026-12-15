@@ -740,6 +740,7 @@ fn key_place(place: &KeyPlace) -> cx::KeyPlace {
     match place {
         KeyPlace::Header { name } => cx::KeyPlace::Header { name: name.clone() },
         KeyPlace::Query { name } => cx::KeyPlace::Query { name: name.clone() },
+        KeyPlace::Path {} => cx::KeyPlace::Path,
     }
 }
 
@@ -1845,6 +1846,15 @@ mod tests {
                     },
                     prefix: Some("a:".into()),
                 }],
+            }
+        );
+        // A key in the address is the same place in the crate's words.
+        assert_eq!(
+            scheme(json!({"scheme": "api_key", "place": {"in": "path"}})),
+            cx::AuthSpec::ApiKey {
+                place: cx::KeyPlace::Path,
+                prefix: None,
+                extra_keys: vec![],
             }
         );
         // Every field a definition may keep a key under is one the crate can send.

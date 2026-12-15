@@ -858,7 +858,8 @@ itself, above every screen — is one card with six doors, none of them needing 
 *Reload*, *Restart the node*, *Reveal the log*, *Open the data folder* and *Quit Bisa*, with the
 node's own line under them while it is away; moving to another screen clears the card, and the red
 button and `⌘Q` still work from it. **Connectors**, under Capabilities, is where an outside platform gets an account on this
-machine: one card per installed connector, its accounts by label with which secret fields are set and where they
+machine: one card per installed connector — a built-in under its platform's mark, a connector of your own
+under its letters ([`connectors.md`](connectors.md#the-built-ins)) — its accounts by label with which secret fields are set and where they
 live, *Connect* for an OAuth2 platform (the browser opens; a code can be pasted instead), *Set secrets…* (a PEM
 key pasted whole for a `jwt` platform), a health chip on every account — what its last check found and when,
 kept by the node and refreshed through the bus — *Check*, *Check all* (every account of every connector that

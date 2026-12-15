@@ -182,6 +182,194 @@ mod tests {
         assert!(err.to_string().contains("private_key is not set"));
     }
 
+    /// A request as the builder leaves it: `base` is the base URL's own
+    /// path, `rest` the operation's.
+    fn request_under(base: &str, rest: &str) -> Request {
+        Request::new(
+            Method::Post,
+            url::Url::parse(&format!("https://hooks.example.com{base}{rest}")).unwrap(),
+            Duration::from_secs(5),
+        )
+        .with_base_path_len(base.len())
+    }
+
+    fn key_in_the_address(key: &str, req: &mut Request) -> Result<Applied, ConnectorError> {
+        apply(
+            &AuthSpec::ApiKey {
+                place: KeyPlace::Path,
+                prefix: None,
+                extra_keys: vec![],
+            },
+            &Credential::ApiKey {
+                key: crate::Secret::new(key),
+                extra: vec![],
+            },
+            req,
+            &cx(&BTreeMap::new()),
+        )
+    }
+
+    #[test]
+    fn a_key_in_the_address_goes_right_after_the_base_and_is_never_shown() {
+        // After the base URL's own path, before the operation's.
+        let mut req = request_under("/hooks/catch", "/");
+        let applied = key_in_the_address("1234567/abcdefg", &mut req).unwrap();
+        assert_eq!(
+            req.url.as_str(),
+            "https://hooks.example.com/hooks/catch/1234567/abcdefg/"
+        );
+        // Whole, and part by part: a refusal names the hook, seldom the path.
+        assert_eq!(
+            applied.secrets,
+            vec!["1234567/abcdefg", "1234567", "abcdefg"]
+        );
+        let shown = format!("{req:?}");
+        assert!(
+            !shown.contains("1234567") && !shown.contains("abcdefg"),
+            "{shown}"
+        );
+        // The address is shown with the key's place marked, the rest whole.
+        assert_eq!(
+            req.shown_url(),
+            "https://hooks.example.com/hooks/catch/%E2%80%A6/"
+        );
+        assert!(shown.contains(&req.shown_url()), "{shown}");
+
+        // A base with no path of its own: the key leads.
+        let mut req = request_under("", "/v1/x");
+        key_in_the_address("k9", &mut req).unwrap();
+        assert_eq!(req.url.as_str(), "https://hooks.example.com/k9/v1/x");
+        assert!(!format!("{req:?}").contains("k9"));
+        // The whole path the base's — an operation with no path of its own —
+        // and the key ends the address: no slash is added after it.
+        for (base, sent) in [
+            ("/services/", "https://hooks.example.com/services/T0/B0/k9"),
+            ("/services", "https://hooks.example.com/services/T0/B0/k9"),
+            ("/", "https://hooks.example.com/T0/B0/k9"),
+        ] {
+            let mut req = request_under(base, "");
+            key_in_the_address("T0/B0/k9", &mut req).unwrap();
+            assert_eq!(req.url.as_str(), sent, "{base}");
+            assert!(
+                req.shown_url().ends_with("/%E2%80%A6"),
+                "{}",
+                req.shown_url()
+            );
+        }
+
+        // A slash at either end is dropped; one part is one part.
+        let mut req = request_under("/hooks/catch", "/");
+        let applied = key_in_the_address("/1234567/abcdefg/", &mut req).unwrap();
+        assert_eq!(req.url.path(), "/hooks/catch/1234567/abcdefg/");
+        assert_eq!(
+            applied.secrets,
+            vec!["/1234567/abcdefg/", "1234567/abcdefg", "1234567", "abcdefg"]
+        );
+        let mut req = request_under("/services", "");
+        let applied = key_in_the_address("T0-only", &mut req).unwrap();
+        assert_eq!(req.url.path(), "/services/T0-only");
+        assert_eq!(applied.secrets, vec!["T0-only"]);
+
+        // Each part encoded on its own, the slashes between them kept — and
+        // the encoded forms are among what was exposed, since that is how
+        // the address carries them.
+        let mut req = request_under("/hooks/catch", "/");
+        let applied = key_in_the_address("a b/c+d?", &mut req).unwrap();
+        assert_eq!(req.url.path(), "/hooks/catch/a%20b/c%2Bd%3F/");
+        assert_eq!(
+            applied.secrets,
+            vec![
+                "a b/c+d?",
+                "a%20b/c%2Bd%3F",
+                "a b",
+                "c+d?",
+                "a%20b",
+                "c%2Bd%3F"
+            ]
+        );
+        let shown = format!("{req:?}");
+        assert!(
+            !shown.contains("a%20b") && !shown.contains("c%2Bd"),
+            "{shown}"
+        );
+    }
+
+    #[test]
+    fn a_whole_address_pasted_as_the_key_is_taken_for_its_part_after_the_connector_s_own() {
+        let mut req = request_under("/hooks/catch", "/");
+        let whole = "https://hooks.example.com/hooks/catch/1234567/abcdefg/";
+        let applied = key_in_the_address(whole, &mut req).unwrap();
+        assert_eq!(req.url.as_str(), whole);
+        assert_eq!(
+            applied.secrets,
+            vec![whole, "1234567/abcdefg", "1234567", "abcdefg"]
+        );
+        assert!(!format!("{req:?}").contains("abcdefg"));
+
+        // Another service's address is not this connector's: refused, and
+        // never sent anywhere.
+        for other in [
+            "https://hooks.elsewhere.example/hooks/catch/1234567/abcdefg",
+            "https://hooks.example.com/another/1234567/abcdefg",
+            "http://hooks.example.com/hooks/catch/1234567/abcdefg",
+        ] {
+            let mut req = request_under("/hooks/catch", "/");
+            let err = key_in_the_address(other, &mut req).unwrap_err();
+            assert!(matches!(err, ConnectorError::NotAuthenticated(_)), "{err}");
+            assert_eq!(req.url.path(), "/hooks/catch/", "{other}");
+        }
+    }
+
+    #[test]
+    fn a_key_that_cannot_be_part_of_an_address_is_refused_without_being_said() {
+        for key in [
+            "/",
+            "//",
+            "a//b",
+            "..",
+            "../secret-up",
+            "secret-in/./it",
+            "secret-in/..",
+        ] {
+            let mut req = request_under("/hooks/catch", "/");
+            let err = key_in_the_address(key, &mut req).unwrap_err();
+            assert!(
+                matches!(&err, ConnectorError::NotAuthenticated(m) if m.starts_with("api_key cannot be part of this connector's address")),
+                "{key}: {err}"
+            );
+            assert!(!err.to_string().contains("secret"), "{err}");
+            assert_eq!(req.url.path(), "/hooks/catch/", "{key}");
+            assert_eq!(req.shown_url(), req.url.as_str(), "{key}");
+        }
+    }
+
+    #[test]
+    fn a_second_key_in_the_address_is_the_definition_s_fault() {
+        let mut req = request_under("/hooks/catch", "/");
+        let err = apply(
+            &AuthSpec::ApiKey {
+                place: KeyPlace::Path,
+                prefix: None,
+                extra_keys: vec![crate::spec::ExtraKey {
+                    field: Field::AppKey,
+                    place: KeyPlace::Path,
+                    prefix: None,
+                }],
+            },
+            &Credential::ApiKey {
+                key: crate::Secret::new("first-key"),
+                extra: vec![crate::Secret::new("second-key")],
+            },
+            &mut req,
+            &cx(&BTreeMap::new()),
+        )
+        .unwrap_err();
+        assert!(
+            matches!(&err, ConnectorError::BadDefinition(m) if m == "two keys are placed in the address, where one may be"),
+            "{err}"
+        );
+    }
+
     #[test]
     fn each_scheme_writes_its_own_place_and_reports_what_it_exposed() {
         let account = BTreeMap::new();

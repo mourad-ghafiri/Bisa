@@ -1364,7 +1364,9 @@ row of its steps as chips toned by `StepState`, the current step named, the hold
 the move made inline when it is yours — ordered by last activity and narrowed by filters (holder,
 workflow, tags, text), never by status sections; the sidebar has no goal section. The node computes
 `RunStrip`, `holder` and `last_activity_at` once per row (`dto::GoalRow`) so the list, the goal's
-header, the inbox and a team's page read one shape. The goal page is the same run read downward
+header, the inbox and a team's page read one shape; a strip's step carries its kind, its state and —
+for a `connector` step — the connector it names, so a row drawn from the strip alone, a goal's plan
+before its run, wears that platform's mark. The goal page is the same run read downward
 : **Progress** first — every step as a row
 with its state, its holder, its timing, its output and the verbs it admits — under a **Your move**
 band that holds everything owed to a person as the Inbox's own cards, fed by the node's
@@ -1385,7 +1387,10 @@ hands it to the goal's Workflow tab on that run.
 A **connector** (`core/connector.rs`, kind 33414) is a document: `Connector { id, name,
 description, tags, origin, base_url, hosts, insecure_tls, auth, params, operations, check,
 revision }` — `revision` the catalog's stamp on a built-in, 0 and unwritten on a person's own. Its
-`auth` is one of `none`, `api_key { place: header | query, prefix }`, `bearer`, `basic`, `oauth2
+`auth` is one of `none`, `api_key { place: header | query | path, prefix, extra_keys }` (a key
+placed in the `path` is a webhook's shape — the address is the secret: it goes right after the base
+URL's own path and before the operation's, takes no prefix, and an address carries one),
+`bearer`, `basic`, `oauth2
 { authorization_url, token_url, scopes, pkce, extra, client_id_param, scope_join, code_challenge }`
 (the last three a platform's dialect — TikTok's `client_key`, comma-joined scopes, a hex challenge
 — RFC 6749's and 7636's words when unsaid; the consent page and the token endpoint are hosts the
@@ -1424,7 +1429,7 @@ part or a raw body and never by a template, no `file` account parameter, media t
 `transfer-encoding`), OAuth URLs over `https`, an `expect` of one dotted path with one rule, a
 `client_id_param` that is a field name, a `jwt` scheme with at least one claim and neither
 `iat`/`exp` nor `alg`/`typ` of its own and a life of 1 to 86 400 s, a `check` operation with no
-required parameter, and a size cap of 64 KiB. Forty-five built-ins ship in the catalog (`library/catalog/connectors/`,
+required parameter, and a size cap of 64 KiB. Forty-nine built-ins ship in the catalog (`library/catalog/connectors/`,
 [`reference/catalog.md`](../reference/catalog.md)), each file citing the platform documentation it
 was checked against and carrying a `revision`: at the engine's start, under its lock, an installed
 copy below the bundle's revision is refreshed (`Workspace::refresh_catalog_connectors`) — its id,

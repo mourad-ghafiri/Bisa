@@ -115,6 +115,14 @@ const SEGMENT_KEEP: &percent_encoding::AsciiSet = &percent_encoding::NON_ALPHANU
     .remove(b'_')
     .remove(b'~');
 
+/// One value written as `encode` says, alone — what a signer needs for a
+/// key that is part of the address. `key` names the value in a refusal.
+pub fn encoded(encode: Encode, key: &str, value: &str) -> Result<String, ConnectorError> {
+    let mut out = String::new();
+    write(encode, key, value, &mut out)?;
+    Ok(out)
+}
+
 fn write(encode: Encode, key: &str, value: &str, out: &mut String) -> Result<(), ConnectorError> {
     match encode {
         Encode::Text => out.push_str(value),

@@ -275,6 +275,84 @@ async fn connector_accounts_carry_which_fields_are_set_and_never_a_value() {
     node.shutdown().await;
 }
 
+/// A webhook-shaped connector over HTTP: its key is placed in the address.
+/// The definition validates, a prefix or a name on such a place is refused,
+/// and a check reaches the platform only at the address the key completes —
+/// while no answer of the node carries the key.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_key_in_the_address_is_validated_kept_and_sent_as_the_address() {
+    use axum::routing::get;
+    const KEY: &str = "u-1234567/h-abcdefg";
+    let app = axum::Router::new().route(
+        "/hooks/catch/u-1234567/h-abcdefg/me",
+        get(|| async { axum::Json(json!({"ok": true})) }),
+    );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let host = format!("127.0.0.1:{}", listener.local_addr().unwrap().port());
+    let _stub = tokio::spawn(async move {
+        let _served = axum::serve(listener, app).await;
+    });
+    let node = Node::start().await;
+    let mut hooked = bearer_definition(&host);
+    hooked["base_url"] = json!(format!("http://{host}/hooks/catch"));
+    hooked["auth"] = json!({"scheme": "api_key", "place": {"in": "path"}});
+    assert_eq!(
+        node.post("/connectors/validate", hooked.clone()).await,
+        json!({"ok": true, "problems": []})
+    );
+
+    // The address carries the key as it is.
+    let mut prefixed = hooked.clone();
+    prefixed["auth"]["prefix"] = json!("Token ");
+    let v = node.post("/connectors/validate", prefixed).await;
+    assert_eq!(v["ok"], false, "{v}");
+    assert_eq!(v["problems"][0]["field"], "auth.prefix", "{v}");
+    assert_eq!(
+        v["problems"][0]["text"]["id"], "problem-connector-path-key-takes-no-prefix",
+        "{v}"
+    );
+    // And the place has no name to give.
+    let mut named = hooked.clone();
+    named["auth"]["place"]["name"] = json!("hook");
+    let (status, v) = node.req("POST", "/connectors/validate", Some(named)).await;
+    assert_eq!(status, 400, "{v}");
+    assert!(
+        v["error"].as_str().is_some_and(|e| e.contains("name")),
+        "the refusal names the field the place does not have: {v}"
+    );
+
+    let created = node.post("/connectors", hooked).await;
+    assert_eq!(created["connector"]["auth"], "api_key", "{created}");
+    let row = node
+        .put(
+            "/connectors/acme/accounts",
+            json!({"label": "the hook", "secrets": {"api_key": KEY}}),
+        )
+        .await;
+    assert_eq!(row["secrets_set"], json!(["api_key"]), "{row}");
+    let aid = row["id"].as_str().unwrap().to_string();
+    let check = node
+        .post(&format!("/connectors/acme/accounts/{aid}/check"), json!({}))
+        .await;
+    assert_eq!(
+        check["state"], "connected",
+        "only the address the key completes answers: {check}"
+    );
+    for path in [
+        "/connectors".to_string(),
+        "/connectors/acme".to_string(),
+        "/connectors/acme/accounts".to_string(),
+    ] {
+        let text = node.get(&path).await.to_string();
+        assert!(
+            !text.contains("h-abcdefg") && !text.contains("u-1234567"),
+            "{path} says the key: {text}"
+        );
+    }
+    assert!(!check.to_string().contains("h-abcdefg"), "{check}");
+    node.shutdown().await;
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn validate_answers_problems_without_saving() {
     let node = Node::start().await;

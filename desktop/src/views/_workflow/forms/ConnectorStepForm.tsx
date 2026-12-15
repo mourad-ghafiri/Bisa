@@ -25,7 +25,7 @@ import { Field, ICON, Labelled, Select, Switch } from "../../../ui";
 import { TEMPLATE_HINT } from "../stepKinds.mjs";
 import { useConnectorDetail, useConnectors } from "../useConnectors";
 import { DEFAULT_ACCOUNT, UNATTENDED_HINT, UNATTENDED_LABEL, accountFromValue, accountValue, accountsNote, changes, connectorPickerHint, definitionHint, fixedValue, inputValue, operationGroups, strayAccount, strayConnector, strayOperation, strayParams, withConnector, withOperation, withParam, writeWords } from "./connectorStepModel.mjs";
-import { ConnectorOptions, ParamRows } from "./ConnectorParts";
+import { ConnectorOptions, ConnectorSelect, ParamRows } from "./ConnectorParts";
 import { JsonField } from "./JsonField";
 import { t } from "../../../i18n/l10n.mjs";
 import { rich } from "../../../i18n/rich";
@@ -70,7 +70,8 @@ export function ConnectorStepForm({ step, inputs, onChange, disabled }: { step: 
     <div className="flex flex-col gap-3">
       <div className="grid gap-3 @sm:grid-cols-2">
         <Field label={t("workflow-step-kinds-connector")} hint={connectorPickerHint({ count: connectors.rows.length, error: connectors.error })}>
-          <Select
+          <ConnectorSelect
+            rows={connectors.rows}
             className="font-mono"
             value={connector ?? ""}
             disabled={disabled}
@@ -79,7 +80,7 @@ export function ConnectorStepForm({ step, inputs, onChange, disabled }: { step: 
             <option value="">{t("workflow-connector-step-form-pick-connector")}</option>
             <ConnectorOptions rows={connectors.rows} />
             {connector !== null && notInstalled !== null && <option value={connector}>{notInstalled}</option>}
-          </Select>
+          </ConnectorSelect>
         </Field>
         <Field label={t("workflow-connector-step-form-operation")} hint={definitionHint(detail.error, operation ? operation.description : t("workflow-connector-step-form-one-connector-s-operations"))}>
           <Select

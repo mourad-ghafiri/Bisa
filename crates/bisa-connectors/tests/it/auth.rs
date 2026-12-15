@@ -78,6 +78,142 @@ async fn api_key_in_query() {
     assert_eq!(stub.calls()[0].query.as_deref(), Some("key=k-456"));
 }
 
+/// A key in the address: after the base URL's own path, before the
+/// operation's — and in no header and no query.
+#[tokio::test(flavor = "multi_thread")]
+async fn api_key_in_the_address() {
+    const HOOK: &str = "/hooks/catch/u-1234567/h-abcdefg/v1/items/1";
+    for key in [
+        "u-1234567/h-abcdefg".to_string(),
+        // The whole address, as a service hands a webhook over. The stub's
+        // own address is only known once it listens.
+        "{base}/hooks/catch/u-1234567/h-abcdefg/".to_string(),
+    ] {
+        let stub = Stub::start(vec![Canned::json("GET", HOOK, 200, json!({"ok": true}))]).await;
+        let key = key.replace("{base}", stub.base_url());
+        let client = client(MemoryCreds::with(
+            &account(),
+            Stored::default().with(Field::ApiKey, &key),
+        ));
+        let mut spec = spec(
+            &stub,
+            AuthSpec::ApiKey {
+                place: KeyPlace::Path,
+                prefix: None,
+                extra_keys: vec![],
+            },
+        );
+        spec.base_url = format!("{}/hooks/catch", stub.base_url());
+        client
+            .call(
+                &spec,
+                Some(&account()),
+                &no_account_params(),
+                &params(&[("id", "1")]),
+                &AllowAll,
+            )
+            .await
+            .unwrap();
+        let call = &stub.calls()[0];
+        assert_eq!(call.path, HOOK, "{key}");
+        assert!(call.query.is_none() && call.authorization.is_none());
+        assert!(
+            call.headers.iter().all(|(_, v)| !v.contains("h-abcdefg")),
+            "{:?}",
+            call.headers
+        );
+    }
+}
+
+/// What follows the key is the operation's path, as written: nothing for an
+/// operation with no path of its own, a slash for one whose path is `/` —
+/// with a base URL that has a path, and with one that has none.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_key_in_the_address_is_followed_by_the_operation_s_path_and_nothing_else() {
+    for (base, path, sent) in [
+        ("/services", "", "/services/T0/B0/h-abcdefg"),
+        ("/services", "/", "/services/T0/B0/h-abcdefg/"),
+        ("/services/", "", "/services/T0/B0/h-abcdefg"),
+        ("", "", "/T0/B0/h-abcdefg"),
+        ("", "/", "/T0/B0/h-abcdefg/"),
+        ("", "/slack", "/T0/B0/h-abcdefg/slack"),
+    ] {
+        let stub = Stub::start(vec![Canned::json("GET", sent, 200, json!({"ok": true}))]).await;
+        let client = client(MemoryCreds::with(
+            &account(),
+            Stored::default().with(Field::ApiKey, "T0/B0/h-abcdefg"),
+        ));
+        let mut spec = spec(
+            &stub,
+            AuthSpec::ApiKey {
+                place: KeyPlace::Path,
+                prefix: None,
+                extra_keys: vec![],
+            },
+        );
+        spec.base_url = format!("{}{base}", stub.base_url());
+        spec.path = path.into();
+        spec.params = vec![];
+        client
+            .call(
+                &spec,
+                Some(&account()),
+                &no_account_params(),
+                &params(&[]),
+                &AllowAll,
+            )
+            .await
+            .unwrap_or_else(|e| panic!("{base:?} + {path:?}: {e}"));
+        assert_eq!(stub.calls()[0].path, sent, "{base:?} + {path:?}");
+    }
+}
+
+/// An operation with no path of its own still calls the base address with
+/// the slash it always had: only a key in the address reads the difference.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_empty_path_without_a_key_in_the_address_calls_what_it_always_did() {
+    for (base, path, sent) in [("/api", "", "/api/"), ("/api", "/", "/api/"), ("", "", "/")] {
+        let stub = Stub::start(vec![Canned::json("GET", sent, 200, json!({"ok": true}))]).await;
+        let client = client(MemoryCreds::with(
+            &account(),
+            Stored::default().with(Field::Token, "t"),
+        ));
+        let mut spec = spec(&stub, AuthSpec::Bearer);
+        spec.base_url = format!("{}{base}", stub.base_url());
+        spec.path = path.into();
+        spec.params = vec![];
+        client
+            .call(
+                &spec,
+                Some(&account()),
+                &no_account_params(),
+                &params(&[]),
+                &AllowAll,
+            )
+            .await
+            .unwrap_or_else(|e| panic!("{base:?} + {path:?}: {e}"));
+        assert_eq!(stub.calls()[0].path, sent, "{base:?} + {path:?}");
+    }
+}
+
+/// A key that cannot be part of an address never leaves this machine.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_key_no_address_can_carry_sends_nothing() {
+    let (stub, out) = call_with(
+        AuthSpec::ApiKey {
+            place: KeyPlace::Path,
+            prefix: None,
+            extra_keys: vec![],
+        },
+        Stored::default().with(Field::ApiKey, "https://elsewhere.example/hooks/h-abcdefg"),
+    )
+    .await;
+    let err = out.unwrap_err();
+    assert!(matches!(err, ConnectorError::NotAuthenticated(_)), "{err}");
+    assert!(!err.to_string().contains("h-abcdefg"), "{err}");
+    assert!(stub.calls().is_empty());
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn bearer() {
     let (stub, out) = call_with(

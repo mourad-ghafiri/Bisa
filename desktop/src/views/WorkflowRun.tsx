@@ -36,6 +36,7 @@ import { YourMoveBand, scrollToYourMove } from "./_goal/YourMoveBand";
 import { readKey } from "./_work/keptReadsModel.mjs";
 import { forgetRead } from "./_work/keptReadsStore";
 import { useAsync } from "./_work/useAsync";
+import { ConnectorIndexProvider } from "./_workflow/connectorIndex";
 import { Designer } from "./_workflow/Designer";
 import { keptSelection } from "./_workflow/designerMemoryModel.mjs";
 import { stepOf, stepSelection } from "./_workflow/selectionModel.mjs";
@@ -120,7 +121,7 @@ export default function WorkflowRun({ id }: { id: string }) {
   const selected = keptSelection(picked, run.workflow.steps);
   const busy = runVerbs.busy(run.id);
 
-  return (
+  const screen = (
     <div ref={root} className="flex h-full min-h-0 flex-col">
       <PageHeader
         className="shrink-0 border-b border-border"
@@ -194,4 +195,6 @@ export default function WorkflowRun({ id }: { id: string }) {
       </div>
     </div>
   );
+  // One read of the connectors installed here for the whole screen: a step's row and its card on the map ask it which mark they wear.
+  return <ConnectorIndexProvider>{screen}</ConnectorIndexProvider>;
 }

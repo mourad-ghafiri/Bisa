@@ -2124,6 +2124,9 @@ export type KeyPlace =
   | {
       name: string;
       in: "query";
+    }
+  | {
+      in: "path";
     };
 /**
  * The secret fields an account may hold; which ones a scheme needs is
@@ -12116,6 +12119,12 @@ export interface StripStep {
    * The step kind's wire word (`agent`, `human`, ...).
    */
   kind: string;
+  /**
+   * The connector a `connector` step names, when it names one — so a row
+   * drawn from the strip alone, a goal's plan before its run, can say
+   * which platform the step calls.
+   */
+  connector?: ConnectorId | null;
   state: StepState;
   [k: string]: unknown;
 }

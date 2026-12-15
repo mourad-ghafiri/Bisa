@@ -668,6 +668,10 @@ pub struct StripStep {
     pub name: String,
     /// The step kind's wire word (`agent`, `human`, ...).
     pub kind: String,
+    /// The connector a `connector` step names, when it names one — so a row
+    /// drawn from the strip alone, a goal's plan before its run, can say
+    /// which platform the step calls.
+    pub connector: Option<bisa_core::ConnectorId>,
     pub state: bisa_core::StepState,
 }
 
@@ -705,6 +709,10 @@ impl RunStrip {
                 id: s.id.clone(),
                 name: s.name.clone(),
                 kind: s.kind.as_str().to_string(),
+                connector: match &s.kind {
+                    bisa_core::StepKind::Connector { connector, .. } => connector.clone(),
+                    _ => None,
+                },
                 state: state_of(&s.id),
             })
             .collect();
@@ -5440,6 +5448,90 @@ mod strip_tests {
             failure.error.as_deref(),
             Some("{steps.build.output.summary} has no value in this run: step `build` yielded `ok` and no `summary`")
         );
+    }
+
+    /// A row of the strip says which connector a `connector` step names —
+    /// the ghost of a draft's definition as a run's own rows — so a goal's
+    /// plan can show which platform a step calls before any run holds the
+    /// workflow. A step of another kind names none, and neither does a
+    /// connector step whose connector is not chosen yet.
+    #[test]
+    fn a_strip_row_names_the_connector_its_step_calls() {
+        let sid = |s: &str| bisa_core::StepId::new(s).unwrap();
+        let step = |id: &str, kind: StepKind, then: &[&str]| Step {
+            id: sid(id),
+            name: id.into(),
+            kind,
+            then: then.iter().map(|t| bisa_core::Flow::to(sid(t))).collect(),
+            boundaries: vec![],
+            join: Join::All,
+            on_fail: OnFail::Fail,
+            retries: 0,
+            max_visits: 3,
+            position: None,
+        };
+        let calls = |connector: Option<&str>| StepKind::Connector {
+            connector: connector.map(|c| bisa_core::ConnectorId::new(c).unwrap()),
+            operation: None,
+            account: None,
+            params: Default::default(),
+            output_schema: None,
+            unattended: false,
+        };
+        let workflow = Workflow {
+            id: "01BX5ZZKBKACTAV9WEVGEMMVRZ".parse().unwrap(),
+            name: "Hand-over".into(),
+            description: String::new(),
+            inputs: vec![],
+            steps: vec![
+                step(
+                    "confirm",
+                    StepKind::Approval { prompt: "?".into() },
+                    &["hand-over"],
+                ),
+                step("hand-over", calls(Some("zapier")), &["unchosen"]),
+                step("unchosen", calls(None), &[]),
+            ],
+            origin: bisa_core::WorkflowOrigin::Workspace,
+            author: bisa_core::PrincipalId::new("ab".repeat(32)).unwrap(),
+            tags: Default::default(),
+            revision: 1,
+            archived: None,
+            decision_making: false,
+            created_at: 0,
+        };
+        let named = |strip: &RunStrip| -> Vec<Option<String>> {
+            strip
+                .steps
+                .iter()
+                .map(|s| s.connector.as_ref().map(|c| c.to_string()))
+                .collect()
+        };
+        let wanted = vec![None, Some("zapier".to_string()), None];
+
+        // A draft: the chosen definition, ghosted.
+        let ghost = RunStrip::from_parts(None, Some(&workflow));
+        assert!(ghost.run.is_none());
+        assert_eq!(named(&ghost), wanted);
+        // On the wire the row carries it under `connector`, beside its kind.
+        let json = serde_json::to_value(&ghost).unwrap();
+        assert_eq!(json["steps"][1]["kind"], "connector");
+        assert_eq!(json["steps"][1]["connector"], "zapier");
+        assert!(json["steps"][0]["connector"].is_null());
+        assert!(json["steps"][2]["connector"].is_null());
+
+        // A run: its own copy of the workflow says the same.
+        let run = WorkflowRun::new(
+            "01ARZ3NDEKTSV4RRFFQ69G5FAV".parse().unwrap(),
+            bisa_core::RunScope::Goal {
+                goal: "01ARZ3NDEKTSV4RRFFQ69G5FAW".parse().unwrap(),
+            },
+            workflow,
+            Default::default(),
+            bisa_core::RunEntry::by_hand(),
+            0,
+        );
+        assert_eq!(named(&RunStrip::from_parts(Some(&run), None)), wanted);
     }
 
     /// The server view flattens a strict record beside its health and is

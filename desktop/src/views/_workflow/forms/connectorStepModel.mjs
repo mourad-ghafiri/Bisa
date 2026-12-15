@@ -177,7 +177,7 @@ export function operationGroups(operations) {
 /**
  * The connectors installed here as a picker groups them, by name: those
  * this machine holds an account for — a step naming one can run — then the
- * rest. Forty-five in one run is a list nobody reads.
+ * rest. Forty-nine in one run is a list nobody reads.
  * @template {{name?: string, id: string, accounts?: number}} C
  * @param {readonly C[]} rows
  * @returns {{ready: C[], rest: C[]}}

@@ -37,6 +37,9 @@ test("the canvas reports every pick through xyflow's own listener, marks selecte
   const canvas = src("ui/FlowCanvas.tsx");
   assert.ok(canvas.includes("onSelectionChange={handleSelection}") && !canvas.includes("onNodeClick") && !canvas.includes("onPaneClick"), "one source for the selection: the listener, never a node click alone");
   assert.ok(canvas.includes("if (!ready.current) return;") && canvas.includes("if (samePick(pick, pickRef.current)) return;"), "the mount's call and the echo of the props are no pick");
+  // A mount React replays (StrictMode, in development) makes xyflow's mount call again: `ready` left standing took it for the person
+  // clearing the selection, and a designer opened on a remembered step chased its own echo until React gave up.
+  assert.match(canvas, /ready\.current = true;\s*return \(\) => \{\s*ready\.current = false;\s*\};\s*\}, \[\]\);/, "the canvas forgets it is ready when its effects are torn down, so a replayed mount's call is no pick either");
   assert.ok(canvas.includes("selected: e.selected,"), "an edge carries its selection to the mirror");
   assert.ok(canvas.includes('mod && !e.shiftKey && e.key.toLowerCase() === "d"'), "Mod+Shift+D is a keymap chord, not a duplicate");
   const escape = canvas.slice(canvas.indexOf('if (e.key === "Escape") {'), canvas.indexOf("if (readOnly) return;"));

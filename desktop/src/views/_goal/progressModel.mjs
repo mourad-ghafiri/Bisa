@@ -41,6 +41,8 @@ function rowOf(step, record, current, now) {
     id: step.id,
     name: step.name || step.id,
     kind: step.kind,
+    // The connector a connector step calls, for the mark its row wears; no other kind calls one.
+    connector: step.kind === "connector" ? (step.connector ?? null) : null,
     state,
     holder: stepHolder(step.kind, state.state, until),
     startedAt: started,
@@ -80,14 +82,14 @@ export function progressRows(run, strip, now = Math.floor(Date.now() / 1000)) {
       .filter((s) => !NOT_WORK.has(s.kind))
       .map((s) =>
         rowOf(
-          { id: s.id, name: s.name, kind: s.kind, until: s.kind === "wait" ? s.until : undefined, shape: s },
+          { id: s.id, name: s.name, kind: s.kind, connector: s.connector, until: s.kind === "wait" ? s.until : undefined, shape: s },
           run.steps?.[s.id] ?? null,
           current.has(s.id),
           now,
         ),
       );
   }
-  return (strip?.steps ?? []).filter((s) => !NOT_WORK.has(s.kind)).map((s) => rowOf({ id: s.id, name: s.name, kind: s.kind, shape: null }, null, current.has(s.id), now));
+  return (strip?.steps ?? []).filter((s) => !NOT_WORK.has(s.kind)).map((s) => rowOf({ id: s.id, name: s.name, kind: s.kind, connector: s.connector, shape: null }, null, current.has(s.id), now));
 }
 
 /**

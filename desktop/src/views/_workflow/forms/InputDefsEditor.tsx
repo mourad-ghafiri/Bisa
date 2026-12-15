@@ -12,6 +12,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { InputDef } from "../../../types";
 import { Button, Checkbox, ICON, Select, TextInput, useCommitOnUnmount } from "../../../ui";
 import { useConnectors } from "../useConnectors";
+import { ConnectorSelect } from "./ConnectorParts";
 import { INPUT_KINDS, idProblem, idProblemWords, inputKindWords, nextInputName, optionsFrom, optionsText } from "../workflowForm.mjs";
 import { t as tr } from "../../../i18n/l10n.mjs";
 
@@ -236,7 +237,8 @@ function InputRow({
       <div className="mt-1.5 flex flex-wrap items-center gap-3">
         <Checkbox label={tr("workflow-input-defs-editor-required")} checked={i.required === true} disabled={disabled} onChange={(required) => onPatch({ required })} />
         {i.kind === "account" && (
-          <Select
+          <ConnectorSelect
+            rows={connectors.rows}
             value={i.connector ?? ""}
             aria-label={tr("workflow-input-defs-editor-account-connector")}
             disabled={disabled}
@@ -247,7 +249,7 @@ function InputRow({
               <option key={c.id} value={c.id}>{tr("workflow-input-defs-editor-account", { c: c.name })}</option>
             ))}
             {i.connector && !connectors.rows.some((c) => c.id === i.connector) && <option value={i.connector}>{tr("workflow-input-defs-editor-not-installed-here", { connector: i.connector })}</option>}
-          </Select>
+          </ConnectorSelect>
         )}
         {i.kind === "choice" && <OptionsField options={i.options} disabled={disabled} onCommit={(options) => onPatch({ options } as Partial<InputDef>)} />}
         {(i.kind === "text" || i.kind === "number" || i.kind === "choice") && (

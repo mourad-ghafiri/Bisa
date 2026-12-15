@@ -88,6 +88,7 @@ test("the panel's doors are the model's: a flow remembered and landed by the row
   assert.ok(panel.includes("readOnly={busy !== null}") && panel.includes("setParseError(null);") && panel.includes("if (text !== opened) setLeaving(true);") && panel.includes('role="status" aria-live="polite"'), "the editor holds its text while the node reads it, drops a stale parse error, asks before losing what was typed, and announces what was found");
   assert.ok(panel.includes("filterConnectors(connectors.rows, query)") && panel.includes("connectorFacts(row).map("), "the list is searched, and a card's facts are set apart");
   assert.ok(panel.includes("secretWhat(auth, f)") && panel.includes("secretLabel(auth, f)") && !panel.includes(".toLowerCase()"), "the secret input's noun is the field's own message — a further key's, the definition's own name for it");
+  assert.ok(panel.includes("hint={secretHint(auth, f)}"), "the line under a secret field is the model's: a webhook's address is pasted whole");
   const checkAll = panel.slice(panel.indexOf("const checkAll = async"), panel.indexOf("const checkable ="));
   assert.ok(checkAll.indexOf('setPass({ phase: "reading", done: 0, total: 0 })') < checkAll.indexOf("api.connector(row.id)"), "held from the first read");
   assert.ok(checkAll.includes("} else unread += 1;") && checkAll.includes("checkAllReport({ queued, unread, failed })"), "what did not answer and what could not be read are one sentence");
@@ -102,7 +103,7 @@ test("the designer's connector pickers say what a step holds and the machine no 
   const step = src("../views/_workflow/forms/ConnectorStepForm.tsx");
   const start = src("../views/_workflow/forms/StartStepForm.tsx");
   for (const form of [step, start]) {
-    assert.ok(form.includes('import { ConnectorOptions, ParamRows } from "./ConnectorParts";') && form.includes("<ParamRows declared={declared} stray={stray} params={params} disabled={disabled} onParam={setParam} />") && form.includes("<ConnectorOptions rows={connectors.rows} />"), "one set of parameter rows and one connector picker, shared by the step and the poll");
+    assert.ok(form.includes('import { ConnectorOptions, ConnectorSelect, ParamRows } from "./ConnectorParts";') && form.includes("<ParamRows declared={declared} stray={stray} params={params} disabled={disabled} onParam={setParam} />") && /<ConnectorSelect\s+rows=\{connectors\.rows\}/.test(form) && form.includes("<ConnectorOptions rows={connectors.rows} />"), "one set of parameter rows and one connector picker, shared by the step and the poll");
     assert.ok(form.includes("strayAccount(") && form.includes("{notAnAccount !== null && <option value={accountValue("), "a lost account is named in the picker");
     assert.ok(form.includes("connectorPickerHint({ count: connectors.rows.length, error: connectors.error })"), "a list that could not be read says so");
     assert.ok(form.includes("definitionHint(detail.error,"), "a definition that could not be read says so under the operation");
@@ -110,6 +111,9 @@ test("the designer's connector pickers say what a step holds and the machine no 
     assert.ok(form.includes("const stray = def ? strayParams(params, declared) : [];"), "a stray is judged against a definition read");
   }
   const parts = src("../views/_workflow/forms/ConnectorParts.tsx");
+  // The picker wears the mark of the connector it holds, and what a Field hands its control still reaches the <select>.
+  assert.ok(parts.includes("const held = rows.find((row) => row.id === value);") && parts.includes("{held ? <ConnectorMark origin={held.origin} name={held.name} /> : <ICON.connector") && parts.includes('<Select value={value} className={cn("min-w-0 flex-1", className)} {...rest}>'), "one picker: its mark from the row it holds, the plug for none, every other prop the select's");
+  assert.ok(src("../views/_workflow/forms/InputDefsEditor.tsx").includes("<ConnectorSelect\n            rows={connectors.rows}"), "an account input's connector is picked through the same picker");
   assert.ok(!step.includes("function TemplateField(") && parts.includes('import { TemplateField } from "./TemplateField";'), "the field lives in its own file, and the shared rows draw it");
   assert.ok(parts.includes("onCommit={(v) => onParam(p.name, v)}") && !start.includes("withParam(params, p.name, e.target.value)"), "a parameter is committed on blur or Enter — a poll's is no longer rewritten on every keystroke");
   assert.ok(parts.includes("isRequired(p) && <Chip") && parts.includes('p.kind === "path"'), "*required* is what a person must fill, and a path says what it is");

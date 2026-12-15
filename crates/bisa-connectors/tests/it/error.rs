@@ -234,6 +234,105 @@ async fn an_answer_never_carries_the_secret_the_call_was_made_with() {
     );
 }
 
+/// A key in the address is the address: a platform that names the path it
+/// was called on, or only the hook in it, names the secret. Neither the
+/// answer nor the error carries it — whole, or part by part.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_key_in_the_address_reaches_no_answer_and_no_error() {
+    const KEY: &str = "u-1234567/h-abcdefg";
+    const HOOK: &str = "/hooks/catch/u-1234567/h-abcdefg/v1/items/1";
+    let in_the_address = |stub: &Stub| {
+        let mut spec = spec(
+            stub,
+            AuthSpec::ApiKey {
+                place: KeyPlace::Path,
+                prefix: None,
+                extra_keys: vec![],
+            },
+        );
+        spec.base_url = format!("{}/hooks/catch", stub.base_url());
+        spec
+    };
+    let creds = MemoryCreds::with(&account(), Stored::default().with(Field::ApiKey, KEY));
+    let client = client(creds);
+
+    let stub = Stub::start(vec![Canned::json(
+        "GET",
+        HOOK,
+        200,
+        json!({"called": HOOK, "hook": "h-abcdefg", "of": "u-1234567", "status": "success"}),
+    )])
+    .await;
+    let out = client
+        .call(
+            &in_the_address(&stub),
+            Some(&account()),
+            &no_account_params(),
+            &params(&[("id", "1")]),
+            &AllowAll,
+        )
+        .await
+        .unwrap();
+    let text = format!("{} / {}", out.selected, out.body);
+    assert!(
+        !text.contains("h-abcdefg") && !text.contains("u-1234567"),
+        "{text}"
+    );
+    assert!(text.contains("success"), "{text}");
+
+    for (status, message) in [
+        (404, format!("no hook at {HOOK}")),
+        (410, "the hook h-abcdefg is off".to_string()),
+        (500, "u-1234567 cannot be served".to_string()),
+    ] {
+        let stub = Stub::start(vec![Canned::json(
+            "GET",
+            HOOK,
+            status,
+            json!({"message": message}),
+        )])
+        .await;
+        let err = client
+            .call(
+                &in_the_address(&stub),
+                Some(&account()),
+                &no_account_params(),
+                &params(&[("id", "1")]),
+                &AllowAll,
+            )
+            .await
+            .unwrap_err();
+        let text = format!("{err} / {err:?}");
+        assert!(
+            !text.contains("h-abcdefg") && !text.contains("u-1234567"),
+            "{text}"
+        );
+        assert!(text.contains("«redacted»"), "{text}");
+    }
+
+    // And a host that answers nothing: the transport's word carries no address.
+    let stub = Stub::start(vec![]).await;
+    let mut dead = in_the_address(&stub);
+    dead.base_url = "http://127.0.0.1:1/hooks/catch".into();
+    dead.hosts = vec!["127.0.0.1:1".into()];
+    dead.timeout = std::time::Duration::from_secs(2);
+    let err = client
+        .call(
+            &dead,
+            Some(&account()),
+            &no_account_params(),
+            &params(&[("id", "1")]),
+            &AllowAll,
+        )
+        .await
+        .unwrap_err();
+    let text = format!("{err} / {err:?}");
+    assert!(
+        !text.contains("h-abcdefg") && !text.contains("u-1234567"),
+        "{text}"
+    );
+}
+
 fn spec_for_error(stub: &Stub) -> bisa_connectors::spec::CallSpec {
     spec(
         stub,

@@ -113,8 +113,8 @@ fn is_zero_u32(n: &u32) -> bool {
 pub enum AuthScheme {
     /// An open API, or one the account's parameters address by themselves.
     None,
-    /// A key sent in a header or a query parameter, with an optional prefix
-    /// before it (`Token `, `Bot `).
+    /// A key sent in a header, in a query parameter — each with an optional
+    /// prefix before it (`Token `, `Bot `) — or in the address itself.
     ApiKey {
         place: KeyPlace,
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -359,24 +359,39 @@ impl JwtAlg {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields, tag = "in", rename_all = "snake_case")]
 pub enum KeyPlace {
-    Header { name: String },
-    Query { name: String },
+    Header {
+        name: String,
+    },
+    Query {
+        name: String,
+    },
+    /// In the address itself: the key is the first part of the path, right
+    /// after the base URL's own and before an operation's. It is what a
+    /// webhook's address is — the path is the secret — and it is sent as it
+    /// is, each part encoded: no prefix goes before it.
+    // Braced, not a unit: serde refuses an unknown field on a struct variant
+    // of a tagged enum and lets one through on a unit — and a `name` this
+    // place does not have must be refused like any other stray field.
+    Path {},
 }
 
 impl KeyPlace {
-    /// The header's or the query pair's name, as written.
-    pub fn name(&self) -> &str {
+    /// The header's or the query pair's name, as written; a key in the
+    /// address has none.
+    pub fn name(&self) -> Option<&str> {
         match self {
-            KeyPlace::Header { name } | KeyPlace::Query { name } => name,
+            KeyPlace::Header { name } | KeyPlace::Query { name } => Some(name),
+            KeyPlace::Path {} => None,
         }
     }
 
     /// The place as one word two keys cannot share: a header's name
-    /// whatever its case, a query pair's as written.
+    /// whatever its case, a query pair's as written, the address itself.
     fn slot(&self) -> String {
         match self {
             KeyPlace::Header { name } => format!("header:{}", name.to_ascii_lowercase()),
             KeyPlace::Query { name } => format!("query:{name}"),
+            KeyPlace::Path {} => "path".into(),
         }
     }
 }
@@ -1815,16 +1830,21 @@ impl Connector {
             }
         }
         if let AuthScheme::ApiKey {
-            place, extra_keys, ..
+            place,
+            prefix,
+            extra_keys,
         } = &self.auth
         {
-            let name = match place {
-                KeyPlace::Header { name } | KeyPlace::Query { name } => name,
-            };
-            if name.trim().is_empty() {
+            if place.name().is_some_and(|name| name.trim().is_empty()) {
                 push(
                     "auth.place",
                     crate::text!("problem-connector-key-s-header-query-name-empty"),
+                );
+            }
+            if matches!(place, KeyPlace::Path {}) && prefix.is_some() {
+                push(
+                    "auth.prefix",
+                    crate::text!("problem-connector-path-key-takes-no-prefix"),
                 );
             }
             // Each further key: a field of its own, a name a person reads,
@@ -1872,15 +1892,22 @@ impl Connector {
                             name = format!("{name:?}")
                         ),
                     ),
+                    KeyPlace::Path {} if key.prefix.is_some() => push(
+                        "auth.extra_keys",
+                        crate::text!("problem-connector-path-key-takes-no-prefix"),
+                    ),
                     place => {
                         let slot = place.slot();
                         if places.contains(&slot) {
                             push(
                                 "auth.extra_keys",
-                                crate::text!(
-                                    "problem-connector-extra-key-place-twice",
-                                    name = place.name().to_string()
-                                ),
+                                match place.name() {
+                                    Some(name) => crate::text!(
+                                        "problem-connector-extra-key-place-twice",
+                                        name = name.to_string()
+                                    ),
+                                    None => crate::text!("problem-connector-two-keys-in-address"),
+                                },
                             );
                         }
                         places.push(slot);
@@ -3625,6 +3652,98 @@ mod tests {
             vec![],
             "a header and a query pair of one name are two places"
         );
+        // A second key may be the one in the address — once, and as it is.
+        assert_eq!(
+            with(vec![key(SecretField::AppKey, "Hook", KeyPlace::Path {})]),
+            vec![]
+        );
+        let twice = with(vec![
+            key(SecretField::AppKey, "Hook", KeyPlace::Path {}),
+            key(SecretField::Token, "Other hook", KeyPlace::Path {}),
+        ]);
+        assert_eq!(fields(&twice), vec!["auth.extra_keys"]);
+        assert_eq!(
+            twice[0].text.to_string(),
+            "two keys are placed in the address; an address carries one"
+        );
+        let prefixed = with(vec![ExtraKey {
+            prefix: Some("Bot ".into()),
+            ..key(SecretField::AppKey, "Hook", KeyPlace::Path {})
+        }]);
+        assert_eq!(fields(&prefixed), vec!["auth.extra_keys"]);
+        assert_eq!(
+            prefixed[0].text.to_string(),
+            "a key in the address takes no prefix: the address carries the key as it is"
+        );
+    }
+
+    /// A key in the address is a place of its own: it reads and writes as
+    /// one word, has no name, takes no prefix, and an address carries one.
+    #[test]
+    fn a_key_may_be_placed_in_the_address() {
+        let scheme: AuthScheme = serde_json::from_value(serde_json::json!({
+            "scheme": "api_key",
+            "place": {"in": "path"}
+        }))
+        .unwrap();
+        assert_eq!(
+            scheme,
+            AuthScheme::ApiKey {
+                place: KeyPlace::Path {},
+                prefix: None,
+                extra_keys: vec![],
+            }
+        );
+        assert_eq!(
+            serde_json::to_value(&scheme).unwrap(),
+            serde_json::json!({"scheme": "api_key", "place": {"in": "path"}})
+        );
+        // As a definition file writes it.
+        let from_toml: AuthScheme =
+            toml::from_str("scheme = \"api_key\"\nplace = { in = \"path\" }\n").unwrap();
+        assert_eq!(from_toml, scheme);
+        // A place with no name takes none.
+        assert!(serde_json::from_value::<KeyPlace>(
+            serde_json::json!({"in": "path", "name": "hook"})
+        )
+        .is_err());
+        assert_eq!(KeyPlace::Path {}.name(), None);
+        assert_eq!(
+            KeyPlace::Header {
+                name: "X-Key".into()
+            }
+            .name(),
+            Some("X-Key")
+        );
+        // It holds the first key's field, like any other place.
+        assert_eq!(scheme.fields(), vec![SecretField::ApiKey]);
+
+        let mut c = connector();
+        c.auth = scheme;
+        assert_eq!(c.validate(), vec![]);
+        c.auth = AuthScheme::ApiKey {
+            place: KeyPlace::Path {},
+            prefix: Some("Token ".into()),
+            extra_keys: vec![],
+        };
+        let problems = c.validate();
+        assert_eq!(fields(&problems), vec!["auth.prefix"]);
+        assert_eq!(
+            problems[0].text.to_string(),
+            "a key in the address takes no prefix: the address carries the key as it is"
+        );
+        // The first key in the address, and a second one beside it there.
+        c.auth = AuthScheme::ApiKey {
+            place: KeyPlace::Path {},
+            prefix: None,
+            extra_keys: vec![ExtraKey {
+                secret: SecretField::AppKey,
+                label: "Second hook".into(),
+                place: KeyPlace::Path {},
+                prefix: None,
+            }],
+        };
+        assert_eq!(fields(&c.validate()), vec!["auth.extra_keys"]);
     }
 
     fn client_credentials() -> AuthScheme {

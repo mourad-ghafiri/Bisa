@@ -14,6 +14,8 @@ export { ICON, GOAL_STATUS_ICON, RUN_STATUS_ICON, STEP_KIND_ICON, STEP_STATE_ICO
 export { HARNESS_MARK, harnessMark } from "./harnessMarks";
 export { PlatformMark } from "./PlatformMark";
 export { GitMark } from "./GitMark";
+export { ConnectorMark } from "./ConnectorMark";
+export type { ConnectorMarkProps } from "./ConnectorMark";
 export type { Mark, MarkProps } from "./harnessMarks";
 export type { MarkId } from "./harnessMarkModel.mjs";
 export type { IconName, LucideIcon } from "./icons";

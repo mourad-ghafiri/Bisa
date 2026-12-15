@@ -38,8 +38,16 @@ impl Method {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(tag = "in", rename_all = "snake_case")]
 pub enum KeyPlace {
-    Header { name: String },
-    Query { name: String },
+    Header {
+        name: String,
+    },
+    Query {
+        name: String,
+    },
+    /// In the address itself: the key is the first part of the path, right
+    /// after the base URL's own and before the operation's — a webhook's
+    /// address, whose path is the secret.
+    Path,
 }
 
 /// How an account proves itself to the platform.
@@ -48,8 +56,8 @@ pub enum KeyPlace {
 pub enum AuthSpec {
     /// No credential at all — a public API, or a loopback service.
     None,
-    /// A key in a header or a query parameter; `prefix` is written verbatim
-    /// before the key (`"Token "`).
+    /// A key in a header, a query parameter or the address; `prefix` is
+    /// written verbatim before the key (`"Token "`).
     ApiKey {
         place: KeyPlace,
         #[serde(default, skip_serializing_if = "Option::is_none")]

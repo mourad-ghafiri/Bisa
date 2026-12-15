@@ -54,6 +54,18 @@ function extraKeys(auth) {
   return Array.isArray(auth.extra_keys) ? auth.extra_keys : [];
 }
 
+/**
+ * Whether a key of a key scheme is sent as part of the address — a webhook's
+ * shape (`place = { in = "path" }`), where the address is the secret: the
+ * first key by the scheme's own place, a further key by its own. A scheme
+ * known by its word alone says nothing of its place.
+ */
+export function keyInAddress(auth, field) {
+  if (!auth || typeof auth === "string" || auth.scheme !== "api_key") return false;
+  const place = field === "api_key" ? auth.place : extraKeys(auth).find((k) => k.secret === field)?.place;
+  return place?.in === "path";
+}
+
 /** The fields a scheme cannot work without — every key of a key scheme. */
 export function requiredSecrets(auth) {
   return [...(REQUIRED_SECRETS_BY_SCHEME[schemeWord(auth)] ?? []), ...extraKeys(auth).map((k) => k.secret)];
@@ -110,15 +122,32 @@ export const SECRET_FIELD_WHAT = Object.freeze({
 
 /**
  * A field's label in the account's form: a further key's is the definition's
- * own — the platform's name for it — any other the desktop's word.
+ * own — the platform's name for it — a first key the address carries is the
+ * webhook's address, any other the desktop's word.
  */
 export function secretLabel(auth, field) {
-  return extraKeys(auth).find((k) => k.secret === field)?.label || (SECRET_FIELD_LABEL[field] ?? field);
+  const own = extraKeys(auth).find((k) => k.secret === field)?.label;
+  if (own) return own;
+  return keyInAddress(auth, field) ? t("settings-connectors-webhook-address") : (SECRET_FIELD_LABEL[field] ?? field);
 }
 
-/** The noun a sentence names a field by: a further key's own name, else the desktop's noun. */
+/** The noun a sentence names a field by: a further key's own name, a webhook's address, else the desktop's noun. */
 export function secretWhat(auth, field) {
-  return extraKeys(auth).find((k) => k.secret === field)?.label || (SECRET_FIELD_WHAT[field] ?? field);
+  const own = extraKeys(auth).find((k) => k.secret === field)?.label;
+  if (own) return own;
+  return keyInAddress(auth, field) ? t("settings-connectors-what-webhook-address") : (SECRET_FIELD_WHAT[field] ?? field);
+}
+
+/**
+ * The line under a secret field: what to paste, where it is kept. A PEM
+ * block is pasted whole; a key the address carries is the address the
+ * service handed over, whole — nobody should have to cut it; any other is
+ * the keystore's sentence alone.
+ */
+export function secretHint(auth, field) {
+  if (isMultilineSecret(field)) return t("settings-connectors-panel-paste-whole-pem-block-begin-end");
+  if (keyInAddress(auth, field)) return t("settings-connectors-panel-paste-whole-address");
+  return t("settings-connectors-panel-stored-keystore-machine-never-shown-back");
 }
 
 /**
@@ -255,8 +284,8 @@ export function filterConnectors(rows, query) {
 
 /**
  * Whether a connector's card opens by itself: where this machine holds an
- * account, there is a health to see. The rest stay a line each — forty-five
- * definitions are a list to scan, not forty-five forms — and a card's detail
+ * account, there is a health to see. The rest stay a line each — forty-nine
+ * definitions are a list to scan, not forty-nine forms — and a card's detail
  * is read when it opens, never before.
  * @param {{accounts?: number}} row
  */

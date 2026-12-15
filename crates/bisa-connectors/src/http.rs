@@ -11,7 +11,8 @@ use std::time::Duration;
 use url::Url;
 
 /// A request ready to send. Its `Debug` hides every credential-carrying
-/// header and query pair, so a request can be logged without leaking.
+/// header, query pair and part of the path, so a request can be logged
+/// without leaking.
 #[derive(Clone)]
 pub struct Request {
     pub method: Method,
@@ -23,6 +24,13 @@ pub struct Request {
     pub hidden_headers: Vec<String>,
     /// The query parameters carrying a credential — hidden in `Debug`.
     pub secret_query: Vec<String>,
+    /// How much of the URL's path is the base URL's own: where a key placed
+    /// in the address goes — right after it, before the operation's path
+    /// ([`Request::carry_in_path`]). Nothing for a request no base built.
+    base_path_len: usize,
+    /// The path as it may be shown, once a key was written into the real
+    /// one — what `Debug` says in its place.
+    shown_path: Option<String>,
 }
 
 impl Request {
@@ -35,6 +43,8 @@ impl Request {
             timeout,
             hidden_headers: vec!["authorization".into()],
             secret_query: Vec::new(),
+            base_path_len: 0,
+            shown_path: None,
         }
     }
 
@@ -45,12 +55,55 @@ impl Request {
             .map(|(_, v)| v.as_str())
     }
 
-    /// The URL with a credential-carrying query value replaced by `…`.
-    pub fn shown_url(&self) -> String {
-        if self.secret_query.is_empty() {
-            return self.url.to_string();
+    /// The same request, told how much of its path is the base URL's own.
+    /// The builder says it (`request::build_request`); a request nothing
+    /// built keeps a key placed in the address at the front of its path.
+    pub fn with_base_path_len(mut self, len: usize) -> Self {
+        self.base_path_len = len;
+        self
+    }
+
+    /// The path cut where a key placed in the address goes: the base URL's
+    /// own, less the slash that may end it, and the operation's. A URL's
+    /// path is percent-encoded ASCII, so any length within it is a boundary.
+    fn path_parts(&self) -> (&str, &str) {
+        let path = self.url.path();
+        let (base, rest) = path.split_at(self.base_path_len.min(path.len()));
+        (base.trim_end_matches('/'), rest)
+    }
+
+    /// The address a key in the path follows — the origin and the base
+    /// URL's own path, with the slash that ends them.
+    pub fn base_address(&self) -> String {
+        let (base, _) = self.path_parts();
+        format!("{}{base}/", self.url.origin().ascii_serialization())
+    }
+
+    /// Write `tail` — a key as an address carries it, each part already
+    /// encoded — into the path right after the base URL's own, and show `…`
+    /// in its place from here on. `false`, and nothing written, when a key
+    /// is there already: the first one's hiding would show the second.
+    pub fn carry_in_path(&mut self, tail: &str) -> bool {
+        if self.shown_path.is_some() {
+            return false;
         }
+        let (base, rest) = self.path_parts();
+        let (real, shown) = (format!("{base}/{tail}{rest}"), format!("{base}/…{rest}"));
+        self.url.set_path(&real);
+        self.shown_path = Some(shown);
+        true
+    }
+
+    /// The URL with a credential-carrying query value, and a key written
+    /// into the path, each replaced by `…`.
+    pub fn shown_url(&self) -> String {
         let mut shown = self.url.clone();
+        if let Some(path) = &self.shown_path {
+            shown.set_path(path);
+        }
+        if self.secret_query.is_empty() {
+            return shown.to_string();
+        }
         let pairs: Vec<(String, String)> = self
             .url
             .query_pairs()

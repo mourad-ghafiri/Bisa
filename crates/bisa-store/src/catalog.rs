@@ -215,6 +215,10 @@ const CATALOG_CONNECTORS: &[(&str, &str)] = &[
         include_str!("../../../library/catalog/connectors/calendly.toml"),
     ),
     (
+        "camunda",
+        include_str!("../../../library/catalog/connectors/camunda.toml"),
+    ),
+    (
         "clickup",
         include_str!("../../../library/catalog/connectors/clickup.toml"),
     ),
@@ -299,6 +303,14 @@ const CATALOG_CONNECTORS: &[(&str, &str)] = &[
         include_str!("../../../library/catalog/connectors/monday.toml"),
     ),
     (
+        "n8n",
+        include_str!("../../../library/catalog/connectors/n8n.toml"),
+    ),
+    (
+        "n8n-webhook",
+        include_str!("../../../library/catalog/connectors/n8n-webhook.toml"),
+    ),
+    (
         "notion",
         include_str!("../../../library/catalog/connectors/notion.toml"),
     ),
@@ -365,6 +377,10 @@ const CATALOG_CONNECTORS: &[(&str, &str)] = &[
     (
         "youtube",
         include_str!("../../../library/catalog/connectors/youtube.toml"),
+    ),
+    (
+        "zapier",
+        include_str!("../../../library/catalog/connectors/zapier.toml"),
     ),
     (
         "zendesk",
@@ -2628,11 +2644,11 @@ mod bundle_tests {
         }
     }
 
-    /// The built-in connectors, by slug: one per platform the plan names.
-    /// Pinned so a file added or dropped is noticed here, not on a user's
-    /// machine.
+    /// The built-in connectors, by slug: one per platform — two for n8n,
+    /// whose API and whose Webhook node take different credentials. Pinned
+    /// so a file added or dropped is noticed here, not on a user's machine.
     #[test]
-    fn the_catalog_ships_forty_five_connectors() {
+    fn the_catalog_ships_forty_nine_connectors() {
         let slugs: Vec<&str> = CATALOG.connectors.iter().map(|(s, _)| *s).collect();
         assert_eq!(
             slugs,
@@ -2642,6 +2658,7 @@ mod bundle_tests {
                 "bitbucket",
                 "box",
                 "calendly",
+                "camunda",
                 "clickup",
                 "confluence",
                 "discord",
@@ -2663,6 +2680,8 @@ mod bundle_tests {
                 "mailchimp",
                 "microsoft-teams",
                 "monday",
+                "n8n",
+                "n8n-webhook",
                 "notion",
                 "obsidian",
                 "onedrive",
@@ -2680,6 +2699,7 @@ mod bundle_tests {
                 "twilio",
                 "x",
                 "youtube",
+                "zapier",
                 "zendesk",
                 "zoom",
             ]
@@ -2705,7 +2725,7 @@ mod bundle_tests {
                 )
             })
             .collect();
-        let want: [(&str, u32, &str); 45] = [
+        let want: [(&str, u32, &str); 49] = [
             (
                 "airtable",
                 1,
@@ -2730,6 +2750,11 @@ mod bundle_tests {
                 "calendly",
                 1,
                 "9f6b65f0ef33f5b5f5a02bc845bbf5b7022c7199c1eca7750eadf87493088a6e",
+            ),
+            (
+                "camunda",
+                1,
+                "4ce1d3286d54844266bba307739ae76f2d0c4ff5dc20682da09e0bebdf2740e5",
             ),
             (
                 "clickup",
@@ -2837,6 +2862,16 @@ mod bundle_tests {
                 "17680c8570ab7a42ab355094fdd90fa4c46ab1935e92d06a93211598e031154f",
             ),
             (
+                "n8n",
+                1,
+                "6e9b9586060a43a57ff975aa226b5ae2359fc96749b99c7f66086303faf2ea47",
+            ),
+            (
+                "n8n-webhook",
+                1,
+                "e6886eb56bd5ab68b51def715b3ed0170cab77ff1f207a35697b6cc1cb2859ac",
+            ),
+            (
                 "notion",
                 1,
                 "f556684b6ef2b3d4e8591efb86a6b5449b103c79838d984b4b4a0162c871b9df",
@@ -2922,6 +2957,11 @@ mod bundle_tests {
                 "b96653108b8f63d5a86da6b12d9a5b87d166bcb2658c5edbeca61e25a9481563",
             ),
             (
+                "zapier",
+                1,
+                "d09e7ab539e0e46e0d2a3a7b28cfb93016266765ff546b2a00667fa1fc3a5bb6",
+            ),
+            (
                 "zendesk",
                 1,
                 "aa355e608e0fa53ea9d2cf0b4e2496766278eff98387043a9d0d7a75cbe8374a",
@@ -2963,8 +3003,10 @@ mod bundle_tests {
     }
 
     /// The built-ins that name no check: Google's Sheets and Docs APIs have
-    /// no read that takes no spreadsheet or document id.
-    const CHECKLESS: [&str; 2] = ["google-docs", "google-sheets"];
+    /// no read that takes no spreadsheet or document id, and a webhook has
+    /// no read at all — every request to n8n's Webhook node or to Zapier's
+    /// Catch Hook starts the workflow behind it.
+    const CHECKLESS: [&str; 4] = ["google-docs", "google-sheets", "n8n-webhook", "zapier"];
 
     /// Every built-in connector validates by the same rules a custom one
     /// does, carries catalog tags, describes every operation, and names a

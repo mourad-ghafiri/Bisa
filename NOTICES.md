@@ -45,6 +45,31 @@ The pi mark is pi's own logo (https://pi.dev, `badlogic/pi-mono`, MIT), in the s
 
 The OpenCode and Cursor marks are the SVG paths of Simple Icons (https://simpleicons.org), released under CC0 1.0 Universal. Simple Icons asks that its icons be used to identify the brand they depict, and nothing else.
 
+The connector marks are from the same set, at version 16.41.0
+(https://github.com/simple-icons/simple-icons — each `icons/<slug>.svg` there, its colour from
+`data/simple-icons.json`), kept as one path each in `desktop/src/ui/connectorMarkPaths.mjs`:
+Airtable, Asana, Bitbucket, Box, Calendly, Camunda, ClickUp, Confluence, Discord, Facebook, Figma,
+GitHub, GitLab, Gmail, Google Calendar, Google Docs, Google Drive, Google Sheets, Google Tasks,
+HubSpot, Instagram, Intercom, Jira, Linear, Mailchimp, n8n, Notion, Obsidian, PagerDuty, Sentry,
+Stripe, TikTok, Todoist, Trello, X, YouTube, Zapier, Zendesk and Zoom.
+
+What the set's licence does and does not say, in its own words (`DISCLAIMER.md` at that version):
+"Simple Icons is released under CC0 - though that doesn't mean to imply that all icons within the
+project are also CC0. Please see individual licenses where available." None of these thirty-nine
+carries a licence of its own in the set's data at that version; the same page says "the absence of
+license data for a particular icon does not imply that the icon is not released under a license",
+and asks that a brand's own guidelines be read and followed.
+
+Each name and logo is its owner's trademark. A mark is drawn for one thing: to say which platform a
+built-in connector calls. It stands on the catalog's own definition of that connector and on no
+other — a connector a person writes never wears one, whatever it is called — in the brand's own
+colour, or in the text colour around it where that colour would not be seen; it is never recoloured
+otherwise, and it says nothing of endorsement by, or affiliation with, the brand.
+
+Nine platforms the set does not carry — Slack, Microsoft Teams, OneDrive, Outlook Calendar, Outlook
+Mail, Twilio, SendGrid, monday.com and Pipedrive — have no logo here at all: their connectors wear
+a tile with their letters, drawn by Bisa, and no logo from another source stands in.
+
 ## The Git logo — CC BY 3.0
 
 The Git mark is adapted from the icon-only Git logo published by the Git project

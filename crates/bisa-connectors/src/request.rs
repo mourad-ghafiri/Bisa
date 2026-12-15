@@ -88,8 +88,12 @@ fn coerce(spec: &ParamSpec, text: &str) -> Result<Value, ConnectorError> {
     })
 }
 
-/// The base URL and the path rendered and joined, the query pairs appended.
-pub fn build_url(spec: &CallSpec, values: &Values<'_>) -> Result<Url, ConnectorError> {
+/// The base URL and the path rendered and joined, the query pairs appended
+/// — and how much of the joined path is the base URL's own, which is where a
+/// key placed in the address goes (`Request::with_base_path_len`). An
+/// operation with no path of its own adds nothing to the address: the whole
+/// joined path is then the base's, and such a key ends it.
+pub fn build_url(spec: &CallSpec, values: &Values<'_>) -> Result<(Url, usize), ConnectorError> {
     let base_text = template::render(&spec.base_url, values, Encode::Authority)?;
     let mut url = Url::parse(&base_text).map_err(|e| {
         ConnectorError::BadDefinition(format!("base URL {base_text:?} does not parse: {e}"))
@@ -112,11 +116,8 @@ pub fn build_url(spec: &CallSpec, values: &Values<'_>) -> Result<Url, ConnectorE
             "path {path:?} climbs out of the base URL"
         )));
     }
-    let joined = format!(
-        "{}/{}",
-        url.path().trim_end_matches('/'),
-        path.trim_start_matches('/')
-    );
+    let base_path = url.path().trim_end_matches('/').to_string();
+    let joined = format!("{base_path}/{}", path.trim_start_matches('/'));
     url.set_path(&joined);
     let mut pairs: Vec<(String, String)> = Vec::new();
     for (name, tmpl) in &spec.query {
@@ -128,7 +129,12 @@ pub fn build_url(spec: &CallSpec, values: &Values<'_>) -> Result<Url, ConnectorE
     if !pairs.is_empty() {
         url.query_pairs_mut().extend_pairs(pairs);
     }
-    Ok(url)
+    let base_path_len = if path.is_empty() {
+        url.path().len()
+    } else {
+        base_path.len()
+    };
+    Ok((url, base_path_len))
 }
 
 /// The definition's headers rendered; a reserved or unprintable one refused.
@@ -181,8 +187,8 @@ pub fn build_request(
     files: &BTreeMap<String, FileData>,
     entropy: &dyn Entropy,
 ) -> Result<Request, ConnectorError> {
-    let url = build_url(spec, values)?;
-    let mut req = Request::new(spec.method, url, spec.timeout);
+    let (url, base_path_len) = build_url(spec, values)?;
+    let mut req = Request::new(spec.method, url, spec.timeout).with_base_path_len(base_path_len);
     req.headers = build_headers(spec, values)?;
     if let Some(encoded) = build_body(spec, values, files, entropy)? {
         let multipart = matches!(spec.body, Some(CallBody::Multipart { .. }));

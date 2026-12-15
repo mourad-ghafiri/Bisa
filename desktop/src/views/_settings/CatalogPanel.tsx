@@ -49,6 +49,7 @@ import {
   Button,
   Card,
   Chip,
+  ConnectorMark,
   ConfirmDialog,
   EmptyState,
   ErrorNote,
@@ -58,6 +59,7 @@ import {
   TagChips,
   TagFilterBar,
   TextInput,
+  cn,
   useToast,
   type LucideIcon,
   type TagFilterState,
@@ -253,6 +255,15 @@ function installedSummary(i: Installed): string {
 // One row
 // ---------------------------------------------------------------------------
 
+/**
+ * A connector entry's mark, before its name: the catalog's definition is
+ * the one a platform's mark belongs to. Every other kind has none.
+ */
+function EntryMark({ e, size }: { e: CatalogEntry; size: number }) {
+  if (e.kind !== "connector") return null;
+  return <ConnectorMark origin={{ catalog: { slug: e.slug } }} name={e.name} size={size} />;
+}
+
 function PlanLine({ plan }: { plan: InstallPlan }) {
   // The entry itself is last in the plan, so everything before it is what the
   // entry drags along — and a plan of one brings nothing and needs no line.
@@ -277,6 +288,7 @@ function PlanList({ plan }: { plan: InstallPlan }) {
           className="flex flex-wrap items-center gap-1.5 rounded-control bg-surface-2/50 px-2 py-1"
         >
           <Chip tone="neutral">{e.kind}</Chip>
+          <EntryMark e={e} size={14} />
           <span className="truncate text-2xs font-medium">{e.name}</span>
           <code className="truncate font-mono text-2xs text-text-dim">{e.slug}</code>
           <span className="ml-auto shrink-0 text-2xs text-text-dim">
@@ -322,12 +334,20 @@ function CatalogRow({
               aria-hidden
               className={`anim shrink-0 text-text-dim group-hover:text-text ${expanded ? "rotate-90" : ""}`}
             />
+            <EntryMark e={e} size={18} />
             <span className="truncate text-xs font-medium">{e.name}</span>
           </button>
         ) : (
-          <span className="truncate text-xs font-medium">{e.name}</span>
+          <>
+            <EntryMark e={e} size={18} />
+            <span className="truncate text-xs font-medium">{e.name}</span>
+          </>
         )}
-        <code className="truncate font-mono text-2xs text-text-dim">{e.slug}</code>
+        {/* A connector's row also holds its mark, and the slug gives that room back when the row is
+            short: it counts for nothing when the line is broken (a zero basis) and then takes the room
+            left, up to its own width — so a long name's row keeps its action beside it instead of
+            dropping it to a line of its own. Every other kind's row is as it was. */}
+        <code className={cn(e.kind === "connector" && "min-w-0 max-w-max flex-1", "truncate font-mono text-2xs text-text-dim")}>{e.slug}</code>
         <TagChips tags={e.tags} max={4} />
         <span className="ml-auto flex shrink-0 items-center gap-1.5">
           {action === "install" ? (

@@ -1,18 +1,40 @@
 /**
  * What a `connector` step's form and a connector start's share, drawn once
- * so the two cannot drift: the connectors a picker offers — grouped by
- * whether this machine holds an account, since forty-five in one run is a
+ * so the two cannot drift: the picker itself, wearing the mark of the
+ * connector it holds; the connectors a picker offers — grouped by
+ * whether this machine holds an account, since forty-nine in one run is a
  * list nobody reads — and the rows of an operation's parameters: the name,
  * its kind, whether a person must fill it, what an empty field sends, the
  * template itself, and what the definition says of it. The rules are
  * `connectorStepModel.mjs`'s.
  */
 
+import type { SelectHTMLAttributes } from "react";
 import type { ConnectorParamDef, ConnectorRow } from "../../../types";
-import { Button, Chip } from "../../../ui";
+import { Button, Chip, ConnectorMark, ICON, Select, cn } from "../../../ui";
 import { connectorGroups, isRequired, paramHint } from "./connectorStepModel.mjs";
 import { TemplateField } from "./TemplateField";
 import { t } from "../../../i18n/l10n.mjs";
+
+/**
+ * A connector picker: the `<select>`, and at its left the mark of the
+ * connector it holds — the plug while it holds none, or one not installed
+ * here, so the field keeps its place. The mark is decoration: the option
+ * beside it says the name. Everything a `Field` hands its control — the
+ * hint it is described by, the error it is marked with — goes to the
+ * `<select>`, as before.
+ */
+export function ConnectorSelect({ rows, value, className, children, ...rest }: Omit<SelectHTMLAttributes<HTMLSelectElement>, "value"> & { rows: readonly ConnectorRow[]; value: string }) {
+  const held = rows.find((row) => row.id === value);
+  return (
+    <span className="flex w-full min-w-0 items-center gap-2">
+      {held ? <ConnectorMark origin={held.origin} name={held.name} /> : <ICON.connector size={16} aria-hidden className="shrink-0 text-text-dim" />}
+      <Select value={value} className={cn("min-w-0 flex-1", className)} {...rest}>
+        {children}
+      </Select>
+    </span>
+  );
+}
 
 /** The connectors installed here, as a `<select>`'s options: those with an account first, then the rest, each by name. */
 export function ConnectorOptions({ rows }: { rows: readonly ConnectorRow[] }) {

@@ -1,0 +1,27 @@
+/* ---------------------------------------------------------------------------
+   A connector mark's ink (`ui/ConnectorMark.tsx`).
+
+   A glyph wears its brand's colour where that can be seen and the text colour
+   where it would vanish into the ground — a near-black on a dark side, a pale
+   yellow on a light one. `connectorMarkModel.inkFor` decides it per side and
+   the component hands both answers down as `--mark-light` and `--mark-dark`,
+   each left unset where the colour is given up. Which one applies is decided
+   here, the way the accents and the step inks decide it: `data-scheme` once
+   `shell/theme.ts` has resolved the mounted theme's side, `prefers-color-scheme`
+   before any script has run.
+
+   The rule is unlayered on purpose: the ink is the mark's own, and no text
+   utility on the element or around it recolours a brand.
+--------------------------------------------------------------------------- */
+
+.connector-mark {
+  color: var(--mark-light, var(--color-text));
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-scheme="light"]) .connector-mark {
+    color: var(--mark-dark, var(--color-text));
+  }
+}
+:root[data-scheme="dark"] .connector-mark {
+  color: var(--mark-dark, var(--color-text));
+}

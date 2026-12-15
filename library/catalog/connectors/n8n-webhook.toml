@@ -1,0 +1,72 @@
+# Built-in connector: n8n Webhook — start an n8n Cloud workflow through its Webhook node.
+#
+# A workflow that begins with a Webhook node is started by a request to
+# the node's production address: "n8n displays the URLs at the top of the
+# node panel" and registers this one "when you publish the workflow".
+# n8n's pages write such an address as `https://<your-n8n-url>/webhook/my-path`
+# — the endpoint's path is `webhook` — and a Cloud instance's as
+# `https://<name>.app.n8n.cloud`; no page read shows the two joined, so
+# this joins them: `https://<name>.app.n8n.cloud/webhook/<path>`. Paste
+# the Production URL whole: one that is not under that address is refused
+# before anything is sent.
+#
+# The path is the node's own — "a randomly generated webhook URL path"
+# unless changed, route parameters allowed — and with the node's
+# Authentication set to None the address is all that guards the workflow.
+# So the account keeps it as its key, placed in the address, and no other
+# credential travels: the node hands every header it receives to the
+# workflow, which is why n8n's API key is the `n8n` connector's and never
+# sent here. The node listens to one method, GET by its source's default;
+# this posts JSON, so the node's HTTP Method is set to POST. The workflow
+# reads the request as `{ body, headers, params, query }`. Responding
+# Immediately, the node "returns the response code and the message
+# **Workflow got started**"; the answer's body is not stated beyond that,
+# so none is selected or expected. "The webhook maximum payload size is
+# 16MB."
+#
+# No check is named: every request starts the workflow. Left out: a
+# Webhook node behind Basic, Header or JWT auth — a custom connector with
+# that scheme; the test address, which "stays active for 120 seconds"; a
+# self-hosted n8n, whose address is its own.
+#
+# Reference: https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.webhook/
+# Reference: https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.webhook/workflow-development/
+# Reference: https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.webhook/common-issues/
+# Reference: https://docs.n8n.io/hosting/configuration/environment-variables/endpoints/
+# Reference: https://docs.n8n.io/api/authentication/
+# Reference: https://github.com/n8n-io/n8n/blob/master/packages/nodes-base/nodes/Webhook/Webhook.node.ts
+# Reference: https://github.com/n8n-io/n8n/blob/master/packages/nodes-base/nodes/Webhook/description.ts
+
+[connector]
+name = "n8n Webhook"
+description = "Start an n8n Cloud workflow that begins with a Webhook node, handing it a JSON object. The account names the instance, and its key is the node's Production URL — paste it whole; it is kept as a secret. Set the node's HTTP Method to POST, leave its Authentication at None, and publish the workflow."
+tags = ["ops", "engineering"]
+base_url = "https://{account.instance}.app.n8n.cloud/webhook"
+hosts = ["*.app.n8n.cloud"]
+revision = 1
+
+[connector.auth]
+scheme = "api_key"
+place = { in = "path" }
+
+[[connector.params]]
+name = "instance"
+label = "Instance"
+required = true
+doc = "Your n8n Cloud subdomain: acme for acme.app.n8n.cloud."
+
+[[connector.operations]]
+id = "trigger"
+name = "Start the workflow"
+description = "Post a JSON object to the Webhook node: the workflow runs with it as the request's body."
+method = "post"
+path = ""
+body = { kind = "raw", content_type = "application/json", from = "payload" }
+writes = true
+
+[[connector.operations.params]]
+name = "payload"
+label = "Payload"
+kind = "json"
+required = true
+doc = "A JSON object the workflow reads as the request's body: {\"order\": \"A-1042\", \"total\": 129.5}."

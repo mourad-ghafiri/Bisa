@@ -6,6 +6,8 @@ export interface ProgressRow {
   id: string;
   name: string;
   kind: string;
+  /** The connector a connector step calls; `null` for every other kind and for one not chosen yet. */
+  connector: string | null;
   state: StepState;
   holder: StepHolder;
   startedAt: number | null;

@@ -38,7 +38,8 @@ import { FlowHandle, type FlowNodeProps } from "../../ui/flow";
 import { chipOf, ownOffsets } from "./forms/boundaryModel.mjs";
 import { eventPhrase } from "./forms/startForm.mjs";
 import { branchHandle, DEFAULT_MAX_VISITS, familyOf, kindLabel } from "./stepKinds.mjs";
-import { familyFrame, familyInk } from "./familyInk";
+import { familyFrame } from "./familyInk";
+import { StepGlyph, connectorOf } from "./StepGlyph";
 import { t } from "../../i18n/l10n.mjs";
 
 export interface StepNodeData extends Record<string, unknown> {
@@ -61,7 +62,7 @@ export const HANDLE = Object.freeze({ in: "in", out: "out", fail: "fail", loopOu
 
 /**
  * The glyph, framed as its family draws it: a ring for an event, a diamond
- * for a gateway, bare for the rest — and in its family's ink (`familyInk.ts`),
+ * for a gateway, bare for the rest (`StepGlyph`) — and in its family's ink (`familyInk.ts`),
  * so a graph scans by kind before a name is read. The shape says it too: the
  * colour is never the only sign.
  */
@@ -82,7 +83,8 @@ function KindGlyph({ step }: { step: Step }) {
       </span>
     );
   }
-  return <Icon size={14} aria-hidden className={cn("shrink-0", familyInk(step.kind))} />;
+  // A task wears its kind's glyph — or, a connector step, the mark of the connector it names.
+  return <StepGlyph kind={step.kind} connector={connectorOf(step)} />;
 }
 
 /** One boundary event, as a chip on the card's lower edge: a divert solid with its path's handle, an act dashed. */

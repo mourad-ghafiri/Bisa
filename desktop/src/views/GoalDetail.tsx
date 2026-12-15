@@ -54,6 +54,7 @@ import { readKey } from "./_work/keptReadsModel.mjs";
 import { forgetRead } from "./_work/keptReadsStore";
 import { retiredWords } from "./_work/retireModel.mjs";
 import { RetireDialog } from "./_work/RetireDialog";
+import { ConnectorIndexProvider } from "./_workflow/connectorIndex";
 import { GoalWorkflowTab } from "./_workflow/GoalWorkflowTab";
 import { WorkflowPicker } from "./_workflow/WorkflowPicker";
 import { t as tr } from "../i18n/l10n.mjs";
@@ -332,7 +333,8 @@ export default function GoalDetail({ id }: { id: string }) {
   ) : undefined;
 
   return (
-    <>
+    // One read of the connectors installed here for the whole page: a step's row in Progress and its card in Workflow ask it which mark they wear.
+    <ConnectorIndexProvider>
       <div className="flex h-full min-h-0 flex-col">
         <GoalHeader
           view={data}
@@ -417,6 +419,6 @@ export default function GoalDetail({ id }: { id: string }) {
         />
       </Dialog>
       {dialogs}
-    </>
+    </ConnectorIndexProvider>
   );
 }

@@ -79,6 +79,7 @@ import { ListeningSwitch } from "./_workflow/ListeningSwitch";
 import { movesListeningOf } from "./_workflow/listeningModel.mjs";
 import { liveGoals } from "./_workflow/workflowVerbs.mjs";
 import { movesRunCount } from "./_workflow/workflowRunsModel.mjs";
+import { ConnectorIndexProvider } from "./_workflow/connectorIndex";
 import { Designer } from "./_workflow/Designer";
 import { Inspector } from "./_workflow/Inspector";
 import { Palette } from "./_workflow/Palette";
@@ -422,7 +423,7 @@ export default function WorkflowDesigner({ id }: { id: string }) {
     };
   });
 
-  return (
+  const screen = (
     <div className="flex h-full min-h-0 flex-col" data-designer-screen>
       <PageHeader
         className="shrink-0 items-center border-b border-border px-3 py-2"
@@ -617,4 +618,6 @@ export default function WorkflowDesigner({ id }: { id: string }) {
       />
     </div>
   );
+  // One read of the connectors installed here for the whole screen: every step drawn under it — a canvas card, the Properties header, a door — asks it which mark it wears.
+  return <ConnectorIndexProvider>{screen}</ConnectorIndexProvider>;
 }

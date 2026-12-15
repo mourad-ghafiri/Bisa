@@ -1,0 +1,276 @@
+# Built-in connector: Camunda — processes on a Camunda 8 SaaS cluster, started, messaged and followed.
+#
+# Camunda 8 SaaS only, over the Orchestration Cluster REST API as 8.10
+# describes it: `https://${REGION_ID}.api.camunda.io/${CLUSTER_ID}/v2/` —
+# the account names the two, which the cluster's details show. A
+# Self-Managed cluster is a custom connector with its own address and
+# identity provider. An API client's id and secret, created on the cluster
+# with the scope "Orchestration Cluster API", are traded for a token:
+# form-encoded, `grant_type=client_credentials`, with an `audience`.
+# Camunda's pages name the token's address and the audience only by the
+# variables a client's download holds (`CAMUNDA_OAUTH_URL`,
+# `ZEEBE_TOKEN_AUDIENCE`); the values here —
+# `https://login.cloud.camunda.io/oauth/token` and `zeebe.camunda.io` —
+# are the ones Camunda's own Java client sends for a SaaS cluster. A token
+# has "a 24-hour validity period" and is asked for again after; the token
+# service "rate limits about one request per second for all clients with
+# the same source IP address".
+#
+# A key is a string ("Java long serialized as string"). A process is
+# started by its BPMN process id — "If omitted, the latest active version
+# is used" — and the answer does not wait for the instance to end. A
+# search answers under `items`, 100 unless `limit` says otherwise, 10,000
+# at most; `limit` is always sent, so `page` is never empty. Instances are
+# searched newest first. Reading an instance is eventually consistent: one
+# just started may answer 404 for a moment. A published message is
+# buffered for its time to live and "does not wait for a correlation
+# result"; a correlated one "is not buffered" and answers the instance it
+# reached — its 404 is described only as "Not found". Topology "requires
+# no specific permission"; every other call needs the client's
+# authorizations.
+#
+# Left out: `tenantId` ("If multi-tenancy is disabled, don't provide this
+# parameter"); `awaitCompletion`, start instructions, tags and a business
+# id on a start; starting by a definition's key or version tag; the
+# advanced filter operators; cancelling, migrating, modifying or deleting
+# anything.
+#
+# Reference: https://docs.camunda.io/docs/apis-tools/orchestration-cluster-api-rest/orchestration-cluster-api-rest-overview/
+# Reference: https://docs.camunda.io/docs/apis-tools/orchestration-cluster-api-rest/orchestration-cluster-api-rest-authentication/
+# Reference: https://docs.camunda.io/docs/apis-tools/orchestration-cluster-api-rest/orchestration-cluster-api-rest-data-fetching/
+# Reference: https://docs.camunda.io/docs/components/saas/clusters/manage-api-clients/
+# Reference: https://docs.camunda.io/docs/apis-tools/orchestration-cluster-api-rest/specifications/get-topology/
+# Reference: https://docs.camunda.io/docs/apis-tools/orchestration-cluster-api-rest/specifications/get-process-instance/
+# Reference: https://github.com/camunda/camunda/blob/stable/8.10/zeebe/gateway-protocol/src/main/proto/v2/cluster.yaml
+# Reference: https://github.com/camunda/camunda/blob/stable/8.10/zeebe/gateway-protocol/src/main/proto/v2/process-definitions.yaml
+# Reference: https://github.com/camunda/camunda/blob/stable/8.10/zeebe/gateway-protocol/src/main/proto/v2/process-instances.yaml
+# Reference: https://github.com/camunda/camunda/blob/stable/8.10/zeebe/gateway-protocol/src/main/proto/v2/messages.yaml
+# Reference: https://github.com/camunda/camunda/blob/stable/8.10/zeebe/gateway-protocol/src/main/proto/v2/signals.yaml
+# Reference: https://github.com/camunda/camunda/blob/stable/8.10/zeebe/gateway-protocol/src/main/proto/v2/search-models.yaml
+# Reference: https://github.com/camunda/camunda/blob/stable/8.10/zeebe/gateway-protocol/src/main/proto/v2/filters.yaml
+# Reference: https://github.com/camunda/camunda/blob/stable/8.10/clients/java/src/main/java/io/camunda/client/impl/CamundaClientCloudBuilderImpl.java
+
+[connector]
+name = "Camunda"
+description = "Start a process instance, publish or correlate a message, broadcast a signal, and search and read process definitions and instances on a Camunda 8 SaaS cluster. Create an API client on the cluster with the Orchestration Cluster API scope; the account holds its client id and secret and names the region and the cluster."
+tags = ["ops", "business"]
+base_url = "https://{account.region}.api.camunda.io/{account.cluster}/v2"
+hosts = ["*.api.camunda.io"]
+check = "topology"
+revision = 1
+
+[connector.auth]
+scheme = "client_credentials"
+token_url = "https://login.cloud.camunda.io/oauth/token"
+params = { audience = "zeebe.camunda.io" }
+
+[[connector.params]]
+name = "region"
+label = "Region id"
+required = true
+doc = "The cluster's Region Id, as its details show it: bru-2."
+
+[[connector.params]]
+name = "cluster"
+label = "Cluster id"
+required = true
+doc = "The cluster's Cluster Id, as its details show it."
+
+[[connector.operations]]
+id = "topology"
+name = "Topology"
+description = "The cluster's brokers, size and gateway version — the one call that proves the account works."
+method = "get"
+path = "/topology"
+
+[[connector.operations]]
+id = "search_process_definitions"
+name = "Search process definitions"
+description = "The processes deployed on the cluster, with each one's key, id, name and version."
+method = "post"
+path = "/process-definitions/search"
+body = { kind = "json", value = { filter = { processDefinitionId = "{params.process_id}", name = "{params.name}", isLatestVersion = "{params.latest}" }, page = { limit = "{params.max}" } } }
+
+[[connector.operations.params]]
+name = "process_id"
+label = "Process id"
+doc = "A BPMN process id to match exactly; empty for every process."
+
+[[connector.operations.params]]
+name = "name"
+label = "Name"
+doc = "A process's name to match exactly; empty for any."
+
+[[connector.operations.params]]
+name = "latest"
+label = "Latest only"
+kind = "bool"
+doc = "true for only the latest version of each process; every version unless set."
+
+[[connector.operations.params]]
+name = "max"
+label = "At most"
+kind = "number"
+default = 100
+doc = "How many definitions to return, 10,000 at most; 100, Camunda's own default, unless set."
+
+[connector.operations.output]
+select = "items"
+
+[[connector.operations]]
+id = "start_process"
+name = "Start process"
+description = "Create and start an instance of a process; the answer carries the instance's key and does not wait for it to end."
+method = "post"
+path = "/process-instances"
+body = { kind = "json", value = { processDefinitionId = "{params.process_id}", processDefinitionVersion = "{params.version}", variables = "{params.variables}" } }
+writes = true
+
+[[connector.operations.params]]
+name = "process_id"
+label = "Process id"
+required = true
+doc = "The BPMN process id of the process to start."
+
+[[connector.operations.params]]
+name = "version"
+label = "Version"
+kind = "number"
+doc = "A version of the process; the latest active one unless set."
+
+[[connector.operations.params]]
+name = "variables"
+label = "Variables"
+kind = "json"
+doc = "A JSON object of the instance's variables: {\"orderId\": \"A-1042\", \"total\": 129.5}. Empty for none."
+
+[[connector.operations]]
+id = "get_process_instance"
+name = "Get process instance"
+description = "One process instance: its state, its process, when it started and ended, and whether it has an incident. One just started may not be found for a moment."
+method = "get"
+path = "/process-instances/{params.key}"
+
+[[connector.operations.params]]
+name = "key"
+label = "Instance key"
+required = true
+doc = "The instance's key, as start_process or search_process_instances returned it."
+
+[[connector.operations]]
+id = "search_process_instances"
+name = "Search process instances"
+description = "Process instances, newest first, narrowed by process, by state and by whether one has an incident."
+method = "post"
+path = "/process-instances/search"
+body = { kind = "json", value = { filter = { processDefinitionId = "{params.process_id}", state = "{params.state}", hasIncident = "{params.incident}" }, sort = [{ field = "startDate", order = "DESC" }], page = { limit = "{params.max}" } } }
+
+[[connector.operations.params]]
+name = "process_id"
+label = "Process id"
+doc = "Only instances of the process with this BPMN process id; empty for every process."
+
+[[connector.operations.params]]
+name = "state"
+label = "State"
+doc = "ACTIVE, COMPLETED, SUSPENDED or TERMINATED; empty for any."
+
+[[connector.operations.params]]
+name = "incident"
+label = "With an incident"
+kind = "bool"
+doc = "true for only instances with an incident, false for only those without; empty for both."
+
+[[connector.operations.params]]
+name = "max"
+label = "At most"
+kind = "number"
+default = 100
+doc = "How many instances to return, 10,000 at most; 100, Camunda's own default, unless set."
+
+[connector.operations.output]
+select = "items"
+
+[[connector.operations]]
+id = "publish_message"
+name = "Publish message"
+description = "Publish a message a process waits for or starts on. It is buffered for its time to live, and the answer does not wait for a process to take it."
+method = "post"
+path = "/messages/publication"
+body = { kind = "json", value = { name = "{params.name}", correlationKey = "{params.correlation_key}", timeToLive = "{params.time_to_live}", messageId = "{params.message_id}", variables = "{params.variables}" } }
+writes = true
+
+[[connector.operations.params]]
+name = "name"
+label = "Message name"
+required = true
+doc = "The message's name, as the process's message event names it."
+
+[[connector.operations.params]]
+name = "correlation_key"
+label = "Correlation key"
+doc = "The value that picks the waiting instance: customer-43421. Empty for none."
+
+[[connector.operations.params]]
+name = "time_to_live"
+label = "Time to live (ms)"
+kind = "number"
+doc = "How long the cluster buffers the message, in milliseconds; 0 unless set."
+
+[[connector.operations.params]]
+name = "message_id"
+label = "Message id"
+doc = "An id of your own: only one message with it is published while it lives. Empty for none."
+
+[[connector.operations.params]]
+name = "variables"
+label = "Variables"
+kind = "json"
+doc = "A JSON object of variables the message carries: {\"paid\": true}. Empty for none."
+
+[[connector.operations]]
+id = "correlate_message"
+name = "Correlate message"
+description = "Publish a message and correlate it at once to a waiting process: the answer names the instance it reached. The message is not buffered."
+method = "post"
+path = "/messages/correlation"
+body = { kind = "json", value = { name = "{params.name}", correlationKey = "{params.correlation_key}", variables = "{params.variables}" } }
+writes = true
+
+[[connector.operations.params]]
+name = "name"
+label = "Message name"
+required = true
+doc = "The message's name, as the process's message event names it."
+
+[[connector.operations.params]]
+name = "correlation_key"
+label = "Correlation key"
+doc = "The value that picks the waiting instance: customer-43421. Empty for none."
+
+[[connector.operations.params]]
+name = "variables"
+label = "Variables"
+kind = "json"
+doc = "A JSON object of variables the message carries: {\"paid\": true}. Empty for none."
+
+[[connector.operations]]
+id = "broadcast_signal"
+name = "Broadcast signal"
+description = "Broadcast a signal to every process that waits for it or starts on it."
+method = "post"
+path = "/signals/broadcast"
+body = { kind = "json", value = { signalName = "{params.name}", variables = "{params.variables}" } }
+writes = true
+
+[[connector.operations.params]]
+name = "name"
+label = "Signal name"
+required = true
+doc = "The name of the signal to broadcast."
+
+[[connector.operations.params]]
+name = "variables"
+label = "Variables"
+kind = "json"
+doc = "A JSON object of variables the signal carries. Empty for none."

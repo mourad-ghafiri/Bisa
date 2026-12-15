@@ -46,8 +46,11 @@ compatibility promise starts with this release (`docs/reference/compatibility.md
   (`docs/guide/channels.md`, `docs/guide/artifacts.md`).
 - **Collaboration over Nostr relays** — optional and off by default, every fact sealed and
   gift-wrapped for each recipient (`docs/guide/collaboration.md`).
-- **Connectors** to outside platforms — forty-five built in, your own beside them — with accounts
-  you add (`docs/guide/connectors.md`).
+- **Connectors** to outside platforms — forty-nine built in, your own beside them — with accounts
+  you add; a webhook's address is kept as the account's key, and Zapier, n8n and Camunda are among
+  the built-ins, so a workflow here starts and follows one there; in the desktop a built-in wears
+  its platform's mark wherever it is named, and a connector of your own its letters
+  (`docs/guide/connectors.md`).
 - **Notes and drawings**, each a git repository, with agents that add to them while you watch.
 - **Security** — the Redactor, the Tool & Commands Guard and the Classifier, and a publish gate
   where work leaves your machine; best effort, never a sandbox

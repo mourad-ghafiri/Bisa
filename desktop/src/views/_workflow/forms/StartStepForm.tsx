@@ -27,7 +27,7 @@ import { FIRE_ON, OVERLAPS, START_EVENTS } from "../stepKinds.mjs";
 import { useConnectorDetail, useConnectors } from "../useConnectors";
 import { HookSecretNote } from "../HookSecretNote";
 import { shownFor } from "../hookSecretsModel.mjs";
-import { ConnectorOptions, ParamRows } from "./ConnectorParts";
+import { ConnectorOptions, ConnectorSelect, ParamRows } from "./ConnectorParts";
 import { DEFAULT_ACCOUNT, accountFromValue, accountValue, accountsNote, connectorPickerHint, definitionHint, keyProblem, pollable, fixedValue, inputValue, strayAccount, strayConnector, strayOperation, strayParams, withConnector, withOperation, withParam } from "./connectorStepModel.mjs";
 import { AgentFilterFields } from "./AgentFilterFields";
 import type { StartOnEx } from "./eventFilters";
@@ -73,11 +73,11 @@ function ConnectorPollFields({ on, inputs, onChange, disabled }: { on: Extract<S
     <div className="flex flex-col gap-3">
       <div className="grid gap-3 @sm:grid-cols-2">
         <Field label={t("workflow-step-kinds-connector")} hint={connectorPickerHint({ count: connectors.rows.length, error: connectors.error })}>
-          <Select className="font-mono" value={on.connector ?? ""} disabled={disabled} onChange={(e) => onChange(withConnector(on, e.target.value))}>
+          <ConnectorSelect rows={connectors.rows} className="font-mono" value={on.connector ?? ""} disabled={disabled} onChange={(e) => onChange(withConnector(on, e.target.value))}>
             <option value="">{t("workflow-connector-step-form-pick-connector")}</option>
             <ConnectorOptions rows={connectors.rows} />
             {on.connector != null && notInstalled !== null && <option value={on.connector}>{notInstalled}</option>}
-          </Select>
+          </ConnectorSelect>
         </Field>
         <Field label={t("workflow-connector-step-form-operation")} hint={definitionHint(detail.error, operation ? operation.description : t("workflow-start-step-form-poll-reads-only"))}>
           <Select className="font-mono" value={on.operation ?? ""} disabled={disabled || !def} onChange={(e) => onChange(withOperation(on, e.target.value))}>

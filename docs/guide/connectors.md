@@ -1,7 +1,7 @@
 # Connectors
 
 A **connector** lets a workflow step call an outside platform — send a mail, post to a channel,
-search an issue tracker, read a page — through the platform's own API. Forty-five are built in; a
+search an issue tracker, read a page — through the platform's own API. Forty-nine are built in; a
 custom one is a small TOML file. A connector is a *definition* and syncs with the workspace; the
 **account** you add for it — your login — is this machine's alone, its secret fields in the
 keystore and never in a record, a snapshot, a prompt or a route's answer. The model is
@@ -121,14 +121,31 @@ must not use a secret — leave the account's client secret empty. The consent s
 | `sendgrid` | bearer | an API key with the permissions for what you use, and a verified sender to send from | `scopes` (check), `send_mail` (plain text, one recipient), `stats`, `bounces`, `templates`, `lists`, `upsert_contact` (queued: the answer is a job id) | [authentication](https://www.twilio.com/docs/sendgrid/api-reference/how-to-use-the-sendgrid-v3-api/authentication), [mail send](https://www.twilio.com/docs/sendgrid/api-reference/mail-send/mail-send), [contacts](https://www.twilio.com/docs/sendgrid/api-reference/contacts/add-or-update-a-contact) |
 | `twilio` | basic | an API key — its SID the username, its secret the password — or the Account SID and Auth Token; the account names the `account_sid` | `messages` (check), `message`, `send_message` (one text, from a number or a messaging service; a form body), `calls`, `phone_numbers` | [requests](https://www.twilio.com/docs/usage/requests-to-twilio), [API keys](https://www.twilio.com/docs/iam/api-keys), [messages](https://www.twilio.com/docs/messaging/api/message-resource) |
 | `box` | client credentials | a Box Platform App with Server authentication (Client Credentials Grant), authorized in the Admin Console; the account holds its client id and secret and names the `enterprise_id`. Calls are made as the app's service account, which sees its own content and what is shared with it | `me` (check), `folder_items` (the root, `0`, unless a folder is named), `folder`, `file`, `search`, `create_folder` (a name already taken is refused), `comments`, `comment` | [Client Credentials Grant](https://developer.box.com/guides/authentication/client-credentials/), [folder items](https://developer.box.com/reference/get-folders-id-items/), [search](https://developer.box.com/reference/get-search/) |
+| `zapier` | a key in the address | a Zap whose trigger is Webhooks by Zapier's *Catch Hook* (a paid Zapier account); the account's key is the hook's address, pasted whole | `trigger` (a JSON object; a list starts the Zap once for each object) — no check: every request starts the Zap | [how webhooks work](https://help.zapier.com/hc/en-us/articles/51051555581581), [trigger Zaps from webhooks](https://help.zapier.com/hc/en-us/articles/8496288690317-Trigger-Zaps-from-webhooks), [rate limits](https://help.zapier.com/hc/en-us/articles/29972220283789-Webhooks-by-Zapier-rate-limits) |
+| `n8n` | API key in the `X-N8N-API-KEY` header | an n8n Cloud API key (the API is not on the free trial); the account names the `instance`, `acme` for `acme.app.n8n.cloud` | `list_workflows` (check), `get_workflow`, `list_executions` (by workflow and by status), `get_execution` — reads only: a workflow is started through `n8n-webhook` | [authentication](https://docs.n8n.io/api/authentication/), [pagination](https://docs.n8n.io/api/pagination/), [the API's description](https://github.com/n8n-io/n8n/tree/master/packages/cli/src/public-api/v1) |
+| `n8n-webhook` | a key in the address | a published workflow that begins with a *Webhook* node, its HTTP Method `POST` and its Authentication `None`; the account names the `instance` and its key is the node's Production URL, pasted whole | `trigger` (a JSON object, which the workflow reads as the request's body) — no check: every request starts the workflow | [Webhook node](https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.webhook/), [its development notes](https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.webhook/workflow-development/) |
+| `camunda` | client credentials | an API client on a Camunda 8 SaaS cluster with the scope *Orchestration Cluster API*; the account holds its client id and secret and names the `region` and the `cluster` | `topology` (check), `search_process_definitions`, `start_process` (by BPMN process id; the answer does not wait for the instance to end), `get_process_instance`, `search_process_instances` (newest first), `publish_message`, `correlate_message`, `broadcast_signal` | [REST API](https://docs.camunda.io/docs/apis-tools/orchestration-cluster-api-rest/orchestration-cluster-api-rest-overview/), [authentication](https://docs.camunda.io/docs/apis-tools/orchestration-cluster-api-rest/orchestration-cluster-api-rest-authentication/), [API clients](https://docs.camunda.io/docs/components/saas/clusters/manage-api-clients/) |
 
 `bisa connector show <slug>` prints every operation with its parameters and what each selects
-from the answer; [`reference/catalog.md`](../reference/catalog.md#connectors-45) lists them too.
+from the answer; [`reference/catalog.md`](../reference/catalog.md#connectors-49) lists them too.
 Each file under `library/catalog/connectors/` opens with `# Reference:` lines naming the platform
 documentation it was checked against, and carries a `revision` the platform reads at the engine's
 start: an installed copy below the bundle's revision is refreshed — its accounts, secrets and
 steps kept, a credential moved to the field a changed scheme reads — so a fix to a built-in
 reaches you without a reinstall, and `ConnectorsChanged` says so in the feed.
+
+**In the desktop a built-in wears its platform's mark** wherever it is named — its card in
+Settings › Connectors and in Library › Connectors, the title of its account dialog, the picker of
+a `connector` step, and that step itself on the canvas, in the Properties panel and in a goal's
+progress — so a workflow that calls GitHub, then Zapier, then Camunda reads at a glance. The
+glyphs are [Simple Icons](https://simpleicons.org)' (CC0, credited in `NOTICES.md`), each in its
+brand's colour, or in the text colour where that colour would not be seen against the theme
+(GitHub's near-black on a dark theme, Mailchimp's yellow on a light one). Nine built-ins have no
+glyph in that set — `slack`, `microsoft-teams`, `onedrive`, `outlook-calendar`, `outlook-mail`,
+`twilio`, `sendgrid`, `monday` and `pipedrive` — and wear a small tile with their letters instead;
+no logo from another source stands in. `n8n` and `n8n-webhook` share n8n's, and `facebook-pages`
+wears Facebook's. A mark belongs to the catalog's own definition: **a connector you write wears
+its letters**, whatever you name it, and so does a custom copy of a built-in.
 
 ## A custom connector
 
@@ -339,6 +356,55 @@ required = true
 bisa connector account add developer-api --label team --param issuer_id=… --param key_id=… --secret private_key=@AuthKey.p8
 ```
 
+### A webhook: the key is the address
+
+Some services hand over an address instead of a key — an incoming webhook, a catch hook — and
+whoever holds the address may call it. `place = { in = "path" }` on an `api_key` scheme says so:
+the account's key is part of the address, right after the base URL's own path and before the
+operation's.
+
+```toml
+[connector]
+name = "Deploy hook"
+description = "Our deploy service's incoming hook: start a deploy."
+base_url = "https://hooks.deploy.example/services"
+hosts = ["hooks.deploy.example"]
+auth = { scheme = "api_key", place = { in = "path" } }
+
+[[connector.operations]]
+id = "start"
+name = "Start a deploy"
+description = "Starts a deploy of a branch."
+method = "post"
+path = ""
+body = { kind = "json", value = { branch = "{params.branch}" } }
+writes = true
+
+[[connector.operations.params]]
+name = "branch"
+label = "Branch"
+required = true
+```
+
+```sh
+bisa connector account add deploy-hook --label production --secret api_key=@stdin
+```
+
+With the key `T0123/B0456/abcdef`, `start` posts to
+`https://hooks.deploy.example/services/T0123/B0456/abcdef`. What follows the key is the
+operation's path as written: nothing for `path = ""`, a slash for `path = "/"`, `/status` for
+`path = "/status"`. Each part of the key is percent-encoded and the slashes between them kept.
+
+Give the address as the service handed it over, **whole** — one that begins with the connector's
+own address is taken for the part after it — or only that part. It is kept like any other key: in
+the keystore, never shown back. A request is shown with `…` where the key is, and the key — whole,
+and each of its parts — is scrubbed from whatever the service answers and from every error, so a
+refusal that names the hook does not put it in a journal. A key the connector's address cannot
+carry — another service's address, an empty part, `.` or `..` — is refused before anything is
+sent. A key in the address takes no `prefix`, and an address carries one such key. The desktop
+asks for it as a *Webhook address*. Two built-ins are written this way: `zapier` and
+`n8n-webhook` ([Working with another workflow engine](#working-with-another-workflow-engine)).
+
 ### More than one key, and a client's own login
 
 **More than one key.** Some platforms ask for two keys on every request — an API key and an
@@ -349,7 +415,8 @@ set like the first and scrubbed like it from whatever the platform says back, an
 holding one key of two is *not connected* — nothing is sent with half a credential. A second key
 is kept under `app_key`, or any of `token`, `username`, `password`, `client_id`, `client_secret`;
 never under `api_key` (the first key's) or a field a connection writes. Two keys cannot share a
-header or a query name. A definition without `extra_keys` is exactly what it was.
+header or a query name, nor both be placed in the address. A definition without `extra_keys` is
+exactly what it was.
 
 ```toml
 [connector]
@@ -413,12 +480,12 @@ bisa connector account add meetings --label ops --param account_id=… --secret 
 
 `bisa connector show <connector>` says on its `secrets` line which fields an account must hold.
 
-**What no scheme expresses yet.** A secret that is part of the URL's path, a login that trades a
-username and password for a session token, a request signed over its own bytes (AWS Signature
-Version 4, an HMAC of the body), OAuth 1.0a, an OAuth2 or client-credentials address that names
-the account (a tenant, a shop's own domain), a granted token sent anywhere but `Authorization:
-Bearer`, and an OAuth2 consent with no redirect at all. A platform that needs one of these cannot
-be written as a connector today; [What is open](#what-is-open) names the ones this cost.
+**What no scheme expresses yet.** A login that trades a username and password for a session
+token, a request signed over its own bytes (AWS Signature Version 4, an HMAC of the body), OAuth
+1.0a, an OAuth2 or client-credentials address that names the account (a tenant, a shop's own
+domain), a granted token sent anywhere but `Authorization: Bearer`, and an OAuth2 consent with no
+redirect at all. A platform that needs one of these cannot be written as a connector today;
+[What is open](#what-is-open) names the ones this cost.
 
 ## Polling a platform
 
@@ -442,6 +509,121 @@ then = ["triage"]
 ```
 
 Turn the workflow On — in the designer's header, or `bisa workflow on <id>` — and the poll begins.
+
+## Working with another workflow engine
+
+A workflow here can start one in **Zapier**, **n8n** or **Camunda**, follow what it did there, and
+be started by one of them. Neither direction needs anything of its own: out is a `connector` step,
+in is a [`hook` start](events.md#hook) or a [`connector` start](#polling-a-platform).
+
+### Starting a workflow there
+
+| Engine | Connector · operation | What it starts | The account holds |
+|---|---|---|---|
+| Zapier | `zapier` · `trigger` | a Zap whose trigger is Webhooks by Zapier's *Catch Hook* | the hook's address |
+| n8n Cloud | `n8n-webhook` · `trigger` | a published workflow that begins with a *Webhook* node — HTTP Method `POST`, Authentication `None` | the instance's name and the node's Production URL |
+| Camunda 8 SaaS | `camunda` · `start_process` | an instance of a process, by its BPMN process id | the region, the cluster, and an API client's id and secret |
+
+```toml
+[[workflow.steps]]
+id = "hand-over"
+name = "Hand the order to the Zap"
+kind = "connector"
+connector = "zapier"
+operation = "trigger"
+params = { payload = "{steps.order.output}" }
+unattended = true
+```
+
+`payload` is JSON: an upstream step's output whole, as here, or written out with its braces
+doubled — `'{{"order": "{inputs.order}"}}'`. The same step with `connector = "n8n-webhook"` starts
+the n8n workflow. Starting something outside is a write: the step wants an `approval` or a `human`
+step before it, or `unattended = true`, as every write does.
+
+**A webhook's address is its only lock.** Zapier says of a Catch Hook's, "Treat the URL like a
+password or any other secret"; an n8n Webhook node with no authentication is guarded by its path
+alone. So the address is the account's key
+([A webhook: the key is the address](#a-webhook-the-key-is-the-address)): pasted whole, kept in
+the keystore, shown as `…`, and never written in a workflow's definition, which syncs. One account
+is one hook — a second Zap, or a second Webhook node, is a second account of the same connector,
+named on the step.
+
+**n8n has two connectors** because its two doors take different credentials: the API key (`n8n`)
+reads workflows and executions, the Webhook node's address (`n8n-webhook`) starts one. They are
+kept apart on purpose — the node hands every header it receives to the workflow it starts, so an
+API key sent there would be written into that workflow's run.
+
+**Camunda** starts a process outright, and speaks to one that is waiting:
+
+```toml
+[[workflow.steps]]
+id = "start-fulfilment"
+name = "Start the fulfilment process"
+kind = "connector"
+connector = "camunda"
+operation = "start_process"
+params = { process_id = "order-fulfilment", variables = "{steps.order.output}" }
+unattended = true
+then = ["tell-paid"]
+
+[[workflow.steps]]
+id = "tell-paid"
+name = "Tell the process the payment arrived"
+kind = "connector"
+connector = "camunda"
+operation = "correlate_message"
+params = { name = "payment-received", correlation_key = "{inputs.order}" }
+unattended = true
+```
+
+`start_process` answers the instance's key — `{steps.start-fulfilment.output.processInstanceKey}` —
+without waiting for the instance to end. `publish_message` has the cluster buffer a message for
+its time to live and does not wait for a process to take it; `correlate_message` hands one to a
+process that is waiting now and answers the instance it reached; `broadcast_signal` reaches every
+process that waits for the signal or starts on it.
+
+### Following what it did
+
+A webhook's answer says the request was taken, not what the workflow did with it.
+
+| Engine | Read with | It says |
+|---|---|---|
+| n8n Cloud | `n8n` · `list_executions` (by `workflow` and `status`), `get_execution` | an execution's `status`: `success`, `error`, `running`, `waiting`, `canceled`, `crashed`, `new` or `unknown` |
+| Camunda 8 SaaS | `camunda` · `get_process_instance`, `search_process_instances` (by process, by `state`, by incident) | an instance's `state` — `ACTIVE`, `COMPLETED`, `SUSPENDED` or `TERMINATED` — and whether it has an incident. An instance just started may not be found for a moment |
+| Zapier | nothing | Zapier's pages name no API that reads a Zap's runs: have the Zap call back, as below |
+
+### Being started by one
+
+**Called.** A `hook` start marked `public = true` answers `POST /hooks/{host}/{step}` to a caller
+that sends the start's secret in `X-Bisa-Token`, once `events.public_hooks` is on
+([Events § Hooks](events.md#hooks)). Each engine has a step that makes such a call:
+
+| Engine | Its step | Where the secret goes |
+|---|---|---|
+| Zapier | a *Webhooks by Zapier* action — `POST`, or `Custom Request` | its **Headers** fields |
+| n8n | the *HTTP Request* node | its headers, *Using Fields Below* or *Using JSON* |
+| Camunda | the *REST connector* | its **API key** authentication, in **Headers**, the API key name `X-Bisa-Token` and the value a secret of the cluster |
+
+The body is the event's payload, read by the start's input mapping. The node opens no network
+interface by itself: a hosted engine reaches it only through a tunnel you set up, and the address
+it calls is that tunnel's.
+
+**Polled.** A `connector` start reads one of the reads above on a cadence and begins a run for
+every item it has not seen — no door to open:
+
+```toml
+[[workflow.steps]]
+id = "n8n-failed"
+name = "An n8n execution failed"
+kind = "start"
+on = { event = "connector", connector = "n8n", operation = "list_executions", key = "id", every = 900, params = { status = "error" } }
+inputs = { execution = "{event.payload.id}" }
+then = ["look"]
+```
+
+Camunda's `search_process_instances` polls the same way with `key = "processInstanceKey"`:
+`params = { incident = "true" }` begins a run for each instance with an incident the poll has not
+seen, among the hundred newest unless `max` says more.
 
 ## When a call fails
 
@@ -548,18 +730,25 @@ account's setup allows it.
 **Operations left out of a built-in**, each said at the top of its file with the reason: a
 Bitbucket issue tracker, a Sentry comment, a OneDrive upload and download, a reply in an Intercom
 conversation, a message into a Teams chat, HubSpot search and notes, Asana search, Figma's project
-lists, Outlook's `$search`. Nothing built in deletes, merges, moves money or sends to a list.
+lists, Outlook's `$search`; n8n's publish, unpublish and its own run call (it wants run data and a
+destination node, and refuses a workflow whose trigger waits for an outside event); Camunda's
+`awaitCompletion`, tenants, and a start by a definition's key; Zapier's `silent/` ending and Catch
+Raw Hook. A Webhook node behind Basic, Header or JWT auth is a custom connector with that scheme.
+Nothing built in deletes, merges, moves money or sends to a list.
 
 **One page.** No built-in follows a platform's pages: a list read returns the first page, sized by
 its *At most* where the platform takes one (ClickUp's tasks and Bitbucket's lists do not). A
 custom copy of a definition can declare `page`.
 
 **One host.** A built-in calls the platform's main hosted address: a self-managed GitLab or
-Sentry, SendGrid's EU host and a Microsoft app registered for one directory only want a custom
-connector.
+Sentry, a self-hosted n8n, a Self-Managed Camunda, SendGrid's EU host and a Microsoft app
+registered for one directory only want a custom connector — for n8n, a copy of the built-in with
+its `base_url` and `hosts` naming your own address; for Camunda, those two and the sign-in, which
+is your installation's own.
 
-**No check for two.** Google Sheets and Google Docs name no *Check*: neither API has a read that
-takes no id.
+**No check for four.** Google Sheets and Google Docs name no *Check*: neither API has a read that
+takes no id. Zapier and n8n Webhook name none either: a webhook has no read, and every request to
+one starts the workflow behind it — the first step that calls it is the proof.
 
 **Text is trimmed.** Space and line breaks at the two ends of a parameter's value are not sent —
 it matters where a platform reads them, as Google Docs' `append_text` does.

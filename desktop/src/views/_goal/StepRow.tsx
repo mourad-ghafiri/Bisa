@@ -8,12 +8,11 @@
  */
 import type { Step, StepRecord } from "../../types";
 import { Button, ICON, RelativeTime, STEP_KIND_ICON, SectionHeader, StepStateChip, cn } from "../../ui";
-import type { StepKind } from "../../types";
 import { answerSummary } from "../../askModel.mjs";
 import { StepRecordBody } from "../_workflow/StepRecordBody";
 import { HOLDER_LABEL } from "../_goals/goalStripModel.mjs";
 import { StepActions } from "../_workflow/StepActions";
-import { familyInk } from "../_workflow/familyInk";
+import { StepGlyph } from "../_workflow/StepGlyph";
 import { transcriptOf, type ProgressRow } from "./progressModel.mjs";
 import { SessionTranscript } from "../_work/SessionTranscript";
 import { navigate } from "../../router";
@@ -43,7 +42,8 @@ export function StepRow({
   onOpenItem: (item: string) => void;
   onDecide: () => void;
 }) {
-  const Icon = STEP_KIND_ICON[row.kind as StepKind["kind"]];
+  // A kind this window has no glyph for — a newer node's — keeps the column and draws nothing in it.
+  const known = Object.hasOwn(STEP_KIND_ICON, row.kind);
   const said = answerSummary(row.answer);
   // The project this step of this run made, when it made one — the goal's
   // own design's or a library workflow's; either way, the IDE opens on it.
@@ -61,7 +61,8 @@ export function StepRow({
         // Narrow (the list's own room, `RunSteps`' container), the holder and the time step aside and the name keeps the row.
         className="grid min-h-row w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-3 py-1.5 text-left hover:bg-surface-2 @md:grid-cols-[auto_minmax(0,1fr)_auto_auto_auto]"
       >
-        {Icon ? <Icon size={14} aria-hidden className={`shrink-0 ${familyInk(row.kind)}`} /> : <span className="size-3.5" />}
+        {/* The row's own glyph — a connector step wears its connector's mark, a run's row and a plan's ghost alike; a kind the kit does not know keeps the column. */}
+        {known ? <StepGlyph kind={row.kind} connector={row.connector} /> : <span className="size-3.5" />}
         <span className="min-w-0 truncate text-sm">{row.name}</span>
         <StepStateChip state={row.state} />
         <span className="hidden min-w-16 truncate text-2xs text-text-dim first-letter:uppercase @md:block" title={row.holder ? HOLDER_LABEL[row.holder] : undefined}>{row.holder ? HOLDER_LABEL[row.holder] : ""}</span>

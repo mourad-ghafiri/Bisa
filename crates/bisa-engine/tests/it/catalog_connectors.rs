@@ -52,6 +52,14 @@ fn account_of(slug: &str) -> BTreeMap<String, Value> {
             ("account_id".to_string(), json!("AbC123")),
             ("user".to_string(), json!("host@acme.example")),
         ]),
+        "n8n" | "n8n-webhook" => BTreeMap::from([("instance".to_string(), json!("acme"))]),
+        "camunda" => BTreeMap::from([
+            ("region".to_string(), json!("bru-2")),
+            (
+                "cluster".to_string(),
+                json!("3f6c0a5e-9d2b-4c7f-8a1e-5b6d7c8e9f00"),
+            ),
+        ]),
         _ => BTreeMap::new(),
     }
 }
@@ -115,8 +123,10 @@ fn authorize(def: &Connector) -> BTreeMap<String, String> {
 }
 
 /// The built-ins that name no check: Google's Sheets and Docs APIs have no
-/// read that takes no spreadsheet or document id.
-const CHECKLESS: [&str; 2] = ["google-docs", "google-sheets"];
+/// read that takes no spreadsheet or document id, and a webhook has no read
+/// at all — every request to n8n's Webhook node or to Zapier's Catch Hook
+/// starts the workflow behind it.
+const CHECKLESS: [&str; 4] = ["google-docs", "google-sheets", "n8n-webhook", "zapier"];
 
 /// A path as the platform reads it, percent-decoded.
 fn decoded(path: &str) -> String {
@@ -1181,10 +1191,11 @@ fn the_office_connectors_mark_every_write_and_delete_nothing() {
     }
 }
 
-/// Sheets and Docs have no read without an id, so they name no check — and
-/// they are the only built-ins that do not.
+/// Sheets and Docs have no read without an id, and the two webhooks have no
+/// read at all, so they name no check — and they are the only built-ins that
+/// do not.
 #[test]
-fn only_sheets_and_docs_name_no_check() {
+fn only_sheets_docs_and_the_two_webhooks_name_no_check() {
     let without: Vec<&str> = CATALOG
         .connectors
         .iter()
@@ -3280,4 +3291,531 @@ fn box_signs_in_as_the_apps_service_account_and_starts_at_the_root_folder() {
         body(&said),
         json!({"message": "Review completed!", "item": {"type": "file", "id": "426436"}})
     );
+}
+
+// --- other workflow engines: Zapier, n8n, Camunda ---
+
+const ENGINES: [&str; 4] = ["zapier", "n8n", "n8n-webhook", "camunda"];
+
+/// What changes something says so, nothing in the four deletes, and every
+/// operation calls a host its definition declares. A POST is a read where
+/// Camunda's search is one, and those are named here.
+#[test]
+fn the_engine_connectors_mark_every_write_delete_nothing_and_call_declared_hosts() {
+    let reads_by_post = [
+        ("camunda", "search_process_definitions"),
+        ("camunda", "search_process_instances"),
+    ];
+    for slug in ENGINES {
+        let d = def(slug);
+        for op in &d.operations {
+            assert_ne!(
+                op.method,
+                bisa_core::HttpMethod::Delete,
+                "{slug}.{}: no built-in deletes",
+                op.id
+            );
+            let read = op.method == bisa_core::HttpMethod::Get
+                || reads_by_post.contains(&(slug, op.id.as_str()));
+            assert_eq!(
+                op.writes, !read,
+                "{slug}.{}: what is not a read is a write, and says so",
+                op.id
+            );
+        }
+        let declared = d.declared_hosts();
+        for (op, req) in every_request_with(&d, "{}") {
+            let host = bisa_connectors::hosts::host_of(&req.url).unwrap_or_default();
+            assert!(
+                matches!(
+                    decide_host(&HostPolicy::default(), &declared, &host),
+                    HostVerdict::Allow { .. }
+                ),
+                "{slug}.{op}: {host} is not declared ({declared:?})"
+            );
+        }
+    }
+}
+
+/// The names of the headers a request carries, lower-cased, in order.
+fn header_names(req: &Request) -> Vec<String> {
+    req.headers
+        .iter()
+        .map(|(name, _)| name.to_ascii_lowercase())
+        .collect()
+}
+
+/// The sign-in a definition names, tried on a request: what it answers.
+fn try_signed(
+    def: &Connector,
+    mut req: Request,
+    credential: Credential,
+) -> Result<Request, bisa_connectors::ConnectorError> {
+    let spec = call_spec(def, &def.operations[0], Duration::from_secs(1));
+    apply(
+        &spec.auth,
+        &credential,
+        &mut req,
+        &SignContext {
+            now: 0,
+            account: &account_of(def.id.as_str()),
+        },
+    )?;
+    Ok(req)
+}
+
+#[test]
+fn zapier_keeps_the_hooks_address_as_its_key_and_posts_the_payload_as_it_is() {
+    let d = def("zapier");
+    assert_eq!(
+        serde_json::to_value(&d.auth).unwrap(),
+        json!({"scheme": "api_key", "place": {"in": "path"}}),
+        "the address is the secret: no header, no query pair"
+    );
+    assert_eq!(
+        d.check, None,
+        "every request to a Catch Hook starts the Zap"
+    );
+    assert_eq!(d.operations.len(), 1);
+    assert_eq!(d.hosts, vec!["hooks.zapier.com"]);
+
+    let built = request(
+        &d,
+        "trigger",
+        &[("payload", r#"{"order": "A-1042", "total": 129.5}"#)],
+    );
+    assert_eq!(built.method.as_str(), "POST");
+    assert_eq!(built.header("content-type"), Some("application/json"));
+    assert_eq!(
+        body(&built),
+        json!({"order": "A-1042", "total": 129.5}),
+        "the payload itself, wrapped in nothing: Zapier reads its names"
+    );
+    assert_eq!(
+        body(&request(
+            &d,
+            "trigger",
+            &[("payload", r#"[{"n": 1}, {"n": 2}]"#)]
+        )),
+        json!([{"n": 1}, {"n": 2}]),
+        "a list starts the Zap once for each object"
+    );
+
+    let sent = signed(&d, built.clone(), key("1234567/f8f22dgg"));
+    assert_eq!(
+        sent.url.as_str(),
+        "https://hooks.zapier.com/hooks/catch/1234567/f8f22dgg/",
+        "the address as Zapier writes it, its closing slash kept"
+    );
+    let pasted = signed(
+        &d,
+        built.clone(),
+        key("https://hooks.zapier.com/hooks/catch/1234567/f8f22dgg/"),
+    );
+    assert_eq!(
+        pasted.url, sent.url,
+        "the whole address, pasted, is the same call"
+    );
+    assert_eq!(
+        header_names(&sent),
+        ["content-type", "accept", "user-agent"],
+        "the address alone signs the request: no header holds a credential"
+    );
+    for shown in [sent.shown_url(), format!("{sent:?}")] {
+        assert!(
+            !shown.contains("f8f22dgg") && !shown.contains("1234567"),
+            "the hook is said nowhere: {shown}"
+        );
+    }
+
+    // Another service's address is not a hook of this one: refused, unsaid.
+    let refused = try_signed(&d, built, key("https://hooks.example.com/hooks/catch/1/2/"))
+        .expect_err("refused");
+    assert!(
+        matches!(
+            refused,
+            bisa_connectors::ConnectorError::NotAuthenticated(_)
+        ),
+        "{refused}"
+    );
+    assert!(
+        !refused.to_string().contains("hooks.example.com"),
+        "{refused}"
+    );
+}
+
+#[test]
+fn n8n_sends_its_key_in_its_own_header_and_only_reads() {
+    let d = def("n8n");
+    assert_eq!(
+        serde_json::to_value(&d.auth).unwrap(),
+        json!({"scheme": "api_key", "place": {"in": "header", "name": "X-N8N-API-KEY"}})
+    );
+    assert_eq!(d.hosts, vec!["*.app.n8n.cloud"]);
+    for (op, req) in every_request(&d) {
+        assert_eq!(
+            req.method.as_str(),
+            "GET",
+            "{op}: this connector only reads"
+        );
+        assert_eq!(req.url.host_str(), Some("acme.app.n8n.cloud"), "{op}");
+        assert!(
+            req.url.path().starts_with("/api/v1/"),
+            "{op}: {}",
+            req.url.path()
+        );
+        assert!(req.body.is_none(), "{op}");
+    }
+
+    let listed = signed(
+        &d,
+        request(&d, "list_workflows", &[]),
+        key("n8n_api_not_real"),
+    );
+    assert_eq!(
+        listed.url.as_str(),
+        "https://acme.app.n8n.cloud/api/v1/workflows",
+        "a hundred, by n8n's default"
+    );
+    assert_eq!(listed.header("x-n8n-api-key"), Some("n8n_api_not_real"));
+    assert_eq!(listed.header("authorization"), None);
+    let narrowed = request(
+        &d,
+        "list_workflows",
+        &[("max", "250"), ("active", "true"), ("name", "Order sync")],
+    );
+    assert_eq!(
+        query(&narrowed),
+        BTreeMap::from([
+            ("limit".to_string(), "250".to_string()),
+            ("active".to_string(), "true".to_string()),
+            ("name".to_string(), "Order sync".to_string()),
+        ])
+    );
+    assert_eq!(
+        request(&d, "get_workflow", &[("id", "2tUt1wbLX592XDdX")])
+            .url
+            .path(),
+        "/api/v1/workflows/2tUt1wbLX592XDdX"
+    );
+
+    let runs = request(&d, "list_executions", &[]);
+    assert_eq!(runs.url.path(), "/api/v1/executions");
+    assert!(query(&runs).is_empty(), "every workflow, any status");
+    let failed = request(
+        &d,
+        "list_executions",
+        &[
+            ("workflow", "2tUt1wbLX592XDdX"),
+            ("status", "error"),
+            ("max", "20"),
+            ("data", "true"),
+        ],
+    );
+    assert_eq!(
+        query(&failed),
+        BTreeMap::from([
+            ("workflowId".to_string(), "2tUt1wbLX592XDdX".to_string()),
+            ("status".to_string(), "error".to_string()),
+            ("limit".to_string(), "20".to_string()),
+            ("includeData".to_string(), "true".to_string()),
+        ])
+    );
+    let one = request(&d, "get_execution", &[("id", "1000")]);
+    assert_eq!(one.url.path(), "/api/v1/executions/1000");
+    assert!(query(&one).is_empty(), "no detailed data unless asked");
+    assert_eq!(
+        query(&request(
+            &d,
+            "get_execution",
+            &[("id", "1000"), ("data", "true")]
+        ))["includeData"],
+        "true"
+    );
+
+    // A list is read under `data`; one record is the answer itself.
+    for (op, select) in [
+        ("list_workflows", Some("data")),
+        ("list_executions", Some("data")),
+        ("get_workflow", None),
+        ("get_execution", None),
+    ] {
+        let op_def = d.operation(&OperationId::new(op).unwrap()).unwrap();
+        assert_eq!(op_def.output.select.as_deref(), select, "{op}");
+    }
+}
+
+#[test]
+fn n8n_webhook_keeps_the_production_url_as_its_key_and_carries_no_other_credential() {
+    let d = def("n8n-webhook");
+    assert_eq!(
+        serde_json::to_value(&d.auth).unwrap(),
+        json!({"scheme": "api_key", "place": {"in": "path"}}),
+        "with the node's Authentication at None, the address is the secret"
+    );
+    assert_eq!(d.check, None, "every request starts the workflow");
+    assert_eq!(d.operations.len(), 1);
+    assert_eq!(d.hosts, vec!["*.app.n8n.cloud"]);
+
+    let built = request(&d, "trigger", &[("payload", r#"{"order": "A-1042"}"#)]);
+    assert_eq!(built.method.as_str(), "POST");
+    assert_eq!(built.header("content-type"), Some("application/json"));
+    assert_eq!(body(&built), json!({"order": "A-1042"}));
+
+    let path = "0f1e2d3c-4b5a-6978-8695-a4b3c2d1e0f9";
+    let sent = signed(&d, built.clone(), key(path));
+    assert_eq!(
+        sent.url.as_str(),
+        format!("https://acme.app.n8n.cloud/webhook/{path}"),
+        "the Production URL, with no slash after it"
+    );
+    let pasted = signed(
+        &d,
+        built.clone(),
+        key(&format!("https://acme.app.n8n.cloud/webhook/{path}")),
+    );
+    assert_eq!(
+        pasted.url, sent.url,
+        "the whole address, pasted, is the same call"
+    );
+    assert_eq!(
+        signed(&d, built.clone(), key("orders/A-1042/paid"))
+            .url
+            .path(),
+        "/webhook/orders/A-1042/paid",
+        "a path with route parameters keeps its parts"
+    );
+    // The node hands every header it receives to the workflow: nothing a
+    // person holds rides beside the body.
+    assert_eq!(
+        header_names(&sent),
+        ["content-type", "accept", "user-agent"]
+    );
+    for shown in [sent.shown_url(), format!("{sent:?}")] {
+        assert!(!shown.contains(path), "the path is said nowhere: {shown}");
+    }
+
+    // Another instance's address is not under this account's: refused.
+    let refused = try_signed(
+        &d,
+        built,
+        key(&format!("https://other.app.n8n.cloud/webhook/{path}")),
+    )
+    .expect_err("refused");
+    assert!(
+        matches!(
+            refused,
+            bisa_connectors::ConnectorError::NotAuthenticated(_)
+        ),
+        "{refused}"
+    );
+    assert!(!refused.to_string().contains(path), "{refused}");
+}
+
+#[test]
+fn camunda_trades_the_clients_credentials_for_a_token_and_names_the_cluster_in_every_address() {
+    let d = def("camunda");
+    assert_eq!(
+        serde_json::to_value(&d.auth).unwrap(),
+        json!({
+            "scheme": "client_credentials",
+            "token_url": "https://login.cloud.camunda.io/oauth/token",
+            "params": {"audience": "zeebe.camunda.io"}
+        }),
+        "the client's id and secret in the form, the RFC's grant, the audience Camunda's own client sends"
+    );
+    assert_eq!(d.oauth_hosts(), vec!["login.cloud.camunda.io".to_string()]);
+    assert_eq!(d.hosts, vec!["*.api.camunda.io"]);
+    let base = "/3f6c0a5e-9d2b-4c7f-8a1e-5b6d7c8e9f00/v2";
+    for (op, req) in every_request_with(&d, "{}") {
+        assert_eq!(req.url.host_str(), Some("bru-2.api.camunda.io"), "{op}");
+        assert!(
+            req.url.path().starts_with(&format!("{base}/")),
+            "{op}: {}",
+            req.url.path()
+        );
+    }
+    let topology = signed(
+        &d,
+        request(&d, "topology", &[]),
+        Credential::OAuth2(Secret::new("token_not_real")),
+    );
+    assert_eq!(
+        topology.url.as_str(),
+        format!("https://bru-2.api.camunda.io{base}/topology")
+    );
+    assert_eq!(
+        topology.header("authorization"),
+        Some("Bearer token_not_real")
+    );
+
+    // A search is a POST that reads: its page always names a limit, its
+    // filter only what was asked.
+    let all = request(&d, "search_process_definitions", &[]);
+    assert_eq!(all.method.as_str(), "POST");
+    assert_eq!(all.url.path(), format!("{base}/process-definitions/search"));
+    assert_eq!(
+        body(&all),
+        json!({"filter": {}, "page": {"limit": 100}}),
+        "a hundred, Camunda's own default, said rather than an empty page"
+    );
+    let one = request(
+        &d,
+        "search_process_definitions",
+        &[
+            ("process_id", "order-process"),
+            ("name", "Order process"),
+            ("latest", "true"),
+            ("max", "5"),
+        ],
+    );
+    assert_eq!(
+        body(&one),
+        json!({
+            "filter": {
+                "processDefinitionId": "order-process",
+                "name": "Order process",
+                "isLatestVersion": true
+            },
+            "page": {"limit": 5}
+        })
+    );
+
+    let started = request(&d, "start_process", &[("process_id", "order-process")]);
+    assert_eq!(started.method.as_str(), "POST");
+    assert_eq!(started.url.path(), format!("{base}/process-instances"));
+    assert_eq!(
+        body(&started),
+        json!({"processDefinitionId": "order-process"}),
+        "by its BPMN process id; the latest active version, no variables"
+    );
+    let versioned = request(
+        &d,
+        "start_process",
+        &[
+            ("process_id", "order-process"),
+            ("version", "3"),
+            ("variables", r#"{"orderId": "A-1042", "total": 129.5}"#),
+        ],
+    );
+    assert_eq!(
+        body(&versioned),
+        json!({
+            "processDefinitionId": "order-process",
+            "processDefinitionVersion": 3,
+            "variables": {"orderId": "A-1042", "total": 129.5}
+        })
+    );
+    let read = request(&d, "get_process_instance", &[("key", "2251799813685249")]);
+    assert_eq!(read.method.as_str(), "GET");
+    assert_eq!(
+        read.url.path(),
+        format!("{base}/process-instances/2251799813685249")
+    );
+
+    let instances = request(&d, "search_process_instances", &[]);
+    assert_eq!(
+        instances.url.path(),
+        format!("{base}/process-instances/search")
+    );
+    assert_eq!(
+        body(&instances),
+        json!({
+            "filter": {},
+            "sort": [{"field": "startDate", "order": "DESC"}],
+            "page": {"limit": 100}
+        }),
+        "newest first"
+    );
+    let stuck = request(
+        &d,
+        "search_process_instances",
+        &[
+            ("process_id", "order-process"),
+            ("state", "ACTIVE"),
+            ("incident", "true"),
+            ("max", "20"),
+        ],
+    );
+    assert_eq!(
+        body(&stuck),
+        json!({
+            "filter": {
+                "processDefinitionId": "order-process",
+                "state": "ACTIVE",
+                "hasIncident": true
+            },
+            "sort": [{"field": "startDate", "order": "DESC"}],
+            "page": {"limit": 20}
+        })
+    );
+
+    let published = request(&d, "publish_message", &[("name", "payment-received")]);
+    assert_eq!(published.url.path(), format!("{base}/messages/publication"));
+    assert_eq!(
+        body(&published),
+        json!({"name": "payment-received"}),
+        "no key, no time to live: Camunda's defaults"
+    );
+    let kept = request(
+        &d,
+        "publish_message",
+        &[
+            ("name", "payment-received"),
+            ("correlation_key", "customer-43421"),
+            ("time_to_live", "60000"),
+            ("message_id", "pay-1"),
+            ("variables", r#"{"paid": true}"#),
+        ],
+    );
+    assert_eq!(
+        body(&kept),
+        json!({
+            "name": "payment-received",
+            "correlationKey": "customer-43421",
+            "timeToLive": 60000,
+            "messageId": "pay-1",
+            "variables": {"paid": true}
+        })
+    );
+    let correlated = request(
+        &d,
+        "correlate_message",
+        &[
+            ("name", "payment-received"),
+            ("correlation_key", "customer-43421"),
+        ],
+    );
+    assert_eq!(
+        correlated.url.path(),
+        format!("{base}/messages/correlation")
+    );
+    assert_eq!(
+        body(&correlated),
+        json!({"name": "payment-received", "correlationKey": "customer-43421"})
+    );
+    let signal = request(
+        &d,
+        "broadcast_signal",
+        &[
+            ("name", "stop-all"),
+            ("variables", r#"{"reason": "audit"}"#),
+        ],
+    );
+    assert_eq!(signal.url.path(), format!("{base}/signals/broadcast"));
+    assert_eq!(
+        body(&signal),
+        json!({"signalName": "stop-all", "variables": {"reason": "audit"}})
+    );
+
+    // A search is read under `items`; every other answer is the answer.
+    for op in &d.operations {
+        let searches = op.id.as_str().starts_with("search_");
+        assert_eq!(
+            op.output.select.as_deref(),
+            searches.then_some("items"),
+            "{}",
+            op.id
+        );
+    }
 }

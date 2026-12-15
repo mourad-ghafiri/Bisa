@@ -568,7 +568,7 @@ test("an account never connected says nothing of a token: the expiry line is a c
 
 // --- the two auth abilities: a second key, a client-credentials login -------
 
-import { secretLabel, secretWhat } from "./connectorsModel.mjs";
+import { keyInAddress, secretHint, secretLabel, secretWhat } from "./connectorsModel.mjs";
 
 const TWO_KEYS = {
   scheme: "api_key",
@@ -592,6 +592,37 @@ test("a key scheme with more keys asks for each: the account's form, what is sti
   assert.deepEqual(secretsLine({ secrets_set: ["api_key"], token_source: "file" }, TWO_KEYS), { tone: "warn", text: "API key in a 0600 file under identity/ — Application key still wanted" });
   assert.equal(secretsLine({ secrets_set: ["api_key", "app_key"], token_source: "file" }, TWO_KEYS).tone, "ok");
   assert.deepEqual(secretsLine({ secrets_set: [], token_source: "file" }, TWO_KEYS), { tone: "warn", text: "No secret set yet — API key, Application key wanted." });
+});
+
+const WEBHOOK = { scheme: "api_key", place: { in: "path" } };
+
+test("a key the address carries is asked for as what it is: a webhook's address, pasted whole", () => {
+  assert.ok(keyInAddress(WEBHOOK, "api_key"));
+  // A key in a header or a query is a key; a scheme known by its word alone says nothing of its place.
+  assert.ok(!keyInAddress(TWO_KEYS, "api_key") && !keyInAddress(TWO_KEYS, "app_key"));
+  assert.ok(!keyInAddress("api_key", "api_key") && !keyInAddress(null, "api_key") && !keyInAddress({ scheme: "bearer" }, "token"));
+  assert.ok(!keyInAddress({ scheme: "api_key" }, "api_key"), "a definition cut short names no place");
+  // The first key in a header, a further one in the address: each by its own place.
+  const beside = { scheme: "api_key", place: { in: "header", name: "X-Key" }, extra_keys: [{ secret: "app_key", label: "Hook", place: { in: "path" } }] };
+  assert.ok(!keyInAddress(beside, "api_key") && keyInAddress(beside, "app_key"));
+
+  assert.equal(secretLabel(WEBHOOK, "api_key"), "Webhook address");
+  assert.equal(secretWhat(WEBHOOK, "api_key"), "webhook address");
+  assert.equal(secretLabel(beside, "app_key"), "Hook", "a further key keeps its platform's name, wherever it travels");
+  assert.equal(secretWhat(beside, "app_key"), "Hook");
+  assert.deepEqual(secretFields(WEBHOOK), ["api_key"], "the same field holds it");
+  assert.deepEqual(requiredSecrets(WEBHOOK), ["api_key"]);
+
+  // The line under the field says what to paste: the address whole, a PEM block whole, else only where it is kept.
+  const kept = "Stored in the keystore on this machine and never shown back; the eye shows what you typed here.";
+  assert.equal(secretHint(WEBHOOK, "api_key"), `Paste the whole address the service gave you. The address is the key: ${kept[0].toLowerCase()}${kept.slice(1)}`);
+  assert.equal(secretHint(beside, "app_key"), secretHint(WEBHOOK, "api_key"));
+  assert.equal(secretHint(TWO_KEYS, "api_key"), kept);
+  assert.equal(secretHint("bearer", "token"), kept);
+  assert.equal(secretHint({ scheme: "jwt" }, "private_key"), `Paste the whole PEM block, BEGIN to END. ${kept}`);
+  // What is still wanted, and what is held, are said by the same noun.
+  assert.deepEqual(secretsLine({ secrets_set: [], token_source: "file" }, WEBHOOK), { tone: "warn", text: "No secret set yet — webhook address wanted." });
+  assert.deepEqual(secretsLine({ secrets_set: ["api_key"], token_source: "file" }, WEBHOOK), { tone: "ok", text: "webhook address in a 0600 file under identity/" });
 });
 
 test("a client-credentials account is its client: no Connect, no token to type, and the token the grant answers is nothing a person set", () => {

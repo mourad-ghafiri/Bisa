@@ -499,7 +499,7 @@ in the two tests that hold the rest to one) — and `revision`, the stamp the en
 
 1. The file — its header opening with `# Reference:` lines naming the platform documentation each
    operation was checked against — then its row in `CATALOG_CONNECTORS`
-   (`crates/bisa-store/src/catalog.rs`), the slug in `the_catalog_ships_forty_five_connectors` and its
+   (`crates/bisa-store/src/catalog.rs`), the slug in `the_catalog_ships_forty_nine_connectors` and its
    `revision` in `the_catalog_connector_revisions_are_pinned`. **A change to a shipped file bumps its
    `revision`**: that is what carries the change to an installed copy at the next engine start.
 2. `every_connector_is_well_formed` runs `Connector::validate` on it, checks its tags, that every
@@ -511,12 +511,27 @@ in the two tests that hold the rest to one) — and `revision`, the stamp the en
    built as the engine builds them, held to what the platform's documentation says.
 4. `just gen-catalog-docs`; a paragraph in [`guide/connectors.md`](../guide/connectors.md) saying
    what to create at the platform and where the credential goes, with the reference beside it.
+5. Its mark in the desktop, or its letters — `desktop/src/ui/connectorMarkModel.test.mjs` is red
+   until one is decided. Where [Simple Icons](https://github.com/simple-icons/simple-icons)
+   carries the platform: the icon's one `d` and its `hex`, read from the set's own repository at
+   the version `connectorMarkPaths.mjs` names (move every glyph together when the version moves),
+   as a row there — and a row in `GLYPH_OF_SLUG` when the catalog's slug is not the set's — then
+   the platform's name in `NOTICES.md` and `just gen-notices`. Where it does not: the slug in
+   `LETTERED_SLUGS`, and the connector wears its letters. No logo comes from anywhere else, and
+   the colour is the set's, never adjusted: `inkFor` decides where it can be seen, and the two
+   lists of brands that give theirs up are pinned in the same test.
 
 A custom connector is the same TOML through `bisa connector new --from <file>` or the same
 JSON through `POST /connectors` — validated first, refused by name, and removable only while no
 account and no workflow step names it. A body says its `kind` (`json`, `form`, `multipart`, `raw`),
 a parameter may be a `file` the run's checkout holds, and `jwt` is the scheme for a platform that
 hands out a private key ([the guide](../guide/connectors.md#bodies-files-and-signed-tokens)). A
+service that hands over an address instead of a key — a webhook — places its key in the address,
+`place = { in = "path" }` ([the guide](../guide/connectors.md#a-webhook-the-key-is-the-address)); as
+a built-in it names no `check`, since every request to it starts something, and hands a whole
+payload over as a `raw` body of `application/json` read from one `json` parameter (`zapier.toml`,
+`n8n-webhook.toml`). A scheme signs every operation of its definition: a platform whose two doors
+take different credentials is two definitions, as n8n's API and its Webhook node are. A
 platform that asks for two keys names the second under `extra_keys`; one that logs a server-side
 app in with a client id and secret is `client_credentials`
 ([the guide](../guide/connectors.md#more-than-one-key-and-a-clients-own-login)).

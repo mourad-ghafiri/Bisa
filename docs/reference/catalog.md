@@ -151,7 +151,7 @@ Guides: [Workflows](../guide/workflows.md), [Events and gateways](../guide/event
 | **Standing health check** | `standing-health-check` | `command`, `interval`, `channel`, `project` | `manual`, `check` | 9 | Start → The check starts failing → Run the check → Healthy → Diagnose → Severe? → Open an incident → Post the finding → Handled | `ops` `quality` |
 | **Mobile release** | `mobile-release` | `release`, `project`, `tests` | `manual` | 8 | Start → Build and run on the devices → Tests pass → Code review → Shippable? → Submit to the stores? → Submit to the stores → Done | `delivery` `engineering` `mobile` |
 
-## Connectors (45)
+## Connectors (49)
 
 A connector is a declarative definition of one outside platform's API — its hosts, its auth scheme, a handful
 of its most useful operations — that a `connector` step calls. Nothing here holds a credential: an **account** is
@@ -166,6 +166,7 @@ on the platform; a workflow puts an `approval` or `human` step before it, unless
 | **Bitbucket** | `bitbucket` | `basic` | `api.bitbucket.org` | `user`, `repositories`, `pull_requests`, `pull_request`, `comment_pull_request` *writes* | `engineering` `management` |
 | **Box** | `box` | `client_credentials` | `api.box.com` | `me`, `folder_items`, `folder`, `file`, `search`, `create_folder` *writes*, `comments`, `comment` *writes* | `content` `data` |
 | **Calendly** | `calendly` | `bearer` | `api.calendly.com` | `me`, `event_types`, `scheduled_events`, `get_event`, `invitees`, `create_scheduling_link` *writes* | `business` `planning` |
+| **Camunda** | `camunda` | `client_credentials` | `*.api.camunda.io` | `topology`, `search_process_definitions`, `start_process` *writes*, `get_process_instance`, `search_process_instances`, `publish_message` *writes*, `correlate_message` *writes*, `broadcast_signal` *writes* | `business` `ops` |
 | **ClickUp** | `clickup` | `api_key` | `api.clickup.com` | `user`, `workspaces`, `spaces`, `folders`, `lists`, `folderless_lists`, `tasks`, `get_task`, `create_task` *writes*, `update_task` *writes*, `comments`, `comment` *writes* | `management` `planning` |
 | **Confluence** | `confluence` | `basic` | `*.atlassian.net` | `current_user`, `search`, `spaces`, `get_page`, `create_page` *writes* | `engineering` `writing` |
 | **Discord** | `discord` | `api_key` | `discord.com` | `me`, `guilds`, `channels`, `messages`, `send_message` *writes* | `management` `ops` |
@@ -187,6 +188,8 @@ on the platform; a workflow puts an `approval` or `human` step before it, unless
 | **Mailchimp** | `mailchimp` | `bearer` | `*.api.mailchimp.com` | `ping`, `lists`, `members`, `member`, `add_member` *writes*, `update_member` *writes*, `add_note` *writes*, `campaigns`, `campaign_report` | `business` `marketing` |
 | **Microsoft Teams** | `microsoft-teams` | `oauth2` | `graph.microsoft.com` | `joined_teams`, `channels`, `channel_messages`, `send_channel_message` *writes*, `reply` *writes*, `chats`, `chat_messages` | `management` `ops` |
 | **monday.com** | `monday` | `api_key` | `api.monday.com` | `me`, `boards`, `items`, `get_item`, `create_item` *writes*, `set_column` *writes*, `create_update` *writes* | `management` `planning` |
+| **n8n** | `n8n` | `api_key` | `*.app.n8n.cloud` | `list_workflows`, `get_workflow`, `list_executions`, `get_execution` | `engineering` `ops` |
+| **n8n Webhook** | `n8n-webhook` | `api_key` | `*.app.n8n.cloud` | `trigger` *writes* | `engineering` `ops` |
 | **Notion** | `notion` | `bearer` | `api.notion.com` | `me`, `search`, `get_page`, `create_page` *writes*, `query_database` | `planning` `writing` |
 | **Obsidian** | `obsidian` | `bearer` | `127.0.0.1:27124` | `status`, `list_vault`, `list_folder`, `read_note`, `search` | `research` `writing` |
 | **OneDrive** | `onedrive` | `oauth2` | `graph.microsoft.com` | `drive`, `list_root`, `list_children`, `get_item`, `search`, `create_folder` *writes*, `create_root_folder` *writes* | `content` `data` |
@@ -204,6 +207,7 @@ on the platform; a workflow puts an `approval` or `human` step before it, unless
 | **Twilio** | `twilio` | `basic` | `api.twilio.com` | `messages`, `message`, `send_message` *writes*, `calls`, `phone_numbers` | `business` `ops` |
 | **X** | `x` | `oauth2` | `api.x.com` | `me`, `post` *writes*, `search_recent` | `content` `marketing` |
 | **YouTube** | `youtube` | `oauth2` | `www.googleapis.com` | `my_channel`, `search`, `channel`, `video` | `content` `marketing` |
+| **Zapier** | `zapier` | `api_key` | `hooks.zapier.com` | `trigger` *writes* | `business` `ops` |
 | **Zendesk** | `zendesk` | `basic` | `*.zendesk.com` | `me`, `tickets`, `ticket`, `comments`, `search`, `create_ticket` *writes*, `add_comment` *writes*, `update_ticket` *writes* | `business` `ops` |
 | **Zoom** | `zoom` | `client_credentials` | `api.zoom.us` | `list_meetings`, `get_meeting`, `create_meeting` *writes* | `ops` `planning` |
 

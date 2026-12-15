@@ -271,6 +271,7 @@ settings-connectors-panel-set-secrets = Set secrets…
 settings-connectors-panel-shape-lead = The same shape as the catalog's TOML, as JSON.
 settings-connectors-panel-shape-rules = The rules a definition is held to
 settings-connectors-panel-stored-keystore-machine-never-shown-back = Stored in the keystore on this machine and never shown back; the eye shows what you typed here.
+settings-connectors-panel-paste-whole-address = Paste the whole address the service gave you. The address is the key: stored in the keystore on this machine and never shown back; the eye shows what you typed here.
 settings-connectors-panel-valid = Valid.
 settings-connectors-panel-validate = Validate
 settings-connectors-panel-validating = Validating…
@@ -279,6 +280,7 @@ settings-connectors-password-api-token = Password or API token
 settings-connectors-platform = the platform
 settings-connectors-private-key-pem = Private key (PEM)
 settings-connectors-app-key = Application key
+settings-connectors-webhook-address = Webhook address
 settings-connectors-refresh-token = Refresh token
 settings-connectors-register-own-oauth-client-platform-redirect = Register your own OAuth client at the platform with the redirect URI { $port }, set its client id and secret here, then connect: the browser opens the consent page and comes back to this node. A platform that cannot send the browser back to loopback shows a field to paste the code instead.
 settings-connectors-s-definition-names-check-operation-first = { $name }'s definition names no check operation; the first call will tell.
@@ -1637,6 +1639,7 @@ settings-connectors-what-access-token = access token
 settings-connectors-what-refresh-token = refresh token
 settings-connectors-what-private-key = private key
 settings-connectors-what-app-key = application key
+settings-connectors-what-webhook-address = webhook address
 
 ## A setting's origin badge and the scope a row writes to (`views/_settings/settingOriginModel.mjs`) — a scope is said as a person types it.
 settings-setting-origin-default = default

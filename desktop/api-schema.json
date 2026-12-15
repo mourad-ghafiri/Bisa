@@ -10761,7 +10761,7 @@
             "scheme",
             "place"
           ],
-          "description": "A key sent in a header or a query parameter, with an optional prefix\nbefore it (`Token `, `Bot `)."
+          "description": "A key sent in a header, in a query parameter — each with an optional\nprefix before it (`Token `, `Bot `) — or in the address itself."
         },
         {
           "type": "object",
@@ -10976,6 +10976,20 @@
             "in",
             "name"
           ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "in": {
+              "type": "string",
+              "const": "path"
+            }
+          },
+          "required": [
+            "in"
+          ],
+          "description": "In the address itself: the key is the first part of the path, right\nafter the base URL's own and before an operation's. It is what a\nwebhook's address is — the path is the secret — and it is sent as it\nis, each part encoded: no prefix goes before it."
         }
       ],
       "description": "Where an API key goes."
@@ -29253,6 +29267,17 @@
         "kind": {
           "type": "string",
           "description": "The step kind's wire word (`agent`, `human`, ...)."
+        },
+        "connector": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/ConnectorId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The connector a `connector` step names, when it names one — so a row\ndrawn from the strip alone, a goal's plan before its run, can say\nwhich platform the step calls."
         },
         "state": {
           "$ref": "#/definitions/StepState"

@@ -800,6 +800,11 @@
         "section": "colors"
       },
       {
+        "name": "The Brand Ink Rule",
+        "body": "A connector's mark is the one place a colour that is not ours is drawn. A glyph wears its brand's colour exactly as the brand gives it, on the glyph alone — never as a wash, an edge, a chip or a tint on words — and only where it can be seen: `connectorMarkModel.inkFor` holds it to 1.6:1 against every ground of its side (the page, a card and a raised card of every family, Glass over a white and over a black wallpaper) and gives it up for `text` where it falls short — a near-black on a dark side, a pale yellow on a light one. A brand's colour is never shifted to pass: it is the brand's, or it is not used. The floor is the floor of *can be seen*, under the 3:1 a step family's ink holds, because that ink is ours to set and this one is not; which brands give up their colour on each side is written out in `ui/connectorMarkModel.test.mjs`, so a theme edit or a new brand that moves the line is looked at. A brand's colour says *which platform* — never a state, never a summons: where colour means state (a goal's step chips, the current-step pill) the kind's glyph stays, in the state's colour.",
+        "section": "colors"
+      },
+      {
         "name": "The Words Stay Solid Rule",
         "body": "On Glass, `bg`, `surface`, `surface-2` and `border` carry alpha; text, the accent and status colours never do, and every contrast bar is measured over the composite on both white and black. A band that stays put while words scroll under it lays two sheets of its own role — a thread's sticky day divider is `bg` over `bg` (`ui/DayDivider.tsx`), the Your-move band `surface` over `bg` — so the words never ghost through its rule; two sheets reach the sheet floor on every family (`theme/themes.test.mjs`), and a band is never a pane, since a frost on every divider in a long thread would stack a blur per day.",
         "section": "colors"
