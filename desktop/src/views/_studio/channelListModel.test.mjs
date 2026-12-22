@@ -9,7 +9,7 @@ import { strict as assert } from "node:assert";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { activityOf, dmHead, dmLabel, dmOthers, filterChannels, filterDms, latestWords, participantsOf, sortChannels, sortDms, withLatest } from "./channelListModel.mjs";
+import { activityOf, dmHead, dmLabel, dmOthers, filterChannels, filterDms, latestWords, noMatchWords, participantsOf, sortChannels, sortDms, withLatest } from "./channelListModel.mjs";
 import { NO_TAG_FILTER } from "../../ui/tagSearchModel.mjs";
 
 const room = (id, created_at, latest = null, extra = {}) => ({
@@ -119,4 +119,11 @@ test("the row mirrors no rule: what a retraction, a reaction or a membership eve
   assert.equal(conversation.split("withLatest(prev, f)").length - 1, 2, "both lists take the frame's latest");
   assert.equal(conversation.split("schedule()").length - 1, 1, "the lists are read again for a snapshot, and for nothing else");
   assert.ok(conversation.indexOf("schedule()") < conversation.indexOf("if (f.scope)"), "— the one read is the snapshot's");
+});
+
+test("a list narrowed to nothing says what narrowed it: the words typed, the tags picked, or both — never tags nobody picked", () => {
+  assert.equal(noMatchWords("  deploy ", 0), "No channel matches “deploy”.");
+  assert.equal(noMatchWords("", 2), "No channel carries the tags you picked.");
+  assert.equal(noMatchWords("deploy", 1), "No channel matches “deploy” with the tags you picked.");
+  assert.equal(noMatchWords(null, 0), "No channel matches “”.", "asked with nothing narrowing, it still answers in words");
 });

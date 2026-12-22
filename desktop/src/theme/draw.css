@@ -1,0 +1,26 @@
+/* ---------------------------------------------------------------------------
+   The drawing canvas: Excalidraw's selected state answered from the roles.
+
+   `@excalidraw/excalidraw/index.css` paints a selected tool, a pressed
+   button and an open tab from two custom properties, violet by default: a
+   third hue beside the app's neutral selection and its accent. Both are
+   redirected here. The ground is the app's selection — nine parts of the
+   text ink in a hundred (`tokens.css`) — mixed into the library's own
+   island, so it stays opaque where a button floats on the canvas with no
+   island under it; the ink is the text.
+
+   The island itself is left the library's: it floats over the drawing and
+   must be opaque, and a glass family's surface is not.
+
+   The class is doubled so the rule outranks the library's own
+   (`.excalidraw`, `.excalidraw.theme--dark`) whichever sheet loads last; the
+   library's arrives with its chunk, after this one. `drawTheme.test.mjs`
+   checks the names against the installed stylesheet: a misspelt one would
+   leave the violet in silence.
+--------------------------------------------------------------------------- */
+
+.excalidraw.excalidraw,
+.excalidraw.excalidraw.theme--dark {
+  --color-surface-primary-container: color-mix(in oklch, var(--color-text) 9%, var(--island-bg-color));
+  --color-on-primary-container: var(--color-text);
+}

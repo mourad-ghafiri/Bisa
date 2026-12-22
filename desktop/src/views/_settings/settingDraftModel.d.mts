@@ -10,3 +10,13 @@ export declare function committedValue(
   draft: string,
   current: unknown,
 ): string | number | undefined;
+/** The box's text for a structured value: its JSON, indented; an empty object for none. */
+export declare function structuredDraftOf(value: unknown): string;
+/** The box after its value moved: followed when untouched or already saying it, kept when a draft is in progress. */
+export declare function structuredFollow(text: string, seed: string, value: unknown): { text: string; seed: string };
+/** What leaving a JSON box commits: nothing untouched or unchanged, a refusal for what does not parse, else the value. */
+export declare function structuredCommit(
+  text: string,
+  seed: string,
+  value: unknown,
+): { kind: "none" } | { kind: "bad" } | { kind: "write"; value: unknown };

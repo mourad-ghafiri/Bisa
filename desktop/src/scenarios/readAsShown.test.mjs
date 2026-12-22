@@ -34,7 +34,13 @@ test("a thread comes back where it was being read, and reading waits for the rea
   assert.ok(chat.includes("restoreStep({ kept, loading: out, ids, hasOlder: conv.hasOlder, pagesLoaded: pagesRead.current })"), "the model says what a restore does next");
   assert.ok(chat.includes("if (restoring.current) return;") && chat.includes("if (!el.isConnected || restoring.current) return;"), "a scroll the restore made is not kept, nor one read off a detached viewport");
   assert.ok(chat.includes("pinnedBox.current?.contains(document.activeElement)"), "an ask that took the focus wins over a kept place");
-  assert.ok(chat.includes('tr("studio-chat-jump-newest")') && chat.includes("place.keep(null)"), "the door back down keeps no place");
+  // The cards a thread is handed to hold — an open ask, what happened — are a band above the scrollport, never rows inside it:
+  // the thread opens at its foot, so an ask drawn inside scrolled out of view the moment the thread was taller than the pane.
+  const band = chat.indexOf('{pinned && (');
+  assert.ok(band > 0 && band < chat.indexOf("ref={viewport}"), "the band is drawn before the scrollport, as its sibling");
+  assert.ok(chat.includes('<div ref={pinnedBox} className="flex max-h-[40vh] shrink-0 flex-col gap-2 overflow-y-auto border-b border-hairline px-3 py-2">'), "held at its own height, with its own scroll for a long ask — as the goal page's band is");
+  assert.ok(chat.includes("ro.observe(el);"), "and the thread keeps its foot as the band comes and goes");
+  assert.ok(chat.includes("jumpWords(arrivedSince(conv.messages, newestSeen.current))") && chat.includes("place.keep(null)"), "the door back down keeps no place, and its words — counted when something landed — are the model's");
   const hook = src("../views/_studio/useThreadPlace.ts");
   assert.ok(hook.includes("threadPlaces.keepQuietly(") && hook.includes("parseThreadPlace(threadPlaces.read("), "kept quietly, read back through the model");
   const messages = src("../views/_studio/useScopeMessages.ts");

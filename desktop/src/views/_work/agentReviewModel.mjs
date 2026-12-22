@@ -71,9 +71,9 @@ export function askContent(target, message = "") {
   return target.kind === "pr" ? reviewPrompt(target.pr, target.noun ?? t("work-publish-outcome-banner-pull-request"), message) : branchReviewPrompt(target.base, message);
 }
 
-/** The words on the button that asks. @param {ReviewTarget} target @param {string} agent */
-export function askLabel(target, agent) {
-  return target.kind === "pr" ? t("work-agent-review-review", { agent }) : t("work-agent-review-review-against", { base: target.base, agent });
+/** The words on the button that asks — the act alone: the select above it names the agent. @param {ReviewTarget} target */
+export function askLabel(target) {
+  return target.kind === "pr" ? t("work-agent-review-review") : t("work-agent-review-review-against", { base: target.base });
 }
 
 /** The sentence under the request, saying where the review lands — and that the step itself follows it. @param {ReviewTarget} target */

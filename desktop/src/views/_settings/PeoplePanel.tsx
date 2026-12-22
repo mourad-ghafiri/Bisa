@@ -32,6 +32,7 @@ import {
   Field,
   ICON,
   Labelled,
+  Note,
   Pending,
   Section,
   Select,
@@ -56,7 +57,9 @@ import {
   personName,
   personWords,
   refuseHeldWords,
+  guestChannelsHint,
   inviteRole,
+  inviteVariant,
   roleChangeWords,
   roleLabel,
   admitKey,
@@ -205,7 +208,7 @@ function InviteDialog({ open, onClose, onMade }: { open: boolean; onClose: () =>
           <RoleSelect value={role} onChange={setRole} />
         </Field>
         {role === "guest" && (
-          <Labelled label={tr("settings-people-panel-channels")} hint={standing.length ? tr("settings-people-panel-guest-reaches-these-nothing-else-add") : tr("settings-people-panel-channel-besides-general-yet-make-one")}>
+          <Labelled label={tr("settings-people-panel-channels")} hint={guestChannelsHint(channels.length, standing.length)}>
             <div className="flex flex-wrap gap-1">
               {standing.map((c) => {
                 const on = channels.includes(c.id);
@@ -217,7 +220,7 @@ function InviteDialog({ open, onClose, onMade }: { open: boolean; onClose: () =>
                     onClick={() => setChannels((cs) => (on ? cs.filter((x) => x !== c.id) : [...cs, c.id]))}
                     className={`anim inline-flex h-6 items-center gap-1 rounded-full border px-2 text-2xs ${on ? "border-text/35 bg-selected text-text" : "border-border text-text-dim hover:bg-surface-2 hover:text-text"}`}
                   >
-                    <ICON.channel size={10} aria-hidden />
+                    {on ? <ICON.check size={10} aria-hidden /> : <ICON.channel size={10} aria-hidden />}
                     {c.name}
                   </button>
                 );
@@ -299,6 +302,8 @@ export function PeoplePanel() {
   const [inviting, setInviting] = useState(false);
   const [made, setMade] = useState<{ invite: Invite; link: string; code: string } | null>(null);
   const [removing, setRemoving] = useState<PersonRow | null>(null);
+  // The code already sent stops working: asked first, like every act that cannot be taken back.
+  const [withdrawing, setWithdrawing] = useState<Invite | null>(null);
   const [changing, setChanging] = useState<{ p: PersonRow; to: MemberRole } | null>(null);
   const [leaving, setLeaving] = useState<Hosted | null>(null);
   const [forgetting, setForgetting] = useState<Hosted | null>(null);
@@ -365,7 +370,7 @@ export function PeoplePanel() {
               const label = i.state.state === "requested" ? i.state.label : null;
               return (
                 // Somebody asks to join and the answer is yours: a summons, in the accent — not a warning.
-                <li key={i.id} className="flex items-center gap-2 rounded-control border border-accent/40 bg-accent-soft px-2 py-1.5">
+                <li key={i.id} className="flex items-center gap-2 rounded-control border border-border bg-accent-soft px-2 py-1.5">
                   <Avatar id={by} name={label ?? by} size={20} />
                   <span className="min-w-0 flex-1 truncate text-xs">
                     {joinAskWords(i, label ?? `${by.slice(0, 8)}…`)}
@@ -389,11 +394,11 @@ export function PeoplePanel() {
             {heldNow.map((row) => (
               // A message from outside waits on your word — a summons, in the accent — and the
               // classifier's standing rides as its chip: a caution, never the summons itself.
-              <li key={row.id} className="flex items-center gap-2 rounded-control border border-accent/40 bg-accent-soft px-2 py-1.5">
+              <li key={row.id} className="flex items-center gap-2 rounded-control border border-border bg-accent-soft px-2 py-1.5">
                 <Chip tone={row.state.tone}>{row.state.word}</Chip>
                 <span className="min-w-0 flex-1 truncate text-xs">
                   {tr("settings-people-panel-held-row", { person: row.person, scope: row.scope, since: row.since })}
-                  {row.why && <span className="text-dim"> {tr("settings-people-panel-held-why", { why: row.why })}</span>}
+                  {row.why && <span className="text-text-dim"> {tr("settings-people-panel-held-why", { why: row.why })}</span>}
                 </span>
                 <Button
                   size="sm"
@@ -423,19 +428,19 @@ export function PeoplePanel() {
         action={
           // The empty list carries this door itself; one Invite on screen.
           (people.data?.length ?? 0) > 0 && (
-            <Button size="sm" variant="primary" onClick={() => setInviting(true)}>
+            <Button size="sm" variant={inviteVariant(wireOff)} onClick={() => setInviting(true)}>
               <ICON.add size={12} aria-hidden />{tr("settings-people-panel-invite-someone")}</Button>
           )
         }
       >
         {wireOff && (
-          <p className="mb-2 flex items-center gap-1.5 rounded-control border border-warn/40 bg-warn-soft px-2 py-1 text-2xs text-warn">
-            <ICON.sync size={11} aria-hidden className="shrink-0" />
-            <span className="min-w-0 flex-1">{tr("settings-people-panel-relays-off-nobody-can-claim-invitation")}</span>
-            <SettingsLink tab="sync" className="shrink-0">
+          // A caution in a sentence is the kit's warn note: the wash with text ink, never warn ink for the words.
+          <Note tone="warn" className="mb-2">
+            {tr("settings-people-panel-relays-off-nobody-can-claim-invitation")}{" "}
+            <SettingsLink tab="sync">
               {tr("screens-settings-relays-sync")}
             </SettingsLink>
-          </p>
+          </Note>
         )}
         {phase(people) === "failed" && <ErrorNote error={people.error ?? tr("settings-people-panel-people-read-refused")} retry={people.reload} />}
         {phase(people) === "pending" && <Pending what={tr("settings-people-panel-people")} rows={pendingRows(tr("settings-people-panel-people"))} />}
@@ -445,7 +450,7 @@ export function PeoplePanel() {
             title={tr("settings-people-panel-nobody-else-yet")}
             hint={tr("settings-people-panel-invite-someone-they-join-from-their")}
             action={
-              <Button variant="primary" onClick={() => setInviting(true)}>
+              <Button variant={inviteVariant(wireOff)} onClick={() => setInviting(true)}>
                 <ICON.add size={12} aria-hidden />{tr("settings-people-panel-invite-someone")}</Button>
             }
           />
@@ -484,7 +489,7 @@ export function PeoplePanel() {
                     {i.label ? ` · ${i.label}` : ""}
                   </span>
                   {i.state.state === "pending" && (
-                    <Button size="sm" variant="ghost" disabled={busyRows.has(i.id)} onClick={() => void once(i.id, () => attempt(() => api.revokeInvite(i.id), toast.error, reloadAll))}>{tr("settings-people-panel-withdraw")}</Button>
+                    <Button size="sm" variant="ghost" disabled={busyRows.has(i.id)} onClick={() => setWithdrawing(i)}>{tr("settings-people-panel-withdraw")}</Button>
                   )}
                 </li>
               );
@@ -583,11 +588,24 @@ export function PeoplePanel() {
         }}
       />
       <ConfirmDialog
+        open={withdrawing !== null}
+        onClose={() => setWithdrawing(null)}
+        title={tr("settings-people-panel-withdraw-title")}
+        danger
+        confirmLabel={tr("settings-people-panel-withdraw-invitation")}
+        body={withdrawing ? tr("settings-people-panel-withdraw-body", { offer: inviteOffer(withdrawing) }) : ""}
+        onConfirm={() => {
+          if (!withdrawing) return;
+          const { id } = withdrawing;
+          void once(id, () => attempt(() => api.revokeInvite(id), toast.error, reloadAll));
+        }}
+      />
+      <ConfirmDialog
         open={removing !== null}
         onClose={() => setRemoving(null)}
         title={removing ? tr("settings-people-panel-remove", { removing: personName(removing) }) : ""}
         danger
-        confirmLabel={tr("settings-git-profiles-panel-remove-2")}
+        confirmLabel={tr("settings-people-panel-remove-confirm")}
         body={REMOVE_WORDS}
         onConfirm={() => {
           if (!removing) return;
@@ -603,7 +621,7 @@ export function PeoplePanel() {
         onClose={() => setRefusing(null)}
         title={refusing ? tr("settings-people-panel-refuse-held", { person: refusing.person }) : ""}
         danger
-        confirmLabel={tr("settings-people-panel-refuse")}
+        confirmLabel={tr("settings-people-panel-refuse-confirm")}
         body={refusing ? refuseHeldWords(refusing) : ""}
         onConfirm={() => {
           if (!refusing) return;
@@ -637,7 +655,7 @@ export function PeoplePanel() {
         onClose={() => setLeaving(null)}
         title={leaving ? tr("settings-people-panel-leave-2", { leaving: hostName(leaving) }) : ""}
         danger
-        confirmLabel={tr("settings-people-panel-leave")}
+        confirmLabel={tr("settings-people-panel-leave-confirm")}
         body={tr("settings-people-panel-host-told-section-leaves-sidebar-what")}
         onConfirm={() => {
           if (!leaving) return;

@@ -21,10 +21,12 @@ import {
   duplicateStep,
   failChoice,
   failTargets,
+  flowAria,
   freshBranch,
   incoming,
   isBranching,
   mayEdit,
+  onlyItsStart,
   upstreamOf,
   relabelBranch,
   removeStep,
@@ -40,6 +42,7 @@ import {
   setBranchTarget,
   setPositions,
   setThen,
+  stepAria,
   thenChoices,
   toGraph,
   uniqueId,
@@ -737,4 +740,21 @@ test("renaming an input follows a command check's project reference, and leaves 
   assert.equal(renamed.steps[1].check.project, "01ARZ3NDEKTSV4RRFFQ69G5FAV");
   assert.deepEqual(renamed.steps[2].check, { check: "schema", schema: {}, of: "a" });
   assert.deepEqual(renamed.steps[3].check, { check: "command", command: "true" }, "no project, no key");
+});
+
+test("a workflow that is only its Start has no next step yet", () => {
+  assert.equal(onlyItsStart({ steps: [{ id: "start", kind: "start" }] }), true);
+  assert.equal(onlyItsStart({ steps: [{ id: "by-hand", kind: "start" }, { id: "nightly", kind: "start" }] }), true, "two starts and nothing after them");
+  assert.equal(onlyItsStart({ steps: [{ id: "start", kind: "start" }, { id: "done", kind: "end" }] }), false);
+  assert.equal(onlyItsStart({ steps: [] }), true);
+  assert.equal(onlyItsStart({}), true);
+});
+
+test("a step and a flow have names of their own on the canvas: the step's name and kind — its state in a run — and the steps a flow joins", () => {
+  assert.equal(stepAria({ id: "draft", name: "Draft the note", kind: "agent" }), "Draft the note, Agent");
+  assert.equal(stepAria({ id: "draft", name: "", kind: "agent" }), "draft, Agent", "a step with no name is its id");
+  assert.equal(stepAria({ id: "draft", name: "Draft the note", kind: "agent" }, "running"), "Draft the note, Agent, running");
+  const names = new Map([["start", "Start"], ["draft", "Draft the note"]]);
+  assert.equal(flowAria(names, { from: "start", to: "draft" }), "Flow from Start to Draft the note");
+  assert.equal(flowAria(names, { from: "draft", to: "gone" }, "approved"), "Flow from Draft the note to gone: approved", "a branch says which; an end the design lost is its id");
 });

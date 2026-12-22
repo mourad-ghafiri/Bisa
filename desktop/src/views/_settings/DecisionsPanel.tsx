@@ -22,7 +22,7 @@ import { api } from "../../api";
 import { useEngineEvents } from "../../bus";
 import { useResolvedSettingsRead } from "../../shell/settingsStore";
 import type { DeciderStatus, DecisionProviderKind, DecisionResponse, JudgementRecord } from "../../types";
-import { Button, Card, Chip, ErrorNote, Field, ICON, Pending, SecretInput, Section, Select, Switch, TextArea, TextInput, useToast } from "../../ui";
+import { Button, Card, ConfirmDialog, ErrorNote, Field, ICON, Marked, Pending, SecretInput, Section, Select, Switch, TextArea, TextInput, useToast } from "../../ui";
 import { useReloadOnReconnect } from "../../ui/useReloadOnReconnect";
 import { attempt, useAsync, type Async } from "../_work/useAsync";
 import {
@@ -50,6 +50,7 @@ import {
   tryProblem,
   tryRequest,
 } from "./decisionsModel.mjs";
+import { ReadyLine } from "./ReadyLine";
 import { pendingRows, phase } from "./loadModel.mjs";
 import { RegistryPanel } from "./RegistryPanel";
 import { t } from "../../i18n/l10n.mjs";
@@ -78,9 +79,9 @@ function Header({ status }: { status: Async<DeciderStatus> }) {
           {status.data && (
             <>
               <p className="text-xs font-medium">{status.data.agent.name}</p>
-              <p className="mt-0.5 max-w-measure text-2xs leading-relaxed text-text-dim">{status.data.agent.description}</p>
-              <div className="mt-1.5 flex items-center gap-2">
-                <Chip tone={line.tone}>{line.text}</Chip>
+              <p className="mt-0.5 max-w-measure text-2xs leading-relaxed text-text-dim"><Marked text={status.data.agent.description} /></p>
+              <div className="mt-1.5">
+                <ReadyLine line={line} />
               </div>
               {note && <p className="mt-1.5 max-w-measure text-2xs leading-relaxed text-text-dim">{note}</p>}
             </>
@@ -119,6 +120,8 @@ function ProviderCard({ status }: { status: Async<DeciderStatus> }) {
       status.reload();
     }
   };
+  // The kept key cannot be read back: clearing it is asked first.
+  const [clearing, setClearing] = useState(false);
   const clear = async () => {
     setBusy(true);
     const ok = await attempt(() => api.clearDecisionKey(provider), toast.error);
@@ -147,11 +150,20 @@ function ProviderCard({ status }: { status: Async<DeciderStatus> }) {
             <div className="flex items-center gap-2">
               <SecretInput className="min-w-0 flex-1" what={t("ui-secret-input-what-key")} value={own.typed} stored={status.data?.key_stored} disabled={busy} onChange={(typed) => setBox(keyTyped(box, provider, typed))} />
               <Button size="sm" disabled={busy || !maySaveKey(box, provider)} onClick={() => void save()}>{t("settings-decisions-panel-save")}</Button>
-              <Button size="sm" variant="ghost" disabled={busy || !mayClearKey(status.data)} onClick={() => void clear()}>{t("settings-decisions-panel-clear")}</Button>
+              <Button size="sm" variant="ghost" disabled={busy || !mayClearKey(status.data)} onClick={() => setClearing(true)}>{t("settings-decisions-panel-clear")}</Button>
             </div>
           </Field>
         )}
       </div>
+      <ConfirmDialog
+        open={clearing}
+        onClose={() => setClearing(false)}
+        title={t("settings-decisions-panel-clear-key-title")}
+        danger
+        confirmLabel={t("settings-decisions-panel-clear-key")}
+        body={t("settings-decisions-panel-clear-key-body")}
+        onConfirm={() => void clear()}
+      />
     </Section>
   );
 }
@@ -324,8 +336,9 @@ export function DecisionsPanel() {
   return (
     <div className="mb-4 flex flex-col gap-6">
       <Header status={status} />
-      <ProviderCard status={status} />
+      {/* The switch and where it applies, then who answers there. */}
       <PointsCard status={status} />
+      <ProviderCard status={status} />
       <RegistryPanel group="decisions" only={SCALARS} />
       <TryIt />
       <Recent />

@@ -29,6 +29,8 @@
 
 import { cn } from "../ui/cn";
 import { ICON } from "../ui/icons";
+import { chordLabel } from "../ui/KeyHint";
+import { Tooltip } from "../ui/Tooltip";
 import { useRef } from "react";
 import { DOCK_SIZE, dockBox, dockStyle, useDockDrag, useDockViewport } from "../ui/Dock";
 import { useBrowserClear } from "../shell/browserClear";
@@ -37,6 +39,11 @@ import { useNoteCount } from "./noteCount";
 import { moveDock, toggleNotes, useNotesOverlay } from "./notesStore";
 import { t } from "../i18n/l10n.mjs";
 
+/** The panel the dock opens, named so the dock can say which it controls. */
+export const NOTES_PANEL_ID = "notes-panel";
+/** The dock, for the panel's focus to come back to (`shell/floatingPanelFocus.ts`). */
+export const NOTES_DOCK = '[data-dock="notes"]';
+
 export function NoteDock() {
   // The count is the dock's own (`noteCount.ts`): every note there is, read
   // while the dock shows and kept by the frames whether or not the panel is
@@ -44,10 +51,10 @@ export function NoteDock() {
   // is open. `countBadge` says whether to *paint* it; the accessible name
   // keeps the number either way — hiding the badge is about pixels, and a
   // screen reader losing the number would be a different, worse change.
-  const { dock, countBadge } = useNotesOverlay();
+  const { dock, countBadge, open } = useNotesOverlay();
   const count = useNoteCount();
   const showCount = countBadge;
-  const viewport = useDockViewport(DOCK_SIZE);
+  const viewport = useDockViewport(DOCK_SIZE, { aboveFooter: true });
   // The paint: the stored placement projected into this window and clamped
   // inside it. The drag starts from it, so a clamped dock does not jump.
   const box = dockBox(dock, viewport);
@@ -62,12 +69,17 @@ export function NoteDock() {
   useBrowserClear("notes-dock-count", badge, showCount && Boolean(count));
 
   return (
+    // Its name and its chord, in a tooltip the keyboard reaches: the chord was an attribute nobody saw.
+    <Tooltip label={chordLabel(t("notes-note-dock-notes"), "Alt+N")} active={!drag.dragging}>
     <button
       ref={button}
       type="button"
       aria-label={count ? t("notes-note-dock-notes-2", { count }) : t("notes-note-dock-notes")}
       aria-keyshortcuts="Alt+N"
-      title={t("notes-note-dock-notes")}
+      // A switch for the panel: open or not is said, and which panel while it is there.
+      aria-expanded={open}
+      aria-controls={open ? NOTES_PANEL_ID : undefined}
+      data-dock="notes"
       style={dockStyle(box)}
       onPointerDown={drag.onPointerDown}
       onClick={() => {
@@ -104,5 +116,6 @@ export function NoteDock() {
         </span>
       )}
     </button>
+    </Tooltip>
   );
 }

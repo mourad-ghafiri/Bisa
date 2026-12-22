@@ -80,6 +80,17 @@ export function paneForSelection(state, selected) {
 }
 
 /**
+ * What the Agent pane says while no conversation is about the workflow yet:
+ * what the Workflow Agent does here — and, while a goal runs the workflow
+ * (`frozen`), that the designer is read-only and what a conversation is
+ * still for.
+ * @param {boolean} frozen
+ */
+export function agentPaneHint(frozen) {
+  return frozen ? t("workflow-workflow-agent-pane-hint-frozen") : t("workflow-workflow-agent-pane-hint");
+}
+
+/**
  * The rail's tabs for a screen: which one shows.
  * @param {{open: boolean, tab: string}} screen
  * @returns {{id: string, label: string, icon: string, showing: boolean}[]}

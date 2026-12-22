@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { durationSuffix, finishedWords, liveSteps, progressCount, progressRows, rowOpen, rowPressed, stepHolder } from "./progressModel.mjs";
+import { durationSuffix, failedAt, failureNote, finishedLine, finishedWords, hasBody, holderBeside, verbsHere, liveSteps, progressCount, progressRows, resultStep, rowOpen, rowPressed, standsOpen, stepHolder } from "./progressModel.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const CORE = join(HERE, "../../../../crates/bisa-core/src");
@@ -94,24 +94,81 @@ test("a row names the connector its step calls — a run's row and a plan's ghos
   assert.equal(progressRows({ workflow: { steps: [step("odd", "agent", { connector: "zapier" })] }, steps: {} }, { current: [], steps: [] })[0].connector, null);
 });
 
-test("the finished banner names the failed step and its reason, newest failure first", () => {
+test("the quiet line is a run's that ended without failing; a failure is the note's", () => {
+  // "Finished done" said one thing twice: a run that came to its end finished, and the word is enough.
+  assert.equal(finishedWords({ outcome: "done", steps: {} }), "The run finished.");
+  assert.equal(finishedWords(null), "The run finished.");
+  assert.equal(finishedWords({ outcome: "partial" }), "The run finished partial.", "an outcome this window has no word for is still said");
+});
+
+test("a finished run says when it ended and how long it took, and its result is the row that stands open", () => {
   const run = {
-    outcome: "failed",
-    workflow: { steps: [{ id: "build", name: "Build" }, { id: "review", name: "Review" }] },
+    outcome: "done",
+    started_at: 100,
+    finished_at: 190,
+    workflow: { steps: [{ id: "draft", name: "Draft", kind: "agent" }, { id: "check", name: "Check", kind: "check" }, { id: "end", name: "Done", kind: "end" }] },
     steps: {
-      build: { state: { state: "failed" }, seq: 3, error: "old" },
-      review: { state: { state: "failed" }, seq: 9, error: "{steps.build.output.summary} has no value in this run: step `build` failed — old" },
+      draft: { state: { state: "done" }, seq: 3, output: { summary: "ok" } },
+      check: { state: { state: "done" }, seq: 5, work_item: "wi1" },
+      end: { state: { state: "done" }, seq: 6 },
     },
   };
-  assert.equal(finishedWords(run), "The run failed at Review — {steps.build.output.summary} has no value in this run: step `build` failed — old.");
-  assert.equal(finishedWords({ outcome: "failed", workflow: { steps: [] }, steps: { x: { state: { state: "failed" }, seq: 1 } } }), "The run failed at x.", "the id when nothing names it, no dash without an error");
-  assert.equal(finishedWords({ outcome: "failed", steps: {} }), "The run finished failed.");
-  assert.equal(finishedWords({ outcome: "done", steps: {} }), "The run finished done.");
+  assert.deepEqual(finishedLine(run), { words: "The run finished.", at: 190, took: "took 1m" });
+  assert.deepEqual(finishedLine({ outcome: "done" }), { words: "The run finished.", at: null, took: null }, "a time the node did not give is not invented");
+  assert.deepEqual(finishedLine({ outcome: "done", started_at: 5, finished_at: null }), { words: "The run finished.", at: null, took: null });
+  assert.deepEqual(finishedLine({ outcome: "done", finished_at: 9 }), { words: "The run finished.", at: 9, took: null });
+  // The result is the newest step that left something to read — an output, or the item an agent worked in.
+  assert.equal(resultStep(run), "check");
+  assert.equal(resultStep({ ...run, steps: { ...run.steps, check: { state: { state: "done" }, seq: 5 } } }), "draft");
+  assert.equal(resultStep({ ...run, steps: { end: { state: { state: "done" }, seq: 6 } } }), null, "nothing was produced: no row is opened for it");
+  assert.equal(resultStep({ ...run, outcome: "failed" }), null, "a failed run opens where it failed, not on a result");
+  assert.equal(resultStep({ ...run, outcome: null }), null, "a run still going has no result yet");
+  assert.equal(resultStep({ ...run, outcome: null, cancelled: { cause: "stopped" } }), null);
+  assert.equal(resultStep(null), null);
+  assert.equal(resultStep({ outcome: "done" }), null);
+  // Records the journal gave no order to still answer: one of them, never a throw.
+  assert.ok(["a", "b"].includes(resultStep({ outcome: "done", steps: { a: { state: { state: "done" }, output: 1 }, b: { state: { state: "done" }, output: 2 } } })));
+  // It stands open as the failed step does, and a person's word still closes it.
+  assert.equal(standsOpen({ id: "check", current: false }, new Set(), null, "check"), true);
+  assert.equal(standsOpen({ id: "draft", current: false }, new Set(), null, "check"), false);
+  assert.equal(standsOpen({ id: "draft", current: false }, new Set(), null), false);
+});
+
+test("a row with nothing under it is not a thing to open, and a step's time says which number is the span", () => {
+  const strip = { current: ["ask"], steps: [] };
+  const run = {
+    workflow: { steps: [{ id: "plan", name: "Plan", kind: "agent" }, { id: "ask", name: "Ask", kind: "human" }, { id: "ship", name: "Ship", kind: "agent" }, { id: "note", name: "Note", kind: "check" }] },
+    steps: {
+      plan: { state: { state: "done" }, started_at: 100, finished_at: 160, work_item: "wi1" },
+      ask: { state: { state: "waiting" }, started_at: 160 },
+      note: { state: { state: "done" }, started_at: 10, finished_at: 12, answer: { selected: [], text: "fine", unsure: false } },
+    },
+  };
+  const rows = progressRows(run, strip, 220);
+  const [plan, ask, ship, note] = rows;
+  assert.deepEqual([hasBody(plan), hasBody(ask), hasBody(ship), hasBody(note)], [true, true, false, true]);
+  assert.equal(hasBody(ship, 1), true, "a project the step made is a thing to open it for");
+  assert.equal(hasBody({ ...ship, error: "boom" }), true);
+  assert.equal(hasBody({ ...ship, output: 0 }), true, "an output of nought is still an output");
+  // A pending step of a plan not started has no record and no verb.
+  assert.deepEqual(progressRows(null, { current: [], steps: [{ id: "a", name: "A", kind: "agent", state: { state: "pending" } }] }).map((r) => hasBody(r)), [false]);
+  // The row draws the door to its work item itself, with the transcript: the verbs under it are the rest, so no door is drawn twice.
+  assert.deepEqual([verbsHere(plan), verbsHere(ask), verbsHere(ship)], [[], ["answer", "done"], []]);
+  // A step that waits on the person says so on its chip: the holder's words beside it are for the others.
+  assert.deepEqual(
+    [holderBeside({ holder: "you" }), holderBeside({ holder: "agents" }), holderBeside({ holder: "world" }), holderBeside({ holder: null }), holderBeside({ holder: "a newer node's" })],
+    [null, "agents working", "waiting on the world", null, null],
+  );
+  // "59m · 59m" was two numbers and no word: the span says whether it is over.
+  assert.deepEqual([plan.span, ask.span, ship.span], ["took 1m", "1m so far", null]);
 });
 
 test("the count and the duration read as a person would say them", () => {
   assert.equal(progressCount(strip).label, "2 of 4 steps");
   assert.equal(progressCount({ reached: 0, total: 0 }).label, "No steps yet");
+  assert.equal(progressCount({ reached: 0, total: 0 }, true).label, "No steps", "on a closed goal nothing is still to come");
+  assert.equal(progressCount(strip, true).label, "2 of 4 steps", "a closed goal that ran says how far");
+  assert.deepEqual(progressCount(undefined), { reached: 0, total: 0, label: "No steps yet" });
   // A row says how long its step took in the platform's one way of saying a span (`i18n/format.duration`).
   const took = (secs) => progressRows({ workflow: { steps: [step("a", "agent")] }, steps: { a: { state: { state: "done" }, started_at: 100, finished_at: 100 + secs } } }, { steps: [], current: [] }, 9999)[0].duration;
   assert.deepEqual([5, 125, 7200].map(took), ["5s", "2m", "2h"]);
@@ -140,8 +197,9 @@ test("a spent step's row reads as a failed step with its error, and asks nothing
     ],
   );
   assert.equal(rows[0].duration, "30s");
-  assert.equal(finishedWords(ring), "The run finished done.", "the ring passed over its failures: the run is done");
-  assert.equal(finishedWords({ ...ring, outcome: "failed" }), "The run failed at REVIEW — entered 3 times; max_visits is 3.");
+  assert.equal(finishedWords(ring), "The run finished.", "the ring passed over its failures: the run is done");
+  assert.equal(failureNote(ring), null, "and no failure is said over its steps");
+  assert.deepEqual(failureNote({ ...ring, outcome: "failed" }), { head: "The run failed at REVIEW.", reason: "entered 3 times; max_visits is 3" });
 });
 
 test("a live step's row stands open and a quiet one closed, until a person says otherwise", () => {
@@ -207,4 +265,52 @@ test("a row's transcript is its work item, live while running or waiting, and no
   assert.equal(transcriptOf({ workItem: null, state: { state: "running" } }), null, "a wait or a gate wrote nothing");
   assert.equal(transcriptOf({ workItem: null, state: { state: "pending" } }), null);
   assert.equal(transcriptOf(null), null);
+});
+
+test("a failed run names the step it failed at and the reason, as two facts the page can rank", () => {
+  const run = {
+    outcome: "failed",
+    workflow: { steps: [{ id: "build", name: "Build" }, { id: "review", name: "Review" }] },
+    steps: {
+      build: { state: { state: "failed" }, seq: 3, error: "old" },
+      review: { state: { state: "failed" }, seq: 9, error: "no harness available: [claude-code: claude not found on PATH]" },
+    },
+  };
+  assert.deepEqual(failedAt(run), { id: "review", name: "Review", error: "no harness available: [claude-code: claude not found on PATH]" }, "the newest failure is the one the outcome is about");
+  assert.deepEqual(failureNote(run), { head: "The run failed at Review.", reason: "no harness available: [claude-code: claude not found on PATH]" });
+  assert.deepEqual(failedAt({ outcome: "failed", workflow: { steps: [] }, steps: { x: { state: { state: "failed" }, seq: 1 } } }), { id: "x", name: "x", error: null }, "the id when nothing names it");
+  assert.equal(failedAt({ outcome: "failed", steps: {} }), null, "a failed run with no failed step on record");
+  assert.equal(failedAt({ outcome: "failed" }), null, "nor with no record at all");
+  assert.deepEqual(failureNote({ outcome: "failed", steps: {} }), { head: "The run failed.", reason: null }, "that it failed, where no step says where");
+  assert.equal(failedAt({ outcome: "done", steps: { x: { state: { state: "failed" }, seq: 1 } } }), null, "a run that passed over a failure did not fail");
+  assert.equal(failedAt({ outcome: "failed", cancelled: { cause: "stopped" }, steps: { x: { state: { state: "failed" }, seq: 1 } } }), null, "a cancelled run was stopped, whatever failed in it");
+  assert.equal(failedAt(null), null);
+  assert.equal(failureNote(null), null, "no note where nothing failed");
+  assert.equal(failureNote({ outcome: "done", steps: { x: { state: { state: "failed" }, seq: 1 } } }), null);
+});
+
+test("a row stands open on its own while its step is live — or was when the page opened — and where the run failed", () => {
+  const wasLive = new Set(["draft"]);
+  assert.equal(standsOpen({ id: "build", current: true }, wasLive, null), true);
+  assert.equal(standsOpen({ id: "draft", current: false }, wasLive, null), true, "live when the page opened");
+  assert.equal(standsOpen({ id: "review", current: false }, wasLive, "review"), true, "the reason is read where the run stopped");
+  assert.equal(standsOpen({ id: "ship", current: false }, wasLive, "review"), false);
+  assert.equal(standsOpen({ id: "ship", current: false }, new Set(), null), false);
+});
+
+test("the Progress tab says a failure above the steps, in the danger roles, and keeps the quiet line for a run that ended otherwise", () => {
+  const tab = readFileSync(new URL("./ProgressTab.tsx", import.meta.url), "utf8");
+  const note = tab.indexOf("<RunFailedNote");
+  assert.ok(note > 0 && note < tab.indexOf("<RunSteps"), "the note is read before the rows");
+  assert.ok(tab.includes("const failure = finished ? failureNote(run) : null;"), "one reading of the run");
+  assert.ok(tab.includes("<RunFailedNote head={failure.head} reason={failure.reason} next={goal.closed ? null : afterFailureWords(modeOf(goal), view.guidance)}>"), "where, then why, then who acts next");
+  assert.ok(tab.includes("const ended = finished && run && !failure ? finishedLine(run) : null;") && tab.includes("{ended && run && ("), "the after-rows line is a done or a cancelled run's, with when it ended and how long it took");
+  const drawn = readFileSync(new URL("./RunFailedNote.tsx", import.meta.url), "utf8");
+  assert.ok(drawn.includes('className="flex flex-col gap-2 rounded-control border border-border bg-danger-soft px-3 py-2"'), "the danger wash with the plain edge");
+  assert.ok(drawn.includes("text-danger") && drawn.includes("<ICON.danger"), "the head in danger ink with its glyph");
+  assert.ok(drawn.includes('className="text-2xs leading-relaxed break-words text-text"'), "the reason in the text ink, whole");
+  assert.ok(!/\b(?:warn|ok|danger)(?:-soft)?\/\d/.test(drawn), "no status colour with alpha");
+  const steps = readFileSync(new URL("./RunSteps.tsx", import.meta.url), "utf8");
+  assert.ok(steps.includes("const failedStep = failedAt(run)?.id ?? null;") && steps.includes("const open = standsOpen(r, wasLive, failedStep, result);"), "the failed row stands open — and a finished run's result beside it");
+  assert.ok(steps.includes("expanded={rowOpen(said, r.id, open)}") && steps.includes("rowPressed(prev, r.id, open)"), "and a person's word on it is kept as for a live row");
 });

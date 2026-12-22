@@ -15,7 +15,7 @@ import { t } from "../../i18n/l10n.mjs";
  *   others: number,          the other closeable documents in the strip
  *   right: number,           the closeable documents to the right of this one
  *   saved: number,           the closeable documents with nothing unsaved, this one included
- *   canSplit: boolean,       the pane has two or more documents
+ *   canSplit: boolean,       the pane holds enough documents to split (`workbenchModel.canSplitDocs`)
  *   inRoot: boolean,         a file under the root — a relative path to copy, a row in Files to reveal
  *   onDisk: boolean,         a file on this machine at all (under the root, or loose) — an absolute path to copy, the file manager to reveal in
  *   desktop: boolean,        the shell is here (reveal needs a file manager)

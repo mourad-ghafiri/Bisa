@@ -57,7 +57,7 @@
   --gutter: 24px;
   --header: 64px;
   --hairline: color-mix(in oklch, var(--color-border) 65%, transparent);
-  --measure: 65ch;
+  --measure: 56ch;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -115,6 +115,11 @@
   box-sizing: border-box;
 }
 
+/* What a page hides stays hidden, whatever a rule below says of its display. */
+[hidden] {
+  display: none !important;
+}
+
 html {
   scroll-behavior: smooth;
   scroll-padding-top: calc(var(--header) + 16px);
@@ -125,6 +130,12 @@ html {
   html {
     scroll-behavior: auto;
   }
+}
+
+/* A Tab to a stop below the window lands at once: what holds the focus is never out of view while a scroll
+   plays. A click on a link inside the page keeps its glide. */
+html:has(:focus-visible) {
+  scroll-behavior: auto;
 }
 
 body {
@@ -166,6 +177,19 @@ a:hover {
   color: var(--color-text);
 }
 
+/* A link that leaves the site says so: a small arrow out, drawn in the link's own ink. It takes the place of
+   the arrow a stand-alone link ends with. */
+a[href^="http"]::after {
+  content: "";
+  display: inline-block;
+  width: 0.6em;
+  height: 0.6em;
+  margin-left: 0.25em;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M3 1h6v6M9 1 1 9' fill='none' stroke='black' stroke-width='1.5'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M3 1h6v6M9 1 1 9' fill='none' stroke='black' stroke-width='1.5'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
 :focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
@@ -191,6 +215,9 @@ code {
   border-radius: calc(var(--radius-control) / 2);
   background: var(--color-surface-2);
   border: 1px solid var(--color-border);
+  /* A word of code broken over two lines keeps its box whole on each. */
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
 }
 
 kbd {
@@ -237,11 +264,18 @@ p {
   margin: 0 0 1rem;
 }
 
+/* Running text keeps a last line from standing on one word. */
+p,
+li,
+dd,
+figcaption {
+  text-wrap: pretty;
+}
+
 .lede {
   font-size: clamp(1.05rem, 0.95rem + 0.4vw, 1.25rem);
   color: var(--color-text-dim);
-  max-width: 64ch;
-  text-wrap: pretty;
+  max-width: 54ch;
 }
 
 .fine {
@@ -298,7 +332,8 @@ p {
   position: sticky;
   top: 0;
   z-index: 40;
-  background: color-mix(in oklch, var(--page) 78%, transparent);
+  /* 85 % of the page's colour: the links keep their contrast over a dark screenshot passing under. */
+  background: color-mix(in oklch, var(--page) 85%, transparent);
   border-bottom: 1px solid var(--color-border);
   -webkit-backdrop-filter: blur(var(--material-blur)) saturate(var(--material-saturate));
   backdrop-filter: blur(var(--material-blur)) saturate(var(--material-saturate));
@@ -344,9 +379,30 @@ p {
   transition: background-color var(--motion-fast) var(--motion-ease), color var(--motion-fast) var(--motion-ease);
 }
 
-.nav a:hover,
-.nav a[aria-current="page"] {
+.nav a:hover {
   color: var(--color-text);
+  background: var(--color-surface-2);
+}
+
+/* Where you are: a line under the page's name, in the secondary ink — a mark of its own, never the hover's
+   ground. */
+.nav a[aria-current="page"],
+.menu nav a[aria-current="page"] {
+  color: var(--color-text);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.5em;
+  text-decoration-color: var(--color-text-dim);
+}
+
+/* On its own page the header's Download steps back: the page's own button is the one door. */
+.bar > .button[aria-current="page"] {
+  background: var(--color-surface);
+  color: var(--color-text);
+  border-color: var(--color-border);
+}
+
+.bar > .button[aria-current="page"]:hover {
   background: var(--color-surface-2);
 }
 
@@ -419,6 +475,10 @@ p {
   background: var(--color-surface-2);
 }
 
+.menu[open] > summary {
+  background: var(--color-surface-2);
+}
+
 @media (max-width: 820px) {
   .nav {
     display: none;
@@ -430,6 +490,21 @@ p {
 
   .menu {
     display: block;
+  }
+
+  /* Every control of the bar is a thumb's size. */
+  .brand,
+  .bar > .button.small {
+    min-height: 44px;
+  }
+
+  .menu summary {
+    width: 44px;
+    height: 44px;
+  }
+
+  .menu nav {
+    top: 52px;
   }
 }
 
@@ -501,15 +576,6 @@ p {
   color: var(--color-text);
 }
 
-.button.ghost {
-  background: transparent;
-  color: var(--color-text);
-}
-
-.button.ghost:hover {
-  background: var(--color-surface-2);
-}
-
 .actions {
   display: flex;
   flex-wrap: wrap;
@@ -560,12 +626,21 @@ p {
   text-decoration: none;
 }
 
+/* A no-break space before it: the arrow never starts a line alone. */
 .arrow::after {
-  content: " →";
+  content: "\00a0→";
 }
 
 .arrow:hover {
   text-decoration: underline;
+}
+
+/* A stand-alone link on a phone: a target a thumb can take. */
+@media (max-width: 640px) {
+  .arrow {
+    display: inline-block;
+    padding-block: 13px;
+  }
 }
 
 /* --- sections ---------------------------------------------------------------------------- */
@@ -581,6 +656,50 @@ p {
 .tour + .section,
 .section + .section {
   border-top: 1px solid var(--color-border);
+}
+
+/* Two stops to a row, from a wide window: the picture on top, the heading at a card's scale. */
+.tour-pair {
+  padding: clamp(64px, 9vw, 120px) 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.tour-pair + .tour {
+  border-top: 1px solid var(--color-border);
+}
+
+.tour-pair > .wrap {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(40px, 6vw, 80px);
+  align-items: start;
+}
+
+.tour.two-up {
+  padding: 0;
+  border-top: 0;
+}
+
+.tour.two-up .shot {
+  margin-bottom: 1.2rem;
+}
+
+.tour.two-up h2 {
+  font-size: clamp(1.35rem, 1.1rem + 0.8vw, 1.7rem);
+}
+
+@media (max-width: 1000px) {
+  .tour-pair > .wrap {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: clamp(64px, 9vw, 120px);
+  }
+}
+
+/* On a phone a stop's opening line is not quieter than the points under it. */
+@media (max-width: 640px) {
+  .tour .lede {
+    color: var(--color-text);
+  }
 }
 
 .tour-head {
@@ -723,8 +842,8 @@ p {
 .platform-badge {
   display: inline-flex;
   align-items: center;
-  height: 18px;
-  font-size: 0.72rem;
+  min-height: 18px;
+  font-size: 0.75rem;
   font-weight: 500;
   white-space: nowrap;
 }
@@ -762,11 +881,12 @@ p {
   filter: none;
 }
 
+/* A badge on a tile that does nothing yet: the second surface and the secondary ink, never the accent. */
 .platform-badge {
   padding: 0 7px;
   border-radius: 999px;
-  background: var(--color-accent-soft);
-  color: var(--color-accent-ink);
+  background: var(--color-surface-2);
+  color: var(--color-text-dim);
   font-weight: 600;
 }
 
@@ -918,6 +1038,19 @@ p {
   display: block;
   width: 100%;
   height: auto;
+}
+
+/* A capture carries about 3 % of clear margin on each side, the room of the window's shadow: from a wide
+   window the picture is drawn that much wider, so the window's own edge meets the text's — never further out
+   than the room beside the page's column: its gutter, or the margin a window wider than the column leaves
+   (less a scrollbar's width). */
+@media (min-width: 1000px) {
+  .shot img {
+    --bleed: min(3%, max(var(--gutter) - 4px, (100vw - var(--wrap)) / 2 - 12px));
+    width: calc(100% + 2 * var(--bleed));
+    max-width: none;
+    margin-inline: calc(-1 * var(--bleed));
+  }
 }
 
 .shot-open {
@@ -1180,12 +1313,19 @@ p {
   margin-right: 6px;
 }
 
+/* A table wider than its box scrolls sideways. A shade stands at the edge it runs under, and only while more
+   lies that way: the two shades stay with the box, the two covers travel with the table and hide them at its ends. */
 .table-wrap {
   overflow-x: auto;
   margin: 1rem 0 2rem;
   border-radius: var(--radius-card);
   border: 1px solid var(--color-border);
-  background: var(--color-surface);
+  background:
+    linear-gradient(to right, var(--color-surface-solid) 40%, transparent) left / 36px 100% no-repeat local,
+    linear-gradient(to left, var(--color-surface-solid) 40%, transparent) right / 36px 100% no-repeat local,
+    linear-gradient(to right, color-mix(in oklch, var(--color-text) 16%, transparent), transparent) left / 12px 100% no-repeat scroll,
+    linear-gradient(to left, color-mix(in oklch, var(--color-text) 16%, transparent), transparent) right / 12px 100% no-repeat scroll,
+    var(--color-surface);
 }
 
 table {
@@ -1228,6 +1368,31 @@ tbody th {
 td code,
 th code {
   white-space: nowrap;
+}
+
+/* A row header that is a sentence reads at the text's weight; the state in its row carries the emphasis. */
+.states tbody th {
+  font-weight: 400;
+}
+
+/* On a phone a cell gives its padding to its words, and a setting's key breaks rather than push a column out. */
+@media (max-width: 640px) {
+  th,
+  td {
+    padding: 10px 12px;
+  }
+
+  td code,
+  th code {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  /* A row's name that leads to its section: a thumb's size, without growing the row. */
+  .reach tbody th a {
+    display: inline-block;
+    padding-block: 13px;
+    margin-block: -13px;
+  }
 }
 
 /* --- you ---------------------------------------------------------------------------------------- */
@@ -1437,47 +1602,77 @@ th code {
   cursor: pointer;
 }
 
+@media (max-width: 640px) {
+  .asks-filter button {
+    min-height: 44px;
+    padding-inline: 16px;
+  }
+}
+
 .asks-filter button[aria-pressed="true"] {
   background: var(--color-text);
   border-color: var(--color-text);
   color: var(--page);
 }
 
-.ask-groups {
-  columns: 3 300px;
-  column-gap: 20px;
-}
-
-.ask-group {
-  break-inside: avoid;
-  margin: 0 0 20px;
-  padding: 16px 18px;
-  border-radius: var(--radius-card);
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
-}
-
-.ask-group h3 {
-  font-size: 0.875rem;
-  font-weight: 650;
+/* A count beside a name: on a filter, how many it shows; on a group, how many it holds. */
+.asks .count {
+  margin-left: 0.35em;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
   color: var(--color-text-dim);
+}
+
+.asks-filter button[aria-pressed="true"] .count {
+  color: inherit;
+}
+
+.asks-shown {
+  margin: -0.6rem 0 1rem;
+  font-size: 0.86rem;
+  color: var(--color-text-dim);
+}
+
+/* Each group folded under its name and its count, in the look of the catalogs' folds. */
+.ask-groups {
+  display: grid;
+  gap: 10px;
+}
+
+.ask-groups .more-list {
+  margin: 0;
+}
+
+.ask-group > summary .count {
+  margin-left: auto;
 }
 
 .ask-group ul {
   list-style: none;
-  margin: 0;
   padding: 0;
-  display: grid;
-  gap: 10px;
+  columns: 2 340px;
+  column-gap: 32px;
 }
 
+/* A row: what is asked, and in a column of one width what it needs, so the tags stand in a line. */
+/* A row: what is asked, and in a column of one width what it needs, so the tags stand in a line. Its spacing
+   is padding, which the top of a column keeps. */
 .ask {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) 8.6rem;
   align-items: baseline;
   gap: 10px;
+  padding: 6px 0;
+  break-inside: avoid;
   font-size: 0.92rem;
   line-height: 1.4;
+}
+
+@media (max-width: 640px) {
+  .ask {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
 }
 
 /* What an ask needs, in the secondary ink beside a small swatch of its colour. */
@@ -1485,7 +1680,6 @@ th code {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  justify-self: end;
   white-space: nowrap;
   font-size: 0.75rem;
   font-weight: 500;
@@ -1504,6 +1698,10 @@ th code {
 .asks[data-filter="with-you"] .ask:not(.t-with-you),
 .asks[data-filter="custom"] .ask:not(.t-custom) {
   display: none;
+}
+
+.asks > .fine {
+  margin-top: 1.6rem;
 }
 
 .faq {
@@ -1625,16 +1823,19 @@ th code {
   }
 }
 
+/* The lost page's pet is drawn by the stylesheet, script or none: it looks around twice, then rests. */
 .pet-lost {
   position: relative;
   right: auto;
   top: auto;
   margin: 0 auto 1rem;
+  background-image: url("moonrice.webp");
+  background-position: 0 -520px;
 }
 
 .pet-lost.is-awake {
   background-position: 0 -520px;
-  animation: pet-lost 2.6s steps(8) infinite;
+  animation: pet-lost 2.6s steps(8) 2;
 }
 
 @keyframes pet-lost {
@@ -1646,8 +1847,9 @@ th code {
   }
 }
 
+/* On a phone the gate's pet stands a little smaller, closer to the corner. */
 @media (max-width: 640px) {
-  .pet {
+  .pet-wait {
     top: -74px;
     right: 8px;
     transform: scale(0.85);
@@ -1664,30 +1866,139 @@ th code {
   font-size: clamp(2.4rem, 1.5rem + 3vw, 3.8rem);
 }
 
+/* A reading page's opening lines at a reading measure: about sixty-five characters at this size. */
+.page-head .lede {
+  max-width: 48ch;
+}
+
+/* The line under a page's doors: what a door leads to, held to the reading measure. */
+.page-head .fine {
+  max-width: var(--measure);
+}
+
 .page-head.lost {
   min-height: 60vh;
   display: grid;
   align-items: center;
 }
 
+.page-head.lost .lede,
+.page-head.lost .fine {
+  margin-inline: auto;
+}
+
+@media (max-width: 640px) {
+  .page-head.lost .fine a {
+    display: inline-block;
+    padding-block: 13px;
+  }
+}
+
+/* A reading page's body: its contents, then its sections. From a wide window the contents stand beside the
+   text and stay in view while it is read, the section being read marked (site.js). */
+@media (min-width: 1100px) {
+  .page-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 15rem;
+    column-gap: clamp(32px, 4vw, 56px);
+    align-items: start;
+  }
+
+  .page-body > .prose {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .page-body > .toc {
+    grid-column: 2;
+    grid-row: 1;
+    position: sticky;
+    top: calc(var(--header) + 24px);
+    max-height: calc(100vh - var(--header) - 48px);
+    overflow-y: auto;
+    columns: auto;
+    margin: 2.4rem 0 0;
+  }
+}
+
 .toc {
   columns: 13rem 3;
   column-gap: 32px;
-  max-width: 760px;
-  margin-top: 1.6rem;
+  margin: 0 0 2.4rem;
   font-size: 0.95rem;
+}
+
+.toc-title {
+  column-span: all;
+  margin: 0 0 0.6rem;
+  font-weight: 650;
+}
+
+.toc-label {
+  margin: 0 0 2px;
+  font-size: 0.875rem;
+  font-weight: 650;
+  color: var(--color-text-dim);
+}
+
+.toc ul {
+  list-style: none;
+  margin: 0 0 0.9rem;
+  padding: 0;
+}
+
+.toc-group,
+.toc li {
+  break-inside: avoid;
+}
+
+/* On a phone the contents stand two columns across, half as tall. */
+@media (max-width: 640px) {
+  .toc {
+    columns: 2;
+    column-gap: 20px;
+  }
 }
 
 .toc a {
   display: block;
   padding: 3px 0;
-  break-inside: avoid;
-  color: var(--color-text);
-  text-decoration-color: color-mix(in oklch, var(--color-text) 28%, transparent);
+  color: var(--color-text-dim);
+  text-decoration: none;
+}
+
+@media (max-width: 1099.98px) {
+  .toc a {
+    padding-block: 11px;
+  }
+}
+
+/* The way back to a page's contents, shown where they are not in view beside the text. */
+.to-contents {
+  margin: 1.4rem 0 0;
+  font-size: 0.86rem;
+}
+
+.to-contents a {
+  display: inline-block;
+  padding-block: 13px;
+  color: var(--color-text-dim);
+}
+
+@media (min-width: 1100px) {
+  .to-contents {
+    display: none;
+  }
 }
 
 .toc a:hover {
-  text-decoration-color: currentColor;
+  color: var(--color-text);
+  text-decoration: underline;
+}
+
+.toc a[aria-current] {
+  color: var(--color-text);
+  font-weight: 650;
 }
 
 .prose {
@@ -1700,13 +2011,50 @@ th code {
   max-width: 900px;
 }
 
+.prose > p,
 .prose > section > p,
-.prose > section > ul {
+.prose > section > ul,
+.prose > section > ol {
   max-width: var(--measure);
 }
 
 .prose .shot {
   margin: 1.6rem 0 2rem;
+}
+
+/* A screenshot's own sentence under it, where the page is read: the capture is too dense to read at this size. */
+.shot figcaption {
+  max-width: var(--measure);
+  margin: 0.2rem auto 0;
+  text-align: center;
+  font-size: 0.86rem;
+  color: var(--color-text-dim);
+}
+
+/* The words a table uses, said before it: each term and what it means. */
+.terms {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
+  gap: 14px 32px;
+  margin: 0 0 1.6rem;
+}
+
+.terms dt {
+  font-weight: 650;
+}
+
+.terms dd {
+  margin: 0;
+  color: var(--color-text-dim);
+}
+
+.reach tbody th a {
+  color: inherit;
+  text-decoration-color: color-mix(in oklch, var(--color-text) 28%, transparent);
+}
+
+.reach tbody th a:hover {
+  text-decoration-color: currentColor;
 }
 
 .prose h2 {
@@ -1715,6 +2063,7 @@ th code {
 
 .prose h3 {
   margin-top: 1.6rem;
+  font-size: 1.25rem;
 }
 
 .prose .names {
@@ -1728,9 +2077,41 @@ th code {
   gap: 0.4rem;
 }
 
+/* The harness's name stays in view while its row is read sideways: the wrap scrolls, the first column does
+   not. Solid ground, since the cells pass under it; its own hairlines, since a collapsed border stays with
+   the grid and not with a cell that sticks. */
 .reach th:first-child,
 .reach tbody th {
+  position: sticky;
+  left: 0;
+  z-index: 1;
   min-width: 170px;
+  background: var(--color-surface-solid);
+  border-bottom: 0;
+  box-shadow:
+    inset -1px 0 0 var(--color-border),
+    inset 0 -1px 0 var(--color-border);
+}
+
+.reach tbody tr:last-child th {
+  box-shadow: inset -1px 0 0 var(--color-border);
+}
+
+@media (max-width: 600px) {
+  .reach th,
+  .reach td {
+    padding: 10px 12px;
+  }
+
+  .reach caption {
+    padding: 12px 12px 0;
+  }
+
+  .reach th:first-child,
+  .reach tbody th {
+    min-width: 120px;
+    max-width: 120px;
+  }
 }
 
 .end-cta {
@@ -1796,6 +2177,16 @@ th code {
   text-decoration: underline;
 }
 
+@media (max-width: 820px) {
+  .site-footer nav {
+    gap: 0;
+  }
+
+  .site-footer nav a {
+    padding-block: 11px;
+  }
+}
+
 .footer-fine {
   margin-top: 40px;
   padding-top: 20px;
@@ -1827,6 +2218,26 @@ th code {
 }
 
 .harness-band .fine {
+  margin: 0;
+}
+
+/* The other way in, at the size of the text: Linux and Windows build from source. */
+.hero-build {
+  margin: 0;
+}
+
+/* The loop, said once before the tour, and the sceptic's four answers in a line. */
+.loop {
+  max-width: 62ch;
+  margin: 28px auto 0;
+  text-align: center;
+}
+
+.loop p {
+  margin: 0 0 10px;
+}
+
+.loop .fine {
   margin: 0;
 }
 
@@ -1873,6 +2284,17 @@ th code {
   border-bottom: 1px solid var(--color-border);
 }
 
+/* An open catalog on a phone keeps its way back in view. */
+@media (max-width: 640px) {
+  .more-list[open] > summary {
+    position: sticky;
+    top: var(--header);
+    z-index: 2;
+    border-radius: var(--radius-card) var(--radius-card) 0 0;
+    background: var(--color-surface-solid);
+  }
+}
+
 .more-list > :not(summary) {
   margin: 4px 20px 16px;
 }
@@ -1886,7 +2308,8 @@ th code {
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  /* `min(…, 100%)`: a track never asks for more than the column it stands in, so nothing is cut at 320. */
+  grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr));
   column-gap: 28px;
 }
 
@@ -1906,7 +2329,7 @@ th code {
 
 .teams {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
   column-gap: 28px;
 }
 
@@ -2062,6 +2485,7 @@ th code {
 
 .story p {
   margin: 0;
+  max-width: var(--measure);
   color: var(--color-text-dim);
 }
 
@@ -2128,6 +2552,14 @@ th code {
   font-size: 1.05rem;
 }
 
+.tile h3 a {
+  color: var(--color-text);
+}
+
+.tile h3 a:hover {
+  color: var(--color-accent-ink);
+}
+
 .tile p {
   margin: 0;
   font-size: 0.95rem;
@@ -2178,10 +2610,42 @@ th code {
 @media (forced-colors: active) {
   .window,
   .gate,
-  .ask-group,
   .goal-plan,
   .more-list,
   .tile {
     border: 1px solid CanvasText;
+  }
+
+  /* A state drawn with a ground alone would vanish: the pressed filter takes the system's highlight pair, the
+     current page and section an underline, and the small marks the text colour. */
+  .asks-filter button[aria-pressed="true"] {
+    forced-color-adjust: none;
+    background: Highlight;
+    border-color: Highlight;
+    color: HighlightText;
+  }
+
+  .nav a[aria-current="page"],
+  .menu nav a[aria-current="page"],
+  .toc a[aria-current] {
+    text-decoration: underline;
+    text-decoration-color: CanvasText;
+  }
+
+  .menu summary span,
+  .menu summary span::before,
+  .menu summary span::after,
+  .ticks li::before,
+  .reading span,
+  .waiting-dot,
+  .tally-legend .swatch,
+  .today::before,
+  .rail a[data-state="done"] .dot,
+  .rail a[data-state="running"] .dot {
+    background: CanvasText;
+  }
+
+  a[href^="http"]::after {
+    background: LinkText;
   }
 }

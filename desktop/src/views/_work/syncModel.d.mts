@@ -4,6 +4,8 @@ export declare const PULL_MODES: readonly PullMode[];
 export declare const PULL_LABEL: Readonly<Record<PullMode, string>>;
 export declare const PULL_MEANING: Readonly<Record<PullMode, string>>;
 export declare const IN_PROGRESS_LABEL: Readonly<Record<GitInProgress, string>>;
+/** What the bar's own work is called while it runs. */
+export declare const BUSY_WORD: Readonly<Record<"fetch" | "pull" | "push" | "push_lease", string>>;
 
 export declare function pullChoice(setting: unknown): PullMode;
 
@@ -17,6 +19,9 @@ export type SyncState =
 
 export declare function syncState(status: GitStatusInfo | null | undefined): SyncState;
 export declare function syncLine(state: SyncState): string;
+/** The Git column's one primary: what the checkout asks for first, or `null` when nothing asks. */
+export type ColumnPrimary = "resolve" | "pull" | "commit" | "push" | null;
+export declare function columnPrimary(status: GitStatusInfo | null | undefined, banner: { kind: string } | null | undefined): ColumnPrimary;
 export declare function syncControls(state: SyncState): {
   fetch: boolean;
   pull: boolean;

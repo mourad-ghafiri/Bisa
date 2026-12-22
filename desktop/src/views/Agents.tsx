@@ -46,7 +46,7 @@
 
 import { filterByTagsAndWords } from "../ui/tagSearchModel.mjs";
 import { useReloadOnReconnect } from "../ui/useReloadOnReconnect";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
 import { api } from "../api";
 import { useEngineEvents } from "../bus";
 import { href, navigate, useSearchValue } from "../router";
@@ -55,17 +55,18 @@ import { useSettledSessions } from "../shell/useSettledSessions";
 import { stopWords } from "../shell/sessionRosterModel.mjs";
 import { useViewScroll } from "../shell/useViewScroll";
 import { useWorkspace } from "../shell/useWorkspaceData";
-import { useHarnessLabels } from "../shell/useHarnesses";
+import { useHarnessLabels, useInstalledHarnesses } from "../shell/useHarnesses";
 import { originIndex, originOf } from "../shell/sessionOriginModel.mjs";
 import { boardLabel } from "./_work/types";
 import { placeOf, useViewState } from "../shell/viewMemoryStore";
 import { textValue } from "../shell/viewValuesModel.mjs";
-import { settingsSearch } from "./_settings/settingsLink.mjs";
-import { coreLine, movesStatus } from "./_settings/decisionsModel.mjs";
+import { settingsPath, settingsSearch } from "./_settings/settingsLink.mjs";
+import { coreChip, coreLine, movesStatus } from "./_settings/decisionsModel.mjs";
 import type { AgentDef, SessionRow } from "../types";
-import { isCoreAgent, planSummary } from "../types";
+import { isCoreAgent } from "../types";
 import { coreAgents, rosterable } from "./_studio/addressModel.mjs";
-import { answerPlace, asksDelete, detailStacked, respondsTo, stillStopping, switchOf } from "./rosterModel.mjs";
+import { agentActivity, agentPurpose, answerPlace, asksDelete, detailStacked, harnessMissing, noHarnessInstalled, paneFocus, respondsTo, rosterBar, runningCount, stillStopping, switchOf } from "./rosterModel.mjs";
+import { holdsGatePolicy } from "./_work/usageModel.mjs";
 import { useHeldAnswer } from "./_work/useHeldAnswer";
 import {
   AnimatedList,
@@ -75,11 +76,14 @@ import {
   Chip,
   ConfirmDialog,
   CopyText,
+  CountBadge,
   EmptyState,
   ErrorNote,
+  FoldedText,
   ICON,
   MoreMenu,
   NO_TAG_FILTER,
+  Note,
   RelativeTime,
   Section,
   SessionMark,
@@ -107,6 +111,7 @@ import {
   resolveRefs,
   SKILL_BUDGET,
   SKILL_RULE,
+  UsageRows,
   useMcpRegistry,
   useSkillLibrary,
   useUsage,
@@ -132,9 +137,28 @@ import { AbsentRecord } from "./_work/AbsentRecord";
 /** Where the screen keeps its memory: the roster's place, whichever agent is open beside it. */
 const PLACE = placeOf({ name: "agents" });
 
+/**
+ * The harness an agent runs on, by its name as every other surface says it
+ * (its id where the name is not known yet) — and, on a machine that has
+ * harnesses but not this one, said as *not installed* in the warn tone
+ * (`rosterModel.harnessMissing`): the card looked the same as one that can
+ * run, and a message to it got no answer.
+ */
+function HarnessChip({ harness }: { harness: string }) {
+  const labels = useHarnessLabels();
+  const installed = useInstalledHarnesses();
+  const label = labels[harness] ?? harness;
+  if (harnessMissing(installed, harness)) return <Chip tone="warn" icon={ICON.warn}>{t("studio-participants-not-installed", { harness: label })}</Chip>;
+  return <Chip>{label}</Chip>;
+}
+
+/** A card's open button by its agent — where focus returns when the pane it opened closes. */
+const cardId = (id: string) => `agent-card-${id}`;
+
 function AgentCard({
   a,
   selected,
+  activity,
   onOpen,
   onMessage,
   onEdit,
@@ -144,6 +168,8 @@ function AgentCard({
 }: {
   a: AgentDef;
   selected: boolean;
+  /** What it is doing now — its loudest session at work or waiting on somebody (`rosterModel.agentActivity`); `null` at rest. */
+  activity: SessionRow["state"] | null;
   onOpen: () => void;
   onMessage: () => void;
   onEdit: () => void;
@@ -157,23 +183,24 @@ function AgentCard({
    */
   onDelete?: () => void;
 }) {
-  const harnessLabels = useHarnessLabels();
   const flip = onSwitch ? switchOf("agent", a) : null;
   return (
-    // The open card is where you are, not something asking for you: a neutral edge, never the accent.
-    <Card className={selected ? "border-text/35" : ""}>
+    // The open card is where you are, not something asking for you: the kit's selected ground and neutral
+    // edge, never the accent — and said to a screen reader (`aria-current`). A column at full height, so two
+    // cards of one row end level whatever their descriptions run to.
+    <Card selected={selected} className="flex h-full flex-col">
       <div className="mb-2 flex items-start gap-2">
-        <button type="button" onClick={onOpen} className="group flex min-w-0 flex-1 items-start gap-2 text-left">
+        <button id={cardId(a.id)} type="button" aria-current={selected ? "true" : undefined} onClick={onOpen} className="group flex min-w-0 flex-1 items-start gap-2 text-left">
           <Avatar id={a.pubkey} name={a.name} photo={a.photo} size={28} />
           <span className="min-w-0 flex-1">
             <span className="flex items-center gap-1.5">
               <span className="truncate text-sm font-medium underline-offset-2 group-hover:underline">{a.name}</span>
               <OriginChip origin={a.origin} id={a.id} />
               {!a.enabled && <Chip tone="warn">{t("screens-agents-disabled")}</Chip>}
+              {/* At work, or waiting on somebody: its session's own chip, as the Running tab says it. At rest, nothing. */}
+              {activity && <SessionStateChip state={activity} />}
             </span>
-            <span className="mt-0.5 line-clamp-2 block text-2xs text-text-dim">
-              {a.description ?? a.system_prompt.split("\n")[0]}
-            </span>
+            <span className="mt-0.5 line-clamp-2 text-2xs text-text-dim">{agentPurpose(a)}</span>
           </span>
         </button>
         <MoreMenu
@@ -182,7 +209,8 @@ function AgentCard({
           items={[
             { label: t("screens-inbox-open"), icon: ICON.forward, onSelect: onOpen },
             { label: t("screens-agents-message"), icon: ICON.dm, onSelect: onMessage },
-            { label: t("screens-agents-edit-definition"), icon: ICON.edit, onSelect: onEdit },
+            // One act, one name: on a core agent the page's own verb, since its definition is not what is edited.
+            { label: isCoreAgent(a) ? t("screens-agents-harness-models") : t("screens-agents-edit-definition"), icon: ICON.edit, onSelect: onEdit },
             ...(flip && onSwitch
               ? [{ label: switching ? flip.doing : flip.label, icon: flip.on ? ICON.pause : ICON.play, disabled: switching, onSelect: onSwitch }]
               : []),
@@ -201,25 +229,24 @@ function AgentCard({
         />
       </div>
 
-      {/* The harness is the agent's identity, so it keeps a (neutral) chip;
-          the model chain and the counts are meta, read as plain words. */}
-      <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1">
-        {/* The harness by its name, as every other surface says it; its id where the name is not known yet. */}
-        <Chip>{harnessLabels[a.harness] ?? a.harness}</Chip>
-        <span className="min-w-0 truncate font-mono text-2xs text-text-dim">{planSummary(a.models)}</span>
+      {/* One foot: what it runs on and carries, then the card's verb. The harness is the agent's identity,
+          so it keeps a (neutral) chip; the counts are meta, read as plain words; the model chain is the
+          page's, where there is room to read it — on a card it was a line cut short, twenty times over. */}
+      <div className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1.5">
+        <HarnessChip harness={a.harness} />
         {a.skills.length > 0 && (
           <span className="text-2xs text-text-dim">{t("screens-agents-skill-count", { skills: a.skills.length })}</span>
         )}
         {a.mcps.length > 0 && <span className="text-2xs text-text-dim">{t("screens-agents-mcp", { mcps: a.mcps.length })}</span>}
         <TagChips tags={a.tags ?? []} max={3} />
+        {/* A per-card action, so it is a default button: a primary in every card of a list is a screen of
+            loud bars with no single ask among them. Named with its agent: a roster is twenty-five buttons
+            that all read "Message". */}
+        <Button size="sm" className="ml-auto" aria-label={t("screens-agents-message-named", { name: a.name })} onClick={onMessage}>
+          <ICON.dm size={13} aria-hidden />
+          {t("screens-agents-message")}
+        </Button>
       </div>
-
-      {/* A per-card action, so it is a default button: a primary in every card
-          of a list is a screen of loud bars with no single ask among them. */}
-      <Button size="sm" onClick={onMessage}>
-        <ICON.dm size={13} aria-hidden />
-        {t("screens-agents-message")}
-      </Button>
     </Card>
   );
 }
@@ -243,13 +270,12 @@ function DecisionMakingAgentCard() {
     if (movesStatus(e.payload)) reload();
   });
   useReloadOnReconnect(reload);
+  const open = () => navigate({ name: "settings" }, settingsSearch("decision-making"));
+  const chip = coreChip(status.data);
+  const line = coreLine(status.data, status.error);
   return (
     <Card>
-      <button
-        type="button"
-        onClick={() => navigate({ name: "settings" }, settingsSearch("decision-making"))}
-        className="group flex w-full min-w-0 items-start gap-2 text-left"
-      >
+      <button type="button" onClick={open} className="group mb-2 flex w-full min-w-0 items-start gap-2 text-left">
         <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-surface-2 text-text-dim">
           <ICON.decisions size={14} aria-hidden />
         </span>
@@ -258,13 +284,31 @@ function DecisionMakingAgentCard() {
             <span className="truncate text-sm font-medium underline-offset-2 group-hover:underline">{status.data?.agent.name ?? t("screens-agents-decision-making-agent")}</span>
             <Chip>{t("work-origin-platform-agent")}</Chip>
           </span>
-          <span className="mt-0.5 line-clamp-2 block text-2xs text-text-dim">
+          <span className="mt-0.5 line-clamp-2 text-2xs text-text-dim">
             {status.data?.agent.description ?? t("screens-agents-model-judges-place-place-s-own")}
           </span>
-          {/* One line, the model id never broken at its hyphen; the whole line in the tooltip when a narrow column cuts it. */}
-          <span className="mt-1 block truncate text-2xs text-text-dim" title={coreLine(status.data, status.error) || undefined}>{coreLine(status.data, status.error) || t("screens-agents-reading")}</span>
         </span>
       </button>
+      {/* Where it stands — the panel's own word in a chip, then what the chip does not say: who answers, or
+          why it cannot. One line, the model id never broken at its hyphen; the whole line in the tooltip when
+          a narrow column cuts it. A status that leaves nothing to add draws its chip alone. */}
+      <div className="mb-2 flex min-w-0 items-center gap-2">
+        {chip && (
+          <Chip tone={chip.tone} className="shrink-0">
+            {chip.word}
+          </Chip>
+        )}
+        {(line || !status.data) && (
+          <span className="min-w-0 truncate text-2xs text-text-dim" title={line || undefined}>
+            {line || t("screens-agents-reading")}
+          </span>
+        )}
+      </div>
+      {/* Its door, said: it holds no record to message or edit, so the one thing to do with it is set it up. */}
+      <Button size="sm" onClick={open}>
+        <ICON.settings size={13} aria-hidden />
+        {t("screens-agents-decision-making-settings")}
+      </Button>
     </Card>
   );
 }
@@ -369,12 +413,14 @@ function AgentRefs({
   /** A rule this particular list holds, under the entries. */
   note?: ReactNode;
   /**
-   * Why this list cannot be written, when it cannot. The core agent's skills
-   * and MCP servers are fixed, and the store refuses a changed list by name —
-   * so offering an Attach control here would be offering a click whose only
-   * possible outcome is a red toast.
+   * The list cannot be written. The core agent's skills and MCP servers are
+   * fixed, and the store refuses a changed list by name — so offering an
+   * Attach control here would be offering a click whose only possible outcome
+   * is a red toast, and inviting somebody to fill the library for it would
+   * be an invitation the next line takes back. Why is said once, at the
+   * page's head.
    */
-  locked?: ReactNode;
+  locked?: boolean;
   /** Writes the whole list, and answers the list the node then holds — `null` when it refused. */
   onChange: (next: string[]) => Promise<string[] | null>;
 }) {
@@ -397,6 +443,7 @@ function AgentRefs({
 
   return (
     <Section
+      level={3}
       title={shown.length ? `${title} (${shown.length})` : title}
       action={
         locked ? null : (
@@ -417,7 +464,7 @@ function AgentRefs({
           <Spinner />
         ) : library.error && library.entries.length === 0 ? (
           <ErrorNote error={library.error} retry={library.reload} />
-        ) : library.entries.length === 0 && shown.length === 0 ? (
+        ) : library.entries.length === 0 && shown.length === 0 && !locked ? (
           <p className="text-2xs text-text-dim">{emptyLibrary}</p>
         ) : shown.length === 0 ? (
           <p className="text-2xs text-text-dim">{t("screens-agents-carries-none")}</p>
@@ -428,7 +475,6 @@ function AgentRefs({
             onDetach={locked ? undefined : (id) => run(shown.filter((v) => v !== id))}
           />
         )}
-        {locked && <p className="text-2xs text-text-dim">{locked}</p>}
         {note && <p className="text-2xs text-text-dim">{note}</p>}
       </div>
     </Section>
@@ -440,31 +486,44 @@ function AgentDetail({
   skills,
   mcps,
   usage,
+  heading,
+  onMessage,
   onEdit,
   onSwitch,
   switching,
   onDelete,
+  onClose,
 }: {
   a: AgentDef;
   skills: Library;
   mcps: Library;
   /** Asked at the screen, so this pane and the dialog read one answer. */
   usage: ReturnType<typeof useUsage>;
+  /** The page's name: it takes focus when its card is picked (`rosterModel.paneFocus`). */
+  heading: Ref<HTMLHeadingElement>;
+  onMessage: () => void;
   onEdit: () => void;
   onSwitch: () => void;
   switching: boolean;
   onDelete: () => void;
+  /** Close the page; focus goes back to the card that opened it. */
+  onClose: () => void;
 }) {
   const toast = useToast();
   const { refresh } = useWorkspace();
   const core = isCoreAgent(a);
-  const harnessLabels = useHarnessLabels();
   const flip = switchOf("agent", a);
+  // What it is for, in its own words; a core agent with none says what the core agents are.
+  const purpose = (a.description ?? "").trim() || (core ? CORE_AGENT_PURPOSE : "");
+  // What still points at it — the delete dialog's own answer, on the page too.
+  const holders = usage.refs ?? [];
   /** One list written whole; the agent the node answers is what the list then draws. */
   const patchRefs = async (patch: { skills: string[] } | { mcps: string[] }): Promise<AgentDef | null> => {
     let answered: AgentDef | null = null;
     await attempt(() => api.patchAgent(a.id, patch), toast.error, (res) => {
       answered = res.agent;
+      // A list written at once answers, as the editor's save does.
+      toast.ok(t("work-agent-editor-agent-updated"));
       refresh();
     });
     return answered;
@@ -476,14 +535,21 @@ function AgentDetail({
         <div className="flex items-start gap-2">
           <Avatar id={a.pubkey} name={a.name} photo={a.photo} size={32} />
           <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-1.5">
-              <h2 className="truncate text-lg font-semibold tracking-tight">{a.name}</h2>
+            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+              {/* Takes focus when its card is picked, so the next Tab is this page's first verb. */}
+              <h2 ref={heading} tabIndex={-1} className="truncate rounded-control text-lg font-semibold tracking-tight">{a.name}</h2>
               <OriginChip origin={a.origin} id={a.id} />
               {!a.enabled && <Chip tone="warn">{t("screens-agents-disabled")}</Chip>}
             </div>
-            <p className="mt-0.5 text-2xs text-text-dim">{a.enabled ? respondsTo(a) : t("screens-agents-disabled-pane")}</p>
-            {core && <p className="mt-1 text-2xs text-text-dim">{CORE_AGENT_PURPOSE}</p>}
+            {/* What it is for comes first, at full ink; who it answers is the meta under it. */}
+            {purpose && <p className="mt-1 max-w-measure text-xs leading-relaxed text-text">{purpose}</p>}
+            <p className="mt-1 text-2xs text-text-dim">{a.enabled ? respondsTo(a) : t("screens-agents-disabled-pane")}</p>
           </div>
+          <Tooltip label={t("screens-agents-close-page")}>
+            <Button size="icon" variant="ghost" aria-label={t("screens-agents-close-named", { name: a.name })} onClick={onClose}>
+              <ICON.close size={14} aria-hidden />
+            </Button>
+          </Tooltip>
         </div>
 
         {(a.tags ?? []).length > 0 && (
@@ -492,13 +558,13 @@ function AgentDetail({
           </div>
         )}
 
-        <div className="mt-2 flex items-center gap-2">
-          <CopyText value={a.pubkey} label={`${a.pubkey.slice(0, 12)}…`} />
-          <span className="text-2xs text-text-dim">{t("screens-agents-own-key-work-signed-itself")}</span>
-        </div>
-
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          {/* The card's one verb wears its glyph, so it reads as a button and never as a heading. */}
+          {/* Message first: it is what most visits to an agent are for, and the card beside it already offered it. */}
+          <Button size="sm" onClick={onMessage}>
+            <ICON.dm size={12} aria-hidden />
+            {t("screens-agents-message")}
+          </Button>
+          {/* A verb wears its glyph, so it reads as a button and never as a heading. */}
           <Button size="sm" variant="ghost" onClick={onEdit}>
             <ICON.edit size={12} aria-hidden />
             {core ? t("screens-agents-harness-models") : t("screens-agents-edit-definition")}
@@ -518,10 +584,18 @@ function AgentDetail({
           {!core && <DeleteButton usage={usage} onOpen={onDelete} />}
         </div>
 
-        {core && <p className="mt-2 text-2xs text-text-dim">{CORE_AGENT_PERMANENT}</p>}
+        {/* Said once for the whole page: the lists below print no second "fixed". */}
+        {core && <p className="mt-2 max-w-measure text-2xs leading-relaxed text-text-dim">{CORE_AGENT_PERMANENT} {CORE_AGENT_LOCKED}</p>}
       </Card>
 
-      <Section title={t("screens-agents-model-plan")} action={<Chip>{harnessLabels[a.harness] ?? a.harness}</Chip>}>
+      {a.system_prompt.trim() !== "" && (
+        <Section level={3} title={t("screens-agents-instructions")}>
+          {/* Its prompt as written — its own marks are part of it — folded to the first sentence until asked for. */}
+          <FoldedText plain text={a.system_prompt} className="max-w-measure text-xs leading-relaxed" />
+        </Section>
+      )}
+
+      <Section level={3} title={t("screens-agents-model-plan")} action={<HarnessChip harness={a.harness} />}>
         <ModelPlanSummary a={a} />
       </Section>
 
@@ -532,7 +606,7 @@ function AgentDetail({
         attachLabel={t("screens-agents-attach-skill")}
         emptyLibrary={t("screens-agents-skill-library-empty", { rule: SKILL_RULE })}
         note={a.skills.length > 0 ? SKILL_BUDGET : undefined}
-        locked={core ? CORE_AGENT_LOCKED : undefined}
+        locked={core}
         onChange={async (next) => (await patchRefs({ skills: next }))?.skills ?? null}
       />
 
@@ -545,22 +619,36 @@ function AgentDetail({
           <>
             {MCP_REGISTRY_NOTE}{" "}
             <a
-              href={href({ name: "settings" })}
+              href={href({ name: "settings" }, settingsSearch("mcp"))}
               className="text-accent-ink underline underline-offset-2"
             >{t("screens-agents-open-settings")}</a>
             .
           </>
         }
-        locked={core ? CORE_AGENT_LOCKED : undefined}
+        locked={core}
         onChange={async (next) => (await patchRefs({ mcps: next }))?.mcps ?? null}
       />
 
+      {/* What uses it: until now only the body of a delete the node would refuse. */}
+      {holders.length > 0 && (
+        <Section level={3} title={t("screens-agents-used-by", { n: holders.length })}>
+          <UsageRows usage={holders} remedy={false} />
+        </Section>
+      )}
+
       <Section
+        level={3}
         title={t("screens-agents-recall")}
         action={<span className="text-2xs text-text-dim">{t("screens-agents-only-can-read")}</span>}
       >
         <RecallPanel agent={a.id} />
       </Section>
+
+      {/* Identity's small print closes the page: above the verbs it pushed them a line down, and wrapped at 1024. */}
+      <div className="flex flex-wrap items-center gap-2">
+        <CopyText value={a.pubkey} label={`${a.pubkey.slice(0, 12)}…`} />
+        <span className="text-2xs text-text-dim">{t("screens-agents-own-key-work-signed-itself")}</span>
+      </div>
     </div>
   );
 }
@@ -591,6 +679,7 @@ function Sessions() {
   if (sessions.length === 0) {
     return (
       <EmptyState
+        icon={ICON.harness}
         title={t("screens-agents-nothing-running")}
         hint={t("screens-agents-sessions-appear-while-agent-working-goal")}
         action={
@@ -628,6 +717,7 @@ function Sessions() {
                 {answer && (
                   <Button
                     size="sm"
+                    aria-label={t("screens-agents-answer-named", { who: words.title })}
                     onClick={() => ("door" in answer ? navigate(answer.door) : navigate({ name: "inbox" }, answer.inbox ? { item: answer.inbox } : undefined))}
                   >{t("screens-agents-answer")}</Button>
                 )}
@@ -718,6 +808,8 @@ export default function Agents({ id }: { id?: string }) {
   const tab = tabParam === "sessions" ? "sessions" : "agents";
 
   const { agents, refresh, ready, offline } = useWorkspace();
+  /** The harnesses installed here, or `null` until known: what says an agent cannot run. */
+  const installed = useInstalledHarnesses();
   const { data: harnessData } = useAsync((s) => api.harnesses(s), [], { keep: readKey("agents", "harnesses") });
   // Both libraries are read once for the whole screen: the roster resolves
   // every agent's ids against them, and the editor picks from the same lists.
@@ -737,20 +829,30 @@ export default function Agents({ id }: { id?: string }) {
   useViewScroll(root, `${PLACE}#${tab}:${ready ? "read" : "reading"}`, PLACE);
 
   const selected = id ? (agents.find((a) => a.id === id) ?? null) : null;
+  // What is going, for the tab's count and each card's chip: the roster the Running tab draws.
+  const sessions = useSettledSessions();
+  const running = runningCount(sessions);
 
   // A pick in a narrow screen: the detail is stacked under the roster, out of
   // sight, so it is brought into view — the nearest edge, the least movement.
   // Beside the roster it is already in view and nothing moves. Only a pick
   // moves it: the place the screen opens on is `useViewScroll`'s to put back.
+  // Focus follows the pick (`paneFocus`): the pane comes after the whole
+  // roster in the reading order, so its name takes focus when a card opens
+  // it, and the card gets focus back when the pane closes under it.
   const rosterCol = useRef<HTMLDivElement>(null);
   const detailCol = useRef<HTMLDivElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
   const picked = useRef(id);
   useEffect(() => {
-    if (picked.current === id) return;
+    const was = picked.current;
+    const move = paneFocus(was, id, document.activeElement === document.body);
     picked.current = id;
+    if (move === "card" && was) document.getElementById(cardId(was))?.focus({ preventScroll: true });
+    if (move !== "pane") return;
     const detail = detailCol.current;
-    if (!id || !detail) return;
-    if (detailStacked(rosterCol.current?.getBoundingClientRect(), detail.getBoundingClientRect())) detail.scrollIntoView({ block: "nearest" });
+    if (detail && detailStacked(rosterCol.current?.getBoundingClientRect(), detail.getBoundingClientRect())) detail.scrollIntoView({ block: "nearest" });
+    heading.current?.focus({ preventScroll: true });
   }, [id]);
 
   // The core agents are lifted out of the roster before either control sees
@@ -758,6 +860,7 @@ export default function Agents({ id }: { id?: string }) {
   // it inside the predicate would work until somebody added a second condition.
   const cores = useMemo(() => coreAgents(agents), [agents]);
   const rest = useMemo(() => rosterable(agents), [agents]);
+  const bar = rosterBar({ ready, offline, others: rest.length });
 
   // Asked at the screen so the detail pane's control and the delete dialog
   // read one answer rather than running the same question twice. The core
@@ -812,34 +915,40 @@ export default function Agents({ id }: { id?: string }) {
             bare
             tabs={[
               { id: "agents", label: t("screens-agents-definitions") },
-              { id: "sessions", label: t("screens-agents-running") },
+              // How many are going: a fact, never a call — quiet, as the Inbox's source counts are.
+              { id: "sessions", label: t("screens-agents-running"), badge: running > 0 ? <CountBadge count={running} tone="quiet" /> : undefined, count: running },
             ]}
             active={tab}
             onChange={setTab}
           />
         }
         end={
-          tab === "agents" && ready && !offline && rest.length > 0 ? (
+          tab === "agents" && bar.acts ? (
             <>
-              <span className="tnum text-2xs text-text-dim">{t("screens-agents-words", { roster: roster.length, rest: rest.length })}</span>
-              <Tooltip label={t("screens-agents-re-read-roster")}>
-                <Button size="icon" variant="ghost" onClick={refresh} aria-label={t("screens-agents-refresh-roster")}>
-                  <ICON.refresh size={14} aria-hidden />
-                </Button>
-              </Tooltip>
-              {/* The catalog's agents, ready to install — Settings › Library › Agents — beside the screen's one primary. */}
+              {bar.listed && (
+                <>
+                  <span className="tnum text-2xs text-text-dim">{t("screens-agents-words", { roster: roster.length, rest: rest.length })}</span>
+                  <Tooltip label={t("screens-agents-re-read-roster")}>
+                    <Button size="icon" variant="ghost" onClick={refresh} aria-label={t("screens-agents-refresh-roster")}>
+                      <ICON.refresh size={14} aria-hidden />
+                    </Button>
+                  </Tooltip>
+                </>
+              )}
+              {/* The catalog's agents, ready to install — Settings › Catalog › Agents — beside the screen's one primary.
+                  Both stand on an empty roster too (`rosterBar`): the empty state's own doors sit under the core cards. */}
               <Tooltip label={t("screens-agents-catalog-hint")}>
                 <Button size="sm" onClick={() => navigate({ name: "settings" }, settingsSearch("catalog-agent"))}>
                   <ICON.catalog size={12} aria-hidden />
                   {t("screens-agents-catalog")}
                 </Button>
               </Tooltip>
-              <Button size="sm" variant="primary" onClick={() => setCreating(true)}>{t("screens-agents-new-agent")}</Button>
+              <Button size="sm" variant={bar.listed ? "primary" : "default"} onClick={() => setCreating(true)}>{t("screens-agents-new-agent")}</Button>
             </>
           ) : null
         }
       >
-        {tab === "agents" && ready && !offline && rest.length > 0 && (
+        {tab === "agents" && bar.listed && (
           <TextInput
             value={query}
             placeholder={t("screens-agents-search-roster")}
@@ -862,13 +971,22 @@ export default function Agents({ id }: { id?: string }) {
           <div className="grid gap-6 @2xl:grid-cols-[1.3fr_1fr]">
             {/* A size container, as on Teams: the roster splits by this column's width. */}
             <div ref={rosterCol} className="@container flex min-w-0 flex-col gap-2">
+              {/* No harness, no agent that can run: said once, at the head, with the door to where one is installed. */}
+              {noHarnessInstalled(installed) && (
+                <Note tone="warn" door={{ label: t("shell-setup-open-settings-path", { path: settingsPath("harnesses") }), onClick: () => navigate({ name: "settings" }, settingsSearch("harnesses")) }}>
+                  {t("screens-agents-no-harness-installed")}
+                </Note>
+              )}
               {cores.length > 0 && (
                 <div className="mb-4 flex flex-col gap-2">
+                  {/* The roster's own grid: three full-width cards stood between the band and the person's first agent. */}
+                  <div className="grid gap-2 @xl:grid-cols-2">
                   {cores.map((core) => (
                     <AgentCard
                       key={core.id}
                       a={core}
                       selected={core.id === id}
+                      activity={agentActivity(sessions, core.id)}
                       onOpen={() =>
                         navigate(core.id === id ? { name: "agents" } : { name: "agent", id: core.id })
                       }
@@ -877,6 +995,7 @@ export default function Agents({ id }: { id?: string }) {
                     />
                   ))}
                   <DecisionMakingAgentCard />
+                  </div>
                   <p className="max-w-measure text-2xs leading-relaxed text-text-dim">{t("screens-agents-three-core-agents-pinned-above-filters")}</p>
                 </div>
               )}
@@ -930,6 +1049,7 @@ export default function Agents({ id }: { id?: string }) {
                         <AgentCard
                           a={a}
                           selected={a.id === id}
+                          activity={agentActivity(sessions, a.id)}
                           onOpen={() =>
                             navigate(a.id === id ? { name: "agents" } : { name: "agent", id: a.id })
                           }
@@ -953,10 +1073,15 @@ export default function Agents({ id }: { id?: string }) {
             <div ref={detailCol} className="min-w-0 @2xl:sticky @2xl:top-0 @2xl:max-h-[calc(100vh-11rem)] @2xl:self-start @2xl:overflow-y-auto">
               {selected ? (
                 <AgentDetail
+                  // One page per agent: a pick mounts a new name for focus to land on, and nothing of the last agent's lingers.
+                  key={selected.id}
                   a={selected}
                   skills={skills}
                   mcps={mcps}
                   usage={usage}
+                  heading={heading}
+                  onMessage={() => openDm(selected)}
+                  onClose={() => navigate({ name: "agents" })}
                   onEdit={() => setEditing(selected)}
                   onSwitch={() => flip(selected)}
                   switching={switching.includes(selected.id)}
@@ -1008,9 +1133,10 @@ export default function Agents({ id }: { id?: string }) {
         <DeleteDialog
           open={asksDelete(deleting, deletable)}
           title={t("screens-agents-delete", { deletable: deletable.name })}
+          name={deletable.name}
           usage={usage}
           consequence={t("screens-agents-definition-keypair-removed-work-already-signed")}
-          note={t("screens-agents-agent-s-own-key-gate-policy")}
+          note={holdsGatePolicy(usage.refs) ? t("screens-agents-agent-s-own-key-gate-policy") : undefined}
           remove={() => api.deleteAgent(deletable.id)}
           onClose={() => setDeleting(null)}
           onDeleted={() => {

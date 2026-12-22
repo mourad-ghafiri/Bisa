@@ -360,7 +360,7 @@ function RemoteGroupRows({
         </span>
         <Glyph size={13} aria-hidden className="shrink-0 text-text-dim" />
         <span className="min-w-0 flex-1 truncate font-mono text-2xs text-text">{row.label}</span>
-        <span className="tnum text-2xs text-text-dim/70">{row.count}</span>
+        <span className="tnum text-2xs text-text-dim">{row.count}</span>
       </div>
     );
   };
@@ -451,7 +451,7 @@ function RemoteGroupRows({
               }}
               onKeyDown={onKeyDown}
               label={t("work-remotes-section-branches", { r: r.name })}
-              className="rounded-control focus-visible:ring-1 focus-visible:ring-accent/50"
+              className="rounded-control focus-visible:ring-1 focus-visible:ring-accent"
               render={(row: RemoteRow, rs) => (row.kind === "dir" ? renderDir(row, rs) : renderBranch(row, rs))}
             />
           </div>

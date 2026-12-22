@@ -135,7 +135,8 @@ test("a conversation about a workflow reaches the Workflow Agent unnamed: the th
   assert.ok(src("../views/_studio/Conversation.tsx").includes("originKind={originKind}"), "the frame hands it down");
   assert.ok(src("../views/_workbench/useConversationPane.tsx").includes("originKind: current.origin.kind"), "the IDE's pane hands its conversation's origin too");
   const pane = src("../views/_workflow/WorkflowAgentPane.tsx");
-  assert.ok(pane.includes('hint={t("workflow-workflow-agent-pane-hint")}'), "the pane's hint is one id");
+  // One hint, the model's: what the agent does here — or, while a goal runs the workflow, that the designer is read-only.
+  assert.ok(pane.includes("hint={agentPaneHint(frozen)}") && src("../views/WorkflowDesigner.tsx").includes("<WorkflowAgentPane workflow={base} frozen={frozen} />"), "the pane's hint is the model's, told whether the designer is frozen");
   const ftl = readFileSync(new URL("../../../locales/en/desktop/workflow.ftl", import.meta.url), "utf8");
   const hint = ftl.split("\n").find((line) => line.startsWith("workflow-workflow-agent-pane-hint = "));
   assert.ok(hint && hint.includes("Workflow Agent") && !hint.includes("Mention @") && !hint.includes("runs"), `the hint asks for no mention, and names flows, not runs: ${hint}`);
@@ -263,7 +264,7 @@ test("the Workflow Designer is one screen with a right panel — Properties and 
   }
   assert.ok(screen.includes("<IconRail") && screen.includes("useDesignerPanel") && screen.includes("data-designer-screen"), "the screen's rail, the panel's store, the keymap scope live");
   assert.ok(screen.includes("<WorkflowAgentPane") && screen.includes("<Inspector") && screen.includes("pressDesignerPane"), "the column shows the Agent pane or the Inspector; a rail press is the store's rule");
-  assert.ok(screen.includes("back={{") && !screen.includes("screens-settings-library"), "the header's arrow is the door back to Workflows; the Library button is gone");
+  assert.ok(screen.includes("back={{") && !screen.includes("screens-settings-library"), "the header's arrow is the door back to Workflows; the Catalog (then *Library*) button is gone");
   assert.ok(!tab.includes("data-designer-screen") && !tab.includes("GoalConversationPane"), "the goal's tab is the canvas; its thread is the Conversation tab");
   assert.ok(src("../views/GoalDetail.tsx").includes("<GoalConversationPane"), "the goal's Conversation tab draws the pane");
   assert.ok(card.includes('tab: "conversation"'), "the Designing card's door lands on the goal's Conversation tab");
@@ -350,4 +351,88 @@ test("a held page is asked about in the conversation as a content ask: the sourc
   const settings = src("../views/Settings.tsx");
   assert.ok(settings.includes('"security.content.screen"') && settings.includes('"security.content.on_harmful"'), "the two keys are drawn on the Security panel");
   assert.ok(/def!\(\s*"security\.content\.screen",\s*Bool,\s*json!\(true\)/.test(src("../../../crates/bisa-core/src/settings.rs")), "the screen is on by default");
+});
+
+test("a thread is worked by keyboard and heard: one tab stop per message with 24px verbs, a bar that stays under its own menu, a Send that says why and how, a failed send said by the box, a person's post announced", () => {
+  const src = (rel) => readFileSync(new URL(`../${rel}`, import.meta.url), "utf8");
+  const chat = src("views/_studio/Chat.tsx");
+  const composer = src("ui/Composer.tsx");
+  const css = src("styles.css");
+  // The hover bar is a toolbar: one stop, the arrows between its verbs, each a 24px square.
+  assert.ok(chat.includes('role="toolbar"') && chat.includes("useToolbarKeys<HTMLDivElement>()") && chat.includes('aria-label={tr("studio-chat-actions-on", { name })}'), "the bar is a named toolbar with one tab stop");
+  assert.equal((chat.match(/flex h-6 w-6 items-center justify-center rounded-control text-text-dim hover:bg-surface-2 hover:text-text/g) ?? []).length, 4, "react, reply, copy and more: 24px each (WCAG 2.5.8)");
+  assert.ok(!chat.includes("flex h-5 w-5 items-center justify-center"), "no 20px verb is left");
+  assert.ok(chat.includes("inline-flex h-6 items-center gap-1 rounded-full border px-1.5 text-2xs"), "a reaction is 24px high");
+  const hook = src("ui/useToolbarKeys.ts");
+  assert.ok(hook.includes("nextStripIndex(") && hook.includes("tabIndex = i === at ? 0 : -1"), "the strip's own key rule, and one stop kept on the controls themselves");
+  // A bar whose own menu or popover is open stays drawn: the panel never hangs from a bar that faded.
+  assert.match(css, /\.row-actions:has\(\[data-state="open"\]\) \{\s*opacity: 1;/, "the row's verbs stay under their open menu");
+  // Send: the kit's held reason, the rule for Enter on its tip and in the field's description.
+  assert.ok(composer.includes("disabledReason={button.enabled ? undefined : button.hint || undefined}") && composer.includes("<Tooltip label={button.hint} active={button.enabled}>"), "Send says why it is off to every reader, and how it sends while it is on");
+  assert.ok(composer.includes("aria-describedby={ruleId}") && composer.includes('<span id={ruleId} className="sr-only">{tr("ui-composer-button-send-enter-enter")}</span>'), "the field carries the Enter rule for whoever cannot hover");
+  assert.ok(!/\btitle=\{/.test(composer), "nothing of the composer is said by a native title alone");
+  // A failed act says the kit's sentence; a failed send says it by the box, with the words kept.
+  assert.ok(chat.includes('sayFailure("conversation", fallback, e)') && !chat.includes("e instanceof Error ? e.message"), "no raw exception reaches a toast");
+  assert.ok(chat.includes('tr("studio-chat-not-sent-kept", { why:') && chat.includes('<Note tone="warn"'), "a send that did not land is a note above the box until the next one does");
+  // The door back down counts what landed; the reply banner cuts nothing by hand.
+  assert.ok(chat.includes("jumpWords(arrivedSince(conv.messages, newestSeen.current))"), "the door says how many are new");
+  assert.ok(!chat.includes(".slice(0, 60)"), "the quote is cut by the line, with its ellipsis");
+  // The thread is a named log; arrivals are said in the status region, never by a live list that would read an older page aloud.
+  assert.ok(chat.includes('role="log" aria-live="off" aria-label={tr("studio-chat-messages")}'), "the list is a log by name, quiet by itself");
+  assert.ok(chat.includes("arrivalOf(conv.messages, foot.current,") && chat.includes("{heard}"), "a person's post is said once, where the turn's words are said");
+});
+
+test("a conversation's frame keeps its promises: an archived thread takes no message and says so with the way back, a room the node could not be asked about says the frame's sentence and what was kept, and the box grows with what is written", () => {
+  const src = (rel) => readFileSync(new URL(`../${rel}`, import.meta.url), "utf8");
+  const chat = src("views/_studio/Chat.tsx");
+  const frame = src("views/_studio/Conversation.tsx");
+  const rows = src("views/_studio/ConversationRows.tsx");
+  const thread = src("views/_studio/ConversationThread.tsx");
+  const pane = src("views/_workbench/useConversationPane.tsx");
+  const composer = src("ui/Composer.tsx");
+  // Archived: the toast and the docs say a message will not go into it; the box is closed, the reason above it, the way back beside the reason.
+  assert.ok(chat.includes("{closed ? (\n          <ClosedFoot closed={closed} />\n        ) : (") && chat.includes("<Note door={closed.door}>{closed.note}</Note>"), "a closed thread draws no box, no tray and no reply line: the reason stands where they stood, with its door");
+  assert.ok(!chat.includes("disabled={closed !== null}"), "never a dead box under a placeholder that still invites a question");
+  assert.ok(frame.includes("closed={closed}"), "the frame hands the closed state to the thread");
+  assert.ok(rows.includes("export function useArchivedDoor(") && rows.includes("api.patchConversation(row.id, { archived: false })"), "one rule for the archived door, and its door takes the conversation back out");
+  assert.ok(thread.includes("const closed = useArchivedDoor(row, onChanged);") && thread.includes("closed={closed}"), "the conversation's screen closes an archived thread");
+  assert.ok(pane.includes("const closed = useArchivedDoor(current, surface.reload);"), "and so do the IDE's pane and the Agent mode, through their one props object");
+  assert.ok(!thread.includes("row.archived ? t("), "archived is never said by a placeholder that leaves with the first key");
+  // The header's words are the model's, its mark the kit's, its menu the kit's.
+  assert.ok(thread.includes("subtitle={threadSubtitle(row)}") && !thread.includes('"messages"'), "the count is the catalog's plural, never English built in code");
+  assert.ok(thread.includes("<WorkingDot title={t(\"studio-chat-writing-3\"") && !thread.includes('<Chip tone="ok">'), "an agent at work is the working dot with who it is, not a green chip");
+  assert.ok(thread.includes("<MoreMenu label={t(\"studio-conversation-rows-conversation-actions\")}"), "the header's menu is the kit's");
+  assert.ok(thread.includes('<Tooltip label={t("studio-conversation-thread-open", { words })}>') && !thread.includes('title={t("studio-conversation-thread-open"'), "that the origin chip is a door is a tip the keyboard shows, never a native title");
+  assert.ok(rows.includes("<Tooltip label={`${w.title} — ${originWords(row.origin, names)}`}>") && !rows.includes("title={`${w.title}") && !rows.includes("title={w.count}"), "a row cut short says its whole name in the kit's tip");
+  assert.ok(rows.includes('{busy && <WorkingDot title={t("studio-conversation-rows-agent-writing-here")} />}'), "a row's agent at work is the kit's mark");
+  // A room that could not be read.
+  const unread = src("views/_studio/UnreadRoom.tsx");
+  assert.ok(unread.includes("ws.offline ? nodeAwayWords() : error") && unread.includes("hasComposerDraft(scope)") && unread.includes('t("studio-unread-room-draft-kept")'), "the node's absence is the frame's sentence, and a kept draft is said");
+  // The box grows with its lines, and gives them back.
+  assert.ok(composer.includes("useAutoGrow(ref, text);"), "the message box is as tall as what is written");
+  const grow = src("ui/useAutoGrow.ts");
+  assert.ok(/el\.style\.height = "auto";\s*\n\s*el\.style\.height = `\$\{el\.scrollHeight\}px`;/.test(grow), "measured from nothing each time, so a deleted line is given back");
+  assert.ok(composer.includes("max-h-40 min-h-[1.75rem] flex-1 resize-none bg-transparent py-1 text-xs"), "one line sits at the centre of the paperclip and Send; the ceiling is the box's own");
+});
+
+test("the channel and message lists read at one x: the time in its own column, one Clear while a filter empties the list, the topic and the roster each cut on their own", () => {
+  const src = (rel) => readFileSync(new URL(`../${rel}`, import.meta.url), "utf8");
+  for (const file of ["views/Channels.tsx", "views/Messages.tsx"]) {
+    const text = src(file);
+    assert.ok(text.includes('<span className="w-9 shrink-0 text-right">{latest && <RelativeTime at={latest.at} />}</span>'), `${file}: the time has a column of its own, kept when nothing was said`);
+    assert.ok(!text.includes('className="tnum ml-auto shrink-0 text-2xs text-text-dim"'), `${file}: no time floats at the end of the name's line`);
+    assert.ok(text.includes("{entries.length > 0 && <span className=\"tnum text-2xs text-text-dim\">"), `${file}: nothing is counted on an empty screen`);
+  }
+  const channels = src("views/Channels.tsx");
+  assert.ok(channels.includes("{narrowed && shown.length > 0 && (") && channels.includes("hint={noMatchWords(search, filter.selected.length)}"), "one Clear filters while the list is empty, and the hint names what narrowed it");
+  assert.ok(channels.includes('{channel?.topic && <span className="max-w-[60%] min-w-0 shrink-0 truncate">{channel.topic}</span>}') && channels.includes('{channel?.topic && <span aria-hidden className="shrink-0">·</span>}'), "the dot stands outside the topic's cut");
+  // The dialogs: what the name's rule is, why Create waits, the short fields before the long lists.
+  assert.ok(channels.includes('hint={t("screens-channels-name-hint")}') && channels.includes("disabledReason={createHeldWords(d, busy) ?? undefined}"), "New channel says the name's rule and why Create waits");
+  const made = channels.slice(channels.indexOf("function NewChannelDialog"), channels.indexOf("function EditChannelDialog"));
+  assert.ok(made.indexOf('label={t("screens-channels-tags")}') < made.indexOf('label={t("screens-channels-roster")}'), "Tags stand above the roster's long list, so a short window never hides them under it");
+  assert.ok(src("views/Messages.tsx").includes("disabledReason={dmHeldWords(picked, busy) ?? undefined}"), "New message says why Message waits");
+  // The picker: the cursor's wash only while the picker holds focus; the harness is a mark and a word, never one more tag.
+  const picker = src("ui/AgentPicker.tsx");
+  assert.ok(picker.includes('group-focus-within/picker:bg-selected') && picker.includes('"group/picker flex min-w-0 flex-col gap-1.5"'), "a row nobody is on wears no selection wash");
+  assert.ok(picker.includes("<HarnessWord harness={c.harness} />") && !picker.includes('<Chip tone="quiet">{c.harness}</Chip>'), "the harness is not dressed as a tag");
 });

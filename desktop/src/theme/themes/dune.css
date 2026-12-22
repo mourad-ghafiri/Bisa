@@ -24,11 +24,11 @@
   --color-accent-ink: oklch(0.48 0.18 265);
   --color-accent-soft: oklch(0.95 0.035 265);
   --color-accent-contrast: oklch(1 0 0);
-  --color-warn: oklch(0.58 0.13 90);
+  --color-warn: oklch(0.525 0.13 90);
   --color-warn-soft: oklch(0.95 0.045 90);
   --color-danger: oklch(0.5 0.2 22);
   --color-danger-soft: oklch(0.955 0.045 22);
-  --color-ok: oklch(0.55 0.13 155);
+  --color-ok: oklch(0.51 0.13 155);
   --color-ok-soft: oklch(0.95 0.04 155);
   --color-overlay: oklch(0.22 0.02 60 / 0.4);
   --radius-control: 10px;

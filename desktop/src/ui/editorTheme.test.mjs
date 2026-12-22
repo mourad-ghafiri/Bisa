@@ -66,3 +66,20 @@ test("a missing or malformed role is reported, never painted black", () => {
   assert.equal(isHex("#abcdef80"), true);
   assert.equal(isHex("rgb(1, 2, 3)"), false);
 });
+
+test("no ink in the editor is the editor's own: bracket pairs and JSON take theirs from the roles", () => {
+  const roles = Object.fromEntries(contractRoles().map((r, i) => [r, `#${String(i + 10).padStart(2, "0")}a0b0`]));
+  const { theme } = editorThemeFor(roles, "light");
+  // Bracket pairs by depth: Monaco's stock gold, purple and green were inks no theme chose (its green 3.57:1 on the page). Two neutral inks, in turn.
+  assert.deepEqual(
+    [1, 2, 3, 4, 5, 6].map((n) => theme.colors[`editorBracketHighlight.foreground${n}`]),
+    [roles.text, roles["text-dim"], roles.text, roles["text-dim"], roles.text, roles["text-dim"]],
+  );
+  assert.equal(theme.colors["editorBracketHighlight.unexpectedBracket.foreground"], roles.danger);
+  // JSON has token names of its own, which the general rules never reached: a key reads as a name, a value as a string.
+  const ink = (token) => theme.rules.find((r) => r.token === token)?.foreground;
+  assert.deepEqual(
+    ["string.key.json", "string.value.json", "number.json", "keyword.json"].map(ink),
+    [roles.text, roles.ok, roles.warn, roles["accent-ink"]].map((c) => c.slice(1, 7)),
+  );
+});

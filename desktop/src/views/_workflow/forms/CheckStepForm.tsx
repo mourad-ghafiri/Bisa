@@ -6,7 +6,7 @@
 import type { InputDef, Step } from "../../../types";
 import { useWorkspace } from "../../../shell/useWorkspaceData";
 import { Field, Select, TextInput } from "../../../ui";
-import { CHECKS, TEMPLATE_HINT } from "../stepKinds.mjs";
+import { CHECKS, TEMPLATE_MARK } from "../stepKinds.mjs";
 import { ValueRefField } from "./AgentStepForm";
 import type { ProjectRef } from "./eventFilters";
 import { JsonField } from "./JsonField";
@@ -58,7 +58,7 @@ export function CheckStepForm({
       </Field>
       {c.check === "command" ? (
         <>
-          <Field label={t("workflow-check-step-form-command")} hint={t("workflow-check-step-form-runs-goal-s-work-folder-node", { TEMPLATE_HINT })}>
+          <Field label={t("workflow-check-step-form-command")} hint={t("workflow-check-step-form-runs-goal-s-work-folder-node", { mark: TEMPLATE_MARK })}>
             <TextInput className="font-mono" value={c.command} disabled={disabled} onChange={(e) => onChange({ ...step, check: { ...c, command: e.target.value } })} />
           </Field>
           <ValueRefField

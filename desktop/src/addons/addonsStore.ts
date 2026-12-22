@@ -37,7 +37,7 @@ import type { Addon, AddonPermission } from "../types";
 import type { Placement } from "../ui/Dock";
 import { STORAGE_KEY_PREFIX } from "./addonBridgeModel.mjs";
 import { manifestWindow, pruneHidden, restoreAddon, sameAddon, withEnabled, staleWindowIds, raised } from "./addonsModel.mjs";
-import { defaultPlacement, sizeBounds, windowPrefFrom } from "./addonWindowModel.mjs";
+import { sizeBounds, windowPrefFrom } from "./addonWindowModel.mjs";
 import type { Size, WindowPref } from "./addonWindowModel.mjs";
 import { failureReason } from "../ui/failure";
 
@@ -178,16 +178,15 @@ export function setAddonHidden(id: string, hidden: boolean): void {
 }
 
 /**
- * Where a window stands and how big it is: what the person left, else where
- * the manifest opens it — staggered by `slot`, the addon's place among every
- * installed one, so two first openings never land on one pixel and a window
- * that shows or hides moves nobody else.
+ * Where a window stands and how big it is: what the person left, else its
+ * `first` place — the layer's, worked out over every running window
+ * (`addonWindowModel.firstPlaces`), so two first openings never stand on
+ * each other and a window that shows or hides moves nobody else.
  */
-export function windowOf(addon: Addon, slot: number, viewport: { width: number; height: number; top: number }): WindowPref {
+export function windowOf(addon: Addon, first: Placement, viewport: { width: number; height: number; top: number }): WindowPref {
   const w = manifestWindow(addon.manifest);
-  const fallback = defaultPlacement(w.default_dock, slot);
   const raw = readPref(webStorage(), WINDOW_KEY_PREFIX + addon.id, (s) => s, null);
-  return windowPrefFrom(raw, { width: w.width, height: w.height }, fallback, sizeBounds(w, viewport));
+  return windowPrefFrom(raw, { width: w.width, height: w.height }, first, sizeBounds(w, viewport));
 }
 
 function writeWindow(id: string, pref: WindowPref): void {

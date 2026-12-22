@@ -5,11 +5,12 @@
  * absent field as it — and free words as chips with one line to add the
  * next. The chips are the kit's tags' in shape and not in grammar: a branch,
  * a glob, a topic, an id is written as typed. Shared by every event filter,
- * a start's as a wait's.
+ * a start's as a wait's. Read — the form cannot change — the words are text
+ * (`ReadWords`), as the kit's tags are.
  */
 
 import { useState } from "react";
-import { Checkbox, ICON, cn } from "../../../ui";
+import { Checkbox, ICON, ReadWords, cn } from "../../../ui";
 import { addWord, offeredSuggestions, removeWord, toggleWord, wordsOr, type OneOrMany } from "./manyModel.mjs";
 import { t } from "../../../i18n/l10n.mjs";
 
@@ -78,27 +79,28 @@ export function WordsInput({
     const next = addWord(value, raw);
     if (next !== (value ?? null)) onChange(next);
   };
+  if (disabled) {
+    return <ReadWords words={words.map(labelOf)} mono={mono} />;
+  }
   const offered = offeredSuggestions(suggestions, words, draft, { typed: suggest === "typed" });
   return (
     <div className="flex flex-col gap-1.5">
-      <div className={cn("control-group anim flex flex-wrap items-center gap-1 rounded-control border border-border bg-surface px-1.5 py-1", !disabled && "hover:border-text-dim/40")}>
+      <div className="control-group anim flex flex-wrap items-center gap-1 rounded-control border border-border bg-surface px-1.5 py-1 hover:border-text-dim/40">
         {words.map((word) => (
           <button
             key={word}
             type="button"
-            title={disabled ? undefined : t("workflow-many-fields-remove", { word })}
-            aria-label={disabled ? labelOf(word) : t("workflow-many-fields-remove", { word: labelOf(word) })}
-            disabled={disabled}
+            title={t("workflow-many-fields-remove", { word })}
+            aria-label={t("workflow-many-fields-remove", { word: labelOf(word) })}
             onClick={() => onChange(removeWord(value, word))}
-            className={cn("anim inline-flex h-5 max-w-full items-center gap-1 rounded-full bg-surface-2 pr-1.5 pl-2 text-2xs text-text hover:bg-selected disabled:opacity-60", mono && "font-mono")}
+            className={cn("anim inline-flex h-5 max-w-full items-center gap-1 rounded-full bg-surface-2 pr-1.5 pl-2 text-2xs text-text hover:bg-selected", mono && "font-mono")}
           >
             <span className="truncate">{labelOf(word)}</span>
-            {!disabled && <ICON.close size={10} aria-hidden className="shrink-0 text-text-dim" />}
+            <ICON.close size={10} aria-hidden className="shrink-0 text-text-dim" />
           </button>
         ))}
         <input
           value={draft}
-          disabled={disabled}
           aria-label={ariaLabel}
           autoCapitalize="off"
           autoCorrect="off"
@@ -116,7 +118,7 @@ export function WordsInput({
           className={cn("h-5 min-w-24 flex-1 bg-transparent px-1 text-xs outline-none placeholder:text-text-dim", mono && "font-mono")}
         />
       </div>
-      {offered.length > 0 && !disabled && (
+      {offered.length > 0 && (
         <div className="flex flex-wrap items-center gap-1">
           {offered.map((s) => (
             <button

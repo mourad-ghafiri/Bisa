@@ -29,7 +29,7 @@ export interface MirrorStatus {
 }
 
 export declare function mirrorCadence(facts: { up: boolean; awake: boolean; errors: number }): Cadence;
-export declare function mirrorStatus(facts: { cadence: Pick<Cadence, "reason" | "stopped">; taking: boolean; inspecting: boolean; pending: boolean; hinted?: boolean }): MirrorStatus | null;
+export declare function mirrorStatus(facts: { cadence: Pick<Cadence, "reason" | "stopped">; taking: boolean; inspecting: boolean; pending: boolean; hinted?: boolean; touched?: boolean }): MirrorStatus | null;
 /** The two pictures a mirror swaps between: `held[front]` is the last frame that arrived. */
 export interface MirrorPictures {
   readonly front: 0 | 1;

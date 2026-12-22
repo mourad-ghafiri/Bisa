@@ -14,6 +14,7 @@ import {
   ORIGIN_KINDS,
   UNTITLED,
   agentsWords,
+  deleteAsk,
   movedAt,
   originIcon,
   originTakesId,
@@ -23,6 +24,7 @@ import {
   rowWords,
   runsHere,
   sortConversations,
+  threadSubtitle,
   titleOf,
 } from "./conversationsModel.mjs";
 
@@ -181,3 +183,30 @@ test("every kind of the wire's ConversationOrigin has its words and its glyph �
   assert.equal(originWords({ kind: "something_new" }), "something_new", "a kind a newer node names is said by its wire word, never by nothing");
 });
 
+
+test("a delete asks first: the ask names the conversation and says how much goes with it, and the row's verb runs only on the answer", () => {
+  const ask = deleteAsk(row("c1", { kind: "workspace" }, { title: "Dark mode", message_count: 12 }));
+  assert.equal(ask.title, "Delete “Dark mode”?");
+  assert.equal(ask.body, "The conversation and its 12 messages are gone for good. An agent writing in it is stopped first.");
+  assert.equal(deleteAsk(row("c2", { kind: "workspace" }, { first_line: "why is the build red", message_count: 1 })).title, "Delete “why is the build red”?", "a row with no title is named by its first line, as its row is");
+  assert.equal(deleteAsk(row("c2", { kind: "workspace" }, { message_count: 1 })).body, "The conversation and its one message are gone for good. An agent writing in it is stopped first.");
+  assert.equal(deleteAsk(row("c3", { kind: "workspace" })).body, "The conversation is gone for good. Nothing was said in it.");
+  assert.equal(deleteAsk(row("c3", { kind: "workspace" })).title, `Delete “${UNTITLED}”?`);
+
+  // The Irreversible Asks Rule (DESIGN.md): the menu's verb opens the ask, and
+  // the node is told only by the dialog's own danger button.
+  const rows = readFileSync(new URL("./ConversationRows.tsx", import.meta.url), "utf8");
+  assert.ok(rows.includes("onSelect: () => setDeleting(row),"), "the menu's Delete opens the ask");
+  assert.equal(rows.split("api.deleteConversation(").length - 1, 1, "one place tells the node");
+  assert.ok(rows.indexOf("<ConfirmDialog") !== -1 && rows.indexOf("api.deleteConversation(") < rows.indexOf("<ConfirmDialog"), "the delete is the dialog's to call");
+  const dialog = rows.slice(rows.indexOf("<ConfirmDialog"), rows.indexOf("/>", rows.indexOf("<ConfirmDialog")));
+  for (const part of ["onConfirm={() => remove(deleting)}", "title={ask.title}", "body={ask.body}", "danger"]) assert.ok(dialog.includes(part), part);
+});
+
+test("a thread's header counts its messages from the catalog, says nothing of none, and says archived as a word of its own", () => {
+  assert.equal(threadSubtitle({ message_count: 1, archived: false }), "1 message");
+  assert.equal(threadSubtitle({ message_count: 12, archived: false }), "12 messages");
+  assert.equal(threadSubtitle({ message_count: 0, archived: false }), undefined, "an empty thread says so once, in its body");
+  assert.equal(threadSubtitle({ message_count: 3, archived: true }), "3 messages · Archived");
+  assert.equal(threadSubtitle({ message_count: 0, archived: true }), "Archived");
+});

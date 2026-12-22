@@ -21,7 +21,9 @@ remembered or not. **Archive or remove the project you are standing in** — fro
 About, from `bisa project rm` in a terminal or from another window — and the IDE leaves the same
 moment for the first project's own root (by name), or for the landing when no project is left;
 Back never returns to the root that went. A checkout deleted while the app was closed, reopened on
-its address, says the place is no longer here and lands the same way.
+its address, says the place is no longer here and lands the same way. A link to a workstream that
+nothing answers to — one you were never in — opens no IDE around it: the rail, and one note saying
+that workstream is not here, with **Go to Projects** back to the root you were last in.
 
 The IDE comes back as you left it, after a restart too: the open documents, each on its cursor,
 its folds, its scroll and its mode; the folders open in Files; the search box with its text and
@@ -41,7 +43,8 @@ project's own root is its **primary workstream**, under the project's id) is thr
   *Goals*, then *Workspace*, the word in the tooltip and the badge kept. *Workspace* is the
   projects you made with no goal in hand, grouped by the group you gave each; *Goals* is the projects
   made from a goal, under the goal that made them; *Workflows* is the projects an agent made running
-  a step, under the workflow whose step it was. A goal or workflow that no longer exists still heads
+  a step, under the workflow whose step it was. A tab that holds no project says what it would hold
+  and, for *Goals* and *Workflows*, has a door to where its projects are born. A goal or workflow that no longer exists still heads
   its section, marked *(removed)*. What a project is *attached* to is a different thing — shown on
   the project, in About, never as a tab. An archived project is out of the tree until the **Archived** switch beside the filter box is on, then dim with its mark. **Hide what you do not want in the list** — point at a project, or at a group's, a goal's or a workflow's heading, and press the crossed eye that leads its buttons (or *Hide from the list* in its menu): it leaves the list at once, a note offers **Undo**, and a quiet **Hidden** heading appears at the end of the tab with a count. Open it and everything you hid is there, dimmed, each with an eye — one click and it is back where it was. Hiding is how the list looks on this machine and nothing more: nothing is stopped or archived, a hidden project still opens from there, the heading wears the mark of every harness working in what it holds, and following a link to a hidden project opens the heading for you. The tree is one geometry: a guide line hangs from every
   open row's chevron down to its children, every row's glyph sits in one column, a section header
@@ -111,7 +114,9 @@ current-state timer is on hover. The order never moves. Hover a project
   the same dialog either way.
 - **The centre**: one strip of the documents you opened *and the terminals rooted here*. A terminal
   is a tab like a file; `⌘W` closes the active tab (a dirty document asks first; so does a live shell or a running harness, unless you switch that off under Settings › Project IDE › Terminal — the question itself names the switch and links there; a shell and a harness each have their own) and `⌘⇧T` reopens
-  the last document closed here. *Split right* and *Split down* on the strip put the active document
+  the last document closed here. *Split right* and *Split down* on the strip — there once a tab is
+  open, and off, saying why, until the pane holds three documents: the one shown moves across and
+  two stay — put the active document
   in a pane of its own — each pane with its own strip, tabs dragged between them, *Close pane*
   folding its tabs into the neighbour; the pin on the strip keeps a tab first and out of *Close all*.
   **Drag a tab along its strip** to reorder it — its neighbours slide aside as you go, and Space
@@ -125,7 +130,9 @@ current-state timer is on hover. The order never moves. Hover a project
   Close · Close the other tabs · Close N exited*. Every item shows its chord.
   Closing the window, or quitting, asks first when *Confirm before quitting* is on (Settings › Desktop — the question links there) and then saves what is dirty; the shells themselves are drawn by the terminal layer over this area, which
   is why a build survives you leaving. With nothing open the centre is a landing: open a file (`⌘P`),
-  a terminal (`⌃\``), the agents (`⌘⌥A`). That is the centre in **Project Mode**. The header's
+  a terminal (`⌃\``), the agents (`⌘⌥A`). A workstream's landing also says where it stands: its state
+  chips and, when something changed or a pull request is open, a door each to **Git** and
+  **Workstreams**. That is the centre in **Project Mode**. The header's
   switch — **Project · Agent · Board**, `⌘⌥A` round the three — puts the centre in **Agent Mode** instead: the workstream's
   conversation with the agents, at reading width, with the rail and the right panel unchanged (see
   *Agent Mode* below); a browser tab open here moves to the Details pane on the right, and comes
@@ -152,7 +159,7 @@ current-state timer is on hover. The order never moves. Hover a project
   the conversation is already the centre — is dimmed, its tooltip saying why, and pressing it does
   what the chord would. The header's first button, before the project's name, hides and shows the
   **project rail** on the left (`⌘B`); its last hides and shows the **right panel** (`⌘⌥B`) — each
-  toggle on the side it moves. Between the name and that last button sit the centre's switch —
+  toggle on the side it moves, drawn pressed while its side is open. Between the name and that last button sit the centre's switch —
   **Project · Agent · Board** — *Quick open* and *Terminal*. Which occupant a root last showed is
   remembered per root; which view Git and About are on, and whether Changes draws folders or a
   flat list, is remembered once.
@@ -338,8 +345,9 @@ it got. Above the tree, *Collapse all* folds every folder; every file wears the 
 earns; a row with unsaved changes wears the dot; **a changed file's name is coloured** — green for
 a new or untracked file, amber for one modified, renamed or deleted, red for a conflict — with git's
 mark at its right (`~` modified, `+` added, `?` untracked, `!` conflict), and a folder holding a
-change is coloured with the strongest one inside it, so you can see where the work is from the
-top; and the tree follows the tab you click.
+change is coloured with the strongest one inside it and marked too — a dot for *holds changes*, the
+`!` when a conflict is somewhere beneath — so you can see where the work is from the top, with or
+without the colour; a screen reader hears each mark by its words; and the tree follows the tab you click.
 
 In the workbench the tree **writes**: right-click a row for *New file…*, *New folder…*, *Rename*,
 *Duplicate*, *Cut*, *Copy*, *Paste*, *Copy relative path*, *Copy absolute path*, *Reveal in Finder*
@@ -453,7 +461,10 @@ open the project, set or clear the due date, pin, move to any column.
 The Board shows **every workstream** until you pick something in the rail: click a project and
 the Board narrows to its workstreams, click a group heading and it narrows to the group's — the
 chip at the toolbar's left says which, and its × is the way back to *All*. The toolbar also finds a
-card by title, branch, project or note and shows or hides Archived. A Doing column over its limit
+card by title, branch, project or note, and its *Archived column* switch shows or hides Archived; the
+count at the right says what the scope and the search leave and where the rest are — *2 of 4
+workstreams · 2 archived*. The first time it opens, the Board comes to the first column that holds a
+card; after that it is where you left it. An empty column says what it is for. A Doing column over its limit
 says so in its header — a warning, never a refusal. *New workstream…* opens one on the project you
 selected, else the one you are in. **Settings › Project IDE › Board** switches the Board off — it
 leaves the switch, the cycle, the palette and the chord, and a workstream you left on the Board
@@ -504,8 +515,8 @@ The **Git** tab's *Changes* view shows every path git has something to say about
 the project's own tree** — the same folders the Files tab draws, every changed file in its place
 (fold a folder, and stage, unstage or discard what is under it from its row) or, with the switch
 above the list, as a flat list of paths; the choice is remembered. Each file wears its **standing**
-as a chip or two: *added*, *modified*, *renamed*… in the accent colour for what is **staged**, quiet
-for what is **unstaged**, *untracked* for a file git has never seen, *conflict* for an unmerged one
+as a chip or two: *added*, *modified*, *renamed*… on a filled chip for what is **staged**, an outlined
+one for what is **unstaged**, *untracked* for a file git has never seen, *conflict* in red for an unmerged one
 — a file you staged and then edited again wears both, which is the fact. Beside the layout switch a compact **filter** — *All · Staged · Unstaged · Tracked · Untracked ·
 Modified*, each with its count — narrows the tree to the files you are working on; *Unstaged* is a
 tracked file's working-tree change and *Untracked* a new file, never both; *Modified* is a content
@@ -601,7 +612,10 @@ default), *Pull with rebase* and *Pull and merge* — then **Fetch**, and **Forc
 last, in red: it overwrites the upstream with this branch only if the upstream still points where
 it did when you last fetched, never on the project's default branch, through the publishing policy,
 after a confirmation that says so. Each pull and the force push are confirmed and saved to
-Safety first, and an item that cannot run now says why in its label. A pull
+Safety first, and an item that cannot run now says why in its label. The Git tab wears **one
+accent button at a time**, by what the checkout asks first: *Resolve first* while a conflict
+stands, the rebase a refused pull offers, **Commit** when something is staged, **Push** when the
+branch is ahead or has no upstream; the others stay plain. A pull
 that cannot fast-forward says how far apart the two are and offers the other two modes; one that
 stops on conflicts lists the files — click one and the conflict document opens below — and points at
 the **Resolve card** above, where *Continue*, *Skip* and *Abort* live while anything is half-done.
@@ -861,7 +875,7 @@ bisa git login --host github                  # how to sign in, printed
 The **Workstreams** panel (`⌘⇧U`), on any workstream with a branch beside the primary, walks the
 branch to its base in seven steps right under its name — **Commit · Push · Open pull request · Checks · Review · Merge ·
 Clean up** — and offers exactly one action at a time, under the step it belongs to: *Commit in Git › Changes* when nothing is beyond the base yet, **Push and open pull
-request** when commits are not on the remote, **Open pull request** once they are, **Merge** once
+request** when commits are not on the remote (with no remote at all the step says *no remote yet* and the one action is **Set origin**, which opens About › Checkout — nothing offers a push that has nowhere to go), **Open pull request** once they are, **Merge** once
 the pull request is open, **Clean up branch** once it has landed — wherever it landed: merge it on the code host's own page and
 the panel notices when you come back, the card reads *merged*, and Clean up is the act; close it there
 without merging and the last step offers **Close this workstream…** instead. In the pull request's dialog,
@@ -913,7 +927,7 @@ it ends the line says what it committed, with *Open Git › Changes* one click a
 The **Review** step is **optional**, and it is there from the moment the branch exists — one place
 to ask an agent, whether or not a pull request does. **Before a pull request**, it reviews the
 branch against its base: pick the agent from the list, add a line about what to look at if you
-like, and press *Review against main with <agent>*. The request goes into the workstream's
+like, and press *Review against main*. The request goes into the workstream's
 conversation and **you follow it right there**, under the button: the agent reads the diff against
 the base in the checkout and answers in the conversation — its verdict in one line, then findings
 citing files and lines — changing nothing; nothing reaches a code host; when it is done the line
@@ -968,7 +982,7 @@ project's *Fetch interval* while the panel is open — and **while an agent work
 lifecycle follows it**: every fifteen seconds the pull request, its checks, its reviews and the
 branch's own commits are read again, so a fix's commits move the Commit and Push rows as they land;
 when the agent answers, and when it finishes, everything is read at once and every row settles
-together. A small line under the steps says when the code host was last read — *code host read 12 s
+together. Once there is a pull request, a small line under the steps says when the code host was last read — *code host read 12 s
 ago*, or *following general-agent · read 5 s ago* — with a refresh button beside it to read it now.
 
 A review **never holds the merge**. Until anyone reviews, the Review row reads *optional — an
@@ -1137,7 +1151,8 @@ and each crumb is a door: click one to annotate that container, the body or the 
 instead; a click on the page's margin picks `html`, on the body's own area `body`. While the box is
 open the page stops picking: hovering outlines nothing and a click changes nothing, until you
 **Add** the note or close the box — the outline stays on the element you chose, scrolling keeps the
-box with it, and a crumb still works and keeps what you have typed. Each answer
+box with it, and a crumb still works and keeps what you have typed; Tab walks the crumbs, the note,
+**Add** and the close button, each ringed in your accent while the keyboard is on it. Each answer
 becomes a numbered badge on the element and a line in the tray under the page — point at as many
 as you like, drop one with its ×, click an annotated element again to change its note. Write a word
 for the agent if you want, then **Send**: it goes to the General Agent unless the chip beside the
@@ -1153,7 +1168,9 @@ types the request once the harness has drawn its prompt (type first and it stays
 the tab says so), or one of the workstream's **live terminals** — *listening* takes it now,
 *working* holds it and types it once its turn ends (nothing is typed into a turn), one *waiting
 on you* is held until you answer it. The
-annotations stay in the tray until you *Clear* them; nothing goes to an agent. `Esc` leaves the
+annotations stay in the tray until you *Clear* them; nothing goes to an agent. *Clear* empties
+the tray at once and the toast offers *Undo*. Notes stay with their page until Bisa quits; to
+change one, turn the wand on and click its element again. `Esc` leaves the
 inspector; the badges stay until you send, attach or clear. Editing the source in *Split* keeps
 them — an element the page no longer has says so in the tray, and its chip keeps the element as it
 was. The same wand sits on the browser tab's bar for any page the tab shows — the checkout the
@@ -1294,7 +1311,9 @@ watcher's frames, so typing never waits on a walk. Every chord is in
 Keymap** — grouped by where it is live (everywhere, the IDE, the tab strip, the Files tree, the
 editor, a terminal), with a filter over names, ids and chords; *Record* takes the next chord you
 press, `Enter`, `F2` and `Delete` included, and refuses one another command already holds there by
-name. The preset and your changes are Machine settings (`keymap.preset`, `keymap.overrides`).
+name. The preset and your changes are Machine settings (`keymap.preset`, `keymap.overrides`); the
+overrides are also shown as JSON under the table, a box that follows what the table records and
+writes only what you type into it.
 
 Design: [ide/12 — Search and quick open](../architecture/ide/12-search-and-quick-open.md),
 [ide/15 — Keymap](../architecture/ide/15-keymap.md).
@@ -1443,8 +1462,8 @@ frame that did not arrive, a device that stopped answering; the picture stays th
 arrived. Its bar — glyphs alone where the pane is narrow, each named on hover — runs the
 app, **hot reloads** (`r`), **restarts** (`R`) and **stops** it (`q`) through that terminal,
 brings the **Simulator window** forward — the mirror is for watching; you touch the app in the
-Simulator or emulator window — and captures the screen: *Copy*, *Save…*, *Attach to the Agent
-panel*. A device that is shut down shows a boot door instead, and an emulator you boot from there
+Simulator or emulator window, and a press on the picture says so — and takes a screenshot: *Copy*,
+*Save as…*, *Attach to the Agent panel*. A device that is shut down shows a boot door instead, and an emulator you boot from there
 stays in the same tab. The tab is saved with the layout; while Mobile Development is off it says
 so.
 

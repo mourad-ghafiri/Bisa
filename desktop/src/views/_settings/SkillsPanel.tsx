@@ -63,6 +63,7 @@ import {
 import { OriginChip } from "../_work/Origin";
 import { attempt, useAsync } from "../_work/useAsync";
 import { pendingRows, readWords } from "./loadModel.mjs";
+import { skillDraftReady, skillMissing, type SkillField } from "./skillDraftModel.mjs";
 import { t } from "../../i18n/l10n.mjs";
 
 // ---------------------------------------------------------------------------
@@ -101,9 +102,13 @@ function slugify(raw: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
-/** Enough to send: the node refuses a blank description rather than shipping one. */
-const skillDraftReady = (d: SkillDraft): boolean =>
-  Boolean(d.id.trim() && d.name.trim() && d.description.trim() && d.markdown.trim());
+/** A required field's label, as the form draws it — what a shut *Create skill* names (`skillDraftModel.skillMissing`). */
+const SKILL_FIELD_LABEL: Record<SkillField, () => string> = {
+  name: () => t("settings-git-profiles-panel-name"),
+  id: () => t("settings-mcp-panel-id"),
+  description: () => t("settings-mcp-panel-description"),
+  markdown: () => t("settings-skills-panel-procedure"),
+};
 
 /**
  * The fields of a skill, shared by this panel and the agent editor's inline
@@ -216,6 +221,8 @@ function SkillDialog({
     setD(skill ? draftOf(skill) : emptySkillDraft());
   }, [open, skill]);
 
+  // What the draft still lacks: the shut button names it.
+  const missing = skillMissing(d);
   const save = async () => {
     if (!skillDraftReady(d)) return;
     setBusy(true);
@@ -258,7 +265,8 @@ function SkillDialog({
           <Button
             variant="primary"
             onClick={() => void save()}
-            disabled={busy || !skillDraftReady(d)}
+            disabled={busy || missing.length > 0}
+            disabledReason={missing.length > 0 ? t("settings-connectors-panel-fill-required", { names: missing.map((field) => SKILL_FIELD_LABEL[field]()).join(", "), count: missing.length }) : undefined}
           >
             {busy ? t("settings-connectors-panel-saving") : skill ? t("settings-decisions-panel-save") : t("settings-skills-panel-create-skill")}
           </Button>
@@ -422,6 +430,7 @@ export function SkillsPanel() {
       <DeleteDialog
         open={deleting !== null}
         title={deleting ? t("settings-skills-panel-delete", { deleting: deleting.name }) : ""}
+        name={deleting?.name ?? ""}
         usage={usage}
         consequence={t("settings-skills-panel-procedure-markdown-gone-cannot-undone-nothing")}
         note={t("settings-skills-panel-agent-carrying-skill-broken-keeping-detaching")}

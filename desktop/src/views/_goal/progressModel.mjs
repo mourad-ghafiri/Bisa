@@ -8,7 +8,9 @@
  * holder word per step mirrors the core's `waiting_holder`, checked in the
  * test against the Rust source.
  */
-import { stepActions } from "../_workflow/runView.mjs";
+import { HOLDER_LABEL } from "../_goals/goalStripModel.mjs";
+import { stepActions, stepsCount } from "../_workflow/runView.mjs";
+import { answerSummary } from "../../askModel.mjs";
 import { duration } from "../../i18n/format.mjs";
 import { t } from "../../i18n/l10n.mjs";
 
@@ -50,6 +52,8 @@ function rowOf(step, record, current, now) {
     durationSecs: secs,
     // How long, in the platform's one way of saying a span; nothing for a step that never started.
     duration: secs === null ? null : duration(secs),
+    // The same span as the row says it, with the word that tells it from the time beside it: over, or still going.
+    span: secs === null ? null : live ? t("goal-step-row-so-far", { duration: duration(secs) }) : t("goal-step-row-took", { duration: duration(secs) }),
     workItem: record?.work_item ?? null,
     output: record?.output ?? null,
     error: record?.error ?? null,
@@ -110,20 +114,124 @@ export function liveSteps(run) {
 }
 
 /**
- * The finished banner's sentence: what the run came to — and, failed, at
- * which step and why, so the reason is read where the run is, not under a
- * collapsed row.
- * @param {{outcome?: string | null, workflow?: {steps?: {id: string, name: string}[]}, steps?: Record<string, {state?: {state: string}, seq?: number, error?: string | null}>}} run
+ * The quiet line under a run that ended without failing: what it came to.
+ * A failure is not said here — it is the note above the steps
+ * (`failureNote`).
+ * @param {{outcome?: string | null} | null | undefined} run
  */
 export function finishedWords(run) {
-  if (run?.outcome !== "failed") return t("goal-progress-run-finished", { outcome: run?.outcome ?? "done" });
+  return t("goal-progress-run-finished", { outcome: run?.outcome ?? "done" });
+}
+
+/**
+ * The line under a run that ended without failing, as facts: the words,
+ * when it ended and how long it took — each `null` where the node gave no
+ * time, never an invented one.
+ * @returns {{words: string, at: number | null, took: string | null}}
+ */
+export function finishedLine(run) {
+  const at = run?.finished_at ?? null;
+  const started = run?.started_at ?? null;
+  return { words: finishedWords(run), at, took: at !== null && started !== null ? t("goal-step-row-took", { duration: duration(Math.max(0, at - started)) }) : null };
+}
+
+/**
+ * The step a finished run's result is read at: the newest step that left
+ * something to read — an output, or the item an agent worked in. `null`
+ * for a run that is not done, and for one that produced nothing.
+ * @returns {string | null}
+ */
+export function resultStep(run) {
+  if (run?.outcome !== "done") return null;
+  const made = Object.entries(run.steps ?? {})
+    .filter(([, r]) => r?.state?.state === "done" && ((r.output ?? null) !== null || !!r.work_item))
+    .sort((a, b) => (b[1].seq ?? 0) - (a[1].seq ?? 0))[0];
+  return made ? made[0] : null;
+}
+
+/**
+ * Whether a step's row has anything under it: what went wrong, what it
+ * produced, the item it became, the answer it was given, a verb it admits
+ * now, or a project it made (`made`, counted by the screen from the
+ * workspace). A row with nothing under it is not a thing to open.
+ * @param {{error: string | null, output: unknown, workItem: string | null, answer: unknown, actions: readonly string[]}} row
+ * @param {number} [made] the projects this step of this run made
+ */
+export function hasBody(row, made = 0) {
+  return !!row.error || row.output !== null || !!row.workItem || !!answerSummary(row.answer) || row.actions.length > 0 || made > 0;
+}
+
+/**
+ * The holder's words beside a step's state chip. A step that waits on the
+ * person says so on the chip itself, so nothing is said twice; a step
+ * nobody holds, or one held by a holder this window has no words for, has none.
+ * @param {{holder: string | null}} row
+ */
+export function holderBeside(row) {
+  return row.holder === null || row.holder === "you" ? null : (HOLDER_LABEL[row.holder] ?? null);
+}
+
+/**
+ * The verbs a row draws under itself: every one its step admits but the
+ * door to its work item — the row draws that door itself, beside the
+ * transcript, and one door is enough.
+ * @param {{actions: readonly string[]}} row
+ */
+export function verbsHere(row) {
+  return row.actions.filter((a) => a !== "open");
+}
+
+/** A run that came to a failure of its own: a failed outcome, never a cancel. */
+function runFailed(run) {
+  return run?.outcome === "failed" && !run.cancelled;
+}
+
+/**
+ * The step a failed run failed at — the newest step in `failed`, the one
+ * the outcome is about — by id, by name (the id when nothing names it) and
+ * with the reason it recorded. `null` for a run that did not fail: one that
+ * passed over a failure is done, one that was stopped was cancelled.
+ * @param {{outcome?: string | null, cancelled?: unknown, workflow?: {steps?: {id: string, name: string}[]}, steps?: Record<string, {state?: {state: string}, seq?: number, error?: string | null}>} | null | undefined} run
+ * @returns {{id: string, name: string, error: string | null} | null}
+ */
+export function failedAt(run) {
+  if (!runFailed(run)) return null;
   const failed = Object.entries(run.steps ?? {})
     .filter(([, r]) => r?.state?.state === "failed")
     .sort((a, b) => (b[1].seq ?? 0) - (a[1].seq ?? 0))[0];
-  if (!failed) return t("goal-progress-run-finished-failed");
+  if (!failed) return null;
   const [id, record] = failed;
-  const name = run.workflow?.steps?.find((s) => s.id === id)?.name || id;
-  return t("goal-progress-run-failed", { name, error: record.error, flag: (record.error) ? "yes" : "no" });
+  return { id, name: run.workflow?.steps?.find((s) => s.id === id)?.name || id, error: record.error ?? null };
+}
+
+/**
+ * The failure note over a failed run's steps, as two facts the page can
+ * rank: its head — where the run failed, or, with no failed step on record,
+ * that it did — and the reason the step recorded. `null` where nothing
+ * failed, and then there is no note.
+ * @returns {{head: string, reason: string | null} | null}
+ */
+export function failureNote(run) {
+  if (!runFailed(run)) return null;
+  const at = failedAt(run);
+  return { head: at ? t("goal-progress-run-failed", { name: at.name }) : t("goal-progress-run-finished-failed"), reason: at?.error ?? null };
+}
+
+/**
+ * Whether a step's row stands open on its own, before a person says
+ * anything of it: its step is live, or was when the page opened — a row
+ * that closed under the reader the moment its step finished would take what
+ * it had just produced out of sight — or it is the step the run failed at,
+ * so the reason is read where the run stopped, or the step a finished run's
+ * result is read at (`resultStep`), so a goal that is done shows what it
+ * came to.
+ * @param {{id: string, current: boolean}} row
+ * @param {ReadonlySet<string>} wasLive the steps live when the page opened
+ * @param {string | null} failedStep the step a failed run failed at
+ * @param {string | null} [result] the step a finished run's result is read at
+ */
+export function standsOpen(row, wasLive, failedStep, result = null) {
+  return row.current || wasLive.has(row.id) || row.id === failedStep || row.id === result;
 }
 
 /** The word that says a person closed a step's row by hand, beside the step's id for one opened by hand. */
@@ -163,11 +271,14 @@ export function rowPressed(said, id, live) {
   return next;
 }
 
-/** "3 of 7 steps", from the strip's reached/total. */
-export function progressCount(strip) {
+/**
+ * "3 of 7 steps", from the strip's reached/total. With no steps: *No steps
+ * yet* — or, on a closed goal, *No steps*: nothing is still to come.
+ */
+export function progressCount(strip, closed = false) {
   const reached = strip?.reached ?? 0;
   const total = strip?.total ?? 0;
-  return { reached, total, label: total === 0 ? t("goal-progress-no-steps-yet") : t("goal-progress-steps", { reached, total }) };
+  return { reached, total, label: stepsCount(reached, total, closed) };
 }
 
 /**

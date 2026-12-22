@@ -2,9 +2,10 @@
  * Where a branch is on its way to the base, and the one legal act. Run with
  * `node --test desktop/src/views/_work/prLifecycleModel.test.mjs`.
  */
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { FOLLOW_MS, IDLE_MS, STEPS, latestRead, lifecycle, pollInterval, prExists, prTitleFrom, readWords } from "./prLifecycleModel.mjs";
+import { FOLLOW_MS, IDLE_MS, STEPS, latestRead, lifecycle, pollInterval, prExists, prTitleFrom, readWords, statusWord } from "./prLifecycleModel.mjs";
 import { AGENT_REVIEW_MARK, reviewFacts } from "./reviewStepModel.mjs";
 
 const GITHUB = { draft_prs: true, reviewers: true, labels: true, merge_strategies: ["merge", "squash"], check_runs: true, review_comments: true, review_threads: true, delete_branch: true };
@@ -17,7 +18,7 @@ const agentReview = { author: "you", state: "commented", body: `${AGENT_REVIEW_M
 const yours = { author: "you", state: "commented", body: "Agreed." };
 const review = (reviews = [], openComments = 0, caps = GITHUB) =>
   reviewFacts({ reviews, viewer: "you", comments: Array.from({ length: openComments }, () => ({ is_resolved: false })), caps });
-const facts = (over = {}) => ({ isGit: true, state: "open", aheadOfBase: 0, upstream: null, ahead: 0, base: "main", pr: null, checks: null, review: review(), caps: GITHUB, ...over });
+const facts = (over = {}) => ({ isGit: true, state: "open", aheadOfBase: 0, upstream: null, ahead: 0, remote: "git@host:me/shop.git", base: "main", pr: null, checks: null, review: review(), caps: GITHUB, ...over });
 const status = (out) => Object.fromEntries(out.steps.map((s) => [s.id, s.status]));
 const step = (out, id) => out.steps.find((s) => s.id === id);
 const open = (over = {}) => lifecycle(facts({ state: "pr_open", aheadOfBase: 3, upstream: "origin/work/x", ahead: 0, pr: pr(), checks: passed, ...over }));
@@ -36,6 +37,7 @@ test("the steps are the seven, in order — review reads before merge, clean up 
   assert.deepEqual(lifecycle(facts()).steps.map((s) => s.id), [...STEPS]);
   assert.deepEqual(lifecycle(facts({ caps: NONE })).steps.map((s) => s.id), [...STEPS], "seven steps on every code host — the spine never changes length");
   assert.equal(lifecycle(facts({ caps: NONE })).steps.find((s) => s.id === "checks").note, "not reported by this code host");
+  assert.equal(lifecycle(facts({ caps: null })).steps.find((s) => s.id === "checks").note, null, "no code host known: nothing is said of one");
   assert.deepEqual(lifecycle(facts({ isGit: false })), { steps: [], current: null, cta: null, note: "A copy has no branch — nothing here is published." });
   for (const s of lifecycle(facts()).steps) assert.deepEqual(s.cautions, [], "every step carries a cautions list");
 });
@@ -337,4 +339,32 @@ test("the read time under the spine is the latest of the three reads, nulls igno
   assert.equal(latestRead([]), null);
   assert.equal(latestRead(null), null);
   assert.equal(latestRead([Number.NaN, 3]), 3, "a time nobody can read is no time");
+});
+
+test("with no remote there is nowhere to push: the act under Push is naming an origin, a door and never the accent, and nothing offers a pull request", () => {
+  for (const remote of [null, undefined, ""]) {
+    const out = lifecycle(facts({ aheadOfBase: 2, remote }));
+    oneInHand(out, "no remote");
+    assert.deepEqual(out.cta, { id: "set_origin", step: "push", label: "Set origin", secondary: true }, "the Sync bar's own door, a secondary act: the accent never summons to what cannot run");
+    assert.equal(step(out, "push").status, "current");
+    assert.equal(step(out, "push").note, "no remote yet");
+    assert.equal(step(out, "open_pr").status, "todo");
+  }
+  // Nothing committed yet: the commit comes first, as with a remote.
+  assert.equal(lifecycle(facts({ remote: null })).cta.id, "commit");
+  // With a remote the act is what it was.
+  const withRemote = lifecycle(facts({ aheadOfBase: 2 }));
+  assert.equal(withRemote.cta.id, "open_pr");
+  assert.equal(withRemote.cta.pushes, true);
+  assert.equal(step(withRemote, "push").note, "not on the remote yet");
+
+  // The panel hands the model the status's own word and opens About › Checkout, where an origin is set.
+  const panel = readFileSync(new URL("./PullRequestLifecycle.tsx", import.meta.url), "utf8");
+  assert.ok(panel.includes("remote: d.status.remote,"), "the remote is the git status's, as the Sync bar reads it");
+  assert.ok(panel.includes('else if (cta.id === "set_origin") onOpenAbout?.("checkout");'), "the door is the Sync bar's");
+});
+
+test("a step's status has a word, for whoever cannot see its mark", () => {
+  assert.deepEqual(["done", "current", "waiting", "blocked", "todo"].map(statusWord), ["done", "current", "waiting", "blocked", "not started"]);
+  assert.equal(statusWord("later"), "not started", "a status this build does not know reads as not started");
 });

@@ -27,6 +27,7 @@ import { confirmWords, defaultChoices, deleteAvailable, destroys, planOf, retire
 import { RUNS_SHOWN, paneWindow } from "../views/_workflow/workflowRunsModel.mjs";
 import { initialValues, inputHint, toRequest, validateInputs } from "../views/_workflow/workflowForm.mjs";
 import { misfits } from "./schemaFit.mjs";
+import { t } from "../i18n/l10n.mjs";
 
 const read = (name) => readFileSync(new URL(name, import.meta.url), "utf8");
 const SCHEMA = JSON.parse(read("../../api-schema.json"));
@@ -89,11 +90,10 @@ test("a guided goal: the proposal is the landing, adopted with the project its w
   // The run form: the project is asked for, and the line under it says what picking one does.
   let values = initialValues(design.inputs);
   assert.deepEqual(values, { project: "", tone: "plain" });
-  assert.deepEqual(validateInputs(design.inputs, values), { project: "Required." });
-  assert.equal(inputHint(design.inputs[0], "Required.", "goal"), "Required. Picking one attaches it to the goal when the run starts: you say where the work is done. Required.");
+  assert.deepEqual(validateInputs(design.inputs, values), { project: "Pick one first." });
   values = { ...values, project: PROJECT };
   assert.deepEqual(validateInputs(design.inputs, values), {});
-  assert.equal(inputHint(design.inputs[0], undefined, "goal"), "Required. Picking one attaches it to the goal when the run starts: you say where the work is done.");
+  assert.equal(inputHint(design.inputs[0], "goal"), "Required. Picking one attaches it to the goal when the run starts: you say where the work is done.");
   assert.deepEqual(toRequest(design.inputs, values), { project: PROJECT, tone: "plain" }, "typed by kind, as the node reads them");
 });
 
@@ -122,7 +122,7 @@ test("a goal run again and again: the list keeps a bound, the runs still to end 
   assert.deepEqual([statusWord(row.status), queuedChip(row)], ["waiting", "queued 2"]);
   assert.equal(panelFrozen(run, runs), true, "a live run freezes the goal's details");
   assert.deepEqual(liveSteps(run).map((s) => s.id), ["review"], "what the card's Act acts on");
-  assert.equal(finishedWords({ outcome: "done", steps: {} }), "The run finished done.");
+  assert.equal(finishedWords({ outcome: "done", steps: {} }), "The run finished.");
 });
 
 test("opening a goal: the header says the goal's words — the title over its sentence, or the sentence alone — never its id, and the arrow at its left returns to the Goals list", () => {
@@ -133,7 +133,7 @@ test("opening a goal: the header says the goal's words — the title over its se
   // The header draws those words and nothing of the id, and wears the door back to the list the workflow's header has.
   const header = read("../views/_goal/GoalHeader.tsx");
   assert.ok(header.includes("const words = headerWords(goal);") && header.includes("title={<span className=\"line-clamp-2 whitespace-normal\" title={words.title}>{words.title}</span>}"), "the title is the model's words, a long sentence folding to two lines and whole in the tooltip");
-  assert.ok(header.includes("subtitle={words.subtitle ? <span className=\"line-clamp-2\">{words.subtitle}</span> : undefined}"), "the statement under a title alone");
+  assert.ok(header.includes("subtitle={words.subtitle ? <span className=\"line-clamp-2\" title={words.subtitle}>{words.subtitle}</span> : undefined}"), "the statement under a title alone, whole under the pointer where it is clamped");
   assert.ok(!header.includes("slice(-6)") && !header.includes("goal.id.slice"), "the id is drawn nowhere in the header");
   assert.ok(header.includes('back={{ label: t("goal-goal-header-back-to-goals"), onClick: () => navigate({ name: "goals" }) }}'), "the arrow at the header's left, to the Goals list — as the workflow's header returns to Workflows");
   assert.ok(read("../views/WorkflowDesigner.tsx").includes('back={{ label: t("screens-workflow-designer-back-to-workflows"), onClick: () => navigate({ name: "workflows" }) }}'), "the two doors are one shape of `PageHeader`");
@@ -216,4 +216,124 @@ test("an ask card and a step's verbs send once, the act popover reads the goal a
   const dialog = read("_work/NewGoalDialog.tsx");
   assert.ok(dialog.includes("const handoff = projectsHandoff();") && dialog.includes("handoff.offer(ids);") && dialog.includes("const ids = handoff.take();") && !dialog.includes("let pendingProjects"), "the projects handed over are the model's slot");
   assert.ok(read("_workflow/Inspector.tsx").includes("{durationSuffix(row.duration)}"), "the run line joins through the model");
+});
+
+test("closing a goal asks in the danger confirm, by its verb: a close is never taken back", () => {
+  const page = readFileSync(new URL("../views/GoalDetail.tsx", import.meta.url), "utf8");
+  const dialog = page.slice(page.indexOf("open={confirmClose}"), page.indexOf("{retiring && ("));
+  assert.match(dialog, /confirmLabel=\{tr\("screens-goal-detail-close"\)\}\s*\/\/[^\n]*\n\s*danger\n/, "the danger confirm");
+  const catalog = readFileSync(new URL("../../../locales/en/desktop/screens.ftl", import.meta.url), "utf8");
+  assert.ok(catalog.includes("\nscreens-goal-detail-close = Close goal\n"), "the button says what it does, not a bare Close beside Cancel");
+});
+
+test("a page header's words keep a floor: where the actions would leave them less, the actions drop to a row of their own", () => {
+  const header = readFileSync(new URL("../ui/PageHeader.tsx", import.meta.url), "utf8");
+  assert.ok(header.includes('"flex flex-wrap items-start justify-between gap-x-3 gap-y-2 px-4 py-3"'), "the header wraps, with a gap between its two rows");
+  assert.ok(header.includes('className="flex min-w-0 flex-[1_1_16rem] items-start gap-2.5"'), "the words ask for sixteen rem before they share the row, and take what is left");
+  assert.ok(header.includes('className="ml-auto flex shrink-0 items-center gap-2"'), "the actions keep the far edge on either row");
+});
+
+test("the Goals list after the mediums: what waits on the person is one press away, a row says whose move it is beside its name, and a row is a row of a list", () => {
+  const card = read("../views/_goals/GoalCard.tsx");
+  const list = read("../views/Goals.tsx");
+  const strip = read("../views/_goals/StepChipStrip.tsx");
+  const badge = read("../views/_goals/HolderBadge.tsx");
+  // The badge follows the name, then the row's spacer: at 1920 it sat a screen away from what it describes.
+  const title = card.indexOf("{label}\n        </a>");
+  const holder = card.indexOf("<HolderBadge holder={row.holder}");
+  const spacer = card.indexOf('<span className="min-w-0 flex-1" />');
+  assert.ok(title > 0 && holder > title && spacer > holder);
+  assert.ok(!card.includes('className="min-w-0 flex-1 truncate text-sm font-medium text-text"'), "the name no longer pushes the badge to the far edge");
+  // The status glyph of a goal that waits on the person wears the accent with its badge, never the caution beside it.
+  assert.ok(card.includes("const tone = statusTone(row.status, row.holder);"));
+  // A draft nobody designs is the person's to design: every badge is told the goal's mode.
+  assert.ok(card.includes('<HolderBadge holder={row.holder} strip={row.strip} closed={row.status === "closed"} mode={row.mode} />'));
+  assert.ok(badge.includes("const chip = holderChip(holder, strip, closed, mode);"));
+  // Where a failed goal failed is the kit's tooltip, not the platform's.
+  assert.ok(badge.includes("<Tooltip label={why}>") && !badge.includes("title={chip.failed"));
+  // Act opens the popover only where the row is answered in place; elsewhere the row offers the door itself.
+  assert.ok(card.includes("{row.holder === \"you\" && (actsInline(row) ? ("));
+  assert.ok(card.includes('<a href={href({ name: "goal", id: row.id })} aria-label={t("goals-goal-card-open-named", { label })}>{t("goals-goal-card-open")}</a>'));
+  // The row washes under the pointer, and a plain press on its own ground opens it.
+  assert.ok(card.includes("if (pressOpens({"));
+  // The list is a list, each goal an item of it.
+  assert.ok(list.includes('<ul className="flex flex-col">') && list.includes("<li key={r.id}>"));
+  // What waits on the person, counted over every goal and one press from being the filter.
+  assert.ok(list.includes("const waiting = waitsOnYou(rows);"));
+  assert.ok(list.includes('{waiting > 0 && filters.holder !== "you" && ('));
+  assert.ok(list.includes('onClick={() => setFilters({ ...filters, holder: "you" })}'));
+  // The switch says what it does and how many it would add.
+  assert.ok(read("../views/_goals/GoalsFilters.tsx").includes('label={t("goals-goals-filters-archived", { n: archived })}'));
+  assert.equal(t("goals-goals-filters-archived", { n: 3 }), "Show archived (3)");
+  assert.equal(t("screens-goals-wait-on-you", { n: 1 }), "waits on you");
+  assert.equal(t("screens-goals-wait-on-you", { n: 4 }), "wait on you");
+  // The strip's one Tab stop rests where the run stands, and its ring holds 3:1 in every family.
+  assert.ok(strip.includes("tabIndex={i === stop ? 0 : -1}"));
+  assert.ok(strip.includes("ring-2 ring-text/70 ring-offset-2 ring-offset-surface") && !strip.includes("ring-text/50"));
+});
+
+test("the goal page after the mediums: one place asks, a press that cannot be taken back asks first, and a row says no more than it has", () => {
+  const view = (name) => read(`../views/${name}`);
+  const chip = read("../ui/Chip.tsx");
+  // States that are the absence of work are dim words, never a chip; a wait that is the person's wears the accent and says so.
+  assert.ok(chip.includes('const PLAIN_STATES: ReadonlySet<StepState["state"]> = new Set(["pending", "cancelled", "skipped"]);'));
+  assert.ok(chip.includes('if (yours && name === "waiting") return <Chip tone="accent" icon={STEP_STATE_ICON.waiting}>{tr("ui-chip-waiting")}</Chip>;'));
+  assert.equal(t("ui-chip-waiting"), "waiting on you");
+  const row = view("_goal/StepRow.tsx");
+  assert.ok(row.includes("const opens = hasBody(row, made.length);"));
+  assert.ok(row.includes("{opens ? (") && row.includes("{expanded && opens && ("), "a row with nothing under it is no button");
+  assert.ok(row.includes('<StepStateChip state={row.state} yours={row.holder === "you"} />'));
+  assert.ok(row.includes("{row.span !== null && ` · ${row.span}`}") && row.includes("whitespace-nowrap"), "the span is said with its word, on one line");
+  assert.ok(row.includes("above={held}"));
+  // A closed goal is read, never edited: its pane lists the documents and the assignees without the doors the node would refuse.
+  const pane = view("_work/GoalInspector.tsx");
+  assert.ok(pane.includes("const fixed = listedOnly(goal, frozen);"));
+  assert.ok(pane.includes("<DocumentsCard goal={goal.id} readOnly={fixed}") && pane.includes("{fixed ? (\n                <AssigneeTags"));
+  assert.ok(view("_work/DocumentsCard.tsx").includes('readOnly ? t("work-documents-card-none") : t("work-documents-card-none-brief-spec-screenshot-given-here")'));
+  assert.equal(t("work-documents-card-none"), "None.");
+  // The holder's words come from the model, in the row and in the canvas's inspector: "Your move" is not said beside a chip that says it.
+  assert.ok(row.includes("const holder = holderBeside(row);") && !row.includes("HOLDER_LABEL"));
+  assert.ok(view("_workflow/Inspector.tsx").includes("holderBeside(row)") && !view("_workflow/Inspector.tsx").includes("HOLDER_LABEL"));
+  // One door to a step's work item — the row's own — and the step's verbs under it only where it has one.
+  assert.ok(row.includes("const verbs = verbsHere(row);") && row.includes("{run && step && verbs.length > 0 && ("));
+  assert.ok(!/<StepActions[^>]*onOpenItem/.test(row), "the row hands the step's verbs no second door to the item");
+  assert.ok(view("_workflow/StepActions.tsx").includes("{openWords(record)}"));
+  assert.ok(view("_goal/ProgressTab.tsx").includes('{!run && startOffered && <p className="px-3 py-1 text-2xs text-text-dim">{t("goal-progress-tab-not-started")}</p>}'));
+  assert.equal(t("goal-progress-tab-not-started"), "Not started: these are the steps the run will take once you start it.");
+  const steps = view("_goal/RunSteps.tsx");
+  assert.ok(steps.includes("const result = resultStep(run);") && steps.includes("standsOpen(r, wasLive, failedStep, result)"));
+  assert.ok(steps.includes("held={held?.has(r.id) ?? false}"));
+  assert.ok(view("_goal/ProgressTab.tsx").includes("held={heldSteps(asked, run?.id)}"));
+  assert.ok(view("WorkflowRun.tsx").includes("held={heldSteps(needs_actions, run.id)}"));
+  // The step's own verbs: the form once — above, under Your move — and Done by hand asked in the danger confirm.
+  const acts = view("_workflow/StepActions.tsx");
+  assert.ok(acts.includes('{actions.includes("answer") && above && (') && acts.includes('{actions.includes("answer") && !above && ('));
+  assert.ok(acts.includes("onClick={() => setConfirming(true)}") && !acts.includes('onClick={run(t("workflow-step-actions-marked-done"), () => api.markStepDone(runId, step.id))}'));
+  assert.match(acts, /<ConfirmDialog\s+open=\{confirming\}[\s\S]*?danger[\s\S]*?\/>/);
+  assert.equal(t("workflow-step-actions-approval-signed-decision-decide-gate-pinned"), "An approval is a signed decision: decide it above, under Your move.");
+  assert.equal(t("workflow-step-actions-go-gate"), "Go to Your move");
+  assert.equal(t("workflow-step-actions-answer-above"), "Answer it above, under Your move.");
+  // The page's verbs.
+  const page = view("GoalDetail.tsx");
+  assert.ok(page.includes("variant={startVariant(verbs.start)}"));
+  assert.ok(page.includes("if (missing) {") && page.includes('title={tr("screens-goal-detail-not-here")}'));
+  assert.ok(page.includes('if (missing && aux.kind === "inspector") aux.close();'), "no empty pane beside a goal that is not there");
+  assert.match(view("_goal/RunVerbDialogs.tsx"), /open=\{pending === "restart" && restartConfirm !== null\}[\s\S]*?danger\n/);
+  const start = view("_workflow/StartRunDialog.tsx");
+  assert.ok(start.includes("initialFocus={useFirstField(form, go)}") || start.includes("initialFocus={focus}"));
+  assert.equal(t("workflow-start-run-dialog-queue", { name: "Order hand-over" }), "Queue a run of “Order hand-over”");
+  // The Workflow tab's start is a plain door: the header's is the page's solid one.
+  assert.ok(!view("_workflow/GoalWorkflowTab.tsx").includes('variant={draft ? "default" : "primary"}'));
+  // What is live is said in a person's words, not in code.
+  assert.ok(!view("_workflow/RunOverlay.tsx").includes('<code className="font-mono">{facts.live.join(", ")}</code>'));
+  assert.ok(view("_workflow/Designer.tsx").includes("label: run ? labelBeside(run, n.id) : null,"));
+  // Details: the run's bar is the kit's meter, and the long word on assignees folds to its first sentence.
+  const insp = view("_work/GoalInspector.tsx");
+  assert.ok(insp.includes('<Meter percent={pct} tone={run.outcome === "failed" ? "danger" : "quiet"} width="w-full"'));
+  assert.ok(insp.includes('<FoldedText plain text={t("work-goal-inspector-names-agent-every-step")}'));
+  // Small things: a 24 px back door, the tools of a file listing never pushed off its edge, the band's cards under the rows' cap.
+  assert.ok(read("../ui/PageHeader.tsx").includes('className="anim mt-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-control text-text-dim hover:bg-surface-2 hover:text-text"'));
+  assert.ok(read("../ui/FileTree.tsx").includes('<span className="flex shrink-0 items-center gap-1">{tools}</span>'));
+  assert.ok(view("_goal/YourMoveBand.tsx").includes('<div className="max-w-4xl">'));
+  assert.ok(view("_goal/GoalHeader.tsx").includes('<span className="line-clamp-2" title={words.subtitle}>'));
 });

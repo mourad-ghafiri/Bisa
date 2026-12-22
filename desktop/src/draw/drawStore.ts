@@ -22,6 +22,7 @@ import { forgetPref, jsonPref, readPref, switchWord, webStorage, writePref } fro
 import { viewState } from "../shell/viewMemoryStore";
 import { idValue, textValue } from "../shell/viewValuesModel.mjs";
 import { placementFrom, samePlacement, type Placement } from "../ui/Dock";
+import { FIRST_PLACES } from "../ui/firstPlacesModel.mjs";
 import { SAVE_DEFAULT_MS, clampSaveDelay, drawTab, type DrawTab } from "./drawModel.mjs";
 
 const OPEN_KEY = "bisa.draw.open";
@@ -39,13 +40,14 @@ const QUERY = "query";
 
 /**
  * Where the dock starts before anyone has dragged it: beside the notes dock,
- * on its row. Both floating panels end 80px above the window's bottom edge,
- * so a dock on this row covers neither's corner — standing above the notes
- * dock, as it used to, it sat on the corner of whichever panel was open, and
- * a press meant for the canvas's last button closed the panel. A place
- * somebody dragged it to is kept.
+ * on its row — which is painted above the footer (`useDockViewport`'s
+ * `aboveFooter`). Both floating panels end above that row
+ * (`PANEL_ABOVE_DOCKS`), so a dock on it covers neither's corner — standing
+ * above the notes dock, as it used to, it sat on the corner of whichever
+ * panel was open, and a press meant for the canvas's last button closed the
+ * panel. A place somebody dragged it to is kept.
  */
-const DEFAULT_DOCK: Placement = { h: "right", x: 84, v: "bottom", y: 24 };
+const DEFAULT_DOCK: Placement = FIRST_PLACES.draw;
 
 interface DrawState {
   open: boolean;

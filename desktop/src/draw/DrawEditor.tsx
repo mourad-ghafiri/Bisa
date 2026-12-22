@@ -48,14 +48,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, api } from "../api";
 import { errorFields, log } from "../log";
 import type { DrawingDetail } from "../types";
-import { Button, ConfirmDialog, Tooltip } from "../ui";
+import { Button, Chip, ConfirmDialog, Tooltip } from "../ui";
 import { cn } from "../ui/cn";
 import { ICON } from "../ui/icons";
 import { loadExcalidraw } from "../ui/excalidraw";
 import type { AppState, ExcalidrawImperativeAPI, OrderedExcalidrawElement } from "../ui/excalidraw";
 import { abandoned, adoptDecision, adopted, atStore, changed, failureKind, frameHeard, heardAfterSave, opened, rearms, reloadDecision, reloadOwed, retryDelay, saveAsked, saveConflicted, saveFailed, saveGone, saveLanded } from "./autosaveModel.mjs";
 import type { Autosave } from "./autosaveModel.mjs";
-import { MAX_DRAWING_TITLE_CHARS, canvasAppState, copyTitle, drawStatusWords, drawnElements, persistedAppState, sceneMoved } from "./drawModel.mjs";
+import { MAX_DRAWING_TITLE_CHARS, canvasAppState, copyTitle, drawSaveHeldWords, drawStatusTone, drawStatusWords, drawnElements, persistedAppState, sceneMoved } from "./drawModel.mjs";
 import { ExcalidrawCanvas } from "./ExcalidrawCanvas";
 import { ConversationDrawer } from "../views/_studio/ConversationDrawer";
 import { lastSaved, noteSaved, registerLiveScene, unregisterLiveScene } from "./liveScene";
@@ -69,6 +69,7 @@ type ExcalidrawModule = typeof import("@excalidraw/excalidraw");
 export function DrawEditor({
   detail,
   scopeName,
+  scopeIcon,
   onSaved,
   onBack,
   onDeleted,
@@ -79,6 +80,8 @@ export function DrawEditor({
   detail: DrawingDetail;
   /** What the drawing is about, in the words the list's chip uses. */
   scopeName: string;
+  /** The glyph the list's chip wears for what the drawing is about. */
+  scopeIcon: (typeof ICON)["draw"];
   onSaved: (next: DrawingDetail) => void;
   onBack: () => void;
   onDeleted: () => void;
@@ -103,7 +106,8 @@ export function DrawEditor({
   const [title, setTitle] = useState(detail.title);
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
-  const [conflict, setConflict] = useState<string | null>(null);
+  /** Somebody else drew while this canvas had strokes of its own: saving waits for the person to settle it. */
+  const [conflict, setConflict] = useState(false);
   const [error, setError] = useState<string | null>(null);
   /** The drawing was deleted elsewhere: nothing more is saved to it; the canvas keeps what is on it. */
   const [gone, setGone] = useState(false);
@@ -164,14 +168,14 @@ export function DrawEditor({
         s.auto = saveLanded(s.auto, drawing.hash);
         s.lastAppState = app_state;
         confirm(s.id, drawing.hash, elements);
-        setConflict(null);
+        setConflict(false);
         setError(null);
         onSavedRef.current(drawing);
       } catch (e) {
         const kind = failureKind(e instanceof ApiError ? e.status : null);
         if (kind === "conflict") {
           s.auto = saveConflicted(s.auto);
-          setConflict(t("draw-editor-somebody-drew-meanwhile"));
+          setConflict(true);
         } else if (kind === "gone") {
           // Deleted under the canvas: no save can land, so none is tried again; what is drawn stays to be kept as a new drawing.
           s.auto = saveGone(s.auto);
@@ -198,7 +202,7 @@ export function DrawEditor({
           if (late.decision === "reload") void adoptRef.current();
           else if (late.decision === "conflict") {
             live.current.auto = saveConflicted(live.current.auto);
-            setConflict(t("draw-editor-somebody-drew-meanwhile"));
+            setConflict(true);
           }
           setDirty(live.current.auto.dirty);
           if (rearms(live.current.auto)) arm();
@@ -293,7 +297,7 @@ export function DrawEditor({
       if (unmounted.current) return;
       if (adoptDecision(explicit, strokesAtAsk, strokes.current) === "conflict") {
         live.current.auto = saveConflicted(live.current.auto);
-        setConflict(t("draw-editor-somebody-drew-meanwhile"));
+        setConflict(true);
         setDirty(true);
         return;
       }
@@ -305,14 +309,14 @@ export function DrawEditor({
       confirm(drawing.id, drawing.hash, shown);
       latest.current = { elements: shown, app: live.current.lastAppState };
       setTitle(drawing.title);
-      setConflict(null);
+      setConflict(false);
       setError(null);
       setDirty(false);
       onSavedRef.current(drawing);
     } catch (e) {
       if (failureKind(e instanceof ApiError ? e.status : null) === "gone") {
         live.current.auto = saveGone(live.current.auto);
-        setConflict(null);
+        setConflict(false);
         setGone(true);
         setDirty(false);
       } else setError(t("draw-editor-could-not-re-read"));
@@ -331,7 +335,7 @@ export function DrawEditor({
     if (removed) {
       if (timer.current) clearTimeout(timer.current);
       live.current.auto = saveGone(live.current.auto);
-      setConflict(null);
+      setConflict(false);
       setGone(true);
       setDirty(false);
       return;
@@ -342,7 +346,7 @@ export function DrawEditor({
     else if (decision === "wait") live.current.auto = frameHeard(live.current.auto, hash);
     else if (decision === "conflict") {
       live.current.auto = saveConflicted(live.current.auto);
-      setConflict(t("draw-editor-somebody-drew-meanwhile"));
+      setConflict(true);
     }
   }, []);
   useEffect(() => {
@@ -454,7 +458,11 @@ export function DrawEditor({
     }
   };
 
-  const status = gone ? "" : drawStatusWords({ conflict, error, saving, dirty });
+  // Where the save stands: a word or two in the header, in its ink, and the reason a Save that cannot be pressed gives. The sentence is the banner's.
+  const saveFacts = { gone, conflict, error, saving, dirty };
+  const status = drawStatusWords(saveFacts);
+  const held = drawSaveHeldWords(saveFacts);
+  const ScopeGlyph = scopeIcon;
   dirtyRef.current = dirty;
   // The hold: what the leave guard and the quit question read.
   useDocumentHold(drawGuard, "drawing", detail.id, { dirty: () => dirtyRef.current, save: saveNow, title: () => title, discard });
@@ -471,7 +479,7 @@ export function DrawEditor({
         }
       }}
     >
-      <header className="flex shrink-0 items-center gap-1 border-b border-hairline px-2 py-1.5">
+      <header className="@container flex shrink-0 items-center gap-1 border-b border-hairline px-2 py-1.5">
         <Tooltip label={t("draw-editor-back-to-list")}>
           <button type="button" aria-label={t("draw-editor-back-to-list")} onClick={onBack} className="anim flex h-7 w-7 shrink-0 items-center justify-center rounded-control text-text-dim hover:bg-surface-2 hover:text-text">
             <ICON.back size={14} aria-hidden />
@@ -489,13 +497,18 @@ export function DrawEditor({
           }}
           className="min-w-0 flex-1 bg-transparent text-xs font-medium text-text focus:outline-none"
         />
-        <span className="max-w-[8rem] shrink-0 truncate text-2xs text-text-dim" title={scopeName}>
-          {scopeName}
-        </span>
-        <span aria-live="polite" className={cn("tnum shrink-0 text-2xs", conflict || error ? "text-danger" : "text-text-dim")}>
+        {/* What the drawing is about, as the list's rows say it; the whole name in the tip when the chip cuts it. In a narrow panel the glyph stands alone — the word still read out — so the title keeps its room. */}
+        <Tooltip label={scopeName}>
+          <span className="inline-flex min-w-0 shrink-0">
+            <Chip icon={ScopeGlyph} className="max-w-32">
+              <span className="min-w-0 truncate @max-xl:sr-only">{scopeName}</span>
+            </Chip>
+          </span>
+        </Tooltip>
+        <span aria-live="polite" className={cn("tnum shrink-0 whitespace-nowrap text-2xs", drawStatusTone(saveFacts) === "danger" ? "text-danger" : "text-text-dim")}>
           {status}
         </span>
-        <Button size="sm" disabled={!dirty || saving || conflict !== null} onClick={() => void saveNow()}>
+        <Button size="sm" disabled={held !== null} disabledReason={held ?? undefined} onClick={() => void saveNow()}>
           {t("draw-editor-save")}
         </Button>
         <Tooltip label={askOpen ? t("draw-editor-hide-ask") : t("draw-editor-ask-agent")}>
@@ -509,12 +522,14 @@ export function DrawEditor({
             <ICON.agent size={14} aria-hidden />
           </button>
         </Tooltip>
-        <MaximizeToggle maximized={maximized} onToggle={toggleDrawMaximized} />
+        {/* The drawing's own verbs end here; a hairline, then the window's. The trash stood between Maximize and Close, one slip from either. It hovers as a list row's trash does. */}
         <Tooltip label={t("draw-editor-delete")}>
-          <button type="button" aria-label={t("draw-editor-delete")} disabled={deleting} onClick={() => setConfirmingDelete(true)} className="anim flex h-7 w-7 shrink-0 items-center justify-center rounded-control text-text-dim hover:bg-surface-2 hover:text-danger disabled:opacity-45">
+          <button type="button" aria-label={t("draw-editor-delete")} disabled={deleting} onClick={() => setConfirmingDelete(true)} className="anim flex h-7 w-7 shrink-0 items-center justify-center rounded-control text-text-dim hover:bg-danger-soft hover:text-danger disabled:opacity-45">
             <ICON.delete size={14} aria-hidden />
           </button>
         </Tooltip>
+        <span aria-hidden className="mx-1 h-4 w-px shrink-0 bg-hairline" />
+        <MaximizeToggle maximized={maximized} onToggle={toggleDrawMaximized} />
         {/* The panel's ×, last as in the list: it closes the panel and keeps this drawing the open one. */}
         <Tooltip label={t("draw-overlay-close")}>
           <button type="button" aria-label={t("draw-overlay-close")} onClick={() => setDrawOpen(false)} className="anim flex h-7 w-7 shrink-0 items-center justify-center rounded-control text-text-dim hover:bg-surface-2 hover:text-text">
@@ -540,6 +555,12 @@ export function DrawEditor({
           <Button size="sm" variant="ghost" disabled={copying} onClick={() => void keepAsNew()}>
             {t("draw-editor-save-as-new")}
           </Button>
+        </div>
+      )}
+      {/* What failed, in a row with the width for it: the header says "Not saved" and no more. A canvas that never loaded says so where the canvas would be. */}
+      {error && !gone && mod && (
+        <div role="alert" className="shrink-0 border-b border-hairline bg-danger-soft px-3 py-1.5 text-2xs text-danger">
+          {error}
         </div>
       )}
       {conflict && !gone && (

@@ -53,3 +53,8 @@ export function draftAfterFailure(current, sent) {
   const kept = current && current.trim() !== "" ? current : sent;
   return kept === "" ? null : kept;
 }
+
+/** Whether what storage holds for a scope is a draft worth telling of: words, not an empty box or spaces alone. @param {string | null | undefined} raw */
+export function isKeptDraft(raw) {
+  return String(raw ?? "").trim() !== "";
+}

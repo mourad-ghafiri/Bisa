@@ -2,7 +2,8 @@
  * The tray under an annotated page (ide/03 §Annotate): every annotation as
  * a numbered line — the element as an inspector names it, the change wanted,
  * × to drop it — over the doors every tray of chips has (`ContextTray`:
- * Send to an agent, Attach to the Agent panel, Clear). The facts — the
+ * Send to an agent, Attach to the Agent panel, Clear — which goes at once
+ * and can be undone from its toast, `useTrayClear`). The facts — the
  * chips, the words, the target — are `annotationModel.mjs`'s; a sent file
  * page follows the agent to its end (`recordAgentEdit`). The same request,
  * rendered as the engine would frame it, can go **to a harness** of the
@@ -23,6 +24,7 @@ import { pageWords } from "./contextChips.mjs";
 import type { PageRef } from "./contextChips.mjs";
 import { ContextTray } from "./ContextTray";
 import { editAsk } from "./editorAgentModel.mjs";
+import { useTrayClear } from "./useTrayClear";
 import { t } from "../../i18n/l10n.mjs";
 
 export function AnnotationTray({
@@ -50,6 +52,7 @@ export function AnnotationTray({
   const chips = annotationChips(page, draft.annotations);
   const file = page.kind === "file" ? (page.path.split("/").pop() ?? page.path) : pageWords(page);
   const noun = t("workbench-annotation-tray-annotations");
+  const clear = useTrayClear("annotations", count, draft, onDraft, onDone);
   return (
     <ContextTray
       wid={wid}
@@ -69,6 +72,7 @@ export function AnnotationTray({
         if (page.kind === "file") recordAgentEdit({ scope: "conversation", id: landing.id, path: page.path, agentId });
       }}
       onDone={onDone}
+      onClear={clear}
     />
   );
 }

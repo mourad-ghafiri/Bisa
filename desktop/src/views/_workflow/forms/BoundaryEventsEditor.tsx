@@ -14,7 +14,7 @@ import { useEffect, useState } from "react";
 import type { Boundary, InputDef, Step } from "../../../types";
 import { AssigneePicker } from "../../_work/AssigneePicker";
 import { BOUNDARY_ON_ICON, Button, Field, ICON, Labelled, NumberInput, Select, TextArea, TextInput, useCommitOnUnmount } from "../../../ui";
-import { BOUNDARY_ACTS, BOUNDARY_EVENTS, TEMPLATE_HINT, mayCarryBoundaries } from "../stepKinds.mjs";
+import { BOUNDARY_ACTS, BOUNDARY_EVENTS, TEMPLATE_MARK, mayCarryBoundaries } from "../stepKinds.mjs";
 import { DEFAULT_REMINDERS, actsFor, addBoundary, consequence, removeBoundaryOn, renameBoundaryOn, replaceBoundary, setAct, setEvent, withNotifyWhere, type BoundaryActName, type BoundaryEvent } from "./boundaryModel.mjs";
 import { NotifyAuthorField, NotifyScopeSelect } from "./NotifyWhereFields";
 import { ExactFieldsEditor } from "./ExactFieldsEditor";
@@ -122,13 +122,13 @@ function BoundaryRow({ step, boundary, inputs, disabled, onChange }: { step: Ste
           </Field>
         </div>
       )}
-      {on.event === "message" && <MessageFilterFields value={on} inputs={inputs} disabled={disabled} templateHint={TEMPLATE_HINT} onChange={(next) => put({ ...boundary, on: next })} />}
-      {on.event === "signal" && <SignalFilterFields name={on.name} fields={on.fields} disabled={disabled} templateHint={TEMPLATE_HINT} onChange={(next) => put({ ...boundary, on: { ...on, ...next } })} />}
+      {on.event === "message" && <MessageFilterFields value={on} inputs={inputs} disabled={disabled} templateHint={TEMPLATE_MARK} onChange={(next) => put({ ...boundary, on: next })} />}
+      {on.event === "signal" && <SignalFilterFields name={on.name} fields={on.fields} disabled={disabled} templateHint={TEMPLATE_MARK} onChange={(next) => put({ ...boundary, on: { ...on, ...next } })} />}
       {boundary.act === "notify" && (
         <>
           <NotifyScopeSelect value={boundary.scope} inputs={inputs} disabled={disabled} hint={t("workflow-boundary-events-editor-where-hint")} onChange={(scope) => put(withNotifyWhere(boundary, { scope }))} />
           <NotifyAuthorField value={boundary.author} inputs={inputs} disabled={disabled} hint={t("workflow-boundary-events-editor-speaks-hint")} onChange={(author) => put(withNotifyWhere(boundary, { author }))} />
-          <Field label={t("workflow-notify-step-form-message")} hint={t("workflow-boundary-events-editor-post-hint", { TEMPLATE_HINT })}>
+          <Field label={t("workflow-notify-step-form-message")} hint={t("workflow-boundary-events-editor-post-hint", { mark: TEMPLATE_MARK })}>
             <TextArea rows={2} value={boundary.template} disabled={disabled} onChange={(e) => put({ ...boundary, template: e.target.value })} />
           </Field>
           <Labelled label={t("workflow-notify-step-form-mention")} hint={t("workflow-notify-step-form-who-woken-none-wakes-nobody-notice")}>
@@ -145,7 +145,7 @@ function BoundaryRow({ step, boundary, inputs, disabled, onChange }: { step: Ste
           <Field label={t("workflow-signal-filter-fields-name")} hint={t("workflow-boundary-events-editor-emit-hint")}>
             <TextInput className="font-mono" value={boundary.signal} /* for the machine */ placeholder="review.waiting" disabled={disabled} onChange={(e) => put({ ...boundary, signal: e.target.value })} />
           </Field>
-          <Labelled label={t("workflow-emit-step-form-payload")} hint={t("workflow-emit-step-form-payload-hint", { TEMPLATE_HINT })}>
+          <Labelled label={t("workflow-emit-step-form-payload")} hint={t("workflow-emit-step-form-payload-hint", { mark: TEMPLATE_MARK })}>
             <ExactFieldsEditor value={boundary.payload} disabled={disabled} onChange={(payload) => put({ ...boundary, payload })} />
           </Labelled>
         </>

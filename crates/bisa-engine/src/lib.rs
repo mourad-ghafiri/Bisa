@@ -500,6 +500,12 @@ pub struct Inner {
     /// Each mark carries the item's home and the signal that stops its
     /// session at once (`executor::InFlightMark`).
     pub inflight: DashMap<WorkItemId, executor::InFlightMark>,
+    /// The items whose executor task is not over — from the reservation to
+    /// the task's end, whatever became of the item's reason to run: a
+    /// cancel takes the mark out of `inflight` at once so the session
+    /// aborts, and the task behind it still has its teardown to do. What a
+    /// copy's tree waits for before it goes (`executor::await_over`).
+    pub executing: DashSet<WorkItemId>,
     /// The executor tasks this engine spawned, so `shutdown` ends them: a
     /// task that outlived its engine would settle items in a store another
     /// engine has since taken over (two engines in one process is what a
@@ -818,6 +824,7 @@ impl Engine {
             me: std::sync::OnceLock::new(),
             active_items: DashMap::new(),
             inflight: DashMap::new(),
+            executing: DashSet::new(),
             executors: std::sync::Mutex::new(Vec::new()),
             stopping: std::sync::atomic::AtomicBool::new(false),
             durable_decides: DashSet::new(),

@@ -29214,7 +29214,7 @@
           "type": "integer",
           "format": "uint32",
           "minimum": 0,
-          "description": "Steps that reached an end state, over the total. The reader divides."
+          "description": "The steps of work that reached an end of their own, over the steps\nof work there are. The reader divides. A `start` and a `parallel`\nare chips in `steps` and no work to count; a step the run's end\ncancelled never reached its own, so a run that failed or was stopped\ncounts what it got to and no more."
         },
         "total": {
           "type": "integer",
@@ -29243,7 +29243,7 @@
               "type": "null"
             }
           ],
-          "description": "Where a failed run failed: the newest step in `failed`, with its\nerror — so a row and a banner say why without opening the run."
+          "description": "Where a failed run failed: the newest step in `failed`, with its\nerror — so a row and a banner say why without opening the run.\nAbsent on a run that did not fail, one that passed over a failure\namong them."
         }
       },
       "required": [

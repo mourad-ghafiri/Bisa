@@ -314,6 +314,24 @@ fn a_list_is_newest_activity_first_and_narrows_by_origin_agent_archived_and_word
         })
         .unwrap();
     assert_eq!(ids(&by_words), vec![in_goal.id.to_string()]);
+    // What was typed is read as words: its marks are no query syntax, and
+    // words that name nothing said find nothing rather than fail.
+    let as_typed = ws
+        .list_conversations(&ConversationFilter {
+            query: Some("ship? (palette)".into()),
+            limit: 10,
+            ..Default::default()
+        })
+        .unwrap();
+    assert_eq!(ids(&as_typed), vec![in_goal.id.to_string()]);
+    let no_word = ws
+        .list_conversations(&ConversationFilter {
+            query: Some("\" - *".into()),
+            limit: 10,
+            ..Default::default()
+        })
+        .unwrap();
+    assert!(ids(&no_word).is_empty());
     let by_title = ws
         .list_conversations(&ConversationFilter {
             query: Some("quiet".into()),

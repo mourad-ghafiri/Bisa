@@ -62,8 +62,11 @@ function IdentityPart({ step, steps, onChange, onRename, disabled }: { step: Ste
   };
   useCommitOnUnmount(problem === null && id !== step.id ? id : null, rename);
   return (
-    // Two short fields: side by side from `@xs`, which the designer's pane clears at its default width; the flow part's selects wait for `@sm`.
-    <div className="grid gap-3 @xs:grid-cols-2">
+    // The name first, at the pane's width — it is what the canvas shows and what a person reads; the id under it, whose hint needs the same width.
+    <div className="flex flex-col gap-3">
+      <Field label={t("workflow-inspector-name")} hint={t("workflow-step-common-form-what-canvas-shows")}>
+        <TextInput value={step.name} disabled={disabled} onChange={(e) => onChange({ ...step, name: e.target.value })} />
+      </Field>
       <Field label={t("workflow-step-common-form-id")} hint={t("workflow-step-common-form-named-flows-templates-steps-id-output")} error={error}>
         <TextInput
           className="font-mono"
@@ -88,9 +91,6 @@ function IdentityPart({ step, steps, onChange, onRename, disabled }: { step: Ste
             }
           }}
         />
-      </Field>
-      <Field label={t("workflow-inspector-name")} hint={t("workflow-step-common-form-what-canvas-shows")}>
-        <TextInput value={step.name} disabled={disabled} onChange={(e) => onChange({ ...step, name: e.target.value })} />
       </Field>
     </div>
   );

@@ -316,12 +316,44 @@ export const ON_FAILS = [
 ];
 
 /**
- * The one sentence every template field's hint ends with: the grammar the
- * engine's `template.rs` reads, and how to write a brace that is not a
- * placeholder. A step never reads the event — its start maps it onto inputs.
+ * What a palette item's tip says: what the kind is and how it is added —
+ * its name first when the item is folded to its glyph (`compact`) — or,
+ * while the palette is disabled, why (`reason`): it never invites a drag
+ * that would be refused.
+ * @param {{label: string, explain: string}} kind
+ * @param {{compact?: boolean, reason?: string | null}} [how]
+ */
+export function paletteTip(kind, { compact = false, reason = null } = {}) {
+  if (reason) return compact ? t("workflow-palette-named-reason", { label: kind.label, reason }) : reason;
+  return compact
+    ? t("workflow-palette-named-drag-onto-canvas", { label: kind.label, explain: kind.explain })
+    : t("workflow-palette-drag-onto-canvas-press-enter-add", { explain: kind.explain });
+}
+
+/**
+ * The placeholders' grammar, said once on a page that has a template field:
+ * what the engine's `template.rs` reads, and how to write a brace that is
+ * not a placeholder. A step never reads the event — its start maps it onto
+ * inputs.
  */
 export const TEMPLATE_HINT =
   t("workflow-step-kinds-placeholders-inputs-x-steps-id-output");
+
+/** What every template field's hint ends with: that it takes placeholders — the grammar is the page's to say once (`TEMPLATE_HINT`). */
+export const TEMPLATE_MARK = t("workflow-step-kinds-takes-placeholders");
+
+/** The kinds whose own form has a field the engine renders as a template. */
+const TEMPLATED_KINDS = new Set(["wait", "emit", "switch", "judge", "for_each", "agent", "human", "approval", "check", "connector", "notify", "spawn"]);
+
+/**
+ * Whether a step's page has a field that takes placeholders: one of its
+ * kind's own, or a boundary event's — the message it posts, the signal it
+ * names — on any step that carries one.
+ * @param {{kind: string, boundaries?: readonly unknown[] | null}} step
+ */
+export function takesPlaceholders(step) {
+  return TEMPLATED_KINDS.has(step.kind) || (step.boundaries ?? []).length > 0;
+}
 
 /** The problems a definition can have, in words a designer can act on. */
 export const PROBLEM_KIND_LABEL = {

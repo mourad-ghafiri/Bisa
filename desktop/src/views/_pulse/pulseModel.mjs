@@ -3,13 +3,17 @@
  * reader narrows the feed to — the seven the core names, and *All* — with
  * their words and glyphs; what a frame of the feed asks of the tab that is
  * open; the page a scrolled window asks for next; how a page
- * joins what is already shown, and how much of it is held; the day dividers
- * and the headings a run of rows on one thing shares; and the door a row
- * opens. Pure, so `node --test` pins every one; the view paints.
+ * joins what is already shown, and how much of it is held; the day dividers,
+ * the subject a run of rows on one thing shares, the line under what is new
+ * and the feed's tail; what the screen says of a read that failed; the
+ * names the workspace's lists give the things a row mentions; and the
+ * door a row opens. Pure, so `node --test` pins every one; the view paints.
  */
 
+import { truncate } from "../../activityModel.mjs";
 import { t } from "../../i18n/l10n.mjs";
 import { countValue } from "../../shell/viewValuesModel.mjs";
+import { nodeAwayWords } from "../../shell/workspaceLoadModel.mjs";
 
 /** The local calendar day a divider falls on — the kit's `dayKey`, word for word, so a model needs no React file. */
 export function dayKey(unixSeconds) {
@@ -26,18 +30,22 @@ export const PAGE_AHEAD = 20;
 /** How long the head page waits after a frame before reading again — a burst is one read. */
 export const NUDGE_MS = 300;
 
+// `fold` is the turn in which a tab yields its word to its glyph when the
+// strip is too tight (`ui/tabsFitModel.mjs`, lower first): one tab a turn, so
+// a strip a little too wide folds one word and not eight. The two whose glyph
+// the sidebar teaches one column to the left go first; *All* goes last.
 const WORDS = Object.freeze({
-  all: { label: t("pulse-pulse-all"), icon: "pulse", empty: t("pulse-pulse-nothing-has-happened-yet"), hint: t("pulse-pulse-create-goal-post-channel-everything-shows") },
-  workspace: { label: t("pulse-pulse-workspace"), icon: "members", empty: t("pulse-pulse-workspace-has-not-changed-shape-yet"), hint: t("pulse-pulse-goal-made-note-written-lands-here") },
-  goals: { label: t("pulse-pulse-goals"), icon: "goal", empty: t("pulse-pulse-no-goal-has-moved-yet"), hint: t("pulse-pulse-notes-questions-decisions-progress-results-runs") },
-  workflows: { label: t("pulse-pulse-workflows"), icon: "workflow", empty: t("pulse-pulse-no-workflow-has-been-designed-changed"), hint: t("pulse-pulse-workflow-agent-s-standing-proposals-edits") },
-  projects: { label: t("pulse-pulse-projects"), icon: "project", empty: t("pulse-pulse-no-project-has-moved-yet"), hint: t("pulse-pulse-projects-made-edited-workstreams-opened-committed") },
-  channels: { label: t("pulse-pulse-channels"), icon: "dm", empty: t("pulse-pulse-nobody-has-posted-yet"), hint: t("pulse-pulse-messages-channels-direct-messages-goal-threads") },
-  agents: { label: t("pulse-pulse-agents"), icon: "agent", empty: t("pulse-pulse-no-agent-has-worked-yet"), hint: t("pulse-pulse-claims-replies-model-switches-guard-s") },
-  node: { label: t("pulse-pulse-node"), icon: "node", empty: t("pulse-pulse-node-has-not-changed-yet"), hint: t("pulse-pulse-settings-git-setup-paused-resumed") },
+  all: { fold: 8, label: t("pulse-pulse-all"), icon: "pulse", empty: t("pulse-pulse-nothing-has-happened-yet"), hint: t("pulse-pulse-create-goal-post-channel-everything-shows") },
+  workspace: { fold: 7, label: t("pulse-pulse-workspace"), icon: "organization", empty: t("pulse-pulse-workspace-has-not-changed-shape-yet"), hint: t("pulse-pulse-goal-made-note-written-lands-here") },
+  goals: { fold: 1, label: t("pulse-pulse-goals"), icon: "goal", empty: t("pulse-pulse-no-goal-has-moved-yet"), hint: t("pulse-pulse-notes-questions-decisions-progress-results-runs") },
+  workflows: { fold: 2, label: t("pulse-pulse-workflows"), icon: "workflow", empty: t("pulse-pulse-no-workflow-has-been-designed-changed"), hint: t("pulse-pulse-workflow-agent-s-standing-proposals-edits") },
+  projects: { fold: 4, label: t("pulse-pulse-projects"), icon: "project", empty: t("pulse-pulse-no-project-has-moved-yet"), hint: t("pulse-pulse-projects-made-edited-workstreams-opened-committed") },
+  channels: { fold: 5, label: t("pulse-pulse-channels"), icon: "channel", empty: t("pulse-pulse-nobody-has-posted-yet"), hint: t("pulse-pulse-messages-channels-direct-messages-goal-threads") },
+  agents: { fold: 3, label: t("pulse-pulse-agents"), icon: "agent", empty: t("pulse-pulse-no-agent-has-worked-yet"), hint: t("pulse-pulse-claims-replies-model-switches-guard-s") },
+  node: { fold: 6, label: t("pulse-pulse-node"), icon: "node", empty: t("pulse-pulse-node-has-not-changed-yet"), hint: t("pulse-pulse-settings-git-setup-paused-resumed") },
 });
 
-/** The tab's word and glyph for a concept, and the empty state's sentence when it has nothing. */
+/** The tab's word, glyph and folding turn for a concept, and the empty state's sentence when it has nothing. */
 export function conceptWords(concept) {
   return WORDS[concept] ?? WORDS.all;
 }
@@ -125,32 +133,161 @@ export function cursorOf(page) {
 }
 
 /**
- * Dividers between calendar days, and a heading above each run of rows on
- * the same thing. The heading is why the node ships `title` as a field
- * instead of writing it into the sentence: forty consecutive rows that each
- * began "ship the thing:" spent forty lines saying one thing once.
- * A row that is the echo of another (`itemOf`) is passed over.
- * @param {readonly {key: string, at: number, title?: string, echo?: boolean}[]} items newest first
+ * How many rows of one run go by before its subject is said again. A run
+ * longer than a screen would otherwise scroll its one heading away and
+ * leave a window of rows about nothing; twelve rows is shorter than the
+ * list in the smallest window the app supports, so some row in view always
+ * names what the rows are about.
  */
-export function withDividers(items) {
+export const HEADING_EVERY = 12;
+
+/** What stands where a name would, for a row about a thing the node no longer holds (`isGone`). */
+const GONE_WORDS = Object.freeze({
+  goal: t("pulse-pulse-deleted-goal"),
+  workflow: t("pulse-pulse-deleted-workflow"),
+  project: t("pulse-pulse-deleted-project"),
+});
+
+/**
+ * What a row is about, as its subject column says it, and the run it
+ * belongs to: its title — or, for a thing that is gone, that it was
+ * deleted, a run to itself. `null` for a row about nothing named.
+ */
+function subjectOf(item) {
+  if (item.title) return { words: item.title, run: `t:${item.title}` };
+  const gone = item.gone ? GONE_WORDS[item.source?.kind] : undefined;
+  return gone ? { words: gone, run: `gone:${item.source.id}` } : null;
+}
+
+/**
+ * Dividers between calendar days, the subject of each run of rows on the
+ * same thing, and one line under what is new.
+ *
+ * The subject is said on a run's first row — and again every
+ * `HEADING_EVERY` rows of a long run; a row where the run goes on
+ * (`continues`) keeps the column and leaves it blank — its `subject` is
+ * still the row's, for a reader who cannot see the column — and a row about
+ * nothing named has no column at all, so a blank is never mistaken for
+ * *nothing*. The subject is why the node ships `title` as a field instead
+ * of writing it into the sentence: forty consecutive rows that each began
+ * "ship the thing:" spent forty lines saying one thing once.
+ *
+ * `since` is the moment of the newest row the person had seen when they
+ * last left this feed: the rows after it stand above a `new` line, drawn
+ * once, where what was seen begins — never with nothing above it, and not
+ * until the first seen row is held. It breaks a run, as a day does.
+ *
+ * A row that is the echo of another (`itemOf`) is passed over.
+ * @param {readonly {key: string, at: number, title?: string, echo?: boolean, gone?: boolean, source?: {kind: string, id: string}}[]} items newest first
+ * @param {{since?: number}} [seen]
+ */
+export function withDividers(items, { since } = {}) {
   const out = [];
   let day = null;
-  let heading;
+  let run;
+  /** The rows drawn since the subject was last said, that one counted. */
+  let said = 0;
+  /** The rows drawn that are newer than what was seen; the line is drawn once. */
+  let newer = 0;
+  let lined = typeof since !== "number";
   for (const item of items) {
     // An engine's fact that only repeats a journal fact is held, for the
     // joins, and never drawn: the journal's row says the happening.
     if (item.echo) continue;
+    if (!lined && item.at <= since) {
+      lined = true;
+      if (newer > 0) {
+        out.push({ slot: "new", key: "new" });
+        run = undefined;
+      }
+    }
     const d = dayKey(item.at);
     if (d !== day) {
       out.push({ slot: "day", key: `d:${d}`, at: item.at });
       day = d;
-      heading = undefined;
+      run = undefined;
     }
-    const showHeading = item.title && item.title !== heading;
-    out.push({ slot: "row", item, heading: showHeading ? item.title : undefined });
-    heading = item.title;
+    const subject = subjectOf(item);
+    const showHeading = subject !== null && (subject.run !== run || said >= HEADING_EVERY);
+    out.push({ slot: "row", item, subject: subject?.words, heading: showHeading ? subject.words : undefined, continues: subject !== null && !showHeading });
+    said = showHeading ? 1 : said + 1;
+    run = subject?.run;
+    if (!lined) newer += 1;
   }
   return out;
+}
+
+/** How many rows a feed holds before its beginning is worth saying: a shorter one ends where the eye already is. */
+export const END_SAID_FROM = 24;
+
+/**
+ * The feed with its tail: what stands under the last row. An older page
+ * that could not be read says so there — where the reader is, and where it
+ * was asked for — with the read again; a page still to ask for is a
+ * placeholder, since the window that draws the tail is the window that asks
+ * (`wantsMore`); a long feed read to its first row says that it begins
+ * here. A feed that draws no row has no tail: the screen's own states say
+ * it.
+ * @template S
+ * @param {S[]} slots what `withDividers` made
+ * @param {{next: unknown, failedOlder: boolean}} state
+ * @returns {(S | {slot: "tail", key: "tail", kind: "reading" | "failed" | "end"})[]}
+ */
+export function withTail(slots, { next, failedOlder }) {
+  const rows = slots.reduce((n, s) => n + (s.slot === "row" ? 1 : 0), 0);
+  if (rows === 0) return slots;
+  const kind = failedOlder ? "failed" : next != null ? "reading" : rows >= END_SAID_FROM ? "end" : null;
+  return kind ? [...slots, { slot: "tail", key: "tail", kind }] : slots;
+}
+
+/**
+ * What the screen says above a feed whose head could not be read, or
+ * `null`. Over nothing it is the failure, in danger; over rows that are
+ * held it is a plain line that says they are the last read — rows drawn as
+ * if live under a danger note read as a feed that is broken, where it is
+ * only not fresh. With the node away it is the frame's one sentence
+ * (`nodeAwayWords`), whether or not a read was tried: the cause is known.
+ * @param {{offline: string | null | undefined, failure: string | null | undefined, held: boolean}} state
+ * @returns {{tone: "danger" | "neutral", words: string} | null}
+ */
+export function headNote({ offline, failure, held }) {
+  if (offline) return held ? { tone: "neutral", words: t("shell-node-stat-node-unreachable-what-follows-last-read") } : { tone: "danger", words: nodeAwayWords() };
+  if (!failure) return null;
+  return held ? { tone: "neutral", words: t("screens-pulse-what-follows-last-read", { why: failure }) } : { tone: "danger", words: failure };
+}
+
+/** How many rows a read brought that were not held before it. @param {readonly {seq: number}[]} before @param {readonly {seq: number}[]} after */
+export function arrivedCount(before, after) {
+  const held = new Set(before.map((r) => r.seq));
+  return after.reduce((n, r) => n + (held.has(r.seq) ? 0 : 1), 0);
+}
+
+/** What *Refresh* found, for the status line: a read that changed nothing on the screen still says it ran. @param {number} arrived */
+export function refreshedWords(arrived) {
+  return t("pulse-pulse-refreshed", { n: arrived });
+}
+
+/** The fold's name: whose detail it opens — a screen of folds all named *Show detail* names none of them. @param {string} what the row's sentence @param {boolean} expanded */
+export function foldWords(what, expanded) {
+  return expanded ? t("pulse-pulse-row-hide-detail", { what }) : t("pulse-pulse-row-show-detail", { what });
+}
+
+/**
+ * Whether the band of tabs stands: over anything to filter. *All* with no
+ * row to draw is a workspace where nothing happened, or a feed still being
+ * read — its state stands alone (`DESIGN.md`, the One Band Rule); a
+ * narrowed feed that is empty keeps the band, which is the way back.
+ * @param {string} concept
+ * @param {number} rows the rows drawn
+ */
+export function bandStands(concept, rows) {
+  return concept !== "all" || rows > 0;
+}
+
+/** Where ↑ and ↓ take the focus among the feed's rows: one row down, one up, or nowhere — a chord is somebody else's. @param {string} key @param {boolean} [chord] */
+export function rowStep(key, chord = false) {
+  if (chord) return 0;
+  return key === "ArrowDown" ? 1 : key === "ArrowUp" ? -1 : 0;
 }
 
 /**
@@ -215,6 +352,34 @@ export function itemOf(row, line) {
     echo: row.echo_of != null,
     gone: isGone(row),
   };
+}
+
+/** As much of an untitled goal's statement as a sentence carries for its name. */
+const NAME_MAX = 48;
+
+/** A goal's word: its title, else its statement's first line cut short — the board's own rule — else none. */
+function goalName(g) {
+  const title = String(g.title ?? "").trim();
+  if (title) return title;
+  const stated = String(g.statement ?? "").split("\n")[0].trim();
+  return stated ? truncate(stated, NAME_MAX) : undefined;
+}
+
+/**
+ * The names the workspace's lists give a goal and a project, for the rows
+ * that mention one (`activityModel.pulseLine`): a sentence says *project
+ * “Storefront” attached* where the id's tail stood. One a list does not
+ * hold — deleted, or not read yet — has no name here, and the sentence
+ * keeps its id.
+ * @param {{goals?: readonly {id: string, title?: string | null, statement?: string}[], projects?: readonly {project: {id: string, name: string}}[]}} lists
+ * @returns {(kind: "goal" | "project", id: string) => string | undefined}
+ */
+export function thingNames({ goals = [], projects = [] }) {
+  const named = {
+    goal: new Map(goals.map((g) => [g.id, goalName(g)])),
+    project: new Map(projects.map((p) => [p.project.id, String(p.project.name ?? "").trim() || undefined])),
+  };
+  return (kind, id) => named[kind]?.get(id);
 }
 
 /** The kinds of thing that always have a name: a row about one with no title is about one the node no longer holds. */

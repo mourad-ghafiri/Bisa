@@ -24,16 +24,21 @@ export function initialValues(inputs) {
 const text = (v) => (typeof v === "string" ? v.trim() : v);
 const blank = (v) => v === undefined || v === null || (typeof v === "string" && v.trim() === "");
 
+/** The kinds whose value is picked among what is offered; the others are typed. */
+const PICKED = new Set(["choice", "assignee", "project", "account"]);
+
 /**
  * One sentence per input that is wrong, keyed by name. An empty object is a
- * form that may be sent.
+ * form that may be sent. A required input left blank is told what to do
+ * about it — *fill this in*, or *pick one* — never the hint's own
+ * *Required.* a second time.
  */
 export function validateInputs(inputs, values) {
   const errors = {};
   for (const i of inputs ?? []) {
     const v = values?.[i.name];
     if (blank(v)) {
-      if (i.required) errors[i.name] = t("workflow-workflow-form-required");
+      if (i.required) errors[i.name] = PICKED.has(i.kind) ? t("workflow-workflow-form-pick-first") : t("workflow-workflow-form-fill-first");
       continue;
     }
     switch (i.kind) {
@@ -67,20 +72,32 @@ export function validateInputs(inputs, values) {
 }
 
 /**
- * The line under an input's field: whether it must be given; for a project,
- * what picking one does — given to a goal's work it is **attached to the
- * goal by the start**, given to a run in the workspace it is where the run's
- * agents work and nothing is attached — and what is wrong with what was
- * typed, last.
- * @param {{kind?: string, required?: boolean}} def
- * @param {string | null | undefined} error
+ * The line under an input's field — the facts that stand whatever is typed:
+ * whether it must be given, and for a project what picking one does — given
+ * to a goal's work it is **attached to the goal by the start**, given to a
+ * run in the workspace it is where the run's agents work and nothing is
+ * attached. What is wrong with what was typed is not a word of this line:
+ * it is the field's error (`validateInputs`), in its own ink.
+ * @param {{kind?: string, required?: boolean} | null | undefined} def
  * @param {"goal" | "workspace"} home whom the run is for
  */
-export function inputHint(def, error, home) {
+export function inputHint(def, home) {
   const parts = [def?.required ? t("workflow-workflow-form-required") : t("workflow-run-workflow-dialog-optional")];
   if (def?.kind === "project") parts.push(home === "workspace" ? t("workflow-inputs-form-project-run-works-there") : t("workflow-inputs-form-project-attached-by-start"));
-  if (error) parts.push(error);
   return parts.join(" ");
+}
+
+/**
+ * The first input a refusal names, in the order the fields are drawn — the
+ * one that takes the focus, so what is wrong is where the caret is. `null`
+ * when nothing drawn was refused.
+ * @param {readonly {name: string}[] | null | undefined} inputs
+ * @param {Record<string, string> | null | undefined} errors
+ * @returns {string | null}
+ */
+export function firstRefused(inputs, errors) {
+  const found = (inputs ?? []).find((i) => errors?.[i.name]);
+  return found ? found.name : null;
 }
 
 /**

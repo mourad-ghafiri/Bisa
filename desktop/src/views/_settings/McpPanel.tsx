@@ -56,7 +56,9 @@ import {
   TagInput,
   TextArea,
   TextInput,
+  ToneLine,
   Tooltip,
+  cn,
   failureText,
   passesTagFilter,
   useToast,
@@ -150,7 +152,7 @@ function ReportView({ report }: { report: McpProbeReport }) {
   const lines = reportLines(report);
   const [open, setOpen] = useState(false);
   return (
-    <div className={`rounded-card border p-2 text-2xs ${lines.ok ? "border-ok/40 bg-ok-soft/40" : "border-warn/40 bg-warn-soft/40"}`} data-mcp-report>
+    <div className={`rounded-card border p-2 text-2xs ${lines.ok ? "border-border bg-ok-soft" : "border-border bg-warn-soft"}`} data-mcp-report>
       <div className="flex items-center gap-2">
         {lines.ok ? <ICON.check size={12} aria-hidden className="text-ok" /> : <ICON.warn size={12} aria-hidden className="text-warn" />}
         <span className="font-medium text-text">{lines.headline}</span>
@@ -402,9 +404,10 @@ function McpCard({ server, onEdit, reload, checking, onCheck }: { server: McpSer
   const secrets = secretCount(server.transport);
 
   return (
-    <Card className={enabled ? "" : "opacity-70"} data-mcp-row={server.id}>
+    <Card data-mcp-row={server.id}>
       <div className="flex flex-wrap items-center gap-2">
-        <span className="truncate text-xs font-medium">{server.name}</span>
+        {/* Off is the switch's to say; the name steps back to the dim ink, at full strength — the card is still read. */}
+        <span className={cn("truncate text-xs font-medium", !enabled && "text-text-dim")}>{server.name}</span>
         <code className="font-mono text-2xs text-text-dim">{server.id}</code>
         <Chip tone="neutral">{kindWords(server.transport.transport).label}</Chip>
         {enabled && (
@@ -458,7 +461,7 @@ function McpCard({ server, onEdit, reload, checking, onCheck }: { server: McpSer
         </code>
       </div>
 
-      {health.state === "failing" && health.error && <p className="mt-1 text-2xs text-warn">{health.error}</p>}
+      {health.state === "failing" && health.error && <ToneLine tone="warn" className="mt-1">{health.error}</ToneLine>}
 
       {error && (
         <div className="mt-1.5">
@@ -469,6 +472,7 @@ function McpCard({ server, onEdit, reload, checking, onCheck }: { server: McpSer
       <DeleteDialog
         open={confirming}
         title={tr("settings-mcp-panel-delete", { server: server.name })}
+        name={server.name}
         usage={usage}
         consequence={tr("settings-mcp-panel-registry-entry-goes-nothing-uninstalled-from")}
         note={tr("settings-mcp-panel-detaching-server-from-agent-costs-agent")}

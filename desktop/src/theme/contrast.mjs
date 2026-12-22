@@ -6,10 +6,10 @@
  * the ratio between two of them — so this file parses an `oklch()` token,
  * walks OKLab → LMS → linear sRGB with the standard matrices, clamps to the
  * gamut the way a browser would, and returns the ratio. A glass family's
- * surfaces carry alpha, so `composite` lays one over another in linear light
- * first — the colour a reader actually sees. `themes.test.mjs` is the only
- * caller; nothing at runtime needs it, because the promise is kept where the
- * values are written.
+ * surfaces carry alpha, so `composite` lays one over another first — in the
+ * encoded sRGB a webview composites in, which is the colour a reader
+ * actually sees. The theme tests are the only callers; nothing at runtime
+ * needs it, because the promise is kept where the values are written.
  */
 
 /**
@@ -45,13 +45,21 @@ export function oklchToLinearSrgb({ l, c, h }) {
   };
 }
 
+/** The sRGB transfer function and its inverse: a linear channel to the encoded value a pixel holds, and back. */
+const encode = (v) => (v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055);
+const decode = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+
 /**
- * The colour a translucent `over` shows on an opaque `under`: source-over in
- * linear light, which is how a webview paints one `oklch(… / a)` surface on
- * another. Returned as an `oklch()` string so every other function here reads
- * it like a theme value. `under`'s own alpha is ignored — it is the ground.
- * An opaque `over` composites to itself; a value that is not a colour is
- * returned as written.
+ * The colour a translucent `over` shows on an opaque `under`: source-over on
+ * the encoded sRGB values, which is how a webview paints one
+ * `oklch(… / a)` surface on another — the channels are mixed as the pixels
+ * hold them, not in linear light. Mixing in linear light reads a dark
+ * ground under a light sheet lighter than it is drawn (and a contrast
+ * against it kinder than it is): pixels sampled from the app sit on the
+ * encoded mix. Returned as an `oklch()` string so every other function here
+ * reads it like a theme value. `under`'s own alpha is ignored — it is the
+ * ground. An opaque `over` composites to itself; a value that is not a
+ * colour is returned as written.
  * @param {string} over
  * @param {string} under
  * @returns {string}
@@ -63,7 +71,7 @@ export function composite(over, under) {
   if (top.alpha >= 1) return over;
   const a = oklchToLinearSrgb(top);
   const b = oklchToLinearSrgb(ground);
-  const mix = (x, y) => top.alpha * x + (1 - top.alpha) * y;
+  const mix = (x, y) => decode(top.alpha * encode(x) + (1 - top.alpha) * encode(y));
   return linearSrgbToOklch({ r: mix(a.r, b.r), g: mix(a.g, b.g), b: mix(a.b, b.b) });
 }
 
@@ -121,7 +129,6 @@ export function toHex(text) {
   const c = parseOklch(text);
   if (!c) return null;
   const { r, g, b } = oklchToLinearSrgb(c);
-  const gamma = (v) => (v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055);
-  const byte = (v) => Math.round(gamma(v) * 255).toString(16).padStart(2, "0");
+  const byte = (v) => Math.round(encode(v) * 255).toString(16).padStart(2, "0");
   return `#${byte(r)}${byte(g)}${byte(b)}`;
 }

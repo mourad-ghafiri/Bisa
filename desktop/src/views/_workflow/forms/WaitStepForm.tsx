@@ -12,7 +12,7 @@
 
 import type { InputDef, Step } from "../../../types";
 import { Field, Labelled, NumberInput, Select, TextInput } from "../../../ui";
-import { DEFAULT_CRON, DEFAULT_DELAY_SECS, TEMPLATE_HINT, WAITS, blankWait } from "../stepKinds.mjs";
+import { DEFAULT_CRON, DEFAULT_DELAY_SECS, TEMPLATE_MARK, WAITS, blankWait } from "../stepKinds.mjs";
 import { AgentFilterFields } from "./AgentFilterFields";
 import type { WaitForEx } from "./eventFilters";
 import { GoalFilterFields } from "./GoalFilterFields";
@@ -62,7 +62,7 @@ export function WaitStepForm({
         </Labelled>
       )}
       {u.until === "time" && (
-        <Field label={t("workflow-wait-step-form-until")} hint={t("workflow-wait-step-form-moment-hint", { TEMPLATE_HINT })}>
+        <Field label={t("workflow-wait-step-form-until")} hint={t("workflow-wait-step-form-moment-hint", { mark: TEMPLATE_MARK })}>
           <TextInput className="font-mono" value={u.at} disabled={disabled} /* for the machine */ placeholder="{inputs.deadline}" onChange={(e) => set({ ...u, at: e.target.value })} />
         </Field>
       )}
@@ -82,13 +82,13 @@ export function WaitStepForm({
         </div>
       )}
       {u.until === "signal" && (
-        <SignalFilterFields name={u.name} fields={u.fields} disabled={disabled} templateHint={TEMPLATE_HINT} onChange={(next) => set({ ...u, ...next })} />
+        <SignalFilterFields name={u.name} fields={u.fields} disabled={disabled} templateHint={TEMPLATE_MARK} onChange={(next) => set({ ...u, ...next })} />
       )}
-      {u.until === "message" && <MessageFilterFields value={u} inputs={inputs} disabled={disabled} templateHint={TEMPLATE_HINT} onChange={set} />}
+      {u.until === "message" && <MessageFilterFields value={u} inputs={inputs} disabled={disabled} templateHint={TEMPLATE_MARK} onChange={set} />}
       {u.until === "project" && <ProjectFilterFields value={u} inputs={inputs} disabled={disabled} onChange={set} />}
       {u.until === "run" && <RunFilterFields value={u} disabled={disabled} onChange={set} />}
       {u.until === "platform" && <PlatformFilterFields topic={u.topic} fields={u.fields} disabled={disabled} onChange={(next) => set({ ...u, ...next } as WaitForEx)} />}
-      {u.until === "goal" && <GoalFilterFields value={u} disabled={disabled} templateHint={TEMPLATE_HINT} onChange={set} />}
+      {u.until === "goal" && <GoalFilterFields value={u} disabled={disabled} templateHint={TEMPLATE_MARK} onChange={set} />}
       {u.until === "workflow" && <WorkflowFilterFields value={u} disabled={disabled} onChange={set} />}
       {u.until === "agent" && <AgentFilterFields value={u} inputs={inputs} disabled={disabled} onChange={set} />}
       {u.until === "release" && <p className="text-2xs text-text-dim">{t("workflow-wait-step-form-run-holds-here-until-person-releases")}</p>}

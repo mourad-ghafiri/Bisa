@@ -404,7 +404,7 @@ export function FilesSearch({
                 <span className="tnum w-8 shrink-0 text-right text-text-dim">{row.line}</span>
                 <span className="min-w-0 flex-1 truncate font-mono">
                   <span className="text-text-dim">{before}</span>
-                  <span className="rounded-sm bg-warn/30 text-text">{match}</span>
+                  <span className="rounded-sm bg-warn-soft text-text">{match}</span>
                   <span className="text-text-dim">{after}</span>
                 </span>
               </button>

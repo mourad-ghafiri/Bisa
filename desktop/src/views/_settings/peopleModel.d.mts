@@ -16,6 +16,9 @@ export declare function matrixNote(table: { roles: MemberRole[]; rows: { permiss
 /** The line of a join request: who asks, and as what. */
 export declare function joinAskWords(invite: Pick<Invite, "role" | "channels">, who: string): string;
 /** The role the invite dialog opens on: the workspace's default when it is a hosted role, else guest. */
+/** The hint under a guest invitation's channels: how many are picked and what the guest will reach. */
+export declare function inviteVariant(wireOff: boolean): "primary" | "default";
+export declare function guestChannelsHint(picked: number, total: number): string;
 export declare function inviteRole(setting: unknown): MemberRole;
 export declare function inviteState(invite: Pick<Invite, "state"> | null | undefined): { word: string; tone: "accent" | "warn" | "ok" | "quiet"; open: boolean };
 export declare function orderInvites(invites: readonly Invite[] | null | undefined): Invite[];

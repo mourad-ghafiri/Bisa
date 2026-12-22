@@ -5,12 +5,14 @@
  * one door is **Attach to the message** — every annotation as an
  * `annotation` chip in the tray of the conversation on screen
  * (`chatTargetStore`), where the person writes the message and sends it —
- * and *Clear*. Nothing is sent from here: the composer beside the page is
+ * and *Clear*, which goes at once and can be undone from its toast
+ * (`useTrayClear`). Nothing is sent from here: the composer beside the page is
  * the one that sends, so the words and the chips leave together. With no
  * conversation on screen the door is held and says what to open.
  */
 
 import { Button, ICON, Tooltip, useToast } from "../../ui";
+import { useTrayClear } from "./useTrayClear";
 import { attachTo } from "./agentPaneStore";
 import { annotationChips } from "./annotationModel.mjs";
 import type { AnnotationDraft } from "./annotationModel.mjs";
@@ -28,6 +30,9 @@ export function PaneAnnotationTray({ page, draft, lost, onDraft, onDone }: { pag
   const chips = annotationChips(page, draft.annotations);
   const over = !fitsBudget(chips);
   const door = attachWords(target);
+  const clear = useTrayClear("annotations", count, draft, onDraft, onDone);
+  // Why the door is held: nothing to attach is plain to see; no conversation on screen, or too much, is said.
+  const held = !door.enabled || over;
 
   const attach = () => {
     if (!target || count === 0 || over) return;
@@ -41,16 +46,15 @@ export function PaneAnnotationTray({ page, draft, lost, onDraft, onDone }: { pag
     <section aria-label={t("workbench-pane-annotation-tray-annotations")} className="flex shrink-0 flex-col gap-1.5 border-t border-hairline px-3 py-2 text-2xs">
       <AnnotationRows draft={draft} lost={lost} onDraft={onDraft} />
       <div className="flex flex-wrap items-center gap-2">
-        <Tooltip label={door.hint}>
-          <span className="inline-flex">
-            <Button size="sm" variant="primary" disabled={!door.enabled || count === 0 || over} onClick={attach}>
-              <ICON.attach size={12} aria-hidden />
-              {door.label}
-            </Button>
-          </span>
+        {/* Free, the hint is its tip. Held with nothing on screen to attach to, the reason is the button's own (`disabledReason`): the keyboard and a screen reader reach it too. Primary once there is something to attach. */}
+        <Tooltip label={door.hint} active={!held}>
+          <Button size="sm" variant={count > 0 ? "primary" : "default"} disabled={held || count === 0} disabledReason={door.enabled ? undefined : door.hint} onClick={attach}>
+            <ICON.attach size={12} aria-hidden />
+            {door.label}
+          </Button>
         </Tooltip>
         {count > 0 && (
-          <Button size="sm" variant="ghost" onClick={onDone}>{t("workbench-context-tray-clear")}</Button>
+          <Button size="sm" variant="ghost" onClick={clear}>{t("workbench-context-tray-clear")}</Button>
         )}
         {over && <span className="text-danger">{t("workbench-pane-annotation-tray-over-64-kib-annotations-drop-one")}</span>}
       </div>

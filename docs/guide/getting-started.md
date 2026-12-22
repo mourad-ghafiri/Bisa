@@ -22,8 +22,9 @@ the CLI are the same binary for when you want a daemon or a terminal. You need:
 
 **Download it.** Every release is on the repository's
 [Releases page](https://github.com/mourad-ghafiri/Bisa/releases): `Bisa-<version>-macos-universal.dmg`
-— one application for Apple Silicon and Intel Macs from macOS 11, signed and notarized, so macOS
-opens it without a word — and its `.dmg.sha256`. Beside the two files:
+— one application for Apple Silicon and Intel Macs from macOS 11, signed and notarized: the first
+time you open it macOS asks whether to open an application downloaded from the internet, and no
+warning stands in the way — and its `.dmg.sha256`. Beside the two files:
 
 ```sh
 shasum -a 256 -c Bisa-<version>-macos-universal.dmg.sha256
@@ -210,13 +211,13 @@ you if the request deserves it.
 ### The catalog
 
 The catalog's seventh kind is an **addon** — a small window that floats over the desktop, installed
-from Settings › Library › Addons or `bisa addon install <slug>` ([Addons](addons.md)); a fresh
+from Settings › Catalog › Addons or `bisa addon install <slug>` ([Addons](addons.md)); a fresh
 workspace runs none.
 
 Everything else is a **catalog** compiled into the binary — agents named after jobs you already
 recognise, the skills they carry, teams, channels and workflow templates. None of it exists in your
 workspace until you say so; the whole list is [`reference/catalog.md`](../reference/catalog.md), and
-in the desktop it is Settings › Library.
+in the desktop it is Settings › Catalog.
 
 ```sh
 bisa catalog list                          # everything, marking what is installed
@@ -310,7 +311,7 @@ Then watch it go:
 bisa status $GID        # status, workflow, one line per step with its mark
 bisa log $GID           # the signed journal as an activity timeline
 bisa pulse              # everything that happened across the workspace, newest first
-bisa search hello       # full-text search over goals
+bisa search hello       # full-text search over goals: every word typed, in any order
 bisa files tree goal $GID           # what the work left on disk, annotated
 bisa files show goal $GID --path work/notes.md
 ```
@@ -443,14 +444,20 @@ and the run it starts passes the same gates and budgets as yours. Full guides:
 The desktop checks five things when it opens and puts a **Before you start** panel in front of
 everything until they are there: `git` on your `PATH`, one installed coding harness, and the three
 core agents — the Decision-Making Agent switched on and able to answer, the General Agent and the
-Workflow Agent each on an installed harness with a model. Each missing one shows your platform's official install lines with a
-**Copy** button and **Open official docs** (nothing is ever run for you), the Settings tab or the
-Agents page where it is fixed by hand, and — once a harness is installed — one-click fixes: *Use
-Claude Code · claude-sonnet-5-5[1m] as the Decision-Making Agent*, *Run on Claude Code* for an agent —
-which gives it the plan the harness recommends, Opus 5.5 then Sonnet 5.5. Settings and
-Agents stay usable under a banner while you fix things; **Check again** re-reads — the panel also
-reads again on its own every twenty seconds while something is missing — and it closes on its own
-when everything is ready. `bisa doctor` prints the same five checks in the terminal and
+Workflow Agent each on an installed harness with a model. Each one you can act on is a card: your
+platform's official install lines with a **Copy** button — where there are two, *Either line installs
+it* — how to check the install landed and how to sign in, and **Open official docs** (nothing is ever
+run for you), then the Settings tab or the Agents page where it is fixed by hand. The harness card's
+lines are one harness's, and one harness is enough: the others' lines are under Settings ›
+Capabilities › Harnesses, the page its door opens. What is already there is one line marked *ready*; while no
+harness is installed the three agents are one line each, marked *after a harness*, because nothing
+can be done about them yet. Once a harness is installed they open into cards with one-click fixes:
+*Use Claude Code · claude-sonnet-5-5[1m] as the Decision-Making Agent*, *Run on Claude Code* for an
+agent — which gives it the plan the harness recommends, Opus 5.5 then Sonnet 5.5. Settings and
+Agents stay usable under a banner at the top of the window while you fix things, with **Back to
+setup** to return; **Check again**, at the foot of the panel, re-reads — the panel also reads again
+on its own every twenty seconds while something is missing — and it closes on its own when
+everything is ready. `bisa doctor` prints the same five checks in the terminal and
 exits 1 while something is missing ([16 — The setup gate](../architecture/16-setup-gate.md)).
 
 ## Troubleshooting

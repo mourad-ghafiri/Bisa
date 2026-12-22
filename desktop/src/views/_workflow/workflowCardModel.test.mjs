@@ -5,7 +5,7 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
 
-import { cardMenu, cardMeta, cardStatus, onMark } from "./workflowCardModel.mjs";
+import { cardMenu, cardMeta, cardStatus, onMark, templateNames, usedWords } from "./workflowCardModel.mjs";
 import { workflowVerbs } from "./workflowVerbs.mjs";
 
 const schedule = { step: "weekly", event: "schedule", summary: { id: "step-summary-start-cron", args: { cron: "0 9 * * 1" } } };
@@ -39,6 +39,26 @@ test("the state line: archived beats running beats problems beats runs on a goal
 test("the facts line: how big, where from", () => {
   assert.deepEqual(cardMeta(row()), ["3 steps", "yours"]);
   assert.deepEqual(cardMeta(row({}, { inputs: [{ name: "x" }, { name: "y" }], origin: { origin: "catalog", slug: "triage" } })), ["3 steps", "2 inputs", "from triage"]);
+  // A count of one is said as one.
+  assert.deepEqual(cardMeta(row({}, { steps: [{ id: "a" }], inputs: [{ name: "x" }] })), ["1 step", "1 input", "yours"]);
+  // The template is said by its name when the catalog was read — a slug is the catalog's word, not a person's.
+  const names = templateNames([{ slug: "triage", name: "Customer support triage" }]);
+  assert.deepEqual(cardMeta(row({}, { origin: { origin: "catalog", slug: "triage" } }), names), ["3 steps", "from Customer support triage"]);
+  assert.deepEqual(cardMeta(row({}, { origin: { origin: "catalog", slug: "gone" } }), names), ["3 steps", "from gone"]);
+  assert.equal(templateNames(null).size, 0);
+  // Who uses it is a fact of the workflow, said with the other facts and by kind — never a chip among its tags.
+  assert.deepEqual(cardMeta(row({ used_by: [goal("g1", false), goal("g2", true)] })), ["3 steps", "yours", "used by 2 goals"]);
+});
+
+test("who uses a workflow, by kind: goals, workflows, or both", () => {
+  const wf = (id) => ({ kind: "workflow", id, label: id });
+  assert.equal(usedWords([]), null);
+  assert.equal(usedWords(null), null);
+  assert.equal(usedWords([goal("g1", false)]), "used by 1 goal");
+  assert.equal(usedWords([goal("g1", false), goal("g2", false)]), "used by 2 goals");
+  assert.equal(usedWords([wf("w1")]), "used by 1 workflow");
+  assert.equal(usedWords([wf("w1"), wf("w2")]), "used by 2 workflows");
+  assert.equal(usedWords([goal("g1", false), wf("w1"), wf("w2")]), "used by 1 goal and 2 workflows");
 });
 
 test("the ⋮: Open and Delete… always; Run… when it can start in the workspace; Stop and Restart while a run of it goes there", () => {

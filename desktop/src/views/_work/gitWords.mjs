@@ -98,15 +98,17 @@ export function bulkLabel(verb, count) {
 
 /** git's porcelain letter → the word a row wears. */
 const LETTER_WORD = Object.freeze({
-  M: "modified",
-  A: "added",
-  D: "deleted",
-  R: "renamed",
-  C: "copied",
+  M: t("work-git-words-letter-modified"),
+  A: t("work-git-words-letter-added"),
+  D: t("work-git-words-letter-deleted"),
+  R: t("work-git-words-letter-renamed"),
+  C: t("work-git-words-letter-copied"),
   T: t("work-git-words-type-changed"),
-  U: "conflict",
-  "?": "untracked",
+  U: t("work-git-words-letter-conflict"),
+  "?": t("work-git-words-letter-untracked"),
 });
+/** A letter this build does not know still has a word. */
+const CHANGED = t("work-git-words-letter-changed");
 
 /**
  * The word a changed file's row wears for one of its sides — the index
@@ -122,16 +124,16 @@ export function kindWord(row, side) {
   if (row.conflicted) return LETTER_WORD.U;
   if (row.untracked) return LETTER_WORD["?"];
   const letter = side === "staged" ? row.index : row.worktree;
-  if (typeof letter !== "string" || letter === "" || letter === ".") return "changed";
-  return LETTER_WORD[letter] ?? "changed";
+  if (typeof letter !== "string" || letter === "" || letter === ".") return CHANGED;
+  return LETTER_WORD[letter] ?? CHANGED;
 }
 
-/** The tone a standing's chip wears: the index in the accent, the working tree quiet, a conflict a warning. */
+/** The tone a standing's chip wears: the index filled, the working tree outlined — a place each, never the accent — and a conflict in danger, as everywhere it is said. */
 export const STANDING_TONE = Object.freeze({
-  staged: "accent",
+  staged: "neutral",
   unstaged: "quiet",
   untracked: "quiet",
-  conflicted: "warn",
+  conflicted: "danger",
 });
 
 /**

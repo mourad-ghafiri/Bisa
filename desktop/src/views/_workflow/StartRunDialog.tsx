@@ -15,10 +15,10 @@
  * run by hand is *Run now* at the design's start by hand (`at`).
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../../api";
 import type { HookSecret, InputDef } from "../../types";
-import { Button, Dialog, useToast } from "../../ui";
+import { Button, Dialog, useFirstField, useToast } from "../../ui";
 import { attempt } from "../_work/useAsync";
 import { HookSecretNote } from "./HookSecretNote";
 import { InputsForm } from "./InputsForm";
@@ -59,6 +59,10 @@ export function StartRunDialog({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [secrets, setSecrets] = useState<HookSecret[]>([]);
+  // It opens on the first thing to fill — or, with nothing to fill, on its verb — never on Close.
+  const form = useRef<HTMLDivElement>(null);
+  const verb = useRef<HTMLButtonElement>(null);
+  const focus = useFirstField(form, verb);
 
   // The form is reset when the dialog opens — not on every refetch of the
   // goal behind it, whose `inputs` is a fresh array each time and would wipe
@@ -134,9 +138,11 @@ export function StartRunDialog({
       : t("workflow-start-run-dialog-adopt-start", { name })
     : listen
       ? t("workflow-start-run-dialog-listen", { name })
-      : at
-        ? t("workflow-start-run-dialog-run-now", { name })
-        : t("workflow-start-run-dialog-start", { name });
+      : queues
+        ? t("workflow-start-run-dialog-queue", { name })
+        : at
+          ? t("workflow-start-run-dialog-run-now", { name })
+          : t("workflow-start-run-dialog-start", { name });
   const description = adopt
     ? listen
       ? t("workflow-start-run-dialog-adopt-listen-description")
@@ -166,20 +172,23 @@ export function StartRunDialog({
       onClose={onClose}
       title={title}
       description={description}
+      initialFocus={focus}
       footer={
         <>
           <Button variant="ghost" disabled={busy} onClick={onClose}>{t("workflow-goal-workflow-tab-cancel")}</Button>
-          <Button variant="primary" disabled={busy} onClick={() => void submit()}>
+          <Button ref={verb} variant="primary" disabled={busy} onClick={() => void submit()}>
             {busy ? (queues ? t("workflow-start-run-dialog-queuing") : t("workflow-run-workflow-dialog-starting")) : go}
           </Button>
         </>
       }
     >
-      {listen && inputs.length === 0 ? (
-        <p className="text-2xs text-text-dim">{t("workflow-turn-on-dialog-no-needs")}</p>
-      ) : (
-        <InputsForm inputs={inputs} values={values} errors={errors} home="goal" onChange={setValues} disabled={busy} />
-      )}
+      <div ref={form} className="[display:contents]">
+        {listen && inputs.length === 0 ? (
+          <p className="text-2xs text-text-dim">{t("workflow-turn-on-dialog-no-needs")}</p>
+        ) : (
+          <InputsForm inputs={inputs} values={values} errors={errors} home="goal" onChange={setValues} disabled={busy} />
+        )}
+      </div>
     </Dialog>
   );
 }

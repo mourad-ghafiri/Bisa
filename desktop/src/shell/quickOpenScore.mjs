@@ -212,3 +212,31 @@ export function patchIndex(paths, event) {
   }
   return paths;
 }
+
+/** The fewest letters that read as a goal's words rather than a slip of the hand. */
+export const SEED_MIN = 3;
+
+/**
+ * What the palette says and offers when nothing matched — never a dead end.
+ * `line` says it, with the words that were looked for. `note` says the
+ * full-text search could not be run (the names were still looked at), so a
+ * failed read is never mistaken for "nothing is there" — only where that
+ * search runs: the whole-app palette, two letters or more. `teach` names the
+ * prefixes where they work (quick open) once the placeholder that carried
+ * them is gone and none is typed. `seed` is the words themselves, when they
+ * can start a goal: the whole-app palette, three letters or more.
+ * @param {string | null | undefined} q what was typed
+ * @param {"all" | "places" | "commands" | "line"} mode
+ * @param {boolean} searchFailed
+ * @returns {{ line: string, note: string | null, teach: string | null, seed: string | null }}
+ */
+export function nothingFound(q, mode, searchFailed) {
+  const typed = String(q ?? "").trim();
+  const parsed = mode === "all" ? { prefix: null, query: typed } : parsePrefix(typed);
+  return {
+    line: t("shell-omnibox-nothing-matches", { q: parsed.query }),
+    note: searchFailed && mode === "all" && typed.length >= 2 ? t("shell-omnibox-search-not-run") : null,
+    teach: mode === "places" && !parsed.prefix ? t("shell-omnibox-prefixes") : null,
+    seed: mode === "all" && typed.length >= SEED_MIN ? typed : null,
+  };
+}

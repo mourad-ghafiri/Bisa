@@ -25,9 +25,10 @@ test("the mode switch names the three modes, each with a glyph and a real keymap
 });
 
 test("the two toggles say what pressing them does now, and each shows a real keymap chord", () => {
-  assert.deepEqual(toggleWords("rail", true), { label: "Hide the project rail", command: "toggle_rail" });
-  assert.deepEqual(toggleWords("rail", false), { label: "Show the project rail", command: "toggle_rail" });
-  assert.deepEqual(toggleWords("right", true), { label: "Hide the right panel", command: "toggle_right_panel" });
-  assert.deepEqual(toggleWords("right", false), { label: "Show the right panel", command: "toggle_right_panel" });
-  assert.deepEqual(toggleWords("nonsense", true), { label: "Hide the right panel", command: "toggle_right_panel" }, "a side nobody named is the right panel");
+  // The name is constant and the pressed state says open or shut: a name that flips beside a state that flips reads "Hide the project rail, pressed".
+  assert.deepEqual(toggleWords("rail", true), { name: "Project rail", label: "Hide the project rail", command: "toggle_rail" });
+  assert.deepEqual(toggleWords("rail", false), { name: "Project rail", label: "Show the project rail", command: "toggle_rail" });
+  assert.deepEqual(toggleWords("right", true), { name: "Right panel", label: "Hide the right panel", command: "toggle_right_panel" });
+  assert.deepEqual(toggleWords("right", false), { name: "Right panel", label: "Show the right panel", command: "toggle_right_panel" });
+  assert.deepEqual(toggleWords("nonsense", true), { name: "Right panel", label: "Hide the right panel", command: "toggle_right_panel" }, "a side nobody named is the right panel");
 });

@@ -51,7 +51,8 @@ export function AgentModeCenter({
 
   const s = c.surface;
   const threadShows = s.view === "thread";
-  const subtitle = [title, branch, threadShows ? c.summary.words || t("workbench-agent-mode-center-no-session-running-conversation") : countWords(s.rows.length)]
+  // The branch only when it says something the title does not: an unnamed workstream goes by its branch, and said it twice.
+  const subtitle = [title, branch !== title ? branch : null, threadShows ? c.summary.words || t("workbench-agent-mode-center-no-session-running-conversation") : countWords(s.rows.length)]
     .filter(Boolean)
     .join(" · ");
 
@@ -73,8 +74,9 @@ export function AgentModeCenter({
           ))}
         </span>
       }
-      // The door switches between the thread and the list; with neither a thread nor a row it would only repeat the title.
-      actions={threadShows || s.rows.length > 0 ? <ConversationsDoor {...s.door} /> : undefined}
+      // The door switches between the thread and the list; with neither a thread nor a row — or while the
+      // list is the only view, where it is off — it would only repeat the title beside it.
+      actions={!s.door.disabled && (threadShows || s.rows.length > 0) ? <ConversationsDoor {...s.door} /> : undefined}
     />
   );
 

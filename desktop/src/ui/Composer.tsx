@@ -23,7 +23,7 @@
 
 import { forgetPrefsUnder, readPref, webStorage, writePref } from "../shell/storedPrefModel.mjs";
 import { errorFields, log } from "../log";
-import { DRAFT_PREFIX, afterSend, draftAfterFailure, draftKey, draftWhileSending } from "./composerDraftModel.mjs";
+import { DRAFT_PREFIX, afterSend, draftAfterFailure, draftKey, draftWhileSending, isKeptDraft } from "./composerDraftModel.mjs";
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import type { ArtifactRef, AttachmentRef } from "../types";
 import { artifactFromFile } from "./artifact/artifactModel.mjs";
@@ -34,6 +34,7 @@ import { ICON } from "./icons";
 import { Menu, type MenuItem } from "./Menu";
 import { PendingFiles } from "./PendingFiles";
 import { Tooltip } from "./Tooltip";
+import { useAutoGrow } from "./useAutoGrow";
 import { useDockOverlap } from "./dockClearance";
 import { useUploads, type PendingFile } from "./useUploads";
 import { usePastedImages } from "./usePastedImages";
@@ -94,6 +95,11 @@ export interface ComposerStop {
  */
 export function forgetEveryDraft(spared: readonly string[]): number {
   return forgetPrefsUnder(webStorage(), DRAFT_PREFIX, spared);
+}
+
+/** Whether words typed in a scope's box are kept on this machine — for a surface that cannot draw the box (a room the node could not be asked about) to say so. */
+export function hasComposerDraft(scope: string): boolean {
+  return isKeptDraft(readPref(webStorage(), draftKey(scope), (raw) => raw, ""));
 }
 
 /** The event that hands a composer a drafted message: `{scope, text}`. */
@@ -167,6 +173,7 @@ export function Composer({
   leading?: ReactNode;
 }) {
   const listId = useId();
+  const ruleId = useId();
   const [text, setText] = useState("");
   /**
    * The handover: true from the press of *Send* until the roster names a
@@ -203,6 +210,8 @@ export function Composer({
   const fileInput = useRef<HTMLInputElement>(null);
   const [cursor, setCursor] = useState(0);
   const ref = useRef<HTMLTextAreaElement>(null);
+  // The box is as tall as what is written, up to its own ceiling (`max-h-40`).
+  useAutoGrow(ref, text);
   /** Where to put the caret after a splice, applied once the value is painted. */
   const pendingCaret = useRef<number | null>(null);
 
@@ -458,7 +467,8 @@ export function Composer({
         }}
       />
       <div
-        className="flex items-end gap-2 rounded-card border border-border bg-surface p-2"
+        // The field inside draws no ring of its own: the box says "focused" by its border, as every field does.
+        className="anim flex items-end gap-2 rounded-card border border-border bg-surface p-2 has-[textarea:focus-visible]:border-accent"
         // The OS's own file drop — a browser event, not the app's drag world.
         onDragOver={(e) => {
           // Only claim the drop when there is actually a file in it, so
@@ -489,7 +499,8 @@ export function Composer({
             align="start"
             items={attachMenu}
             trigger={
-              <span aria-label={tr("ui-composer-attach")} title={tr("ui-composer-attach-file-selection-terminal-s-last")} className={cn(attachButton, "inline-flex items-center", disabled && "pointer-events-none opacity-40")}>
+              // What the door attaches is its menu's own rows: the trigger says its name, and nothing waits in a title.
+              <span aria-label={tr("ui-composer-attach")} className={cn(attachButton, "inline-flex items-center", disabled && "pointer-events-none opacity-40")}>
                 <ICON.attach size={14} aria-hidden />
               </span>
             }
@@ -507,7 +518,8 @@ export function Composer({
           value={text}
           disabled={disabled}
           placeholder={placeholder}
-          aria-label={tr("ui-composer-message")}
+          // Named by the words it shows (*Reply…*): a name that said *Message* is not one a person can speak to it by.
+          aria-label={placeholder}
           // A textarea is natively `role="textbox"`, which supports both of
           // these; a `role="combobox"` override would rename the message box
           // itself for a dropdown that is open a few seconds a day.
@@ -515,6 +527,8 @@ export function Composer({
           aria-controls={open ? listId : undefined}
           aria-activedescendant={open ? rowId(at) : undefined}
           aria-keyshortcuts="Enter Meta+Enter"
+          // What Enter does here, for whoever cannot hover *Send*: the same sentence its tip says.
+          aria-describedby={ruleId}
           onChange={(e) => edit(e.target)}
           // Clicking or arrowing out of an `@`-run has to close the picker
           // too: it used to survive until the next keystroke, so Enter sent
@@ -546,21 +560,26 @@ export function Composer({
               sendQuietly();
             }
           }}
-          className="max-h-40 min-h-[1.75rem] flex-1 resize-none bg-transparent text-xs text-text placeholder:text-text-dim focus:outline-none"
+          // `py-1`: one line sits at the centre of the paperclip and Send beside it.
+          className="max-h-40 min-h-[1.75rem] flex-1 resize-none bg-transparent py-1 text-xs text-text placeholder:text-text-dim focus:outline-none"
         />
-        {/* One slot: Send, or Stop while a turn works — never both (`composerButtonModel`). Enter still sends: a follow-up into a running turn is a supported act. */}
-        <Button
-          size="sm"
-          variant={button.kind === "send" ? "primary" : "danger"}
-          disabled={!button.enabled}
-          title={button.hint}
-          aria-label={button.label}
-          onClick={button.kind === "stop" && stop ? stop.onStop : sendQuietly}
-          className="text-2xs"
-        >
-          {button.kind !== "send" && <ICON.stop size={12} aria-hidden />}
-          {button.label}
-        </Button>
+        <span id={ruleId} className="sr-only">{tr("ui-composer-button-send-enter-enter")}</span>
+        {/* One slot: Send, or Stop while a turn works — never both (`composerButtonModel`). Enter still sends: a follow-up into a running turn is a supported act.
+            What the slot does is its tip while it can be pressed; why it cannot is the kit's held reason, which the keyboard and a screen reader reach. */}
+        <Tooltip label={button.hint} active={button.enabled}>
+          <Button
+            size="sm"
+            variant={button.kind === "send" ? "primary" : "danger"}
+            disabled={!button.enabled}
+            disabledReason={button.enabled ? undefined : button.hint || undefined}
+            aria-label={button.label}
+            onClick={button.kind === "stop" && stop ? stop.onStop : sendQuietly}
+            className="text-2xs"
+          >
+            {button.kind !== "send" && <ICON.stop size={12} aria-hidden />}
+            {button.label}
+          </Button>
+        </Tooltip>
       </div>
     </div>
   );

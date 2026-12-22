@@ -15,6 +15,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { COMMANDS } from "../shell/keymapModel.mjs";
+import { FIRST_PLACES } from "../ui/firstPlacesModel.mjs";
 
 const src = join(dirname(fileURLToPath(import.meta.url)), "..");
 const root = join(src, "..", "..");
@@ -93,6 +94,8 @@ test("the editor saves against the store's hash, adopts theirs on a conflict, an
 test("the footer, the keymap, Settings and the wire carry the feature", () => {
   const footer = read("shell/StatusBar.tsx");
   assert.ok(footer.includes("<DrawStat />"), "the footer draws the one Draw switch");
+  // The two docks stand Draw then Notes from the left (the defaults: Draw 84 from the right, Notes 24), and so do their switches under them.
+  assert.ok(footer.indexOf("<DrawStat />") < footer.indexOf("icon={ICON.note}"), "the footer's Draw switch stands before the Notes switch, as the docks do");
   const stat = read("shell/DrawStat.tsx");
   assert.ok(stat.includes("icon={ICON.draw}") && stat.includes("setDrawDockVisible(!dockVisible)"), "the switch shows or hides the dock");
   assert.ok(stat.includes("useBusyDrawings()") && stat.includes("<WorkingDot"), "and wears a dot while an agent draws");
@@ -181,13 +184,21 @@ test("the Draw shell: off is off everywhere, the dock clears the panels, and one
   const panel = read("draw/DrawPanel.tsx");
   assert.ok(panel.includes("const on = read && enabled;"), "nothing is served before the settings are read: the default must not serve a machine that turned Draw off");
   const store = read("draw/drawStore.ts");
-  const dock = /DEFAULT_DOCK: Placement = \{ h: "right", x: (\d+), v: "bottom", y: (\d+) \}/.exec(store);
-  assert.ok(dock, "the default is one line a test can read");
-  // The floating panels stand 80px above the window's bottom edge; a 48px dock under that line covers neither's corner.
-  assert.ok(Number(dock[2]) + 48 <= 80, "the dock stands below the panels' bottom edge");
+  // The default is the bottom row's (`ui/firstPlacesModel.mjs`): one table for the two docks and the pet, so none stands on another.
+  assert.ok(store.includes("const DEFAULT_DOCK: Placement = FIRST_PLACES.draw;"), "the default is the table's");
+  const dock = [null, FIRST_PLACES.draw.x, FIRST_PLACES.draw.y];
+  assert.deepEqual([FIRST_PLACES.draw.h, FIRST_PLACES.draw.v], ["right", "bottom"]);
+  // The docks' row stands above the footer (the paint's clamp, `dockModel`'s `bottom`), and the floating panels end
+  // above that row — footer, 8, a 48px dock, 8 — so a dock on the row covers neither panel's corner and no footer toggle.
+  const kit = read("ui/Dock.tsx");
+  assert.ok(kit.includes('export const PANEL_ABOVE_DOCKS = "bottom-[calc(var(--spacing-chrome)+64px)] max-h-[calc(100vh-var(--spacing-chrome)*2-72px)]";'), "one literal for where a panel ends and how tall it may be");
+  assert.ok(kit.includes("bottom: aboveFooter ? chrome : 0"), "the footer is as tall as the chrome, and only a dock that asks is kept above it");
+  for (const file of ["notes/NoteDock.tsx", "draw/DrawDock.tsx"]) assert.ok(read(file).includes("useDockViewport(DOCK_SIZE, { aboveFooter: true })"), `${file}: painted above the footer`);
+  assert.ok(Number(dock[2]) + 48 <= 8 + 48 + 8 + 24, "the default stands on the docks' row once clamped: under the panels' bottom edge");
   assert.ok(Number(dock[1]) >= 24 + 48 + 8, "and beside the notes dock, not on it");
   const overlay = read("draw/DrawOverlay.tsx");
-  assert.ok(overlay.includes('if (e.key !== "Escape" || !maximized || e.defaultPrevented) return;'), "a search box that took the key keeps it, as the Notes panel's does");
+  assert.ok(overlay.includes("const canvasBusy = onCanvas !== null && !restoreOnEscape(canvasApi.current?.getAppState() ?? null);"), "a canvas with something of its own to cancel keeps the key — and only a canvas that is there is asked");
+  assert.ok(overlay.includes("const step = panelEscape({ taken: e.defaultPrevented || canvasBusy, maximized, inDocument: onCanvas !== null });"), "a search box that took the key keeps it, as the Notes panel's does");
   const app = read("App.tsx");
   assert.ok(app.includes('closest("[data-terminal-panel], [data-draw-canvas]")'), "the canvas's own Escape — a shape let go of — does not also close the Details pane");
   const preview = read("draw/TemplatePreview.tsx");
@@ -196,4 +207,26 @@ test("the Draw shell: off is off everywhere, the dock clears the panels, and one
     const words = [...read(file).matchAll(/(?:box|caption|title|frame|sticky|label)\("[a-z0-9-]+",(?: -?\d+,){0,4} "([A-Z][a-z]+[^"]*)"/g)].map((m) => m[1]);
     assert.deepEqual(words, [], `${file}: a shape's words are the catalogue's`);
   }
+});
+
+test("the empty Drawings panel says where a drawing lives: on this machine unless its repository is pushed — never that it travels to the workspace", () => {
+  // `docs/architecture/19-drawings.md`: "Drawings do not sync" — a decision of the hardening pass. The first screen says the same.
+  const catalog = readRoot("locales/en/desktop/draw.ftl");
+  const line = catalog.split("\n").find((l) => l.startsWith("draw-overlay-nothing-here-yet = "));
+  assert.equal(line, "draw-overlay-nothing-here-yet = Nothing here yet. A drawing stays on this machine unless you push its repository, and an agent can draw into it.");
+  assert.ok(!/travels to everyone/.test(catalog), "no message promises a sharing that does not exist");
+  assert.match(readRoot("docs/architecture/19-drawings.md"), /\*\*Drawings do not sync\.\*\*/, "the decision the words follow");
+  assert.ok(read("draw/DrawOverlay.tsx").includes('all: tr("draw-overlay-nothing-here-yet"),'), "drawn by the panel's empty state");
+});
+
+test("New drawing opens on its name, selected, with the gallery under it and every blurb whole", async () => {
+  const { t } = await import("../i18n/l10n.mjs");
+  const { TEMPLATES } = await import("../draw/templates/index.mjs");
+  const dialog = read("draw/NewDrawingDialog.tsx");
+  // Focus went to Name at the bottom: at 1024 the dialog opened scrolled, the first row of pictures — the chosen one among them — above the fold.
+  assert.ok(dialog.indexOf('htmlFor="new-drawing-title"') < dialog.indexOf('role="radiogroup"'), "Name and Where stand above the gallery");
+  assert.ok(dialog.includes("titleBox.current?.select();"), "the proposed name is selected: typing replaces it");
+  // A tile's blurb is clamped to two lines of about thirty characters at the dialog's narrowest: three were cut mid-sentence.
+  for (const tpl of TEMPLATES) assert.ok(tpl.blurb.length <= 56, `${tpl.id}: “${tpl.blurb}” fits two lines`);
+  assert.equal(t("draw-overlay-here", { t: "Storefront" }), t("notes-note-overlay-here", { t: "Storefront" }), "the place you stand on is marked one way in both panels");
 });

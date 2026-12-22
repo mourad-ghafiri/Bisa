@@ -45,21 +45,24 @@ export function mirrorCadence({ up, awake, errors }) {
  * taken, why the picture is not the device's screen right now, or — with
  * the wand on — what a drag and a click do. `null` while the mirror is
  * simply live, and while a mark waits for its note: the note box holds the
- * keyboard and says what it asks.
+ * keyboard and says what it asks. A press on the live picture (`touched`)
+ * does nothing on the device — the mirror only watches — so for a moment
+ * the line says that, and where the app is touched.
  *
  * `drawn` says whether the strip writes the words: how to mark is read out
  * when the wand comes on, and written only where the tray under the picture
  * is not already saying it (`hinted`) — one sentence, not two rows of it.
- * @param {{cadence: {reason: string | null, stopped: boolean}, taking: boolean, inspecting: boolean, pending: boolean, hinted?: boolean}} facts
- *   `pending`: a mark is waiting for its note; `hinted`: the tray below is saying how to mark
+ * @param {{cadence: {reason: string | null, stopped: boolean}, taking: boolean, inspecting: boolean, pending: boolean, hinted?: boolean, touched?: boolean}} facts
+ *   `pending`: a mark is waiting for its note; `hinted`: the tray below is saying how to mark; `touched`: the live picture was just pressed
  * @returns {{words: string, tone: "warn" | "quiet", drawn: boolean} | null}
  */
-export function mirrorStatus({ cadence, taking, inspecting, pending, hinted = false }) {
+export function mirrorStatus({ cadence, taking, inspecting, pending, hinted = false, touched = false }) {
   if (taking) return { words: t("workbench-device-doc-capturing-screen"), tone: "quiet", drawn: true };
   if (cadence.stopped) return { words: t("workbench-device-doc-device-stopped-answering"), tone: "warn", drawn: true };
   if (cadence.reason) return { words: cadence.reason, tone: "warn", drawn: true };
   if (inspecting && pending) return null;
   if (inspecting) return { words: t("workbench-device-doc-drag-rectangle-click-whole-screen"), tone: "quiet", drawn: !hinted };
+  if (touched) return { words: t("workbench-device-mirror-picture-touch-own-window"), tone: "quiet", drawn: true };
   return null;
 }
 

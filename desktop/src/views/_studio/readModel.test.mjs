@@ -3,7 +3,7 @@
  */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { NEAR_BOTTOM_PX, READ_AFTER_MS, atBottomOf, readWanted, rowRead, shownToReader } from "./readModel.mjs";
+import { NEAR_BOTTOM_PX, READ_AFTER_MS, arrivalOf, arrivedSince, atBottomOf, jumpWords, readWanted, rowRead, shownToReader } from "./readModel.mjs";
 
 test("a read is wanted for unread messages, or for a row unread by a gate or a notice alone — never for a read row with nothing new", () => {
   assert.ok(readWanted(2, null), "messages unread, no row known");
@@ -58,4 +58,32 @@ test("the new marker sits on the first unread message, and nowhere when nothing 
   assert.equal(firstUnreadId([], 1), null);
   assert.equal(firstUnreadId(messages, 2.7), "c", "a count is whole");
   assert.equal(firstUnreadId(messages, Number.NaN), null);
+});
+
+test("the door back down counts what landed since the reader left the foot: below the message that was newest then, and nothing for an older page read above it", () => {
+  const page = [{ id: "a" }, { id: "b" }, { id: "c" }, { id: "d" }];
+  assert.equal(arrivedSince(page, "b"), 2, "two landed below it");
+  assert.equal(arrivedSince(page, "d"), 0, "it is still the newest");
+  assert.equal(arrivedSince([{ id: "0" }, ...page], "b"), 2, "an older page above changes no count");
+  assert.equal(arrivedSince(page, null), 0, "nothing was seen yet: nothing is counted");
+  assert.equal(arrivedSince(page, "gone"), 0, "the message it counted from left the page: the door says only where it leads");
+  assert.equal(arrivedSince(null, "a"), 0);
+  assert.equal(jumpWords(0), "Jump to newest");
+  assert.equal(jumpWords(1), "1 new message");
+  assert.equal(jumpWords(4), "4 new messages");
+});
+
+test("a person's post landing at the foot is said to whoever cannot see it: never the first read, an older page, a retraction, one's own words or an agent's reply", () => {
+  const who = { me: "me", isAgent: (author) => author === "bot" };
+  const a = { id: "a", author: "dana" };
+  const b = { id: "b", author: "dana" };
+  assert.equal(arrivalOf([a], undefined, who), null, "the first read says nothing: the thread is being opened, not heard");
+  assert.equal(arrivalOf([a, b], "a", who), b, "a person's post below the old foot");
+  assert.equal(arrivalOf([a], null, who), a, "the first post of an empty thread is one too");
+  assert.equal(arrivalOf([{ id: "0", author: "dana" }, a], "a", who), null, "an older page loaded above: the foot did not move");
+  assert.equal(arrivalOf([a], "b", who), null, "the old foot left (a retraction): what stands there now did not arrive");
+  assert.equal(arrivalOf([a, { id: "c", author: "me" }], "a", who), null, "one's own post needs no saying");
+  assert.equal(arrivalOf([a, { id: "c", author: "bot" }], "a", who), null, "an agent's reply is said by its own turn");
+  assert.equal(arrivalOf([], "a", who), null);
+  assert.equal(arrivalOf(null, undefined, who), null);
 });

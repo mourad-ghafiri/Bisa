@@ -196,3 +196,108 @@ test("the right panel: a workflow exists from its first second, so Agent is neve
   assert.deepEqual(pressPane(panel, "runs"), { open: false, tab: "runs" });
   assert.ok(designer.includes("<WorkflowRunsPane"), "the designer draws the Runs pane");
 });
+
+test("the designer's doors are on its surface: Run… on the header with why when it cannot, the problem count a door to the list, a first step said on a bare canvas", () => {
+  const read = (name) => readFileSync(new URL(name, import.meta.url), "utf8");
+  const designer = read("../views/WorkflowDesigner.tsx");
+  // Run…: the row's own verb, on the header whatever the panel shows; disabled, it says why.
+  assert.ok(designer.includes('const runDoor = runVerbs.items.find((item) => item.verb === "run");'));
+  assert.ok(designer.includes("<Button size=\"sm\" disabled={!runDoor} disabledReason={runBlocked(data) ?? undefined} onClick={runDoor?.onSelect} data-run-door>"));
+  // So the Runs pane holds no second one: it says whose runs it lists and where one starts.
+  const pane = read("../views/_workflow/WorkflowRunsPane.tsx");
+  assert.ok(!pane.includes("useWorkflowVerbs") && !pane.includes('variant="primary"') && pane.includes("const startable = workflowVerbs(row).run !== null;"));
+  assert.ok(pane.includes('<EmptyState icon={ICON.run} title={t("workflow-runs-pane-no-runs-title")} hint={startable ? t("workflow-runs-pane-no-runs-yet") : undefined} action={null} />'));
+  // The problem count opens the list: nothing picked, Properties shown, the list brought into view.
+  assert.ok(designer.includes('<button type="button" className="rounded-full" data-problems-door onClick={showProblems}>'));
+  assert.ok(designer.includes("setSelected(null);\n    showDesignerPane(\"properties\");\n    setProblemsAsked((n) => n + 1);") && designer.includes('querySelector("[data-problems]")?.scrollIntoView({ block: "nearest" })'));
+  const inspector = read("../views/_workflow/Inspector.tsx");
+  assert.ok(inspector.includes("{view.sections.map(block)}") && inspector.includes('<section key="problems" data-problems className="flex flex-col gap-2">'), "the workflow's page stacks its sections in the model's order");
+  const list = read("../views/_workflow/ProblemsList.tsx");
+  assert.ok(list.includes("rows: readonly ProblemRow[];") && !list.includes("PROBLEM_KIND_LABEL"), "the list draws the model's rows");
+  // A bare canvas says the next act, with the door to the agent that can draft the flow; a frozen one never does.
+  assert.ok(designer.includes("const firstStep = !frozen && onlyItsStart(body);") && designer.includes("{firstStep && (") && designer.includes('<Button size="sm" onClick={() => showDesignerPane("agent")}>'));
+  // Keys are said in the platform's glyphs, never as "Mod+Z".
+  const canvas = read("../views/_workflow/Designer.tsx");
+  assert.ok(canvas.includes('chordLabel(t("workflow-designer-undo"), "Mod+Z")') && canvas.includes('chordLabel(t("workflow-designer-redo"), "Mod+Shift+Z")') && designer.includes("tooltip: chordLabel(tab.label, chord),"));
+  const words = read("../../../locales/en/desktop/workflow.ftl");
+  assert.ok(!words.includes("(Mod+"), "no chord is spelled in the catalog");
+  // A run that is gone has its own page too.
+  const run = read("../views/WorkflowRun.tsx");
+  assert.ok(run.includes('if (read.standing === "gone") {') && run.includes('t("screens-workflow-run-not-here")') && run.includes('if (read.standing === "failed") {'));
+});
+
+test("the band over a frozen designer says what the panel's note says, in one wording, for one goal and for several", async () => {
+  const { t } = await import("../i18n/l10n.mjs");
+  const { readOnlyReason } = await import("../views/_workflow/inspectorModel.mjs");
+  for (const n of [1, 3]) {
+    const band = t("screens-workflow-designer-running-in-goals-read-only", { n });
+    const note = readOnlyReason(true, { runningIn: n }).reason;
+    const tail = note.slice(note.indexOf("Read-only"));
+    assert.ok(band.endsWith(tail), `${band} | ${note}`);
+    assert.ok(band.startsWith(`<lead>${note.slice(0, note.indexOf("."))}</lead>`), band);
+  }
+});
+
+test("the canvas is named, walked and read: a name for every step and flow, one tab stop for the palette, the rail before its panel, kit tips, lines that keep their weight", () => {
+  const read = (name) => readFileSync(new URL(name, import.meta.url), "utf8");
+  // Every step and flow has an accessible name from the catalog, handed through the kit canvas to the library.
+  const canvas = read("../views/_workflow/Designer.tsx");
+  assert.ok(canvas.includes('ariaLabel: stepAria(n.step, run ? stepStateWord(run.steps[n.id]?.state?.state ?? "pending") : null),') && canvas.includes("ariaLabel: flowAria(names, e, label),"));
+  const kit = read("../ui/FlowCanvas.tsx");
+  assert.ok(kit.includes("ariaLabel: n.ariaLabel,") && kit.includes("ariaLabel: e.ariaLabel,"));
+  // The palette: one tab stop, the arrows walk it; disabled, it says why at the kit's one disabled weight.
+  const palette = read("../views/_workflow/Palette.tsx");
+  assert.ok(palette.includes("tabIndex={!disabled && stop ? 0 : -1}") && palette.includes("onKeyDown={onArrowKeys}") && palette.includes("nextRailIndex(e.key, items.indexOf(document.activeElement as HTMLElement), items.length)"));
+  assert.ok(palette.includes("paletteTip(k, { compact, reason: disabled ? reason : null })") && palette.includes("opacity-45") && !palette.includes("opacity-50"));
+  const designer = read("../views/WorkflowDesigner.tsx");
+  assert.ok(designer.includes("disabledReason={readOnlyReason(frozen, { runningIn: running })?.reason}"));
+  // The rail's tabs come before the panel they switch, and are drawn after it.
+  const rail = designer.indexOf('<IconRail className="order-last"');
+  assert.ok(rail > 0 && rail < designer.indexOf("{panel.open && ("), "the rail precedes its panel in the document");
+  // A step card explains itself in the kit's tip, never a native title.
+  const card = read("../views/_workflow/StepNode.tsx");
+  assert.ok(!/\btitle=\{/.test(card) && card.includes("<Tooltip label={step.name || step.id}>"));
+  // The legend is the model's, the accent's entry among it.
+  assert.ok(read("../views/_workflow/RunOverlay.tsx").includes("{legendEntries().map((entry) => {"));
+  // A flow keeps its weight at any zoom.
+  assert.match(read("../theme/flow.css"), /\.bisa-flow \.react-flow__edge-path,\n\.bisa-flow \.react-flow__connection-path \{\n  vector-effect: non-scaling-stroke;\n\}/);
+});
+
+test("the inspector reads as a person does, and a run's page shows what its canvas means", () => {
+  const read = (name) => readFileSync(new URL(name, import.meta.url), "utf8");
+  const forms = (name) => read(`../views/_workflow/forms/${name}`);
+  // A step's name first, at the pane's width; the id it is named by in flows under it.
+  const common = forms("StepCommonForm.tsx");
+  const name = common.indexOf('<Field label={t("workflow-inspector-name")}');
+  assert.ok(name > 0 && name < common.indexOf('<Field label={t("workflow-step-common-form-id")}'), "the name before the id");
+  // An option: what the person reads before the id their answer comes back as.
+  const human = forms("HumanStepForm.tsx");
+  assert.ok(human.indexOf('aria-label={t("workflow-human-step-form-option-label")}') < human.indexOf('aria-label={t("workflow-condition-editor-option-id")}') && human.includes("grid-cols-[2fr_1fr_auto]"));
+  // Placeholders: each field only says it takes them; the grammar is the page's, once.
+  for (const file of ["AgentStepForm.tsx", "ApprovalStepForm.tsx", "BoundaryEventsEditor.tsx", "CheckStepForm.tsx", "ConnectorStepForm.tsx", "EmitStepForm.tsx", "ForEachStepForm.tsx", "HumanStepForm.tsx", "JudgeStepForm.tsx", "NotifyStepForm.tsx", "SpawnStepForm.tsx", "SwitchStepForm.tsx", "WaitStepForm.tsx"]) {
+    const text = forms(file);
+    assert.ok(text.includes("TEMPLATE_MARK") && !text.includes("TEMPLATE_HINT"), `${file}: the mark, never the grammar`);
+  }
+  const inspector = read("../views/_workflow/Inspector.tsx");
+  assert.ok(inspector.includes('case "placeholders":') && inspector.includes('<p key="placeholders" className="max-w-measure text-2xs leading-relaxed text-text-dim">'));
+  // "required" is a fact about a field, never a caution.
+  for (const file of ["SpawnStepForm.tsx", "ConnectorParts.tsx", "StartStepForm.tsx"]) assert.ok(!forms(file).includes('<Chip tone="warn">'), `${file}: no warn chip for a required field`);
+  // The two dialogs open on their first field, as a goal's start dialog does.
+  for (const file of ["RunWorkflowDialog.tsx", "TurnOnDialog.tsx"]) {
+    const text = read(`../views/_workflow/${file}`);
+    assert.ok(text.includes("const focus = useFirstField(form, verb);") && text.includes("initialFocus={focus}") && text.includes("<Button ref={verb} variant=\"primary\""), file);
+  }
+  // The strip above a run's canvas counts as the header does.
+  const strip = read("../views/_workflow/RunOverlay.tsx");
+  assert.ok(strip.includes('<span className="tnum text-text-dim">{facts.count}</span>') && !strip.includes("percent("), "one count, no second number");
+  assert.ok(strip.includes("aria-valuenow={facts.reached} aria-valuemin={0} aria-valuemax={facts.total} aria-valuetext={facts.count}"));
+  assert.ok(strip.includes("export function RunLegend("));
+  // A workspace run's page: the legend over its canvas, the picked step's page beside it, and a Stop that looks like what it is.
+  const page = read("../views/WorkflowRun.tsx");
+  assert.ok(page.includes("<RunLegend />"));
+  assert.ok(page.includes("{selected !== null && (") && page.includes("why={RUN_COPY}") && page.includes("run={run}\n                    closes\n                    onChanged={reload}"));
+  // There the pane shows a pick and nothing else: the door at its head closes it and says so; in the designer it leads up to the workflow.
+  const inspector2 = read("../views/_workflow/Inspector.tsx");
+  assert.ok(inspector2.includes('{t("ui-dialog-close")}') && inspector2.split("<BackToWorkflow onSelect={onSelect} closes={closes} />").length === 4);
+  assert.ok(page.includes('<Button size="sm" variant="danger" disabled={busy} onClick={() => setStopping(run.id)}>'));
+});

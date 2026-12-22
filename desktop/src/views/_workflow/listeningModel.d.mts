@@ -47,6 +47,8 @@ export interface BudgetRead {
   errors: Partial<Record<keyof BudgetDraft, string>>;
 }
 export declare function readBudget(draft: Partial<BudgetDraft> | null | undefined): BudgetRead;
+/** The first ceiling a refusal names, in the order the fields are drawn; `null` when every one reads. */
+export declare function firstBudgetRefused(errors: Partial<Record<keyof BudgetDraft, string>> | null | undefined): keyof BudgetDraft | null;
 export declare function againBody(listening: Listening | null | undefined): TurnOnBody;
 export declare function goalListening(listening: Listening | null | undefined, listeners?: readonly ListenerView[] | null): GoalListeningLine | null;
 export declare function movesListeningOf(event: { payload?: { type?: string } } | null | undefined, host: string): boolean;

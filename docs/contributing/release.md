@@ -91,8 +91,8 @@ file verbatim. `scripts/macos/lib.sh` puts `LICENSE` and the notices into
 `Bisa.app/Contents/Resources` of every bundle it assembles, and About reveals both. `just check-notices` (and CI) fails when the
 committed file is stale.
 
-**The gate.** `deny.toml` is **the** allow list — permissive ids only, with a comment on the three
-that deserve one (MPL-2.0, CDLA-Permissive-2.0, BSL-1.0); `desktop/src-tauri/deny.toml` is a copy a
+**The gate.** `deny.toml` is **the** allow list — permissive ids only, with a comment on the four
+that deserve one (MPL-2.0, CDLA-Permissive-2.0, BSL-1.0, PSF-2.0); `desktop/src-tauri/deny.toml` is a copy a
 test holds equal, since cargo-deny reads the file beside the manifest it checks. One list serves two
 graphs, and each carries an id the other never meets (`0BSD` is the shell's, `CDLA-Permissive-2.0`
 the node's), so an allowance a graph does not use is no fault of it

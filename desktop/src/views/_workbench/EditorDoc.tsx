@@ -62,7 +62,7 @@ import {
   useToast,
   useWatchLease,
   ErrorNote,
-  keyLabel,
+  chordLabel,
 } from "../../ui";
 import { useSessionDraft } from "../_work/gitPanelStore";
 import { PageAnnotator } from "./PageAnnotator";
@@ -95,7 +95,7 @@ import { DOC_FIND, REVIEW_COMMAND, contexts, currentKeymap } from "../../shell/s
 import { chordFor } from "../../shell/keymapModel.mjs";
 import { commandForEvent } from "../../shell/keymapModel.mjs";
 import { isMac } from "../../ui/KeyHint";
-import { wandWords } from "../../shell/browserChromeModel.mjs";
+import { AnnotateWand } from "../../shell/AnnotateWand";
 import { FindBar, Menu, PromptDialog, emptyFind, replaceAll, replaceOne, stepIndex, useDomFind } from "../../ui";
 import type { Find } from "../../ui";
 import { forgetEditorStatus, publishEditorStatus, setStatusEditor } from "./editorStatusStore";
@@ -883,26 +883,10 @@ export function EditorDoc({
     />
   ) : null;
 
-  // The wand: annotate the page for an agent — pressed while the pointer picks
-  // elements, with how many annotations wait in the tray. Only where an agent
-  // can run and the page is on screen. Pressed is a mode, not a summons: the
-  // neutral `selected` fill; the count of annotations waiting keeps the accent,
-  // the colour the page's own badges wear.
-  const annotateControl =
-    annotatable && mode !== "source" ? (
-      <Tooltip label={wandWords({ enabled: true, why: null }, annotating)}>
-        <span className="inline-flex">
-          <Button size="icon" className={cn("relative", annotating && "bg-selected text-text")} variant="ghost" aria-pressed={annotating} aria-label={tr("workbench-editor-doc-annotate-page-agent")} onClick={() => setAnnotating((v) => !v)}>
-            <ICON.annotate size={13} aria-hidden />
-            {annotations > 0 && (
-              <span className="absolute -right-1 -top-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-3xs font-semibold text-accent-contrast" aria-label={tr("workbench-editor-doc-annotations", { annotations })}>
-                {annotations}
-              </span>
-            )}
-          </Button>
-        </span>
-      </Tooltip>
-    ) : null;
+  // The wand: annotate the page for an agent, with how many annotations wait
+  // in the tray (`AnnotateWand`, the page tab's bar draws the same one). Only
+  // where an agent can run and the page is on screen.
+  const annotateControl = annotatable && mode !== "source" ? <AnnotateWand inspecting={annotating} count={annotations} glyph={13} onToggle={() => setAnnotating((v) => !v)} /> : null;
 
   // The bar's right-hand cluster, one element for both bars so the view
   // control keeps its place in every mode: the find bar, the mode glyphs,
@@ -957,6 +941,9 @@ export function EditorDoc({
       <div
         ref={renderedBox}
         data-rendered-doc
+        // A document of its own, named by its file: its `# Title` is that document's first heading, not a second one for the page.
+        role="article"
+        aria-label={path.split("/").pop() ?? path}
         data-scroll-keep="markdown"
         tabIndex={-1}
         className="h-full overflow-auto p-3 outline-none"
@@ -1113,7 +1100,8 @@ export function EditorDoc({
             )}
           </span>
         )}
-        <span className="flex-1" />
+        {/* The verbs are one trailing group: when the bar wraps they stay at the right edge together, never Save alone at the left of a second row. */}
+        <span className="ml-auto flex flex-wrap items-center justify-end gap-2">
         {viewControls}
         {reviewApplies && fileReview && (
           <Tooltip label={lensOn ? fileActionWords().dropLens : tr("workbench-editor-doc-show-review-lens-over-file-s")}>
@@ -1163,6 +1151,7 @@ export function EditorDoc({
             ]}
           />
         )}
+        </span>
       </div>
       {naming && (
         <PromptDialog
@@ -1403,8 +1392,7 @@ function ChangedOnDiskBanner({ page = false, onReview, onKeepMine, onTakeTheirs 
 
 /** A review chord as the tooltip says it — *Next change (⌥→)*. */
 function withChord(label: string, command: string): string {
-  const chord = chordFor(currentKeymap(), command);
-  return chord ? `${label} (${keyLabel(chord)})` : label;
+  return chordLabel(label, chordFor(currentKeymap(), command));
 }
 
 /**

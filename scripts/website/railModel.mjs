@@ -26,29 +26,50 @@ export function currentStep(tops, line) {
 }
 
 /**
+ * The first stop of the row the current one stands in. From a wide window two
+ * stops share a row — the same top, within a pixel — and are read together; a
+ * stop alone in its row begins it, and above the tour (`-1`) there is no row.
+ * @param {readonly number[]} tops each section's top, relative to the viewport
+ * @param {number} current the stop being read, as `currentStep` gives it
+ */
+export function rowStart(tops, current) {
+  const at = Math.floor(current);
+  if (!(at >= 0)) return -1;
+  let first = at;
+  while (first > 0 && Math.abs(tops[first - 1] - tops[at]) < 1) first -= 1;
+  return first;
+}
+
+/** Where the stops being read begin: `from` when it is a stop before `at`, else `at` itself. */
+const rowFrom = (from, at) => (from >= 0 && from < at ? Math.floor(from) : at);
+
+/**
  * Each chip's state: those before the current stop are done, the current one
- * runs, the rest wait their turn — and the last, the gate, is marked as
- * waiting on you until the reader reaches it, when it is the one being read.
- * Before the first stop (`-1`, the page's opening) nothing runs yet.
+ * runs — with the stops that share its row, from `from` — the rest wait their
+ * turn, and the last, the gate, is marked as waiting on you until the reader
+ * reaches it, when it is the one being read. Before the first stop (`-1`, the
+ * page's opening) nothing runs yet.
  * @returns {("pending" | "running" | "done" | "waiting")[]}
  */
-export function chipStates(count, current) {
+export function chipStates(count, current, from = current) {
   const n = Math.max(0, Math.floor(count));
   const at = Math.min(Math.floor(current), Math.max(0, n - 1));
+  const first = rowFrom(from, at);
   return Array.from({ length: n }, (_, i) => {
-    if (i === at) return "running";
+    if (i >= first && i <= at) return "running";
     if (i === n - 1) return "waiting";
     if (i < at) return "done";
     return "pending";
   });
 }
 
-/** The counter beside the rail: `3 of 12`, and nothing before the first stop. */
-export function counterWords(current, count) {
+/** The counter beside the rail: `3 of 12`, `7–8 of 12` for two stops read together, and nothing before the first stop. */
+export function counterWords(current, count, from = current) {
   const n = Math.max(1, Math.floor(count));
   if (Math.floor(current) < 0) return "";
   const at = Math.min(Math.floor(current), n - 1);
-  return `${at + 1} of ${n}`;
+  const first = rowFrom(from, at);
+  return first < at ? `${first + 1}–${at + 1} of ${n}` : `${at + 1} of ${n}`;
 }
 
 /** The slide in view: the track's scroll over a slide's width, rounded, held to the slides there are. */
@@ -68,6 +89,16 @@ export function nextSlide(at, count) {
 export function previousSlide(at, count) {
   const n = Math.max(1, Math.floor(count));
   return (((Math.floor(at) - 1) % n) + n) % n;
+}
+
+/**
+ * How many rows of a filtered list show: the whole count alone when all of
+ * them do (`100`), else `12 of 100` — held to the rows there are.
+ */
+export function shownWords(shown, total) {
+  const n = Math.max(0, Math.floor(total));
+  const at = Math.min(n, Math.max(0, Math.floor(shown)));
+  return at === n ? String(n) : `${at} of ${n}`;
 }
 
 /** How far through the page the reader is, 0 to 1 — the progress line on a narrow screen. */

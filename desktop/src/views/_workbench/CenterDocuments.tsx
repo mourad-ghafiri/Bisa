@@ -51,7 +51,7 @@ import { browserTabMenu, docTabMenu, terminalTabMenu } from "./tabMenuModel.mjs"
 import type { WorkbenchScope } from "../../router";
 import { editorKey, useDirtyEditors } from "./editorRegistry";
 import { usePendingReviewPaths } from "./reviewStore";
-import { leafStrip, mergedTabs, parseTabId, tabId, tabIn, tabLabel, tabTitle } from "./workbenchModel.mjs";
+import { canSplitDocs, leafStrip, mergedTabs, parseTabId, tabId, tabIn, tabLabel, tabTitle } from "./workbenchModel.mjs";
 import type { WorkbenchTab } from "./workbenchModel.mjs";
 import { t as tr } from "../../i18n/l10n.mjs";
 
@@ -335,7 +335,7 @@ export function CenterDocuments({
       others,
       right,
       saved,
-      canSplit: leaf.tabs.length >= 2,
+      canSplit: canSplitDocs(leaf.tabs.length),
       inRoot: t.kind === "file",
       onDisk: t.kind === "file" || t.kind === "loose",
       desktop: inDesktopShell() && (t.kind === "loose" || !!rootPath),
@@ -376,7 +376,8 @@ export function CenterDocuments({
   // The terminal's controls belong to the strip the terminals ride — the
   // first pane's; every other pane keeps its own split and close controls
   // while a terminal is on screen, so a document pane can still be closed.
-  const docControls = (leafId: string, canSplit: boolean, first: boolean) =>
+  // `held`: how many documents the pane holds — a split moves the active one beside the rest, so it needs two; a pane with none shows no split at all.
+  const docControls = (leafId: string, held: number, first: boolean) =>
     activeIsTerminal && first ? (
       <TerminalStripControls />
     ) : (
@@ -391,12 +392,16 @@ export function CenterDocuments({
             <ICON.pin size={12} aria-hidden />
           </StripControlButton>
         )}
-        <StripControlButton label={tr("workbench-center-documents-split-right")} title={tr("workbench-center-documents-split-right-active-document-moves-into")} disabled={!canSplit} onClick={() => onSplit("row", leafId)}>
-          <ICON.splitRight size={12} aria-hidden />
-        </StripControlButton>
-        <StripControlButton label={tr("workbench-center-documents-split-down")} title={tr("workbench-center-documents-split-down-active-document-moves-into")} disabled={!canSplit} onClick={() => onSplit("col", leafId)}>
-          <ICON.splitDown size={12} aria-hidden />
-        </StripControlButton>
+        {held > 0 && (
+          <>
+            <StripControlButton label={tr("workbench-center-documents-split-right")} title={tr("workbench-center-documents-split-right-active-document-moves-into")} disabled={!canSplitDocs(held)} disabledReason={tr("workbench-center-documents-split-takes-three")} onClick={() => onSplit("row", leafId)}>
+              <ICON.splitRight size={12} aria-hidden />
+            </StripControlButton>
+            <StripControlButton label={tr("workbench-center-documents-split-down")} title={tr("workbench-center-documents-split-down-active-document-moves-into")} disabled={!canSplitDocs(held)} disabledReason={tr("workbench-center-documents-split-takes-three")} onClick={() => onSplit("col", leafId)}>
+              <ICON.splitDown size={12} aria-hidden />
+            </StripControlButton>
+          </>
+        )}
         {manyPanes && (
           <StripControlButton label={tr("workbench-center-documents-close-pane")} title={tr("workbench-center-documents-close-pane-documents-move-next-door")} onClick={() => onClosePane(leafId)}>
             <ICON.close size={12} aria-hidden />
@@ -453,7 +458,7 @@ export function CenterDocuments({
           onReorder={reorder(leaf, true)}
           dragData={dragOf(leaf, strip)}
           menuFor={menuFor(leaf)}
-          trailing={docControls(leaf.id, leaf.tabs.length >= 2, true)}
+          trailing={docControls(leaf.id, leaf.tabs.length, true)}
         />
         <div className="min-h-0 flex-1">{bodyFor(leaf, true)}</div>
       </div>
@@ -499,7 +504,7 @@ export function CenterDocuments({
                   dragData={dragOf(leaf, strip)}
                   onDropForeign={takeTab(leaf.id)}
                   menuFor={menuFor(leaf)}
-                  trailing={docControls(leaf.id, leaf.tabs.length >= 2, first)}
+                  trailing={docControls(leaf.id, leaf.tabs.length, first)}
                 />
                 <div className="min-h-0 flex-1">{bodyFor(leaf, first)}</div>
               </DropZone>

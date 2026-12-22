@@ -43,6 +43,12 @@ export interface EditGate {
 export type StepResult = { ok: true; step: Step } | { ok: false; reason: string };
 
 export declare function toGraph(wf: Definition): Graph;
+/** A step's accessible name on the canvas: name, kind and, in a run, its state's word. */
+export declare function stepAria(step: Pick<Step, "id" | "name" | "kind">, state?: string | null): string;
+/** A flow's accessible name: the steps it joins by name, and its branch when it has one. */
+export declare function flowAria(names: ReadonlyMap<string, string>, edge: { from: string; to: string }, branch?: string | null): string;
+/** Whether the workflow is only its Start: a new one, with no next step yet. */
+export declare function onlyItsStart(wf: { steps?: readonly { kind: string }[] } | null | undefined): boolean;
 export declare function mayEdit(gate: EditGate | null | undefined, id?: string | null): boolean;
 export declare function relabelBranch(step: Step, from: string, to: string): StepResult;
 export declare function incoming(wf: Definition, id: string): { from: string; branch: string | null }[];

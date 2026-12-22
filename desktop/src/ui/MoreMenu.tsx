@@ -10,12 +10,13 @@ import { cn } from "./cn";
 import { ICON } from "./icons";
 import { Menu, type MenuItem } from "./Menu";
 
-export function MoreMenu({ label, items, className, vertical = false }: { label: string; items: MenuItem[]; className?: string; vertical?: boolean }) {
+export function MoreMenu({ label, items, className, vertical = false, tabStop = true }: { label: string; items: MenuItem[]; className?: string; vertical?: boolean; /** Whether Tab lands on it (`Menu`). */ tabStop?: boolean }) {
   const Glyph = vertical ? ICON.moreVertical : ICON.more;
   return (
     <Menu
       label={label}
       items={items}
+      tabStop={tabStop}
       trigger={
         <span className={cn("anim flex h-6 w-6 items-center justify-center rounded text-text-dim hover:bg-surface hover:text-text", className)}>
           <Glyph size={13} aria-hidden />

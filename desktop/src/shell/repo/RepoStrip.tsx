@@ -32,6 +32,7 @@ import { VERB } from "../../views/_work/gitWords.mjs";
 import { ReasonLine } from "../../views/_work/ReasonLine";
 import {
   commitBlockedReason,
+  commitStaysWords,
   defaultMessage,
   identityRefusal,
   menuVerbs,
@@ -211,6 +212,8 @@ export function RepoStrip({
   const verbs = menuVerbs(status, pulls);
   const nobody = nobodyToCommit(status);
   const blocked = commitBlockedReason(status, message.trim() === "" ? defaultMessage(undefined, subject) : message);
+  // Where a commit goes, for a folder that was never pushed: said in the open, where the person commits.
+  const stays = commitStaysWords(status);
   /**
    * An off verb stays selectable: choosing it says why, in a toast. A disabled
    * item is a reason nobody reads.
@@ -270,6 +273,7 @@ export function RepoStrip({
               if (e.key === "Escape") setComposing(false);
             }}
           />
+          {stays && <p className="text-2xs text-text-dim">{stays}</p>}
           {note && (
             <p className="text-2xs text-text-dim" role="status">
               {note}

@@ -2,11 +2,13 @@
  * The holder word alone — who a goal waits on — as a chip. One vocabulary
  * for Goals, the Inbox header, Teams and the omnibox, so "whose move is it"
  * reads the same everywhere. The word comes from the node (`Goal::holder` in
- * the core); this file only labels and tones it.
+ * the core); the model words and tones it (`holderChip`) — a goal nobody
+ * holds by how it ended: *Finished*, *Failed* with a glyph, *Closed* — and
+ * this file only draws it.
  */
-import { Chip, type Tone } from "../../ui";
+import { Chip, ICON, Tooltip, type Tone } from "../../ui";
 import type { Holder, RunStrip } from "../../types";
-import { HOLDER_LABEL, HOLDER_TONE, failureWords, finishedTone } from "./goalStripModel.mjs";
+import { failureWords, holderChip } from "./goalStripModel.mjs";
 
 const TONE: Record<string, Tone> = {
   warn: "warn",
@@ -17,16 +19,32 @@ const TONE: Record<string, Tone> = {
   danger: "danger",
 };
 
-function holderTone(holder: Holder, strip?: RunStrip | null): Tone {
-  const role = holder === "finished" ? finishedTone(strip ?? undefined) : HOLDER_TONE[holder];
-  return TONE[role] ?? "quiet";
-}
-
-export function HolderBadge({ holder, strip }: { holder: Holder; strip?: RunStrip | null }) {
-  return (
-    <Chip tone={holderTone(holder, strip)} title={holder === "finished" ? (failureWords(strip ?? undefined) ?? undefined) : undefined}>
+export function HolderBadge({
+  holder,
+  strip,
+  closed = false,
+  mode,
+}: {
+  holder: Holder;
+  strip?: RunStrip | null;
+  /** A person closed the goal: its last word, whatever its run came to. */
+  closed?: boolean;
+  /** The goal's mode, as its row carries it: a design nobody draws is the person's to design. */
+  mode?: string | null;
+}) {
+  const chip = holderChip(holder, strip, closed, mode);
+  const drawn = (
+    <Chip tone={TONE[chip.tone] ?? "quiet"} icon={chip.failed ? ICON.danger : undefined}>
       {/* A chip stands alone at the head of its row, so its word begins with a capital; the model keeps the word as it reads mid-sentence. */}
-      <span className="inline-block first-letter:uppercase">{HOLDER_LABEL[holder] ?? holder}</span>
+      <span className="inline-block first-letter:uppercase">{chip.label}</span>
     </Chip>
+  );
+  // Where a failed goal failed, in the kit's tooltip — the pointer's and the keyboard's, in the app's own look.
+  const why = chip.failed ? failureWords(strip ?? undefined) : null;
+  if (!why) return drawn;
+  return (
+    <Tooltip label={why}>
+      <span className="inline-flex">{drawn}</span>
+    </Tooltip>
   );
 }

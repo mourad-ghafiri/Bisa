@@ -14,6 +14,7 @@
 
 import { assigneeToWire, requireWire } from "./assigneeWire.mjs";
 import { isImplicitMember } from "../rosterModel.mjs";
+import { t } from "../../i18n/l10n.mjs";
 
 /** One value as the wire would carry it. */
 const said = (value) => JSON.stringify(value ?? null);
@@ -37,9 +38,14 @@ export function teamDraftOf(team) {
   };
 }
 
-/** Whether the dialog may save: a name, and no write on its way. @param {{name: string}} d @param {boolean} busy */
+/** Why the dialog may not save — the one thing a team needs, as the primary's reason — or `null`. @param {{name: string}} d @returns {string | null} */
+export function teamSaveBlock(d) {
+  return d.name.trim() === "" ? t("screens-teams-needs-name") : null;
+}
+
+/** Whether the dialog may save: a name (`teamSaveBlock`), and no write on its way. @param {{name: string}} d @param {boolean} busy */
 export function maySaveTeam(d, busy) {
-  return !busy && d.name.trim() !== "";
+  return !busy && teamSaveBlock(d) === null;
 }
 
 /** The fields a PATCH names, from a draft. */

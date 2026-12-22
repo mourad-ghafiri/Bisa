@@ -37,6 +37,17 @@ export function stripLine(status, now = Date.now() / 1000) {
 }
 
 /**
+ * Where a commit goes, said in the composer while the folder was never
+ * pushed: the repository is on this machine, and a commit leaves it only by
+ * a push. Nothing once an upstream exists — the arrows say the rest.
+ * @param {import("./repoStripModel.d.mts").RepoStatus} status
+ * @returns {string | null}
+ */
+export function commitStaysWords(status) {
+  return status.upstream === null ? t("notes-notes-git-commit-stays-here") : null;
+}
+
+/**
  * Why *Commit* is off, or null when it is on. The identity is the one reason
  * with a door; the others are facts about the moment.
  * @param {import("./repoStripModel.d.mts").RepoStatus} status

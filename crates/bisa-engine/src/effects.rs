@@ -1732,7 +1732,10 @@ fn release_workstreams(
             // in a task of its own: the scripts and the disk are awaited.
             // Nothing stands in the tree when it goes: a session still at
             // work in it — a worker being aborted by the very cancel that
-            // ends the run — is stopped and waited for first.
+            // ends the run — is stopped and waited for first, and so is the
+            // executor behind it, which captures the patch only once its
+            // session ended. A run that ends on its last result is ahead of
+            // that capture; the tree taken then was the work lost.
             let inner = Arc::clone(inner);
             tokio::spawn(crate::survive(
                 "closing a copy when its run ended",
@@ -1746,6 +1749,12 @@ fn release_workstreams(
                         inner.config.stop_deadline(),
                     )
                     .await;
+                    if let Some(item) = w.work_item {
+                        let deadline = inner.config.stop_deadline();
+                        if !crate::executor::await_over(&inner, item, deadline).await {
+                            tracing::warn!(workstream = %w.id, work_item = %item, "the item's executor did not end by the deadline; its copy goes with the run all the same");
+                        }
+                    }
                     if let Err(e) = crate::projects::close_workstream_with(
                         &inner,
                         w.id,

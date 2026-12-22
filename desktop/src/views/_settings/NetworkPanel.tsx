@@ -24,7 +24,7 @@ import { useEngineEvents } from "../../bus";
 import { refreshNetwork, useNetwork } from "../../shell/networkStore";
 import { useResolvedSettingsRead, useSettingsRegistry } from "../../shell/settingsStore";
 import type { NetworkCheck, ProxyMode, SettingDef } from "../../types";
-import { Button, Card, Chip, Dot, ErrorNote, Field, Pending, ReadLine, Section, SegmentedControl, TextInput, useToast } from "../../ui";
+import { Button, Card, Chip, Dot, ErrorNote, Field, Marked, Pending, ReadLine, Section, SegmentedControl, TextInput, ToneLine, useToast } from "../../ui";
 import { attempt, useAsync } from "../_work/useAsync";
 import { firstFailure, pendingRows, phaseOf, readWords } from "./loadModel.mjs";
 import {
@@ -250,7 +250,7 @@ function ProxyCard() {
           const def = field(key);
           if (!def) return null;
           return (
-            <Field key={key} label={def.label} hint={def.help}>
+            <Field key={key} label={def.label} hint={<Marked text={def.help} />}>
               <SettingControl def={def} value={values.get(key)?.value ?? ""} onChange={(v) => void write({ [key]: v })} disabled={false} />
             </Field>
           );
@@ -267,9 +267,9 @@ function ProxyCard() {
         {!status.data && status.error && <ErrorNote error={status.error} retry={status.reload} />}
         {inForce && <p className="max-w-measure text-2xs leading-relaxed text-text-dim">{inForce.sentence}</p>}
         {status.data?.problems.map((p) => (
-          <p key={p} className="text-2xs text-warn" role="alert">
+          <ToneLine key={p} tone="warn" role="alert">
             {p}
-          </p>
+          </ToneLine>
         ))}
       </div>
 

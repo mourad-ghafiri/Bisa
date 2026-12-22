@@ -13,7 +13,7 @@ import type { InputDef, Step } from "../../../types";
 import { Button, Checkbox, Chip, ErrorNote, Field, Labelled, TextArea, TextInput } from "../../../ui";
 import { AssigneePicker } from "../../_work/AssigneePicker";
 import { useAsync } from "../../_work/useAsync";
-import { TEMPLATE_HINT } from "../stepKinds.mjs";
+import { TEMPLATE_MARK } from "../stepKinds.mjs";
 import { WorkflowPicker } from "../WorkflowPicker";
 import { fixedWords, inputNames, toggleInput, withFixed } from "./assigneeRefModel.mjs";
 import { give, givenRows, leftOut, notAskedFor, onWorkflow } from "./spawnStepModel.mjs";
@@ -37,7 +37,7 @@ export function SpawnStepForm({ step, inputs, onChange, disabled }: { step: Spaw
   const missing = new Set(child.data ? leftOut(step, asked) : []);
   return (
     <div className="flex flex-col gap-3">
-      <Field label={t("workflow-run-workflow-dialog-statement")} hint={t("workflow-spawn-step-form-child-goal-s-own-words", { TEMPLATE_HINT })}>
+      <Field label={t("workflow-run-workflow-dialog-statement")} hint={t("workflow-spawn-step-form-child-goal-s-own-words", { mark: TEMPLATE_MARK })}>
         <TextArea rows={3} value={step.statement_template} disabled={disabled} onChange={(e) => set({ statement_template: e.target.value })} />
       </Field>
       <Field label={t("workflow-spawn-step-form-workflow")} hint={t("workflow-spawn-step-form-blank-hands-child-workflow-agent-parent")}>
@@ -50,7 +50,7 @@ export function SpawnStepForm({ step, inputs, onChange, disabled }: { step: Spaw
         />
       </Field>
       {workflow && (
-        <Labelled label={t("workflow-spawn-step-form-what-child-is-given")} hint={t("workflow-spawn-step-form-what-child-is-given-hint", { TEMPLATE_HINT })}>
+        <Labelled label={t("workflow-spawn-step-form-what-child-is-given")} hint={t("workflow-spawn-step-form-what-child-is-given-hint", { mark: TEMPLATE_MARK })}>
           <div className="flex flex-col gap-1.5">
             {child.error && <ErrorNote error={t("workflow-spawn-step-form-could-not-read-workflow", { why: child.error })} retry={child.reload} />}
             {child.data && rows.length === 0 && <p className="text-2xs text-text-dim">{t("workflow-inputs-form-workflow-takes-no-inputs")}</p>}
@@ -58,7 +58,7 @@ export function SpawnStepForm({ step, inputs, onChange, disabled }: { step: Spaw
               <div key={r.input} className="grid grid-cols-[minmax(6rem,auto)_1fr] items-center gap-2">
                 <span className="flex items-center gap-1 text-2xs">
                   <code className="font-mono">{r.input}</code>
-                  {r.required && <Chip tone="warn">{t("workflow-connector-step-form-required")}</Chip>}
+                  {r.required && <Chip tone="quiet">{t("workflow-connector-step-form-required")}</Chip>}
                 </span>
                 <TextInput
                   className="font-mono"

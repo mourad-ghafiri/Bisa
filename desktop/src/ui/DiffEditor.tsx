@@ -60,8 +60,9 @@ export interface DiffEditorProps {
 
 const ACTION_TONE = {
   default: "border-border text-text hover:bg-surface-2",
-  accent: "border-accent/40 bg-accent text-accent-contrast hover:opacity-90",
-  danger: "border-danger/40 text-danger hover:bg-danger-soft",
+  accent: "border-accent bg-accent text-accent-contrast hover:opacity-90",
+  // The plain edge, as the default wears: the danger is the ink's to say (a status colour never carries alpha).
+  danger: "border-border text-danger hover:bg-danger-soft",
 } as const;
 
 /**

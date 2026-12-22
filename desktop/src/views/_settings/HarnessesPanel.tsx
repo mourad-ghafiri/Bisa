@@ -6,10 +6,11 @@
  * no models and quietly stopping you from typing one.
  */
 
-import { api, openExternal } from "../../api";
+import { api } from "../../api";
 import type { HarnessRow, ModelInfo } from "../../types";
-import { Button, Card, Chip, Dot, EmptyState, ErrorNote, ICON, Pending, ReadLine, Section, Tooltip, copyText, harnessMark, useToast } from "../../ui";
-import { commandsFor, platformOf } from "../../shell/setupModel.mjs";
+import { Button, Card, Chip, Dot, EmptyState, ErrorNote, ICON, Pending, ReadLine, Section, Tooltip, harnessMark } from "../../ui";
+import { InstallHint } from "../../shell/InstallHint";
+import { platformOf } from "../../shell/setupModel.mjs";
 import { HarnessUsageLine, UsageToggle } from "../../shell/HarnessUsageLine";
 import { useAsync } from "../_work/useAsync";
 import { pendingRows, phase, readWords } from "./loadModel.mjs";
@@ -42,7 +43,7 @@ function Row({ h, models }: { h: HarnessRow; models: ModelInfo[] | null | undefi
   const guard = harnessGuardWords(h);
   const Mark = harnessMark(h.id);
   return (
-    <Card className={h.installed ? "" : "opacity-70"}>
+    <Card>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <Dot tone={h.installed ? "ok" : "neutral"} title={h.installed ? t("settings-harnesses-panel-is-installed") : t("settings-harnesses-panel-installed-2")} />
         <Mark size={14} tone="brand" aria-hidden className="shrink-0" />
@@ -88,37 +89,17 @@ function Row({ h, models }: { h: HarnessRow; models: ModelInfo[] | null | undefi
             <span className="text-2xs text-text-dim">{t("settings-harnesses-panel-more-models", { more: models.length - 6 })}</span>
           )}
         </div>
+      ) : h.install ? (
+        // How it is installed: the lines, the check and the sign-in the setup gate shows (16 — The setup gate).
+        <div className="mt-1.5">
+          <InstallHint hint={h.install} platform={platformOf(typeof navigator === "undefined" ? null : navigator)} />
+        </div>
       ) : (
-        <InstallWords h={h} />
+        // A preset or a custom descriptor carries a bare hint and no official lines; one with neither
+        // says so, with what to do — a row that only said *not installed* led nowhere.
+        <p className="mt-1.5 max-w-measure text-2xs leading-relaxed text-text-dim">{h.install_hint ?? t("settings-harnesses-panel-no-lines")}</p>
       )}
     </Card>
-  );
-}
-
-/**
- * How a missing harness is installed: this platform's official lines to
- * copy and the page they come from (16 — The setup gate), else the bare hint
- * a preset or a custom descriptor carries.
- */
-function InstallWords({ h }: { h: HarnessRow }) {
-  const toast = useToast();
-  const lines = commandsFor(h.install, platformOf(typeof navigator === "undefined" ? null : navigator));
-  if (!h.install) return h.install_hint ? <p className="mt-1.5 text-2xs text-text-dim">{h.install_hint}</p> : null;
-  return (
-    <div className="mt-1.5 flex flex-col gap-1">
-      {lines.map((c) => (
-        <div key={c} className="flex items-center gap-2">
-          <code className="min-w-0 flex-1 truncate font-mono text-2xs text-text-dim" title={c}>
-            {c}
-          </code>
-          <Button size="sm" variant="ghost" onClick={() => void copyText(c).then((ok) => (ok ? toast.ok(t("settings-harnesses-panel-copied")) : toast.error(t("settings-harnesses-panel-clipboard-refused"))))}>{t("settings-harnesses-panel-copy")}</Button>
-        </div>
-      ))}
-      <div>
-        <Button size="sm" variant="ghost" onClick={() => void openExternal(h.install!.url).catch(() => toast.error(t("settings-harnesses-panel-browser-did-open")))}>
-          <ICON.open size={11} aria-hidden />{t("settings-harnesses-panel-open-official-docs")}</Button>
-      </div>
-    </div>
   );
 }
 
@@ -151,19 +132,17 @@ export function HarnessesPanel() {
   return (
     <div className="flex flex-col gap-6">
       <ReadLine words={status} busy={probed.refreshing} onReload={reload} reloadLabel={t("settings-harnesses-panel-probe-again")} />
-      <Section
-        title={t("settings-harnesses-panel-available", { installed: installed.length })}
-        action={
-          <Button size="sm" variant="ghost" disabled={probed.refreshing} onClick={reload}>
-            {t("settings-harnesses-panel-probe-again")}
-          </Button>
-        }
-      >
-        <div className="flex flex-col gap-2">
-          {installed.map((h) => (
-            <Row key={h.id} h={h} models={data?.models[h.id]} />
-          ))}
-        </div>
+      {/* One *Check again*, the read line's above: the section said it a second time. */}
+      <Section title={t("settings-harnesses-panel-available", { installed: installed.length })}>
+        {installed.length === 0 ? (
+          <p className="max-w-measure text-2xs leading-relaxed text-text-dim">{t("settings-harnesses-panel-none-installed")}</p>
+        ) : (
+          <div className="flex flex-col gap-2">
+            {installed.map((h) => (
+              <Row key={h.id} h={h} models={data?.models[h.id]} />
+            ))}
+          </div>
+        )}
       </Section>
 
       {missing.length > 0 && (

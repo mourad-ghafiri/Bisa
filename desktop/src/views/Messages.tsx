@@ -15,7 +15,7 @@ import { placeOf, useViewState } from "../shell/viewMemoryStore";
 import { textValue } from "../shell/viewValuesModel.mjs";
 import { settingsSearch } from "./_settings/settingsLink.mjs";
 import { NEW_MESSAGE, onDoor } from "../shell/shortcuts";
-import { listUnread } from "../shell/workspaceLoadModel.mjs";
+import { unreadWords } from "../shell/workspaceLoadModel.mjs";
 import {
   AgentPicker,
   Avatar,
@@ -39,10 +39,11 @@ import { dmHead, dmLabel, filterDms, latestWords, sortDms } from "./_studio/chan
 import type { AgentDef, ChannelDef } from "../types";
 import { audiencePrincipals, planSummary } from "../types";
 import { Conversation, ConversationHeader } from "./_studio/Conversation";
+import { UnreadRoom } from "./_studio/UnreadRoom";
 import { useDirectMessageCandidates } from "./_studio/participants";
 import { attempt, useAsync } from "./_work/useAsync";
 import { readKey } from "./_work/keptReadsModel.mjs";
-import { mayDeleteChannel } from "./_studio/channelDraftModel.mjs";
+import { dmHeldWords, mayDeleteChannel } from "./_studio/channelDraftModel.mjs";
 import { DeleteChannelDialog } from "./Channels";
 import { useGonePlace } from "../shell/useGonePlace";
 import { useHarnessLabels } from "../shell/useHarnesses";
@@ -95,7 +96,7 @@ function NewMessageDialog({
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>{t("screens-channels-cancel")}</Button>
-          <Button variant="primary" disabled={!picked.length || busy} onClick={() => void start()}>
+          <Button variant="primary" disabled={!picked.length || busy} disabledReason={dmHeldWords(picked, busy) ?? undefined} onClick={() => void start()}>
             {busy ? t("screens-messages-opening") : t("screens-messages-message-count", { n: picked.length })}
           </Button>
         </>
@@ -138,6 +139,8 @@ const LIST_PLACE = placeOf({ name: "messages" });
  */
 function DmIndex({ onNew }: { onNew: () => void }) {
   const ws = useWorkspace();
+  /** Why the list is unknown, when it could not be read: the node's absence in the frame's one sentence, else this list's own. */
+  const unread = unreadWords(ws.degraded, ws.offline, "dms", t("screens-messages-could-not-read"));
   // The words typed are the page's memory: it comes back narrowed as it was left.
   const [search, setSearch] = useViewState(LIST_PLACE, "search", "", textValue);
   const entries = ws.dms;
@@ -150,8 +153,9 @@ function DmIndex({ onNew }: { onNew: () => void }) {
       <ScreenBar
         end={
           <>
-            <span className="tnum text-2xs text-text-dim">{t("screens-goals-words", { shown: shown.length, rows: entries.length })}</span>
-            {search.trim() !== "" && (
+            {/* No count of nothing; one *Clear filters* — the empty list's own, while it shows. */}
+            {entries.length > 0 && <span className="tnum text-2xs text-text-dim">{t("screens-goals-words", { shown: shown.length, rows: entries.length })}</span>}
+            {search.trim() !== "" && shown.length > 0 && (
               <Button size="sm" variant="ghost" onClick={() => setSearch("")}>{t("screens-agents-clear-filters")}</Button>
             )}
             <Button size="sm" variant="primary" onClick={onNew}>
@@ -169,14 +173,15 @@ function DmIndex({ onNew }: { onNew: () => void }) {
         {/* Unread is unknown, never empty: before the workspace answers, the shape of the list; a read that failed, the reason and a way to ask again — as on Goals. */}
         {!ws.ready ? (
           <SkeletonRows rows={4} />
-        ) : entries.length === 0 && listUnread(ws.degraded, ws.offline, "dms") ? (
-          <ErrorNote error={t("screens-messages-could-not-read")} retry={ws.refresh} />
+        ) : entries.length === 0 && unread !== null ? (
+          <ErrorNote error={unread} retry={ws.refresh} />
         ) : entries.length === 0 ? (
           <EmptyState
             icon={ICON.dm}
             title={t("screens-messages-no-direct-messages")}
             hint={t("screens-messages-message-teammate-one-agents-agent-answers")}
-            action={<Button variant="primary" onClick={onNew}>{t("screens-messages-new-message")}</Button>}
+            // A default button: the band above carries the screen's one primary, the same door.
+            action={<Button onClick={onNew}>{t("screens-messages-new-message")}</Button>}
           />
         ) : shown.length === 0 ? (
           <EmptyState
@@ -201,13 +206,14 @@ function DmIndex({ onNew }: { onNew: () => void }) {
                     <span className="flex min-w-0 items-center gap-2">
                       <span className={`truncate text-sm text-text ${unread > 0 ? "font-semibold" : "font-medium"}`}>{label}</span>
                       {agent && <span className="hidden shrink-0 text-2xs text-text-dim @md:inline">{agent.harness}</span>}
-                      {latest && <RelativeTime at={latest.at} className="tnum ml-auto shrink-0 text-2xs text-text-dim" />}
                     </span>
                     <span className="truncate text-2xs text-text-dim">{said ?? t("screens-messages-nothing-said-yet")}</span>
                   </span>
                   <span className="flex shrink-0 items-center gap-1.5">
                     {busy && <WorkingDot title={t("shell-sidebar-is-writing", { name: agent?.name ?? t("shell-sidebar-an-agent") })} />}
                     <CountBadge count={unread} tone="neutral" />
+                    {/* A column of its own: the time stands at one x on every row. */}
+                    <span className="w-9 shrink-0 text-right">{latest && <RelativeTime at={latest.at} />}</span>
                   </span>
                 </a>
               );
@@ -279,13 +285,7 @@ export default function Messages({ id }: { id?: string }) {
   }
 
   // A direct channel that could not be read is said, never drawn as one with nobody in it.
-  if (error && !channel) {
-    return (
-      <div className="p-6">
-        <ErrorNote error={error} retry={reload} />
-      </div>
-    );
-  }
+  if (error && !channel) return <UnreadRoom scope={id} error={error} retry={reload} />;
 
   if (loading && !channel) {
     return (

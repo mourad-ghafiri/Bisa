@@ -259,7 +259,7 @@ export function NewWorkstreamDialog({
         {git.error && <ErrorNote error={git.error} retry={git.reload} />}
         {!git.data && !git.error && <SkeletonRows rows={2} />}
         {git.data && !check.ok && (
-          <p className="rounded-control border border-warn/40 bg-warn-soft px-3 py-2 text-xs text-text">
+          <p className="rounded-control border border-border bg-warn-soft px-3 py-2 text-xs text-text">
             {check.remedy} {remedyLink}
           </p>
         )}

@@ -15,6 +15,7 @@ import {
   paneOfCommand,
   PANEL_PARAM,
   PANES,
+  agentPaneHint,
   isPane,
   paneForSelection,
   paneOf,
@@ -97,4 +98,9 @@ test("a chord's command names its pane: the shell shows what the model says", ()
   // The dispatch's arms are the model's commands, one each.
   const arms = [...shell.matchAll(/case "(designer_[a-z]+|toggle_designer_panel)":/g)].map((m) => m[1]);
   assert.deepEqual(arms.sort(), [...Object.values(PANE_COMMAND), PANEL_COMMAND].sort());
+});
+
+test("the Agent pane's hint: what the Workflow Agent does here — and, while a goal runs the workflow, that the designer is read-only", () => {
+  assert.equal(agentPaneHint(false), "The Workflow Agent answers here — no need to name it. Ask it to analyse, fix or finish this workflow: it validates and saves, and the canvas shows the change.");
+  assert.equal(agentPaneHint(true), "A goal is running this workflow, so the designer is read-only until that run finishes. The Workflow Agent still answers here: ask it to read or explain the workflow.");
 });

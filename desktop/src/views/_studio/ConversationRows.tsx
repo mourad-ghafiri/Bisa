@@ -13,11 +13,11 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 import { api } from "../../api";
 import { useWorkspace } from "../../shell/useWorkspaceData";
-import { Button, Dialog, EmptyState, ICON, Menu, TextInput, cn, useToast } from "../../ui";
+import { Button, ConfirmDialog, Dialog, EmptyState, ICON, Menu, TextInput, Tooltip, WorkingDot, cn, useToast } from "../../ui";
 import type { MenuItem } from "../../ui";
 import type { ConversationView } from "../../types";
 import { attempt, useAsync } from "../_work/useAsync";
-import { originWords, rowWords } from "./conversationsModel.mjs";
+import { deleteAsk, originWords, rowWords } from "./conversationsModel.mjs";
 import { t } from "../../i18n/l10n.mjs";
 
 /** The names an origin is said with, from what the workspace store holds and the workflow library. */
@@ -88,10 +88,49 @@ function RenameDialog({ row, onClose, onDone }: { row: ConversationView; onClose
   );
 }
 
+/**
+ * What an archived conversation's thread says in place of taking a message:
+ * that it is read, not continued, with the way back beside the words —
+ * `null` for a live one. One rule for every surface that draws a
+ * conversation's thread (the screen's, the IDE's pane, the Agent mode).
+ */
+export function useArchivedDoor(row: Pick<ConversationView, "id" | "archived"> | null | undefined, onChanged?: () => void): { note: string; door: { label: string; onClick: () => void } } | null {
+  const toast = useToast();
+  if (!row?.archived) return null;
+  return {
+    note: t("studio-conversation-thread-conversation-archived-take-back-out-continue"),
+    door: {
+      label: t("studio-conversation-rows-take-back-out"),
+      onClick: () =>
+        void attempt(
+          () => api.patchConversation(row.id, { archived: false }),
+          toast.error,
+          () => {
+            toast.ok(t("studio-conversation-rows-back-among-live-conversations"));
+            onChanged?.();
+          },
+        ),
+    },
+  };
+}
+
 /** The verbs a conversation's record takes, for a row's menu or a header's. */
 export function useConversationVerbs(onChanged?: (what: "renamed" | "archived" | "deleted") => void) {
   const toast = useToast();
   const [renaming, setRenaming] = useState<ConversationView | null>(null);
+  // The record, its log and its rows go together and nothing brings them
+  // back: the menu's verb opens the ask, the ask's own button tells the node.
+  const [deleting, setDeleting] = useState<ConversationView | null>(null);
+  const remove = (row: ConversationView) =>
+    void attempt(
+      () => api.deleteConversation(row.id),
+      toast.error,
+      () => {
+        toast.ok(t("studio-conversation-rows-deleted-messages"));
+        onChanged?.("deleted");
+      },
+    );
+  const ask = deleting ? deleteAsk(deleting) : null;
   const items = (row: ConversationView): MenuItem[] => [
     { label: row.title ? t("studio-conversation-rows-rename") : t("studio-conversation-rows-name"), icon: ICON.edit, onSelect: () => setRenaming(row) },
     {
@@ -112,27 +151,34 @@ export function useConversationVerbs(onChanged?: (what: "renamed" | "archived" |
       icon: ICON.delete,
       danger: true,
       separatorBefore: true,
-      onSelect: () =>
-        void attempt(
-          () => api.deleteConversation(row.id),
-          toast.error,
-          () => {
-            toast.ok(t("studio-conversation-rows-deleted-messages"));
-            onChanged?.("deleted");
-          },
-        ),
+      onSelect: () => setDeleting(row),
     },
   ];
-  const dialog: ReactNode = renaming ? (
-    <RenameDialog
-      row={renaming}
-      onClose={() => setRenaming(null)}
-      onDone={() => {
-        toast.ok(t("studio-conversation-rows-named"));
-        onChanged?.("renamed");
-      }}
-    />
-  ) : null;
+  const dialog: ReactNode = (
+    <>
+      {renaming && (
+        <RenameDialog
+          row={renaming}
+          onClose={() => setRenaming(null)}
+          onDone={() => {
+            toast.ok(t("studio-conversation-rows-named"));
+            onChanged?.("renamed");
+          }}
+        />
+      )}
+      {deleting && ask && (
+        <ConfirmDialog
+          open
+          onClose={() => setDeleting(null)}
+          onConfirm={() => remove(deleting)}
+          title={ask.title}
+          body={ask.body}
+          confirmLabel={t("studio-conversation-rows-delete-confirm")}
+          danger
+        />
+      )}
+    </>
+  );
   return { items, dialog };
 }
 
@@ -167,11 +213,12 @@ export function ConversationRows({
           const busy = (ws.working[row.id] ?? []).length > 0;
           return (
             <li key={row.id} className="group flex items-stretch">
+              {/* The whole name and what it is about, for a row cut short: a tip the keyboard shows too. */}
+              <Tooltip label={`${w.title} — ${originWords(row.origin, names)}`}>
               <button
                 type="button"
                 aria-current={active ? "true" : undefined}
                 onClick={() => onSelect(row)}
-                title={`${w.title} — ${originWords(row.origin, names)}`}
                 className={cn(
                   "anim flex min-w-0 flex-1 flex-col gap-0.5 rounded-control px-2 text-left hover:bg-surface-2",
                   dense ? "py-1" : "py-1.5",
@@ -181,8 +228,13 @@ export function ConversationRows({
               >
                 <span className="flex min-w-0 items-center gap-1.5">
                   <span className={cn("min-w-0 truncate text-xs", active ? "font-semibold text-text" : "text-text")}>{w.title}</span>
-                  {busy && <span className="inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-accent" title={t("studio-conversation-rows-agent-writing-here")} />}
-                  <span className="ml-auto shrink-0 text-2xs tnum text-text-dim">{row.message_count}</span>
+                  {/* The one mark for an agent at work, as the sidebar and the channels draw it. */}
+                  {busy && <WorkingDot title={t("studio-conversation-rows-agent-writing-here")} />}
+                  {/* The number is the count's sign; its words are for whoever hears the row. */}
+                  <span className="ml-auto shrink-0 text-2xs tnum text-text-dim">
+                    <span aria-hidden>{row.message_count}</span>
+                    <span className="sr-only">{w.count}</span>
+                  </span>
                 </span>
                 {!dense && (
                   <span className="flex min-w-0 items-center gap-1 text-2xs text-text-dim">
@@ -192,6 +244,7 @@ export function ConversationRows({
                   </span>
                 )}
               </button>
+              </Tooltip>
               <Menu
                 label={t("studio-conversation-rows-conversation-actions")}
                 items={verbs.items(row)}

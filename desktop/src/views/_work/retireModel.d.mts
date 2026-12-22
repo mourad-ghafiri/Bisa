@@ -85,6 +85,7 @@ export declare function historyLine(preview: RetirePreview, choices: RetireChoic
 export declare function stopsLine(counts: TerminationCounts): string | null;
 export declare function retireSections(kind: RetireKind, preview: RetirePreview, choices: RetireChoices, terminated: TerminationCounts): RetireSection[];
 export declare function confirmWords(kind: RetireKind, choices: RetireChoices, preview: RetirePreview): string;
-export declare function destroys(choices: RetireChoices): boolean;
+/** Whether the plan cannot be taken back: it deletes, or it cancels a run that is going. */
+export declare function destroys(choices: RetireChoices, preview?: Pick<RetirePreview, "run" | "runs"> | null): boolean;
 export declare function planOf(kind: "goal", choices: RetireChoices): { goal: ThingFate; projects: ProjectsFate; tree: boolean };
 export declare function planOf(kind: "workflow", choices: RetireChoices): { workflow: ThingFate; projects: ProjectsFate; tree: boolean };

@@ -26,6 +26,11 @@ export function keyLabel(combo: string): string {
     : parts.map((p) => p.replace("Mod", "Ctrl")).join("+");
 }
 
+/** A label with its chord, as a tip says it — *Next change (⌥→)*; the label alone when the act has no chord. */
+export function chordLabel(label: string, combo: string | null | undefined): string {
+  return combo ? `${label} (${keyLabel(combo)})` : label;
+}
+
 export function KeyHint({ combo, className = "" }: { combo: string; className?: string }) {
   return (
     <kbd

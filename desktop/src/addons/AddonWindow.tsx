@@ -24,14 +24,14 @@ import { t } from "../i18n/l10n.mjs";
 import { prefersReducedMotion } from "../shell/motion";
 import type { SlotState } from "../shell/layerSlots";
 import type { Addon } from "../types";
-import { ErrorNote, ICON, cn, dockBox, placementOf, useDockDrag, useDockViewport } from "../ui";
+import { ErrorNote, ICON, Tooltip, cn, dockBox, placementOf, useDockDrag, useDockViewport } from "../ui";
 import type { Placement } from "../ui";
 import { useAddonBridge } from "./addonBridge";
 import type { AddonBridgeHandlers, AddonLoad, AddonSummary } from "./addonBridge";
 import { useAddonMediaHost } from "./addonMediaHost";
 import type { AddonEvent } from "./addonBridgeModel.mjs";
 import { barTitle, entryOf, frameKeyOf, manifestWindow, notStartedWords } from "./addonsModel.mjs";
-import { BAR_HEIGHT, clampSize, hiddenByLayer, keyStep, placementAfterResize, sizeBounds, sizeFrom, sameSize } from "./addonWindowModel.mjs";
+import { BAR_HEIGHT, boxHeight, clampSize, hiddenByLayer, keyStep, placementAfterResize, sizeBounds, sizeFrom, sameSize } from "./addonWindowModel.mjs";
 import { useBrowserClear, useBrowserCutsAround } from "../shell/browserClear";
 import type { Size } from "./addonWindowModel.mjs";
 import { moveAddon, raiseAddon, resizeAddon, setAddonHidden, useAddons, windowOf } from "./addonsStore";
@@ -41,7 +41,7 @@ const LAYER_FLOOR = 30;
 
 export function AddonWindow({
   addon,
-  slot,
+  first,
   slots,
   layerVisible,
   shielded,
@@ -53,8 +53,8 @@ export function AddonWindow({
   level,
 }: {
   addon: Addon;
-  /** Its place among every installed addon, for where it first opens — steady while others show or hide. */
-  slot: number;
+  /** Where it opens before anyone placed it: beside the other windows of its corner, on nobody (`firstPlaces`). */
+  first: Placement;
   /** The native layers' boxes: a window under a browser tab hides. */
   slots: readonly SlotState[];
   /** The layer itself shows. */
@@ -83,13 +83,13 @@ export function AddonWindow({
   const bounds = useMemo(() => sizeBounds(w, seed), [w, seed]);
   // Keyed on the facts above, not the `addon` object: a re-read of the list must not move the window.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const pref = useMemo(() => windowOf(addon, slot, seed), [addon.id, slot, seed.width, seed.height, seed.top, windowsVersion]);
+  const pref = useMemo(() => windowOf(addon, first, seed), [addon.id, first.h, first.x, first.v, first.y, seed.width, seed.height, seed.top, windowsVersion]);
   const [size, setSize] = useState<Size>(pref.size);
   useEffect(() => setSize(pref.size), [pref.size]);
   const [dock, setDock] = useState<Placement>(pref.dock);
   useEffect(() => setDock(pref.dock), [pref.dock]);
 
-  const total = { width: size.width, height: size.height + (w.frame === "none" ? 0 : BAR_HEIGHT) };
+  const total = { width: size.width, height: boxHeight(size.height, w.frame) };
   const viewport = useDockViewport(total);
   const box = dockBox(dock, viewport);
   // A drag moves the box on every pointer move and is written once, when it
@@ -246,6 +246,8 @@ export function AddonWindow({
   sendRef.current = sendEvent;
 
   const still = prefersReducedMotion();
+  // A glyph's name is a tooltip — the keyboard reaches it, a native title it never sees — and it stands by while a gesture runs.
+  const tips = !drag.dragging && !isResizing;
   // A title is the page's that named it: a page loaded afresh has named nothing yet.
   useEffect(() => setTitle(null), [frameKey]);
   const name = barTitle(addon, title);
@@ -272,46 +274,53 @@ export function AddonWindow({
       )}
     >
       {w.frame === "none" ? (
-        // No bar: a grip that appears when the pointer is near.
-        <button
-          type="button"
-          aria-label={t("addons-addon-window-move", { name })}
-          title={t("addons-addon-window-move", { name })}
-          onPointerDown={drag.onPointerDown}
-          onKeyDown={onMoveKey}
-          className="absolute left-1/2 top-0 z-10 -translate-x-1/2 cursor-grab rounded-b-control bg-surface-2/80 px-2 py-px text-text-dim opacity-0 group-hover:opacity-100 focus-visible:opacity-100 active:cursor-grabbing"
-        >
-          <ICON.grip size={12} aria-hidden />
-        </button>
+        // No bar: a grip that appears when the pointer is near — 24 px tall, so it can be hit (WCAG 2.5.8).
+        <Tooltip label={t("addons-addon-window-move", { name })} side="bottom" active={tips}>
+          <button
+            type="button"
+            aria-label={t("addons-addon-window-move", { name })}
+            data-addon-chrome=""
+            onPointerDown={drag.onPointerDown}
+            onKeyDown={onMoveKey}
+            className="absolute left-1/2 top-0 z-10 flex h-6 min-w-7 -translate-x-1/2 cursor-grab items-center justify-center rounded-b-control bg-surface-2 px-2 text-text-dim opacity-0 group-hover:opacity-100 focus-visible:opacity-100 active:cursor-grabbing"
+          >
+            <ICON.grip size={12} aria-hidden />
+          </button>
+        </Tooltip>
       ) : (
         <div
           style={{ height: BAR_HEIGHT }}
           onPointerDown={drag.onPointerDown}
-          className="flex shrink-0 cursor-grab items-center gap-1 border-b border-hairline bg-surface-2 pl-1.5 pr-0.5 text-2xs text-text-dim active:cursor-grabbing"
+          className="flex shrink-0 cursor-grab items-center gap-1 border-b border-hairline bg-surface-2 px-0.5 text-2xs text-text-dim active:cursor-grabbing"
         >
           {/* The grip is the bar's handle for the keyboard: arrows move the window; the pointer drags the whole bar. */}
-          <button
-            type="button"
-            aria-label={t("addons-addon-window-move", { name })}
-            title={t("addons-addon-window-move", { name })}
-            onKeyDown={onMoveKey}
-            className="flex h-5 w-4 shrink-0 cursor-grab items-center justify-center rounded-control focus-visible:text-text active:cursor-grabbing"
-          >
-            <ICON.grip size={12} aria-hidden />
-          </button>
-          {/* content, never translated */}
-          <span className="min-w-0 flex-1 truncate font-medium text-text">{name}</span>
-          {w.closable && (
+          <Tooltip label={t("addons-addon-window-move", { name })} active={tips}>
             <button
               type="button"
-              aria-label={t("addons-addon-window-close", { name })}
-              title={t("addons-addon-window-close", { name })}
-              onPointerDown={(e) => e.stopPropagation()}
-              onClick={() => setAddonHidden(addon.id, true)}
-              className="anim flex h-5 w-5 items-center justify-center rounded-control hover:bg-selected hover:text-text"
+              aria-label={t("addons-addon-window-move", { name })}
+              data-addon-chrome=""
+              onKeyDown={onMoveKey}
+              className="flex h-6 w-6 shrink-0 cursor-grab items-center justify-center rounded-control focus-visible:text-text active:cursor-grabbing"
             >
-              <ICON.close size={11} aria-hidden />
+              <ICON.grip size={12} aria-hidden />
             </button>
+          </Tooltip>
+          {/* content, never translated */}
+          <span className="min-w-0 flex-1 truncate font-medium text-text">{name}</span>
+          {/* Put away, in the footer's words: the × ends nothing for good, and the footer's read-out brings the window back. */}
+          {w.closable && (
+            <Tooltip label={t("addons-addon-window-close", { name })} active={tips}>
+              <button
+                type="button"
+                aria-label={t("addons-addon-window-close", { name })}
+                data-addon-chrome=""
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={() => setAddonHidden(addon.id, true)}
+                className="anim flex h-6 w-6 shrink-0 items-center justify-center rounded-control hover:bg-selected hover:text-text"
+              >
+                <ICON.close size={12} aria-hidden />
+              </button>
+            </Tooltip>
           )}
         </div>
       )}
@@ -338,20 +347,23 @@ export function AddonWindow({
         )}
         {/* The shield: while anything in the layer is dragged or resized, no frame takes the pointer. */}
         {shielded && <div aria-hidden className="absolute inset-0" />}
+        {/* The corner: a 24 px hit box whose mark is drawn at rest — a handle nobody sees is found by accident. */}
         {w.resizable && (
-          <button
-            type="button"
-            aria-label={t("addons-addon-window-resize", { name })}
-            title={t("addons-addon-window-resize", { name })}
-            onPointerDown={onResizeDown}
-            onPointerMove={onResizeMove}
-            onPointerUp={onResizeUp}
-            onPointerCancel={onResizeUp}
-            onKeyDown={onResizeKey}
-            className="absolute bottom-0 right-0 h-3 w-3 cursor-nwse-resize touch-none opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
-          >
-            <span aria-hidden className="absolute bottom-0.5 right-0.5 h-1.5 w-1.5 rounded-sm border-b border-r border-text-dim" />
-          </button>
+          <Tooltip label={t("addons-addon-window-resize", { name })} side="left" active={tips}>
+            <button
+              type="button"
+              aria-label={t("addons-addon-window-resize", { name })}
+              data-addon-chrome=""
+              onPointerDown={onResizeDown}
+              onPointerMove={onResizeMove}
+              onPointerUp={onResizeUp}
+              onPointerCancel={onResizeUp}
+              onKeyDown={onResizeKey}
+              className="absolute bottom-0 right-0 h-6 w-6 cursor-nwse-resize touch-none"
+            >
+              <span aria-hidden className="absolute bottom-1 right-1 h-2 w-2 rounded-sm border-b-2 border-r-2 border-text-dim" />
+            </button>
+          </Tooltip>
         )}
       </div>
     </div>,

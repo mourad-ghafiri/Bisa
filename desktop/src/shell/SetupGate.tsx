@@ -17,61 +17,56 @@
  * *Check again*, when the node comes back, and every twenty seconds while
  * something is missing or the checks could not be read (`useReadiness.ts`).
  *
- * One primary in the dialog: the first missing check's first fix — the next
- * thing to do. Every other fix is a default button; the checks are groups
- * inside the panel, never bordered cards inside a bordered card.
+ * The dialog is what to do next (`setupModel.gateRows`): a check that can be
+ * acted on is a card — what is wrong, how it is installed, its fixes, its
+ * door; a ready check, and an agent's check that waits on a harness nobody
+ * has installed yet, is one line. One primary (`gatePrimary`): the first
+ * card's first fix, or *Check again* in the foot when that card's thing is
+ * installed outside the app. Every other fix is a default button; the cards
+ * are groups inside the panel, never bordered cards inside a bordered card.
+ *
+ * The banner is a row of the frame (`App.tsx` mounts the gate under the top
+ * bar): a box after the frame would be laid out below the window.
  */
 
 import * as A from "@radix-ui/react-alert-dialog";
-import { useState } from "react";
-import { api, openExternal } from "../api";
+import { useRef, useState } from "react";
+import { api } from "../api";
 import { navigate } from "../router";
-import type { InstallHint, Readiness, ReadinessCheck, ReadinessFix } from "../types";
-import { Button, Chip, ErrorNote, ICON, copyText, useToast } from "../ui";
+import type { Readiness, ReadinessFix } from "../types";
+import { Button, Chip, ErrorNote, ICON, useToast } from "../ui";
 import { errorFields, log } from "../log";
-import { BODY, HEADER, OVERLAY, PANEL } from "../ui/dialogLayout.mjs";
+import { BODY, FOOTER, HEADER, OVERLAY, PANEL } from "../ui/dialogLayout.mjs";
 import { useSurface } from "../ui/openSurfaces";
-import { bannerWords, checkWords, commandsFor, doorLabel, doorTarget, fixBody, gateMode, offeredFixes, platformOf, progressWords } from "./setupModel.mjs";
+import { Coded, InstallHint } from "./InstallHint";
+import { homeRoute } from "./navOrderStore";
+import { bannerWords, doorLabel, doorTarget, fixBody, gateMode, gatePrimary, gateRows, offeredFixes, otherHarnessWords, platformOf, progressWords, rereadWords, setupHome, type GateRow } from "./setupModel.mjs";
 import { useReadiness } from "./useReadiness";
 import { t } from "../i18n/l10n.mjs";
-import { rich } from "../i18n/rich";
 
-/** One official install line, with a Copy button. */
-function CommandLine({ command }: { command: string }) {
-  const toast = useToast();
+/** A check with nothing to do about it right now: ready, or waiting on a harness. One line, and no door. */
+function CheckLine({ row }: { row: GateRow }) {
+  const { check, words } = row;
+  const Glyph = ICON[words.icon];
   return (
-    <div className="flex items-center gap-2 rounded-control bg-surface-2/50 py-1 pl-2.5 pr-1">
-      <code className="min-w-0 flex-1 truncate font-mono text-2xs text-text" title={command}>
-        {command}
-      </code>
-      <Button size="sm" variant="ghost" onClick={() => void copyText(command).then((ok) => (ok ? toast.ok(t("shell-setup-gate-copied")) : toast.error(t("shell-setup-gate-clipboard-refused"))))}>
-        <ICON.copy size={11} aria-hidden />{t("shell-setup-gate-copy")}</Button>
-    </div>
+    <section aria-label={check.title} className="flex min-w-0 items-center gap-2 px-3">
+      <Glyph size={14} aria-hidden className="shrink-0 text-text-dim" />
+      <span className="shrink-0 text-sm font-medium text-text">{check.title}</span>
+      <Chip tone={words.tone}>{words.word}</Chip>
+      {/* What a ready check found; a held one's advice could not be followed yet, so it is not said. */}
+      {!row.held && (
+        <span className="min-w-0 truncate text-2xs text-text-dim">
+          <Coded text={check.detail} />
+        </span>
+      )}
+    </section>
   );
 }
 
-/** How to install one thing: this platform's lines, the check, the sign-in, the official page. */
-function Hint({ hint, platform }: { hint: InstallHint; platform: string }) {
-  const toast = useToast();
-  return (
-    <div className="flex flex-col gap-1.5">
-      {commandsFor(hint, platform).map((c) => (
-        <CommandLine key={c} command={c} />
-      ))}
-      {hint.verify && <p className="text-2xs leading-relaxed text-text-dim">{rich("shell-setup-gate-then-check-landed", { verify: <code className="font-mono">{hint.verify}</code> })}</p>}
-      {hint.sign_in && <p className="text-2xs leading-relaxed text-text-dim">{t("shell-setup-gate-sign", { sign_in: hint.sign_in })}</p>}
-      <div>
-        <Button size="sm" variant="ghost" onClick={() => void openExternal(hint.url).catch(() => toast.error(t("shell-setup-gate-browser-did-open")))}>
-          <ICON.open size={11} aria-hidden />{t("shell-setup-gate-open-official-docs")}</Button>
-      </div>
-    </div>
-  );
-}
-
-function CheckCard({ check, platform, first, onFixed }: { check: ReadinessCheck; platform: string; /** The first missing check: its first fix is the dialog's one primary. */ first: boolean; onFixed: () => void }) {
+function CheckCard({ row, platform, first, onFixed }: { row: GateRow; platform: string; /** The dialog's one primary is this card's first fix. */ first: boolean; onFixed: () => void }) {
   const toast = useToast();
   const [busy, setBusy] = useState<string | null>(null);
-  const words = checkWords(check);
+  const { check, words } = row;
   const Glyph = ICON[words.icon];
   const door = doorTarget(check.door);
   const fixes = offeredFixes(check);
@@ -100,79 +95,117 @@ function CheckCard({ check, platform, first, onFixed }: { check: ReadinessCheck;
           <span className="text-sm font-medium text-text">{check.title}</span>
           <Chip tone={words.tone}>{words.word}</Chip>
         </div>
-        <p className="max-w-measure text-2xs leading-relaxed text-text-dim">{check.detail}</p>
+        <p className="max-w-measure text-2xs leading-relaxed text-text-dim">
+          <Coded text={check.detail} />
+        </p>
       </div>
-      {check.state !== "ready" && (
-        <>
-          {check.hint && <Hint hint={check.hint} platform={platform} />}
-          {fixes.length > 0 && (
-            <div className="flex flex-wrap gap-2">
-              {fixes.map((f, i) => (
-                <Button key={f.label} size="sm" variant={first && i === 0 ? "primary" : "default"} disabled={busy !== null} onClick={() => void fix(f)}>
-                  {busy === f.label ? "…" : f.label}
-                </Button>
-              ))}
-            </div>
-          )}
-          {door && (
-            <div>
-              <Button size="sm" variant="default" onClick={() => navigate(door.route, door.search)}>
-                {doorLabel(check.door)}
-              </Button>
-            </div>
-          )}
-        </>
+      {check.hint && <InstallHint hint={check.hint} platform={platform} />}
+      {/* The lines are one harness's; any other will do, and its lines are behind the door below. */}
+      {otherHarnessWords(check) && <p className="max-w-measure text-2xs leading-relaxed text-text-dim">{otherHarnessWords(check)}</p>}
+      {fixes.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {fixes.map((f, i) => (
+            <Button key={f.label} size="sm" variant={first && i === 0 ? "primary" : "default"} disabled={busy !== null} onClick={() => void fix(f)}>
+              {busy === f.label ? "…" : f.label}
+            </Button>
+          ))}
+        </div>
+      )}
+      {door && (
+        <div>
+          <Button size="sm" variant="default" onClick={() => navigate(door.route, door.search)}>
+            {doorLabel(check.door)}
+          </Button>
+        </div>
       )}
     </section>
   );
 }
 
-/** The docked line over Settings and Agents while something is missing. */
+/**
+ * The docked line over Settings and Agents while something is missing: a row
+ * of the frame under the top bar, in the kit's warn roles (`ui/Note.tsx`: the
+ * wash, the plain edge, `text` ink — a status colour never carries alpha).
+ */
 function Banner({ readiness, checking, onCheck }: { readiness: Readiness; checking: boolean; onCheck: () => void }) {
   return (
-    <div role="status" className="flex items-center gap-2 border-b border-warn/40 bg-warn-soft/30 px-3 py-1.5 text-2xs text-text">
+    <div role="status" className="flex shrink-0 items-center gap-2 border-b border-border bg-warn-soft px-3 py-1.5 text-2xs text-text">
       <ICON.warn size={12} aria-hidden className="shrink-0 text-warn" />
-      <span className="font-semibold">{t("shell-setup-gate-setup-incomplete")}</span>
-      <span className="text-text-dim">{bannerWords(readiness)}</span>
-      <span className="ml-auto flex items-center gap-1">
-        <Button size="sm" variant="ghost" disabled={checking} onClick={onCheck}>
+      <span className="shrink-0 font-semibold">{t("shell-setup-gate-setup-incomplete")}</span>
+      <span className="min-w-0 truncate">{bannerWords(readiness)}</span>
+      <span className="ml-auto flex shrink-0 items-center gap-1">
+        <Button size="sm" variant="ghost" className="text-text" disabled={checking} onClick={onCheck}>
           {checking ? t("shell-node-overlay-checking") : t("shell-setup-gate-check-again")}
         </Button>
-        <Button size="sm" variant="default" onClick={() => navigate({ name: "pulse" })}>{t("shell-setup-gate-back-setup")}</Button>
+        <Button size="sm" variant="default" onClick={() => navigate(setupHome(homeRoute()))}>
+          {t("shell-setup-gate-back-setup")}
+        </Button>
       </span>
     </div>
   );
 }
 
+/**
+ * Where the keyboard lands when the gate opens: the foot's "Check again" —
+ * the one control here that writes nothing — or the panel itself while a
+ * check is in flight and that button cannot take focus. An alert dialog hands
+ * its first focus to its Cancel, and the gate has none (nobody dismisses it):
+ * left alone, nothing inside it was focused and Tab walked the page it covers.
+ */
+function takeFocus(panel: HTMLElement | null) {
+  const again = panel?.querySelector<HTMLButtonElement>("footer button:not(:disabled)");
+  (again ?? panel)?.focus({ preventScroll: true });
+}
+
 export function SetupGate({ screen }: { screen: string }) {
   const { readiness, error, checking, check } = useReadiness();
+  const panel = useRef<HTMLDivElement>(null);
   const mode = gateMode({ ready: readiness?.ready, screen });
   useSurface(mode === "modal");
   const platform = platformOf(typeof navigator === "undefined" ? null : navigator);
   if (mode === "none" || !readiness) return null;
   if (mode === "banner") return <Banner readiness={readiness} checking={checking} onCheck={check} />;
-  const firstMissing = readiness.checks.find((c) => c.state !== "ready")?.id ?? null;
+  const primary = gatePrimary(readiness);
   return (
     <A.Root open>
       <A.Portal>
         <A.Overlay className={OVERLAY} />
-        <A.Content data-pane className={`${PANEL} max-w-2xl`} aria-modal onEscapeKeyDown={(e) => e.preventDefault()}>
+        <A.Content
+          ref={panel}
+          tabIndex={-1}
+          data-pane
+          className={`${PANEL} max-w-2xl`}
+          aria-modal
+          onEscapeKeyDown={(e) => e.preventDefault()}
+          onOpenAutoFocus={(e) => {
+            e.preventDefault();
+            takeFocus(panel.current);
+          }}
+        >
           <header className={`${HEADER} flex items-center gap-2`}>
             <A.Title className="text-base font-semibold">{t("shell-setup-gate-before-start")}</A.Title>
             <Chip tone="warn">{progressWords(readiness)}</Chip>
-            <Button size="sm" variant="ghost" className="ml-auto" disabled={checking} onClick={check}>
+          </header>
+          <div className={`${BODY} flex flex-col gap-3`}>
+            {/* What the gate is scrolls with the checks: pinned above them it took the room they need in a short window. */}
+            <A.Description asChild>
+              <p className="max-w-measure text-xs leading-relaxed text-text-dim">{t("shell-setup-gate-platform-needs-git-one-coding-harness")}</p>
+            </A.Description>
+            {error && <ErrorNote error={error} retry={check} />}
+            {gateRows(readiness).map((row) =>
+              row.draw === "card" ? (
+                <CheckCard key={row.check.id} row={row} platform={platform} first={primary.kind === "fix" && primary.check === row.check.id} onFixed={check} />
+              ) : (
+                <CheckLine key={row.check.id} row={row} />
+              ),
+            )}
+          </div>
+          <footer className={`${FOOTER} items-center`}>
+            <p className="mr-auto min-w-0 text-2xs leading-relaxed text-text-dim">{rereadWords()}</p>
+            <Button variant={primary.kind === "check" ? "primary" : "default"} disabled={checking} onClick={check}>
               {checking ? t("shell-node-overlay-checking") : t("shell-setup-gate-check-again")}
             </Button>
-          </header>
-          <A.Description asChild>
-            <p className="max-w-measure px-5 pt-4 text-xs leading-relaxed text-text-dim">{t("shell-setup-gate-platform-needs-git-one-coding-harness")}</p>
-          </A.Description>
-          <div className={`${BODY} flex flex-col gap-3`}>
-            {error && <ErrorNote error={error} retry={check} />}
-            {readiness.checks.map((c) => (
-              <CheckCard key={c.id} check={c} platform={platform} first={c.id === firstMissing} onFixed={check} />
-            ))}
-          </div>
+          </footer>
         </A.Content>
       </A.Portal>
     </A.Root>

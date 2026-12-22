@@ -106,10 +106,14 @@ export function roleChangeWords(from, to) {
 export const REMOVE_WORDS =
   t("settings-people-they-stop-receiving-anything-come-off");
 
-/** An invitation's tone per state, and whether it still means something. */
+/**
+ * An invitation's tone per state, and whether it still means something. The
+ * accent means *waits on you* (DESIGN.md §The One Summons Rule): a request
+ * to join does; an invitation nobody has claimed yet waits on them.
+ */
 const INVITE_STATE = Object.freeze({
-  pending: { tone: "accent", open: true },
-  requested: { tone: "warn", open: true },
+  pending: { tone: "neutral", open: true },
+  requested: { tone: "accent", open: true },
   accepted: { tone: "ok", open: false },
   refused: { tone: "quiet", open: false },
   revoked: { tone: "quiet", open: false },
@@ -217,6 +221,21 @@ export function inviteRole(setting) {
 }
 
 /**
+ * The hint under a guest invitation's channels, said as they are picked. The
+ * pills are choices and none is made when the dialog opens, so the line
+ * counts them — four outlined names with *a guest reaches these* read as a
+ * grant that was never given — and says what a guest with none picked
+ * reaches: direct messages, and nothing else. With no channel to pick it
+ * says the way out.
+ * @param {number} picked how many channels are picked
+ * @param {number} total how many may be picked — every standing channel but #general
+ */
+export function guestChannelsHint(picked, total) {
+  if (total === 0) return t("settings-people-panel-channel-besides-general-yet-make-one");
+  return t("settings-people-panel-guest-channels-picked", { picked, total });
+}
+
+/**
  * The permissions a hosted role holds that no client offers a person on
  * another node yet: the host admits a member's gate decision and an admin's
  * channel, and nothing on their node has the screen or the command. Said
@@ -245,4 +264,16 @@ export function joinAskWords(invite, who) {
   const channels = invite?.channels ?? [];
   if (invite?.role === "guest" && channels.length) return t("settings-people-panel-asks-to-join-on", { who, channels: channels.map((c) => `#${c}`).join(", ") });
   return t("settings-people-panel-asks-to-join-as", { who, role: String(invite?.role ?? "guest") });
+}
+
+/**
+ * What *Invite someone* wears: the screen's primary while an invitation can
+ * be claimed; a default button while relays are off — the note above it says
+ * nobody can claim one, and the accent is not spent on a door that note
+ * blocks. The door stays either way: an invitation can be made ahead.
+ * @param {boolean} wireOff relays are off
+ * @returns {"primary" | "default"}
+ */
+export function inviteVariant(wireOff) {
+  return wireOff ? "default" : "primary";
 }

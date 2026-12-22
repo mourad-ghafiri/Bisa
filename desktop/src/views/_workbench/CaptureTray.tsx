@@ -37,7 +37,9 @@ import {
 } from "./captureModel.mjs";
 import type { CaptureDraft, CaptureMode, Mark } from "./captureModel.mjs";
 import { ContextTray } from "./ContextTray";
+import { DROP_BUTTON } from "./AnnotationRows";
 import { captureHarnessWords } from "./harnessHandoffModel.mjs";
+import { useTrayClear } from "./useTrayClear";
 import { t } from "../../i18n/l10n.mjs";
 
 export function CaptureTray({
@@ -63,6 +65,8 @@ export function CaptureTray({
   const chips = captureChips(device, label, draft.captures);
   const mode = modeOf(draft);
   const noun = t("workbench-capture-tray-captures");
+  // Cleared at once; the toast's Undo puts the captures back — their pictures are the node's and were never dropped.
+  const clear = useTrayClear("captures", count, draft, onDraft, onDone);
   return (
     <ContextTray
       wid={wid}
@@ -87,6 +91,7 @@ export function CaptureTray({
       harness={{ words: () => captureHarnessWords({ mode, message: draft.message, device, label, captures: draft.captures }) }}
       rows={<CaptureRows draft={draft} mode={mode} onDraft={onDraft} />}
       onDone={onDone}
+      onClear={clear}
     />
   );
 }
@@ -118,7 +123,7 @@ function CaptureRows({ draft, mode, onDraft }: { draft: CaptureDraft; mode: Capt
             }
           />
           <Tooltip label={t("workbench-capture-tray-drop-capture")}>
-            <button type="button" aria-label={t("workbench-capture-tray-drop-capture-2", { i: i + 1 })} className="anim rounded text-text-dim hover:text-danger" onClick={() => onDraft(removeCapture(draft, c.id))}>
+            <button type="button" aria-label={t("workbench-capture-tray-drop-capture-2", { i: i + 1 })} className={DROP_BUTTON} onClick={() => onDraft(removeCapture(draft, c.id))}>
               <ICON.close size={11} aria-hidden />
             </button>
           </Tooltip>

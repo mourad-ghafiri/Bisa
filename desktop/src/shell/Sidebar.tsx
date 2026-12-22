@@ -42,9 +42,9 @@
  */
 
 import { href, navigate, section, useRoute } from "../router";
-import { Avatar, Button, CountBadge, ICON, SortableList, WorkingDot, navRowDrag, useArrivals } from "../ui";
+import { Avatar, CountBadge, ICON, SortableList, WorkingDot, navRowDrag, useArrivals } from "../ui";
 import type { SortableHandle } from "../ui";
-import { useState, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import type { NavEntry } from "./nav";
 import { placeNav, usePrimaryNav } from "./navOrderStore";
 import { useSectionHref } from "./sectionDoor";
@@ -56,9 +56,9 @@ import { hostedNameOf, isMember, orderSections, sectionTitle, stateWords, unread
 import { SidebarRail } from "./SidebarRail";
 import { inboxBadge } from "./sidebarModel.mjs";
 import { listUnread } from "./workspaceLoadModel.mjs";
-import { doorFailedWords, doorWords, failureWords, nodeDoors } from "./nodeBootModel.mjs";
+import { failureWords } from "./nodeBootModel.mjs";
 import { useNodeBoot } from "./nodeBootStore";
-import { openNodeDoor } from "./nodeDoors";
+import { NodeDoors } from "./NodeDoorButtons";
 import { settingsPath, settingsSearch } from "../views/_settings/settingsLink.mjs";
 import { dmHead, dmLabel, sortChannels, sortDms } from "../views/_studio/channelListModel.mjs";
 import type { SidebarMode } from "./sidebarModel.mjs";
@@ -79,6 +79,10 @@ export function Sidebar({ mode }: { mode: SidebarMode }) {
   const active = section(route);
   const here = "id" in route ? route.id : null;
   const ws = useWorkspace();
+  // A list that could not be read offers no way to add to it — neither the header's "+" nor the
+  // empty door: a create made while the node is away would fail.
+  const channelsRead = ws.ready && !listUnread(ws.degraded, ws.offline, "channels");
+  const dmsRead = ws.ready && !listUnread(ws.degraded, ws.offline, "dms");
   const inbox = inboxBadge(ws.inbox);
   // Something new waiting on you: the owed count arrives once, never on a re-read — and never for what is merely unread.
   const arrivals = useArrivals(inbox.needs);
@@ -122,8 +126,8 @@ export function Sidebar({ mode }: { mode: SidebarMode }) {
           id="channels"
           title={t("shell-sidebar-channels")}
           count={ws.channels.length}
-          action={<AddButton label={t("shell-omnibox-new-channel")} icon={ICON.add} onClick={() => fire(NEW_CHANNEL)} />}
-          empty={!ws.ready || listUnread(ws.degraded, ws.offline, "channels") ? undefined : <EmptyDoor onClick={() => fire(NEW_CHANNEL)} label={t("shell-sidebar-create-channel")} />}
+          action={channelsRead ? <AddButton label={t("shell-omnibox-new-channel")} icon={ICON.add} command="new_channel" onClick={() => fire(NEW_CHANNEL)} /> : undefined}
+          empty={channelsRead ? <EmptyDoor onClick={() => fire(NEW_CHANNEL)} label={t("shell-sidebar-create-channel")} /> : undefined}
         >
           {/* One order here and on the Channels page: `general` first, then creation — a message never reshuffles the rooms. */}
           {sortChannels(ws.channels).map(({ channel }) => {
@@ -152,10 +156,8 @@ export function Sidebar({ mode }: { mode: SidebarMode }) {
           id="dms"
           title={t("shell-sidebar-direct-messages")}
           count={ws.dms.length}
-          action={
-            <AddButton label={t("shell-omnibox-new-message")} icon={ICON.add} onClick={() => fire(NEW_MESSAGE)} />
-          }
-          empty={!ws.ready || listUnread(ws.degraded, ws.offline, "dms") ? undefined : <EmptyDoor onClick={() => fire(NEW_MESSAGE)} label={t("shell-sidebar-message-someone-agent")} />}
+          action={dmsRead ? <AddButton label={t("shell-omnibox-new-message")} icon={ICON.add} command="new_message" onClick={() => fire(NEW_MESSAGE)} /> : undefined}
+          empty={dmsRead ? <EmptyDoor onClick={() => fire(NEW_MESSAGE)} label={t("shell-sidebar-message-someone-agent")} /> : undefined}
         >
           {/* A recency list, here and on the Messages page: the direct channel that moved last first. */}
           {sortDms(ws.dms).map(({ channel }) => {
@@ -260,46 +262,37 @@ export function Sidebar({ mode }: { mode: SidebarMode }) {
  * the one thing that explains every empty list above it at once. Nothing
  * else lives here — the person's own destinations (Identity, Settings,
  * About) are the top chrome's profile menu, out of the work's way — so with
- * the node reachable the sidebar ends with its last section. A status: a
- * screen reader hears it once, when the node goes away. Under the line —
- * the shell's own account of its node while it has one: the boot's phase,
- * or why it is not running and when the next try comes — a fold with what
- * the node said before it died, and the doors that need no node
- * (`nodeBootModel.nodeDoors`): restart it now, the log, the data folder,
- * the way out. Before this a node that would not start was *waiting for
- * the node…* for ever, with nothing to do about it.
+ * the node reachable the sidebar ends with its last section. It leads with
+ * the line — the shell's own account of its node while it has one: the
+ * boot's phase, or why it is not running and when the next try comes — then
+ * a fold with what the node said before it died, and the doors that need no
+ * node (`NodeDoors`, the one component the rail's marker and the footer's
+ * read-out draw too): *Restart the node* is the card's one button, the log
+ * and the data folder are quiet, and the way out stands apart on its own
+ * line. Named, and no live region: the top bar's
+ * chip is the one announcement that the node went away — the card said it a
+ * second time, in other words.
  */
 function SidebarFooter() {
   const ws = useWorkspace();
   const boot = useNodeBoot();
-  const [said, setSaid] = useState<string | null>(null);
   if (!ws.offline) return null;
   const failure = failureWords(boot.failure);
-  const open = (door: Parameters<typeof openNodeDoor>[0]) => {
-    setSaid(null);
-    openNodeDoor(door).catch((e: unknown) => setSaid(doorFailedWords(door, e)));
-  };
   return (
     <div className="shrink-0 border-t border-hairline p-2">
-      <div role="status" className="rounded-control border border-border bg-danger-soft px-2 py-1.5">
-        <p className="flex items-center gap-1.5 text-2xs font-medium text-danger">
-          <ICON.warn size={11} aria-hidden />{t("shell-sidebar-node-unreachable")}</p>
-        <p className="mt-0.5 text-2xs text-danger">{ws.offline}</p>
+      <section aria-label={t("shell-sidebar-node-unreachable")} className="rounded-control border border-border bg-danger-soft px-2 py-1.5">
+        <p className="flex items-start gap-1.5 text-2xs font-medium text-danger">
+          <ICON.warn size={11} aria-hidden className="mt-0.5 shrink-0" />
+          <span className="min-w-0">{ws.offline}</span>
+        </p>
         {failure?.details && (
           <details className="mt-1 text-2xs text-danger">
             <summary className="cursor-pointer underline-offset-2 hover:underline">{t("shell-node-doors-details")}</summary>
             <pre className="mt-1 max-h-24 overflow-auto whitespace-pre-wrap break-words font-mono text-3xs">{failure.details}</pre>
           </details>
         )}
-        {said && <p className="mt-1 text-2xs text-danger">{said}</p>}
-        <div className="mt-1.5 flex flex-wrap gap-x-1 gap-y-0.5">
-          {nodeDoors(boot).map((door) => (
-            <Button key={door} size="sm" variant="ghost" className="h-6 px-1.5 text-2xs text-danger hover:bg-danger-soft hover:text-danger" onClick={() => open(door)}>
-              {doorWords(door)}
-            </Button>
-          ))}
-        </div>
-      </div>
+        <NodeDoors className="mt-1.5" />
+      </section>
     </div>
   );
 }

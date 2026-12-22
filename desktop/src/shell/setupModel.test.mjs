@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
-import { CHECK_IDS, RECHECK_MS, UNREAD, afterRead, bannerWords, checkWords, commandsFor, doorLabel, doorTarget, fixBody, gateMode, movesReadiness, offeredFixes, platformOf, progressWords, recheckMs } from "./setupModel.mjs";
+import { CHECK_IDS, RECHECK_MS, UNREAD, afterRead, bannerWords, checkWords, codeSpans, commandsFor, doorLabel, doorTarget, fixBody, gateMode, gatePrimary, gateRows, linesCaption, movesReadiness, otherHarnessWords, offeredFixes, platformOf, progressWords, recheckMs, rereadWords, setupHome } from "./setupModel.mjs";
 
 const rust = (path) => readFileSync(new URL(`../../../crates/${path}`, import.meta.url), "utf8");
 const PLAN = { strategy: "fallback", models: [{ model: "claude-opus-5-5[1m]", weight: 1, enabled: true }, { model: "claude-sonnet-5-5[1m]", weight: 1, enabled: true }] };
@@ -125,8 +125,8 @@ test("every word a card says is the catalog's, the ready one included; the banne
   assert.equal(checkWords({ id: "git", state: "ready" }).word, "ready");
   const model = readFileSync(new URL("./setupModel.mjs", import.meta.url), "utf8");
   assert.ok(model.includes('state === "ready" ? t("shell-setup-ready-word")'), "said through the catalog, as the other two states are");
-  assert.equal(bannerWords(five(["ready", "ready", "unready", "ready", "unready"])), "— 3 of 5 ready. Finish here, or go back to the setup.");
-  assert.equal(bannerWords(null), "— 0 of 0 ready. Finish here, or go back to the setup.");
+  assert.equal(bannerWords(five(["ready", "ready", "unready", "ready", "unready"])), "3 of 5 ready. Finish here, or go back to setup.");
+  assert.equal(bannerWords(null), "0 of 0 ready. Finish here, or go back to setup.");
   const gate = readFileSync(new URL("./SetupGate.tsx", import.meta.url), "utf8");
   assert.ok(gate.includes("{bannerWords(readiness)}") && !gate.includes("Finish here"), "the banner's sentence is the model's, never the component's");
 });
@@ -175,4 +175,93 @@ test("the five checks are the engine's, in its order", () => {
   const ids = engine.slice(engine.indexOf("pub enum CheckId"));
   const variants = [...ids.slice(0, ids.indexOf("\n}")).matchAll(/^ {4}([A-Z][A-Za-z]*),/gm)].map((m) => m[1].replace(/([a-z])([A-Z])/g, "$1_$2").toLowerCase());
   assert.deepEqual(variants, [...CHECK_IDS]);
+});
+
+const RUN_ON = { kind: "agent_harness", label: "Run on Claude Code", agent: "general-agent", harness: "claude-code", models: PLAN };
+
+test("a ready check folds to a line, an agent's check that waits on a harness is a line saying so, and what can be done is a card — in the node's order", () => {
+  const rows = gateRows(five(["ready", "missing", "unready", "unready", "unready"]));
+  assert.deepEqual(rows.map((r) => r.check.id), CHECK_IDS, "the node's order is the order things are done in, so it is kept");
+  assert.deepEqual(rows.map((r) => r.draw), ["line", "card", "line", "line", "line"], "one install is one card, never four tasks");
+  assert.deepEqual(rows.map((r) => r.held), [false, false, true, true, true]);
+  assert.deepEqual(rows[2].words, { icon: "decisions", tone: "neutral", word: "after a harness" }, "a held check says what it waits on, and is no alarm");
+  assert.deepEqual(rows[0].words, { icon: "branch", tone: "ok", word: "ready" });
+  assert.deepEqual(rows[1].words, { icon: "harness", tone: "danger", word: "not installed" });
+
+  // A harness is here: the agents' checks can be acted on, so each is a card again.
+  const found = gateRows(five(["ready", "ready", "unready", "unready", "ready"]));
+  assert.deepEqual(found.map((r) => r.draw), ["line", "line", "card", "card", "line"]);
+  assert.ok(found.every((r) => !r.held));
+  assert.equal(found[2].words.word, "not set up");
+
+  // git missing holds nothing: only a harness is what an agent stands on.
+  assert.deepEqual(gateRows(five(["missing", "ready", "unready", "ready", "ready"])).map((r) => r.draw), ["card", "line", "card", "line", "line"]);
+
+  // A fix the node vouches for is never folded away, harness or no harness.
+  const vouched = five(["ready", "missing", "unready", "unready", "unready"]);
+  vouched.checks[3].fixes = [RUN_ON];
+  assert.deepEqual(gateRows(vouched).map((r) => r.draw), ["line", "card", "line", "card", "line"]);
+  assert.equal(gateRows(vouched)[3].held, false);
+
+  assert.deepEqual(gateRows(null), []);
+  assert.deepEqual(gateRows({}), []);
+});
+
+test("the dialog's one primary is the first card's first fix — and Check again when what is missing is installed outside the app", () => {
+  assert.deepEqual(gatePrimary(five(["ready", "missing", "unready", "unready", "unready"])), { kind: "check" }, "a harness is installed in a terminal: reading again is the next thing to press");
+  const fixable = five(["ready", "ready", "unready", "unready", "ready"]);
+  fixable.checks[3].fixes = [RUN_ON];
+  assert.deepEqual(gatePrimary(fixable), { kind: "check" }, "the first card offers nothing, and a later card's fix is not the next thing to do");
+  fixable.checks[2].fixes = [{ kind: "settings", label: "Use Claude Code as the Decision-Making Agent", set: { "decisions.enabled": true } }];
+  assert.deepEqual(gatePrimary(fixable), { kind: "fix", check: "decision_making_agent" });
+  fixable.checks[2].fixes = [{ kind: "settings", label: "Sets nothing", set: {} }];
+  assert.deepEqual(gatePrimary(fixable), { kind: "check" }, "a fix that is no call is no primary");
+  assert.deepEqual(gatePrimary(five(["ready", "ready", "ready", "ready", "ready"])), { kind: "check" });
+  assert.deepEqual(gatePrimary(null), { kind: "check" });
+});
+
+test("the gate says when it reads again and what stays open, in the cadence's own number", () => {
+  assert.equal(rereadWords(), "Checks again every 20 seconds and closes on its own. Settings and Agents stay open.");
+  assert.ok(readFileSync(new URL("./setupModel.mjs", import.meta.url), "utf8").includes("seconds: RECHECK_MS / 1000"), "the number is the cadence, never a second copy of it");
+});
+
+test("the banner's way back lands where the gate shows: the home, or the Inbox when the home is a screen the banner covers", () => {
+  assert.deepEqual(setupHome({ name: "inbox" }), { name: "inbox" });
+  assert.deepEqual(setupHome({ name: "pulse" }), { name: "pulse" });
+  assert.deepEqual(setupHome({ name: "agents" }), { name: "inbox" }, "Agents first in the sidebar would land under the banner again");
+  assert.deepEqual(setupHome({ name: "settings" }), { name: "inbox" });
+  assert.deepEqual(setupHome(null), { name: "inbox" });
+  assert.deepEqual(setupHome(undefined), { name: "inbox" });
+});
+
+test("words in backticks are drawn as code, and a lone backtick stays what it is", () => {
+  assert.deepEqual(codeSpans("run `claude` once and follow the prompt"), [
+    { text: "run ", code: false },
+    { text: "claude", code: true },
+    { text: " once and follow the prompt", code: false },
+  ]);
+  assert.deepEqual(codeSpans("`git` and `gh`"), [{ text: "git", code: true }, { text: " and ", code: false }, { text: "gh", code: true }]);
+  assert.deepEqual(codeSpans("no code here"), [{ text: "no code here", code: false }]);
+  assert.deepEqual(codeSpans("a lone ` stays"), [{ text: "a lone ` stays", code: false }]);
+  assert.deepEqual(codeSpans(""), []);
+  assert.deepEqual(codeSpans(null), []);
+  assert.deepEqual(codeSpans(undefined), []);
+});
+
+test("install lines say that one of them is enough, and the harness check says whose lines they are not", () => {
+  assert.equal(linesCaption(0), null);
+  assert.equal(linesCaption(1), null, "one line needs no word about a choice");
+  assert.equal(linesCaption(2), "Either line installs it — run one.");
+  const hint = { url: "https://example.test", commands: [{ platform: "macos", command: "x" }] };
+  const harness = { id: "harness", state: "missing", title: "A coding harness", detail: "", hint, door: { door: "settings", tab: "harnesses" }, fixes: [] };
+  assert.equal(otherHarnessWords(harness), "These lines install one harness, and one is enough. Another's lines are in Settings › Capabilities › Harnesses.");
+  assert.equal(otherHarnessWords({ ...harness, state: "ready", hint: null }), null, "a ready check shows no lines");
+  assert.equal(otherHarnessWords({ ...harness, hint: null }), null, "no lines, nothing to say of them");
+  assert.equal(otherHarnessWords({ ...harness, id: "git" }), null, "git is one thing: its lines are its own");
+  assert.equal(otherHarnessWords(null), null);
+  const hintView = readFileSync(new URL("./InstallHint.tsx", import.meta.url), "utf8");
+  assert.ok(hintView.includes("linesCaption(lines.length)"), "the caption stands over the lines, in the gate and in Settings › Harnesses alike");
+  assert.ok(hintView.includes('aria-label={t("shell-setup-gate-copy-line", { command })}'), "each Copy names the line it copies: twenty buttons called Copy are one name twenty times");
+  const gate = readFileSync(new URL("./SetupGate.tsx", import.meta.url), "utf8");
+  assert.ok(gate.includes("otherHarnessWords(check)"), "the gate's harness card says where another harness's lines are");
 });

@@ -71,13 +71,13 @@ export function AgentPane({
           barExtras={
             <>
               {c.summary.words && (
-                <Chip tone={c.summary.waiting > 0 ? "accent" : c.summary.working > 0 ? "ok" : "quiet"} title={t("workbench-agent-pane-what-conversation-s-turns-add-up")}>
+                <Chip tone={c.summary.waiting > 0 || c.summary.working > 0 ? "accent" : "quiet"} title={t("workbench-agent-pane-what-conversation-s-turns-add-up")}>
                   {c.summary.words}
                 </Chip>
               )}
               {c.frameWords && (
                 <Tooltip label={t("workbench-agent-pane-every-agent-here-told-placement-not", { frameWords: c.frameWords })}>
-                  <span className="anim shrink-0 cursor-default truncate text-text-dim" style={{ maxWidth: "10rem" }}>
+                  <span className="anim min-w-0 shrink cursor-default truncate text-text-dim" style={{ maxWidth: "10rem" }}>
                     {c.frameWords}
                   </span>
                 </Tooltip>

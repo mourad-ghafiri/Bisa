@@ -84,7 +84,10 @@ export function Conversation({
   restore,
   composerLeading,
   onComposerKeyDownCapture,
+  closed = null,
 }: {
+  /** The thread takes no message (an archived conversation) — see `Chat`. */
+  closed?: { note: string; door?: { label: string; onClick: () => void } } | null;
   scope: string;
   kind: ScopeKind;
   /** What a conversation is about (13 § Origins), when the scope is one — see `Chat`. */
@@ -166,6 +169,7 @@ export function Conversation({
           restore={restore}
           composerLeading={composerLeading}
           onComposerKeyDownCapture={onComposerKeyDownCapture}
+          closed={closed}
         />
       </div>
     </div>

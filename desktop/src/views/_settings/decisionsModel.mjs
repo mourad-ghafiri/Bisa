@@ -201,17 +201,21 @@ export function pointRows(status, writing) {
  * `auto_route` plan, an effort of `auto`, the classifier's provider — and
  * an agent's or a workflow's own switch still ask. So *off* says where it
  * is still asked, and a provider that cannot be asked is said either way.
+ *
+ * The line is a `word` for a chip — two or three words at most, since a chip
+ * never wraps — and the sentence that stands beside it (`ReadyLine`); no
+ * word while nothing is known.
  */
 export function readyLine(status) {
-  if (!status) return { tone: "quiet", text: t("settings-decisions-reading-decision-making-agent") };
+  if (!status) return { tone: "quiet", word: null, text: t("settings-decisions-reading-decision-making-agent") };
   const problem = status.problem || t("settings-decisions-ready");
   if (!status.enabled) {
     return status.ready
-      ? { tone: "quiet", text: t("settings-decisions-off-asked-where-selected", { answers_as: status.answers_as }) }
-      : { tone: "warn", text: t("settings-decisions-off-cannot-be-asked", { problem }) };
+      ? { tone: "quiet", word: t("settings-ready-word-off"), text: t("settings-decisions-off-asked-where-selected", { answers_as: status.answers_as }) }
+      : { tone: "warn", word: t("settings-ready-word-off-not-ready"), text: t("settings-decisions-off-cannot-be-asked", { problem }) };
   }
-  if (status.ready) return { tone: "ok", text: t("settings-decisions-ready-answers", { answers_as: status.answers_as }) };
-  return { tone: "warn", text: problem };
+  if (status.ready) return { tone: "ok", word: t("settings-ready-word-ready"), text: t("settings-decisions-ready-answers", { answers_as: status.answers_as }) };
+  return { tone: "warn", word: t("settings-ready-word-not-ready"), text: problem };
 }
 
 /**
@@ -349,15 +353,30 @@ export function judgementLine(record, now = Date.now() / 1000) {
 }
 
 /**
- * The Agents screen's card line for the Decision-Making Agent: off, or on
- * with who currently answers for it. A status that could not be read says
- * so, with the reason — never *reading…* for good; the last answer stands
- * while a re-read fails.
+ * The Agents screen's chip for the Decision-Making Agent: the panel's own
+ * word and tone (`readyLine`), so the card and the panel never say two
+ * states; no chip while nothing is known.
+ * @param {Parameters<typeof readyLine>[0]} status
+ * @returns {{ tone: "ok" | "warn" | "danger" | "quiet", word: string } | null}
+ */
+export function coreChip(status) {
+  const line = readyLine(status);
+  return line.word ? { tone: line.tone, word: line.word } : null;
+}
+
+/**
+ * The Agents screen's card line for the Decision-Making Agent, beside its
+ * chip (`coreChip`) — so it says what the chip does not: on, who currently
+ * answers for it; off and unable to answer, why (the provider's own
+ * problem); off and able, nothing — *Off* is the chip's word, and said
+ * twice it read as two facts. A status that could not be read says so, with
+ * the reason — never *reading…* for good; the last answer stands while a
+ * re-read fails.
  * @param {{enabled?: boolean, answers_as?: string} | null | undefined} status
  * @param {string | null} [error] why the status could not be read
  */
 export function coreLine(status, error = null) {
   if (!status) return error ? t("settings-decisions-core-unread", { error }) : "";
-  if (!status.enabled) return t("settings-decisions-core-off");
+  if (!status.enabled) return status.ready ? "" : (status.problem ?? "");
   return t("settings-decisions-workspace", { answers_as: status.answers_as });
 }

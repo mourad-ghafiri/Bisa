@@ -25,16 +25,16 @@ import type { Workflow } from "../../types";
 import { ICON } from "../../ui";
 import { ConversationSurface } from "../_studio/ConversationSurface";
 import { useConversationSurface } from "../_studio/useConversationSurface";
-import { t } from "../../i18n/l10n.mjs";
+import { agentPaneHint } from "./designerPanelModel.mjs";
 
-export function WorkflowAgentPane({ workflow }: { workflow: Workflow }) {
+export function WorkflowAgentPane({ workflow, frozen = false }: { workflow: Workflow; /** A goal is running the workflow: the designer is read-only, and the pane says so. */ frozen?: boolean }) {
   const c = useConversationSurface({ owner: { kind: "workflow", id: workflow.id } }, "remembered");
   return (
     <ConversationSurface
       surface={c}
       icon={<ICON.workflow size={14} aria-hidden />}
       subject={workflow.name}
-      hint={t("workflow-workflow-agent-pane-hint")}
+      hint={agentPaneHint(frozen)}
     />
   );
 }

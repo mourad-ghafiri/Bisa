@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { CHECK_ALL_AT_ONCE, checkAllSummary, checkTargets, detailReloads, healthDetail, healthTone, healthWords, listReloads } from "./connectorHealthModel.mjs";
@@ -78,4 +79,16 @@ test("the Check all button says what it is doing, and a row's own check is not i
   assert.equal(checkAllLabel({ phase: "idle", done: 0, total: 0 }), "Check all");
   assert.equal(checkAllLabel({ phase: "reading", done: 0, total: 0 }), "Reading the accounts…");
   assert.equal(checkAllLabel({ phase: "checking", done: 2, total: 7 }), "Checking 2 of 7…");
+});
+
+test("Check all leaves a line on the page: how many answered, and how many did not — a clean pass is said too", async () => {
+  const { checkAllKept } = await import("./connectorHealthModel.mjs");
+  assert.deepEqual(checkAllKept({ queued: 14, failed: 0 }), { tone: "ok", text: "All 14 accounts answered." });
+  assert.deepEqual(checkAllKept({ queued: 1, failed: 0 }), { tone: "ok", text: "The one account answered." });
+  assert.deepEqual(checkAllKept({ queued: 14, failed: 2 }), { tone: "warn", text: "12 of 14 accounts answered; 2 did not." });
+  assert.deepEqual(checkAllKept({ queued: 2, failed: 1 }), { tone: "warn", text: "1 of 2 accounts answered; 1 did not." });
+  assert.equal(checkAllKept({ queued: 0, failed: 0 }), null, "nothing was asked, nothing is said");
+  const panel = readFileSync(new URL("./ConnectorsPanel.tsx", import.meta.url), "utf8");
+  assert.ok(panel.includes("setKept(checkAllKept({ queued, failed: failed.length }));"), "the pass ends in a kept line");
+  assert.ok(panel.includes('{kept && <ToneLine tone={kept.tone} role="status">{kept.text}</ToneLine>}'), "drawn under the tools, and said to a screen reader");
 });

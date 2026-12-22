@@ -5,7 +5,7 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
 
-import { liveGoals, restartEveryWords, stopEveryWords, workflowVerbs } from "./workflowVerbs.mjs";
+import { liveGoals, restartEveryWords, runBlocked, stopEveryWords, workflowVerbs } from "./workflowVerbs.mjs";
 
 const goal = (id, live, label = id) => ({ kind: "goal", id, label, live });
 const row = (over = {}) => ({ workflow: { id: "wf", archived: null }, problems: [], workspace_problems: [], runs: { live: 0, total: 0 }, used_by: [], ...over });
@@ -61,4 +61,20 @@ test("the confirms count the runs and say a goal's run goes on", () => {
   assert.equal(stopEveryWords(3), "The 3 runs of this workflow that are going are cancelled and their sessions end. A goal's run of it is its goal's, and goes on.");
   assert.equal(restartEveryWords(1), "The run of this workflow that is going is cancelled and a new run starts at once, with its inputs. A goal's run of it is its goal's, and goes on.");
   assert.equal(restartEveryWords(2), "The 2 runs of this workflow that are going are cancelled and a new run starts at once in place of each, with its inputs. A goal's run of it is its goal's, and goes on.");
+});
+
+test("why Run… is not offered, in words: archived first, then the design's problems, then the goal a step reads — and nothing while it is offered", () => {
+  const needsGoal = [{ step: "a", kind: "needs_goal" }];
+  const cases = [
+    [row(), null],
+    [row({ workflow: { id: "wf", archived: { at: 1 } }, problems: [{ step: "a", kind: "unknown_step" }] }), "It is archived. Unarchive it to run it."],
+    [row({ problems: [{ step: "a", kind: "unknown_step" }] }), "Fix its problem first."],
+    [row({ problems: [{ step: "a", kind: "unknown_step" }, { step: null, kind: "no_start" }], workspace_problems: needsGoal }), "Fix its 2 problems first."],
+    [row({ workspace_problems: needsGoal }), "A step reads the goal it serves, so it runs on a goal only."],
+  ];
+  for (const [r, words] of cases) {
+    assert.equal(runBlocked(r), words);
+    assert.equal(workflowVerbs(r).run === null, words !== null, "a reason exactly when the verb is not offered");
+  }
+  assert.equal(runBlocked(null), null, "no row read yet: nothing to say");
 });

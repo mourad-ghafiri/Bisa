@@ -137,6 +137,16 @@ export declare function newWorkstreamOffer(project: Pick<Project, "name" | "arch
 export declare function rowIndexOfWorkstream(rows: readonly RailRow[], wid: string): number;
 /** Where an import lands, in one sentence: under the goal a door named, else the Workspace tab (the Workflows tab says why). Nothing is guessed. */
 export declare function importLanding(tab: RailTab, goalLabel: string | null): string;
+/** What an empty rail says: no project at all, a filter that matches nothing, or a tab that holds none — each with its own door. */
+export interface RailEmpty {
+  kind: "none" | "filter" | "tab";
+  title: string;
+  hint: string | null;
+  door: { label: string; to: "goals" | "workflows" } | null;
+}
+export declare function railEmpty(input: { total: number; filter: string; tab: RailTab }): RailEmpty;
+/** The rail's dim words for a list it could not read, beside a centre that says why. */
+export declare function railUnreadWords(offline: string | null | undefined): string;
 export declare function railCounts(input: { projects: readonly ProjectRow[] }): Record<RailTab, number>;
 /** A rail row as the generic tree draws it; `row` is the rail row itself. */
 export interface RailTreeRow {

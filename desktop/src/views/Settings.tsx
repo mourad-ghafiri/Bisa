@@ -29,11 +29,11 @@
  */
 
 import { useEffect, useRef, useState } from "react";
-import { useSearchValue } from "../router";
+import { guardLeaving, useSearchValue } from "../router";
 import { useViewScroll } from "../shell/useViewScroll";
 import { useWorkspace } from "../shell/useWorkspaceData";
 import { placeOf } from "../shell/viewMemoryStore";
-import { ConfirmDialog, ErrorNote, GitMark, ICON, Spinner, cn, yieldKeptScroll } from "../ui";
+import { ConfirmDialog, ErrorNote, GitMark, ICON, Spinner, cn, useToolbarKeys, yieldKeptScroll } from "../ui";
 import type { LucideIcon, Mark } from "../ui";
 import { GovernancePanel } from "./_work/GovernancePanel";
 import { AppearancePanel } from "./_settings/AppearancePanel";
@@ -69,10 +69,10 @@ import { SkillsPanel } from "./_settings/SkillsPanel";
 import { RelaysPanel } from "./_settings/RelaysPanel";
 import { ConnectorsPanel } from "./_settings/ConnectorsPanel";
 import { ClassifierPanel, GuardPanel, RedactorPanel } from "./_settings/SecurityPanels";
-import { SCALARS } from "./_settings/securityRules.mjs";
+import { MASTER, SCALARS } from "./_settings/securityRules.mjs";
 import { DecisionsPanel } from "./_settings/DecisionsPanel";
-import { leaveAsks } from "./_settings/unsavedModel.mjs";
-import { forgetUnsaved, useUnsavedForms } from "./_settings/unsavedStore";
+import { leaveAsks, panelOfAddress } from "./_settings/unsavedModel.mjs";
+import { forgetUnsaved, unsavedNow } from "./_settings/unsavedStore";
 
 /** The `security.collaboration.*` keys, drawn beside the classifier's (14-collaboration). */
 const COLLABORATION_KEYS = ["security.collaboration.classify", "security.collaboration.agent_tools"] as const;
@@ -172,7 +172,10 @@ export default function Settings() {
   // route — a link, the omnibox — must still show the row that is current,
   // so a row the kept place hides is brought into view, the kept place
   // yielding first (`yieldKeptScroll`), as every programmatic scroll does.
-  const nav = useRef<HTMLElement>(null);
+  // One Tab stop for the whole rail, on the open panel's row; ↑ ↓ Home End walk the rest (`useToolbarKeys`).
+  const rail = useToolbarKeys<HTMLElement>({ axis: "y", home: '[aria-current="page"]' });
+  // The hook's ref is one object for the screen's life, as a ref made here would be.
+  const { ref: nav } = rail;
   useEffect(() => {
     const list = nav.current;
     const row = list?.querySelector<HTMLElement>('[aria-current="page"]');
@@ -181,16 +184,26 @@ export default function Settings() {
     const own = row.getBoundingClientRect();
     if (own.top >= box.top && own.bottom <= box.bottom) return;
     yieldKeptScroll(list);
-    row.scrollIntoView({ block: "nearest" });
-  }, [panel.id]);
+    // To the rail's middle, by the rail's own scroll: flush at an edge the row's group heading and its
+    // neighbours were cut off, and `scrollIntoView` may move an ancestor that need not move.
+    list.scrollTop += own.top - box.top - (box.height - own.height) / 2;
+  }, [panel.id, nav]);
 
-  // A panel with unsaved edits asks before the rail leaves it.
-  const unsaved = useUnsavedForms();
-  const [leavingTo, setLeavingTo] = useState<SettingsTab | null>(null);
-  const go = (to: SettingsTab) => {
-    if (leaveAsks(unsaved, panel.id, to)) setLeavingTo(to);
-    else setTab(to);
-  };
+  // A panel with unsaved edits asks before the address leaves it — by the rail, the app's sidebar,
+  // the palette, a link inside a panel, Back or Forward: every one is a move of the address, and the
+  // router puts each behind this guard while Settings is open. The parked move is kept, and run on *Leave*.
+  const [leaving, setLeaving] = useState<{ go: () => void } | null>(null);
+  const from = useRef(panel.id);
+  from.current = panel.id;
+  useEffect(
+    () =>
+      guardLeaving((next, proceed) => {
+        if (!leaveAsks(unsavedNow(), from.current, panelOfAddress(next))) return true;
+        setLeaving({ go: proceed });
+        return false;
+      }),
+    [],
+  );
 
   return (
     <div ref={root} className="flex h-full min-h-0">
@@ -198,6 +211,8 @@ export default function Settings() {
         ref={nav}
         aria-label={t("screens-settings-settings-sections")}
         data-scroll-keep="nav"
+        onKeyDown={rail.onKeyDown}
+        onBlur={rail.onBlur}
         className="w-48 shrink-0 overflow-y-auto border-r border-border px-2 py-3"
       >
         {SETTINGS_GROUPS.map((g) => (
@@ -217,7 +232,7 @@ export default function Settings() {
                       // places in the URL, not tabs over one panel, and a
                       // screen reader should hear "current page".
                       aria-current={on ? "page" : undefined}
-                      onClick={() => go(p.id)}
+                      onClick={() => setTab(p.id)}
                       // The current panel is where you are, drawn the way the
                       // sidebar draws its current row: a neutral fill, never
                       // the accent, which means something waits on you.
@@ -345,14 +360,17 @@ export default function Settings() {
               {panel.id === "design" && <RegistryPanel group="design" intro={t("screens-settings-design-skill-catalog-install-sentence-prompt")} />}
               {panel.id === "security-redactor" && (
                 <>
+                  {/* The master switch first, then what it governs, then the rest of its settings. */}
+                  <RegistryPanel group="security" only={MASTER.redactor} />
                   <RedactorPanel />
-                  <RegistryPanel group="security" only={SCALARS.redactor} />
+                  <RegistryPanel group="security" only={SCALARS.redactor} omit={MASTER.redactor} />
                 </>
               )}
               {panel.id === "security-guard" && (
                 <>
+                  <RegistryPanel group="security" only={MASTER.guard} />
                   <GuardPanel />
-                  <RegistryPanel group="security" only={SCALARS.guard} />
+                  <RegistryPanel group="security" only={SCALARS.guard} omit={MASTER.guard} />
                   <RegistryPanel
                     group="security"
                     only={SCALARS.net}
@@ -362,8 +380,9 @@ export default function Settings() {
               )}
               {panel.id === "security-classifier" && (
                 <>
+                  <RegistryPanel group="security" only={MASTER.classifier} />
                   <ClassifierPanel />
-                  <RegistryPanel group="security" only={SCALARS.classifier} />
+                  <RegistryPanel group="security" only={SCALARS.classifier} omit={MASTER.classifier} />
                   <RegistryPanel
                     group="security"
                     only={READING_KEYS}
@@ -394,13 +413,13 @@ export default function Settings() {
         </div>
       </div>
       <ConfirmDialog
-        open={leavingTo !== null}
-        onClose={() => setLeavingTo(null)}
+        open={leaving !== null}
+        onClose={() => setLeaving(null)}
         onConfirm={() => {
-          const to = leavingTo;
-          setLeavingTo(null);
+          const parkedMove = leaving;
+          setLeaving(null);
           forgetUnsaved();
-          if (to) setTab(to);
+          parkedMove?.go();
         }}
         title={t("settings-unsaved-leave-title")}
         body={t("settings-unsaved-leave-body")}

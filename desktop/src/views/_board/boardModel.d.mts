@@ -43,11 +43,13 @@ export declare function boardRows(input: {
   /** The rail's selection: a group's projects, one project, or null for all. */
   projects?: ReadonlySet<string> | null;
   archived?: boolean;
-}): { columns: Record<Column, BoardRow[]>; total: number; hidden: number };
+}): { columns: Record<Column, BoardRow[]>; total: number; hidden: number; away: number };
+/** The column a board opens on: the first shown that holds a card. */
+export declare function firstHeld(columns: Readonly<Partial<Record<Column, readonly unknown[]>>>, shown: readonly Column[]): Column | null;
 /** A Doing column against its limit; `title` is the warning's words when it is over, else null. */
 export declare function wipState(count: number, limit: number): { over: boolean; label: string; title: string | null };
-/** What the bar says the scope and the filters leave: *3 of 12 workstreams*. */
-export declare function countWords(shown: number, total: number): string;
+/** What the bar says the scope and the filters leave — *3 of 12 workstreams* — and where the rest are when Archived holds some. */
+export declare function countWords(shown: number, total: number, away?: number): string;
 /** What the Board's *Close* asks before it runs, with what ends with it when anything does. */
 export declare function closeWords(consent: string | null | undefined): string;
 /** A card's project, by name; the word for one the workspace could not name. */

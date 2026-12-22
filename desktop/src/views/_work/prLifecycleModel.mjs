@@ -97,6 +97,23 @@ export function latestRead(ats) {
   return latest;
 }
 
+const STATUS_WORD = Object.freeze({
+  done: t("work-pr-lifecycle-status-done"),
+  current: t("work-pr-lifecycle-status-current"),
+  waiting: t("work-pr-lifecycle-status-waiting"),
+  blocked: t("work-pr-lifecycle-status-blocked"),
+  todo: t("work-pr-lifecycle-status-todo"),
+});
+
+/**
+ * A step's status as a word — what its mark says, for whoever cannot see the
+ * mark. A status this build does not know reads as not started.
+ * @param {string} status
+ */
+export function statusWord(status) {
+  return STATUS_WORD[status] ?? STATUS_WORD.todo;
+}
+
 const LABEL = Object.freeze({
   commit: t("work-git-words-commit"),
   push: t("work-git-words-push"),
@@ -121,7 +138,7 @@ export function prTitleFrom(subject, branch) {
 /**
  * @typedef {{id: string, label: string, status: "done" | "current" | "waiting" | "todo" | "blocked", note: string | null, cautions: string[]}} Step
  * @typedef {{id: string, step: string, label: string, secondary?: boolean, blocked?: string, cautions?: string[], pushes?: boolean}} Cta — `pushes`: the verb pushes first, then opens
- *   the one legal act — what it does (`id`; `close` is the way out of a pull request the host closed) and the step it is drawn under
+ *   the one legal act — what it does (`id`; `close` is the way out of a pull request the host closed, `set_origin` the way to a remote when there is none) and the step it is drawn under
  *   (`step`: *Push and open pull request* sits under Push, where the person is).
  */
 
@@ -134,6 +151,7 @@ export function prTitleFrom(subject, branch) {
  * @param {number | null | undefined} facts.aheadOfBase   commits beyond the base
  * @param {string | null | undefined} facts.upstream      the branch's upstream, when pushed once
  * @param {number | null | undefined} facts.ahead         commits not on the upstream
+ * @param {string | null | undefined} facts.remote        `origin`'s address, as the git status reads it; none means nowhere to push
  * @param {string | null | undefined} facts.base
  * @param {object | null | undefined} facts.pr            the code host's pull request, when read
  * @param {readonly object[] | null | undefined} facts.checks   check runs; null when not read
@@ -144,7 +162,7 @@ export function prTitleFrom(subject, branch) {
  * @param {string | null} [facts.prError]                why the pull request could not be read, when it could not
  * @returns {{steps: Step[], current: string | null, cta: Cta | null, note: string | null}}
  */
-export function lifecycle({ isGit, state, aheadOfBase, upstream, ahead, base, pr, checks, review, caps, noun = t("work-publish-outcome-banner-pull-request"), checksError = null, prError = null }) {
+export function lifecycle({ isGit, state, aheadOfBase, upstream, ahead, remote, base, pr, checks, review, caps, noun = t("work-publish-outcome-banner-pull-request"), checksError = null, prError = null }) {
   if (!isGit) return { steps: [], current: null, cta: null, note: t("work-pr-lifecycle-copy-has-no-branch-nothing-here") };
   const closed = state === "closed";
   const merged = state === "merged" || pr?.state === "merged";
@@ -184,6 +202,12 @@ export function lifecycle({ isGit, state, aheadOfBase, upstream, ahead, base, pr
   else if (prOpened) {
     put("push", "current", t("work-pr-lifecycle-commit-commits-not-pushed", { outstanding }));
     cta = cta ?? { id: "push", step: "push", label: t("work-pr-lifecycle-push-git-changes"), secondary: true };
+  } else if (!remote) {
+    // Nowhere to push: the act that can run is naming an origin — the Sync
+    // bar's own door, a secondary act. The accent never summons to a push
+    // and a pull request the code host would refuse.
+    put("push", "current", t("work-pr-lifecycle-no-remote-yet"));
+    cta = cta ?? { id: "set_origin", step: "push", label: t("work-sync-bar-set-origin"), secondary: true };
   } else {
     put("push", "current", upstream ? t("work-pr-lifecycle-commit-commits-not-pushed", { outstanding }) : t("work-pr-lifecycle-not-remote-yet"));
     cta = cta ?? { id: "open_pr", step: "push", label: t("work-pr-form-push-open", { noun }), pushes: true };
@@ -210,7 +234,8 @@ export function lifecycle({ isGit, state, aheadOfBase, upstream, ahead, base, pr
   // The checks could not be read, and nothing is known of them: said, never guessed.
   const checksUnread = caps?.check_runs === true && prOpened && !merged && summary === null && Boolean(checksError);
   const failedCount = checks ? checks.filter((c) => failedCheck(c)).length : 0;
-  if (!caps?.check_runs) put("checks", prOpened ? "done" : "todo", t("work-pr-lifecycle-not-reported-code-host"));
+  // No code host known at all — a branch with no remote, a host this build cannot read: nothing is said of one.
+  if (!caps?.check_runs) put("checks", prOpened ? "done" : "todo", caps ? t("work-pr-lifecycle-not-reported-code-host") : null);
   else {
     if (!prOpened || merged) put("checks", prOpened ? "done" : "todo", merged && summary ? summary.text : null);
     else if (!summary) put("checks", "waiting", checksUnread ? t("work-pr-lifecycle-checks-could-not-be-read") : t("work-pr-lifecycle-reading-code-host"));

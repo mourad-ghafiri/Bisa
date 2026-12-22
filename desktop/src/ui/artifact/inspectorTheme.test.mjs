@@ -99,9 +99,15 @@ test("every part is dressed from the theme alone, from all:initial, and the box 
   assert.ok(styles.close.includes("currentColor") && styles.close.includes("background-image:"), "the close draws its own mark");
   assert.ok(styles.add.includes("S-COLOR-ACCENT") && styles.add.includes("S-SHADOW-RAISED") && styles.add.includes("height:28px"), "Add is the kit's small primary button");
   assert.ok(styles["box-hint"].includes("S-COLOR-TEXTDIM") && styles["box-foot"].includes("justify-content:space-between"), "the foot says the keys and holds the one button");
-  for (const [base, state] of [["crumb", "crumb:hover"], ["close", "close:hover"], ["input", "input:focus"], ["add", "add:hover"]]) {
+  for (const [base, state] of [["crumb", "crumb:hover"], ["crumb", "crumb:focus"], ["close", "close:hover"], ["close", "close:focus"], ["input", "input:focus"], ["add", "add:hover"], ["add", "add:focus"]]) {
     assert.ok(styles[state].startsWith(styles[base]) && styles[state].length > styles[base].length, `${state} is ${base} with more`);
   }
   assert.ok(styles["input:focus"].includes("box-shadow:0 0 0 1px S-COLOR-ACCENT"), "focus is the kit's one-pixel accent ring");
+  // Every part the keyboard can stand on shows it (WCAG 2.4.7): `all:initial`
+  // takes the engine's own outline away, so the box draws the app's ring — two
+  // pixels of accent, two off — on its buttons, and the kit's compact ring,
+  // inset, on a crumb, whose row clips anything drawn outside it.
+  for (const part of ["close:focus", "add:focus"]) assert.ok(styles[part].includes("outline:2px solid S-COLOR-ACCENT;outline-offset:2px"), `${part} wears the app's ring`);
+  assert.ok(styles["crumb:focus"].includes("box-shadow:inset 0 0 0 1px S-COLOR-ACCENT") && styles["crumb:focus"].includes("S-COLOR-SURFACE2"), "a focused crumb is the hot one, ringed inside its own edge");
   assert.ok(styles["add:hover"].includes("brightness"), "a hovered Add darkens rather than borrowing a text role");
 });

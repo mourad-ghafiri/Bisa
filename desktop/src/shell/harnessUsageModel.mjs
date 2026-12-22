@@ -27,6 +27,19 @@ export function usageTone(percent) {
   return "ok";
 }
 
+/**
+ * The ink a window's percentage is set in. A report kept after a read failed
+ * (`stale`) is said by its marks — the bars fade — and by its numbers stepping
+ * back to the dim ink at full strength; a number that warns keeps its colour,
+ * kept or not. Never by fading the words: the dim ink at 60 % was about 3:1.
+ * @param {string} tone @param {unknown} stale
+ * @returns {"danger" | "warn" | "text" | "dim"}
+ */
+export function usageInk(tone, stale) {
+  if (tone === "danger" || tone === "warn") return tone;
+  return stale ? "dim" : "text";
+}
+
 /** *resets in 2 h 10 min* · *resets in 3 d* · *resets soon* · null without a time. */
 export function resetWords(resetsAt, now = Date.now() / 1000) {
   if (resetsAt == null) return null;

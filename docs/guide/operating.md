@@ -62,8 +62,13 @@ every list again when the stream comes back (*The node came back — everything 
 It waits for a boot as long as the node reports progress — the sidebar's footer says *Opening the
 workspace…*, *Rebuilding the index — 25 of 300 goals…*, *Starting the engine…* — so a rebuild after
 an upgrade is never killed half-way, and it stops a node gracefully before it kills one. A node
-that will not start says why there, and when the next try comes, with *Restart now*, *Reveal the
-log*, *Open the data folder* and *Quit Bisa* beside the line.
+that will not start says why there, and when the next try comes. Under the line, *Restart the
+node* is the card's one button; *Reveal the log* and *Open the data folder* sit quiet beside it,
+and *Quit Bisa* stands on a line of its own. The same doors are wherever the node is said to be
+away: with the sidebar collapsed, the red marker at the rail's foot opens them, and the footer's
+node read-out shows them under its sentence — which says *nothing was read from it* when that is
+so, rather than promising a last read it does not have. The act has one name everywhere, Settings
+› Node included.
 
 **A file the crash tore never stops the open.** The owner key alone can — nothing is minted over
 it; restore it from a backup or the keyring. Every other file this build cannot read — the member
@@ -137,7 +142,9 @@ before the socket line, which is what the desktop reads to say what the node is 
 holds open are ended — each listener reads the end of its stream — the engine is stopped, and the
 socket goes with the node. What was running is the next start's to pick up. An open desktop reads
 the end of its stream as the node going away, never as an error: the top of the window says
-*waiting for the node…* at once, the footer's node read-out *unreachable*, it asks again at a pace
+*Node unreachable* at once, the sidebar *Waiting for the node…*, the footer's node read-out
+*unreachable*, and a list that cannot be read says one sentence — *The node is unreachable.* — with
+**Retry**; it asks again at a pace
 that slows to every fifteen seconds, and when the node is back every list is read again, once, with
 a word saying why the screen moved. A read that outstays thirty seconds is one list that could not
 be read — the node is there — and the rest of the screen stands.
@@ -267,6 +274,10 @@ all on by default and all configured under `security.*`:
   the way in, so a secret it read with its own tools is stored as a placeholder too. Your own rules
   are `security.redactor.rules` — a pattern, or `env_value` naming an environment variable whose
   value must never leave; a shipped rule is switched off by id in `security.redactor.builtins_off`.
+  In **Settings › Security** the scope a switch writes to — the workspace's, shared with the team,
+  or this machine's — is picked above the first rule; the list says how many built-in rules there
+  are and how many are switched off, and an off rule keeps its word (*off for the workspace*, *off
+  on this machine*), so an exception can be found again. The Guard's list reads the same.
   While `security.redactor.env_auto` is on (machine scope, the default), every variable of the
   node's own environment whose name says token, secret, password, key or credential is a rule of
   its own (`env:GITHUB_TOKEN`), switchable like a shipped one; the node's bearer token itself is

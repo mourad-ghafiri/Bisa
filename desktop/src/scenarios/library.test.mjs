@@ -24,7 +24,12 @@ test("both cards paint the one library card with the graph's thumbnail, and the 
   // The card's `⋮`: vertical, always there, its shape the model's — Open, the
   // run verbs, Delete… through the designer's own retire dialog — laid by the
   // shell beside the door, never inside the anchor.
-  assert.ok(workflow.includes("<MoreMenu vertical") && workflow.includes("cardMenu(verbs)") && workflow.includes("cardStatus(row)") && workflow.includes("cardMeta(row)"), "the card reads the model");
+  assert.ok(workflow.includes("<MoreMenu vertical") && workflow.includes("cardMenu(verbs)") && workflow.includes("cardStatus(row)") && workflow.includes("cardMeta(row, names)"), "the card reads the model");
+  // The menu is there at rest, on a solid ground: found without hovering, and frost stays the panes'.
+  assert.ok(card.includes('<span className="absolute top-2 right-2 z-10 rounded-control bg-surface shadow-sm">') && !card.includes("backdrop-blur") && !card.includes("group-hover:opacity-100"));
+  // The facts wrap rather than cut, and who uses a workflow is one of them — never a chip among its tags.
+  assert.ok(card.includes("[overflow-wrap:anywhere]") && !card.includes('"tnum truncate text-2xs text-text-dim"'));
+  assert.ok(!workflow.includes("workflow-workflow-card-used") && !workflow.includes("<Chip"));
   assert.ok(workflow.includes("<RetireDialog") && workflow.includes('wanted="delete"'), "Delete… is the designer's dialog");
   assert.ok(!workflow.includes("headChips") && !template.includes("headChips"), "the state is one line, not a row of chips");
   const door = card.indexOf("</a>");
@@ -36,7 +41,7 @@ test("both cards paint the one library card with the graph's thumbnail, and the 
   // On and Off are the card's verbs and, in the designer, the header's switch — never both there.
   assert.ok(workflow.includes('<TurnOnDialog open={pending === "turn_on"}') && workflow.includes("api.turnOffWorkflow(wf.workflow.id)"), "the card turns it On through the dialog, Off at once");
   const designer = src("../views/WorkflowDesigner.tsx");
-  assert.ok(designer.includes('item.verb !== "turn_on" && item.verb !== "turn_off"') && !designer.includes('"Run…"'), "the designer filters by the verb, never by its words");
+  assert.ok(designer.includes('item.verb !== "run" && item.verb !== "turn_on" && item.verb !== "turn_off"') && !designer.includes('"Run…"'), "the designer filters by the verb, never by its words — Run… too: it is on the header");
   assert.ok(designer.includes("<ListeningSwitch row={data}"), "and wears the switch in its header");
 });
 
@@ -46,7 +51,13 @@ test("the screen's filters live in the address and narrow both views; the domain
   for (const word of ["parseFilters(params", "serializeFilters(", "searchWorkflows(", "searchTemplates(", "statusSegments(view)", "<TagFilterBar", "narrowed(filters, tagFilter)"]) {
     assert.ok(screen.includes(word), `the screen reads the model: ${word}`);
   }
-  assert.ok(screen.includes("groupByDomain(shownRows") && gallery.includes("groupByDomain(entries"), "one grouping, both views");
+  assert.ok(screen.includes("librarySections(shownRows, (r) => r.workflow.tags, tagPicked)") && gallery.includes("librarySections(entries, (e) => e.tags, tagPicked)"), "one grouping, both views");
+  // A section draws its heading only when it has one: one grid has none.
+  assert.ok(screen.includes("{section.domain !== null && <h2") && gallery.includes("{section.domain !== null && <h2"));
+  // The search says what it searches; the status segments are the kit's 24px ones; a library that could not be read offers no count, no filters and no new workflow.
+  assert.ok(screen.includes("placeholder={searchPlaceholder(view)}") && !screen.includes('size="sm" />'));
+  assert.ok(screen.includes("const unread = libraryUnread(current);") && screen.includes('disabled={creating || unread} disabledReason={unread ? tr("screens-workflows-not-read") : undefined}'));
+  assert.ok(screen.includes("{!unread && <span className=\"tnum text-2xs text-text-dim\">") && screen.includes("{!unread && (\n          <>\n            <span className=\"relative\" data-library-filters>"));
   assert.ok(!screen.includes("function byDomain") && !gallery.includes("function groupByDomain"), "the copies are gone");
   assert.ok(gallery.includes("entries: readonly CatalogEntry[]") && !gallery.includes("api.catalog("), "the gallery draws what the screen searched");
   assert.ok(screen.includes('api.catalog({ kind: "workflow" }') && screen.includes('api.workflows({ scope: "library", archived }'), "the screen reads both lists");

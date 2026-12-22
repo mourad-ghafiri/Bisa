@@ -63,7 +63,7 @@ const status = (over = {}) => {
 
 test("the third core agent's card: off until it is switched on, then who answers for it — and its door is Settings › Decision Making", () => {
   assert.equal(coreLine(null), "", "while the status is read the card says so itself");
-  assert.equal(coreLine(status()), "off");
+  assert.equal(coreLine(status()), "", "off is the chip's word, and nothing stops it answering: the line adds nothing");
   assert.equal(coreLine(status({ enabled: true })), "on for the workspace · the harness claude-code · claude-sonnet-5-5[1m]");
   assert.equal(coreLine(null, "the node is unreachable"), "could not be read: the node is unreachable", "a read that failed is said, never *reading…* for good");
   const agents = src("../views/Agents.tsx");
@@ -76,14 +76,14 @@ test("the third core agent's card: off until it is switched on, then who answers
 
 test("whether it can be asked: ready, why not — and off for the workspace is not off where it is selected by name", () => {
   assert.equal(readyLine(null).text, "Reading the Decision-Making Agent…");
-  assert.deepEqual(readyLine(status({ enabled: true })), { tone: "ok", text: "Ready — answers as the harness claude-code · claude-sonnet-5-5[1m]." });
+  assert.deepEqual(readyLine(status({ enabled: true })), { tone: "ok", word: "Ready", text: "Ready — answers as the harness claude-code · claude-sonnet-5-5[1m]." });
   assert.match(calibratedNote(status()), /own estimate/, "a harness's probabilities are its own");
   assert.equal(calibratedNote(status({ provider: "jev", calibrated: true })), null);
   // Jev chosen and no key stored: said when the switch is on…
   const noKey = { provider: "jev", answers_as: "jev-latest", calibrated: true, ready: false, problem: "no key is stored for jev", key_stored: false };
-  assert.deepEqual(readyLine(status({ enabled: true, ...noKey })), { tone: "warn", text: "no key is stored for jev" });
+  assert.deepEqual(readyLine(status({ enabled: true, ...noKey })), { tone: "warn", word: "Not ready", text: "no key is stored for jev" });
   // …and when it is off: a `judge` step, the classifier's provider, an `auto_route` plan still ask — and would get no answer.
-  assert.deepEqual(readyLine(status(noKey)), { tone: "warn", text: "Off for the workspace — and where it is selected it cannot be asked: no key is stored for jev" });
+  assert.deepEqual(readyLine(status(noKey)), { tone: "warn", word: "Off, not ready", text: "Off for the workspace — and where it is selected it cannot be asked: no key is stored for jev" });
   assert.equal(readyLine(status()).tone, "quiet");
   assert.match(readyLine(status()).text, /^Off for the workspace — asked only where it is selected by name/);
 });

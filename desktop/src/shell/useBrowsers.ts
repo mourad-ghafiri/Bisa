@@ -133,7 +133,8 @@ export function browserState(): BrowsersState {
  * tab is born through**, and every caller says who opens it (`by`): a
  * person's act, an agent's request, a page's window — never a pane that
  * merely mounted. A target naming no URL opens on the home page when the
- * workspace sets one. The birth is a line in the log, so a count that
+ * workspace sets one; a tab born on an address is loading, and settles like
+ * any load if the page never comes. The birth is a line in the log, so a count that
  * surprises can be read back.
  */
 export function openBrowserIn(target: BrowserTarget): string | null {
@@ -143,6 +144,10 @@ export function openBrowserIn(target: BrowserTarget): string | null {
   if (next === state) return null;
   set(next);
   const born = next.sessions[next.sessions.length - 1] ?? null;
+  // Born on an address — a port, a served folder, a link — the tab is loading
+  // from its first moment: the grace a typed address arms settles it too, so
+  // a page that never reports a start is not *loading* for good.
+  if (born?.loading) settleLater(born.key, born.url);
   if (born) log.debug("browser", "a tab opened", { key: born.key, by: born.by.kind, home: born.home ? `${born.home.scope}:${born.home.id}` : "workspace", headless: born.headless });
   return born?.key ?? null;
 }

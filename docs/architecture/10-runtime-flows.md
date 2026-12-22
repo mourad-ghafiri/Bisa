@@ -119,8 +119,10 @@ again after a relaunch. The intake socket serves after the walk, so no session s
 walk is judging. On the desktop, the sidecar's watchdog restarts the node on the same port and the
 page reads every list again when the event stream comes back, with a toast saying so; a node that
 cannot start at all still gets a window — the shell says why and when it tries again (`node:failed`;
-the sidebar's footer, the rail's tooltip and Settings › Node say the same line, with *Restart now*,
-*Reveal the log*, *Open the data folder* and *Quit* beside it), and the watchdog keeps trying on the
+the sidebar's footer, the rail's tooltip and Settings › Node say the same line, with the doors under
+it ranked by `nodeBootModel.doorRank`: *Restart the node* the one button, *Reveal the log* and
+*Open the data folder* quiet, *Quit* apart — one component, `shell/NodeDoorButtons.tsx`, drawn by
+the card, by the collapsed rail's marker and by the footer's read-out), and the watchdog keeps trying on the
 same curve. A node is stopped gracefully before it is killed — the leash dropped, `SIGTERM`, ten
 seconds for a restart and five at the quit — and a node the desktop spawned ends with the desktop
 however the desktop ends: its stdin is a pipe the shell holds (`BISA_STOP_ON_STDIN_CLOSE=1`), closed
@@ -326,7 +328,10 @@ the envelope names the workflow and the Inbox and the feed file the run's facts 
 10. `settle_workstream`: a worktree is committed (`projects::settlement_message`) and moves to
     `Committed`, or — clean, nothing to keep — is closed and its branch deleted
     (`projects::close_clean_worktree`); a copy has its `.patch` captured and stays, tree and record,
-    until the run ends (a `check` that follows reads where the work landed); the primary and
+    until the run ends (a `check` that follows reads where the work landed) — and the run's end
+    waits for the item's executor before the tree goes (`executor::await_over`, to the stop's
+    deadline): the capture comes after the session's end, and a run that ended on the item's
+    result is ahead of it; the primary and
     a scratch placement are left alone. Then
     `WorkItemState::apply(Submit)`, `Accept`, and `effects::item_settled` → `StepDone { output }` —
     or `StepFailed { error }` when the session failed, the budget ran out, or the result never

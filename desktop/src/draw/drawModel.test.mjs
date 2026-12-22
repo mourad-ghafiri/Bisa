@@ -7,6 +7,8 @@ import {
   SAVE_MIN_MS,
   canvasAppState,
   clampSaveDelay,
+  drawSaveHeldWords,
+  drawStatusTone,
   drawStatusWords,
   drawTab,
   drawTabAdmits,
@@ -72,12 +74,24 @@ test("the save delay is bounded, stepped and defaulted", () => {
   assert.equal(clampSaveDelay("1250"), 1300, "stepped to the nearest hundred");
 });
 
-test("the status says the loudest thing first", () => {
-  assert.equal(drawStatusWords({ conflict: "theirs", error: "e", saving: true, dirty: true }), "theirs");
-  assert.equal(drawStatusWords({ error: "e", saving: true }), "e");
+test("the status says the loudest thing first, in a word", () => {
+  assert.equal(drawStatusWords({ conflict: true, error: "e", saving: true, dirty: true }), "Conflict");
+  assert.equal(drawStatusWords({ error: "e", saving: true, dirty: true }), "Saving…");
+  assert.equal(drawStatusWords({ error: "e", dirty: true }), "Not saved");
   assert.equal(drawStatusWords({ saving: true, dirty: true }), "Saving…");
   assert.equal(drawStatusWords({ dirty: true }), "Unsaved");
-  assert.equal(drawStatusWords({}), "");
+  // A saved drawing said nothing at all, beside a Save that could not be pressed.
+  assert.equal(drawStatusWords({}), "Saved");
+  assert.equal(drawStatusWords({ error: "The drawing could not be renamed." }), "Saved");
+  assert.equal(drawStatusWords({ gone: true, dirty: true }), "", "a drawing that is gone says so in its own row");
+  assert.equal(drawStatusTone({ conflict: true }), "danger");
+  assert.equal(drawStatusTone({ error: "e", dirty: true }), "danger");
+  assert.equal(drawStatusTone({}), "dim");
+  assert.equal(drawSaveHeldWords({ dirty: true }), null);
+  assert.equal(drawSaveHeldWords({}), "Nothing to save: the drawing is as it was saved.");
+  assert.equal(drawSaveHeldWords({ saving: true, dirty: true }), "A save is under way.");
+  assert.equal(drawSaveHeldWords({ conflict: true, dirty: true }), "Choose a version first: saving is paused.");
+  assert.equal(drawSaveHeldWords({ gone: true }), "Nothing more is saved to this drawing.");
 });
 
 test("a drawing kept from the last window that no longer exists opens nothing and says nothing", () => {

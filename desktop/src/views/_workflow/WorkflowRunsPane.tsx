@@ -22,8 +22,8 @@ import { useReloadOnReconnect } from "../../ui/useReloadOnReconnect";
 import { useAsync } from "../_work/useAsync";
 import { StopRunDialog } from "./StopRunDialog";
 import { useRunVerbs } from "./useRunVerbs";
-import { useWorkflowVerbs } from "./WorkflowCard";
 import { RUNS_SHOWN, movesRunsOf, paneWindow, readStanding, runsPaneRows } from "./workflowRunsModel.mjs";
+import { workflowVerbs } from "./workflowVerbs.mjs";
 import { t } from "../../i18n/l10n.mjs";
 
 export function WorkflowRunsPane({ row, onChanged }: { row: WorkflowRow; onChanged: () => void }) {
@@ -38,12 +38,12 @@ export function WorkflowRunsPane({ row, onChanged }: { row: WorkflowRow; onChang
   });
   // What a restarted node resumed, failed or withdrew reaches the pane by no frame.
   useReloadOnReconnect(moved);
-  const { verbs, items, dialogs } = useWorkflowVerbs(row, moved);
+  // Run… is the designer's header's, whatever this panel shows: the pane says whose runs it lists and where one starts.
+  const startable = workflowVerbs(row).run !== null;
   // Stop and Restart, one at a time on a run.
   const runVerbs = useRunVerbs(moved);
   // The run whose *Stop* is asking first.
   const [stopping, setStopping] = useState<string | null>(null);
-  const runItem = items.find((item) => item.verb === "run");
   // How many rows the person asked to see: the first page until *Show older*.
   const [shown, setShown] = useState(RUNS_SHOWN);
   const all = runsPaneRows(data?.runs, { archived: Boolean(row.workflow.archived) });
@@ -57,12 +57,6 @@ export function WorkflowRunsPane({ row, onChanged }: { row: WorkflowRow; onChang
         <ICON.run size={13} aria-hidden className="text-text-dim" />
         <h3 className="text-sm font-semibold text-text">{t("workflow-designer-panel-runs")}</h3>
         <span className="tnum text-2xs text-text-dim">{row.runs.total}</span>
-        {runItem && (
-          <Button size="sm" variant="primary" className="ml-auto" onClick={runItem.onSelect}>
-            <ICON.run size={12} aria-hidden />
-            {verbs.run?.label}
-          </Button>
-        )}
       </div>
       {(row.workspace_problems ?? []).length > 0 && (
         <p className="border-b border-hairline px-4 py-2 text-2xs leading-relaxed text-text-dim">{t("workflow-runs-pane-runs-on-goal-only")}</p>
@@ -80,20 +74,8 @@ export function WorkflowRunsPane({ row, onChanged }: { row: WorkflowRow; onChang
         ) : read.standing === "reading" ? (
           <SkeletonRows rows={4} className="px-4 py-3" />
         ) : rows.length === 0 ? (
-          // The pane's header holds the one primary; the door here is its quieter twin.
-          <EmptyState
-            icon={ICON.run}
-            title={t("workflow-runs-pane-no-runs-title")}
-            hint={runItem ? t("workflow-runs-pane-no-runs-yet") : undefined}
-            action={
-              runItem ? (
-                <Button size="sm" onClick={runItem.onSelect}>
-                  <ICON.run size={12} aria-hidden />
-                  {verbs.run?.label}
-                </Button>
-              ) : null
-            }
-          />
+          // Whose runs these are — the workspace's; a goal's are on its page — and where one starts: the header's door, the one there is.
+          <EmptyState icon={ICON.run} title={t("workflow-runs-pane-no-runs-title")} hint={startable ? t("workflow-runs-pane-no-runs-yet") : undefined} action={null} />
         ) : (
           <ul className="flex flex-col">
             {rows.map((r) => {
@@ -147,7 +129,6 @@ export function WorkflowRunsPane({ row, onChanged }: { row: WorkflowRow; onChang
           </div>
         )}
       </div>
-      {dialogs}
       <StopRunDialog run={stopping} onClose={() => setStopping(null)} onStop={runVerbs.stop} />
     </div>
   );

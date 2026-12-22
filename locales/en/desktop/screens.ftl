@@ -20,13 +20,21 @@ screens-agents-delete = Delete { $deletable }?
 screens-agents-delete-2 = Delete
 screens-agents-disabled = Disabled
 screens-agents-edit-definition = Edit definition
-screens-agents-harness-models = Harness and models
+screens-agents-harness-models = Edit harness and models
 screens-agents-mcp = { $mcps } MCP
 screens-agents-mcp-servers = MCP servers
 screens-agents-message = Message
+screens-agents-message-named = Message { $name }
+screens-agents-answer-named = Answer { $who }
+screens-agents-instructions = Instructions
+screens-agents-used-by = Used by ({ $n })
+screens-agents-close-page = Close this page
+screens-agents-close-named = Close { $name }
 screens-agents-model-judges-place-place-s-own = The third core agent: it judges where a decision point asks it, in place of that place's own rule — and its judgement is never a signature.
 screens-agents-model-plan = Model plan
 screens-agents-new-agent = New agent
+screens-agents-no-harness-installed = No harness is installed on this machine, so no agent here can run.
+screens-teams-needs-name = Give the team a name.
 screens-agents-no-agent-roster-matches-search-tags = No agent in the roster matches the search and tags you have on.
 screens-agents-no-models-pinned-so-there-nothing = no models pinned, so there is nothing to fail over to
 screens-agents-no-other-agents-yet = No other agents yet
@@ -35,8 +43,8 @@ screens-agents-nothing-running = Nothing running
 screens-agents-only-can-read = only you can read this
 screens-agents-open-catalog = Open the Catalog
 screens-agents-catalog = Catalog
-screens-agents-catalog-hint = The agents you can install, from the catalog — Settings › Library › Agents
-screens-teams-catalog-hint = The teams you can install, from the catalog — Settings › Library › Teams
+screens-agents-catalog-hint = The agents you can install, from the catalog — Settings › Catalog › Agents
+screens-teams-catalog-hint = The teams you can install, from the catalog — Settings › Catalog › Teams
 screens-agents-open-settings = Open Settings
 screens-agents-own-key-work-signed-itself = its own key — work is signed as itself
 screens-agents-pick-agent = Pick an agent
@@ -54,7 +62,7 @@ screens-agents-skills = Skills
 screens-agents-agent-definitions-catalog-installing = More agent definitions are in the Catalog, and installing one brings its skills with it. Nothing is written into this workspace until you install it.
 screens-agents-words = { $roster } of { $rest }
 screens-agents-write-one-yourself = Write one yourself
-screens-channels-agent-writing-here = an agent is writing here
+screens-channels-agent-writing-here = An agent is writing here
 screens-channels-cancel = Cancel
 screens-channels-channel-standing-conversation-place-topic-outlives = A channel is a standing conversation — a place for a topic that outlives any one goal. Address an agent in it and it joins in.
 screens-channels-create = Create
@@ -70,23 +78,28 @@ screens-channels-latest-line = { $author }: { $snippet }
 screens-channels-listed = { $length } listed.
 screens-channels-menu = Menu for #{ $channel }
 screens-channels-name = Name
+screens-channels-name-hint = Required. A channel keeps the name it is made with.
+screens-channels-create-needs-name = Give the channel a name first.
 screens-channels-new-channel = New channel
 screens-channels-no-agent-id-node-definition-deleted = No agent by this id on this node — the definition was deleted, or this node has not synced it yet.
 screens-channels-no-agents-put-roster = No agents to put on a roster
 screens-channels-no-channels-yet = No channels yet
 screens-channels-nobody-list = Nobody to list
-screens-channels-nothing-matches-words-tags = Nothing matches those words and tags.
+screens-channels-no-match-words = No channel matches “{ $words }”.
+screens-channels-no-match-tags = No channel carries the tags you picked.
+screens-channels-no-match-words-tags = No channel matches “{ $words }” with the tags you picked.
 screens-channels-nothing-said-yet = Nothing said here yet.
 screens-channels-open = Open
 screens-channels-people = People
 screens-channels-people-roster = People on the roster
 screens-channels-person-another-node-channel-s-roster = A person on another node, on this channel's roster (Settings › Workspace › People).
 screens-channels-roster = Roster
-screens-channels-roster-2 = roster
+screens-channels-roster-2 = Roster:
 screens-channels-roster-order = { $length } on the roster, in this order.
 screens-channels-roster-who-belongs-here-what-channel = The roster is who belongs here and what the channel's own @handle expands to. It is not a subscription: rostered agents still answer only when they are addressed.
 screens-channels-save = Save
 screens-channels-saving = Saving…
+screens-channels-say-something-agent-answers = Say something. { $agent } answers unless you address another agent.
 screens-channels-search = Search channels…
 screens-channels-standing-conversation-whole-workspace-can-read = A standing conversation the whole workspace can read.
 screens-channels-tags = Tags
@@ -104,7 +117,7 @@ screens-goal-detail-archive-goal = Archive goal…
 screens-goal-detail-assign = Assign…
 screens-goal-detail-choose-workflow = Choose a workflow
 screens-goal-detail-choose-workflow-2 = Choose workflow…
-screens-goal-detail-close = Close
+screens-goal-detail-close = Close goal
 screens-goal-detail-close-goal = Close this goal?
 screens-goal-detail-close-goal-2 = Close goal…
 screens-goal-detail-close-records-abandoned = The goal is recorded as abandoned — it can be read, never resumed.
@@ -141,10 +154,16 @@ screens-channels-could-not-read = Your channels could not be read, so this list 
 screens-messages-could-not-read = Your direct messages could not be read, so this list may not be empty. The diagnostic log has the detail.
 screens-goals-new-goal = New goal
 screens-goals-no-goal-matches-filters-have = No goal matches the filters you have on.
-screens-goals-nothing-flight-yet = Nothing in flight yet
+screens-goals-nothing-flight-yet = No goals yet
 screens-goals-nothing-waits = Nothing waits on you
-screens-goals-say-what-want-make-real-workflow = Say what you want to make real — the Workflow Agent designs how it runs; in guided mode you adopt its proposal first.
+screens-goals-say-what-want-make-real-workflow = A goal is one outcome you want, said in a sentence. The Workflow Agent designs how it runs; in guided mode you adopt its proposal first.
+screens-goal-detail-not-here = This goal is not here
+screens-goal-detail-not-here-hint = It was deleted, or the link that led here is wrong.
 screens-goals-words = { $shown } of { $rows }
+screens-goals-wait-on-you = { $n ->
+    [one] waits on you
+   *[other] wait on you
+}
 screens-hosted-do-not-reach-channel = You do not reach this channel
 screens-hosted-has-not-put-gone = { $host } has not put you on it, or it is gone.
 screens-hosted-message = Message #{ $channel } at { $host }…
@@ -177,6 +196,8 @@ screens-inbox-inbox = Your inbox
 screens-inbox-inbox-2 = your inbox
 screens-inbox-mark-all-read = Mark all read
 screens-inbox-mark-every-row-view-read = Mark every row in view read
+screens-inbox-nothing-unread-in-view = Nothing in view is unread.
+screens-inbox-sources = Where it comes from
 screens-inbox-mark-read = Mark read
 screens-inbox-mark-read-word = read
 screens-inbox-mark-unread = Mark unread
@@ -187,7 +208,11 @@ screens-inbox-new = { $unread } new
 screens-inbox-new-2 = { $fresh } new
 screens-inbox-nothing-from-yet = Nothing from { $source } yet
 screens-inbox-nothing-here-yet = Nothing here yet
+screens-inbox-nothing-waits-yet = Nothing waits on you yet
 screens-inbox-nothing-new = Nothing new
+screens-inbox-nothing-new-from = Nothing new from { $source }
+screens-inbox-nothing-from-waits = Nothing from { $source } waits on you
+screens-inbox-show-all-sources = Show all sources
 screens-inbox-nothing-say-here = No conversation here
 screens-inbox-nothing-selected = Nothing selected
 screens-inbox-open = Open
@@ -203,8 +228,10 @@ screens-inbox-questions-from-agents-gates-held-steps = Questions from your agent
 screens-inbox-refuse = Refuse
 screens-inbox-refused = Refused.
 screens-inbox-reply = Reply…
+screens-inbox-reply-beside-ask = Reply — answer above, not here
 screens-inbox-row-actions = Row actions
 screens-inbox-run-finished-script-failed-message-named = A run that finished, a script that failed, a message that named you — each is new here until you have looked.
+screens-inbox-state-a-goal = State a goal. When its agents need a decision from you, it lands here.
 screens-inbox-show-all = Show all { $notices }
 screens-inbox-show-everything = Show everything
 screens-inbox-show-newest-five = Show the newest five
@@ -236,14 +263,19 @@ screens-messages-nothing-said-yet = Nothing said yet — say hello.
 screens-messages-open-agent = Open agent
 screens-messages-open-catalog = Open the catalog
 screens-messages-opening = Opening…
+screens-messages-pick-first = Pick who to message first.
 screens-messages-people-agents = People and agents
 screens-messages-pick-people-agents-both-opening-same = Pick people, agents, or both. Opening the same set again reuses the conversation.
 screens-messages-search = Search by name…
 screens-messages-search-people-agents-name-role-tag = Search people and agents by name, role or tag…
 screens-messages-talk = Talk to { $soloAgent }
-screens-pulse-concepts = Concepts
-screens-pulse-could-not-load-older-activity = could not load older activity
-screens-pulse-could-not-load-pulse = could not load the pulse
+screens-pulse-concepts = Filter by kind
+# The feed's name, for a screen reader.
+screens-pulse-feed = Activity, newest first
+screens-pulse-could-not-load-older-activity = Older activity could not be read.
+screens-pulse-could-not-load-pulse = The Pulse could not be read.
+# Over rows that are held after a read failed: `$why` is the failure's own sentence.
+screens-pulse-what-follows-last-read = { $why } What follows is the last read.
 screens-pulse-read-again-from-node = Read again from the node
 screens-pulse-refresh = Refresh
 screens-roster-answers-any-workspace-member = Answers any workspace member.
@@ -265,7 +297,7 @@ screens-settings-channels = Channels
 screens-settings-channels-workspace-can-install-agents-people = The channels a workspace can install for its agents and people to talk in.
 screens-settings-classifier = Classifier
 screens-settings-coding-agents-machine-can-actually-run = The coding agents this machine can actually run, and the models each one reports.
-screens-settings-companion-floats-over-app-shows-what = A companion that floats over the app and shows what your agents are doing. Packages come from disk in Codex's format; nothing ships with the app.
+screens-settings-companion-floats-over-app-shows-what = A companion that floats over the app and shows what your agents are doing. Nine ship with the platform; more come from disk in Codex's format.
 screens-settings-connectors = Connectors
 screens-settings-connectors-workspace-can-install-one-outside = The connectors a workspace can install — one outside platform's API each; an account is added under Capabilities › Connectors.
 screens-settings-could-not-read-workspace = Could not read this workspace.
@@ -289,7 +321,7 @@ screens-settings-guard = Guard
 screens-settings-harnesses = Harnesses
 screens-settings-how-checkout-backed-what-follows-merged = How a checkout is backed, what follows a merged pull request, when a checkout is cleaned up, how a dirty one is closed, and how long a workstream script may run. The scripts themselves are written per project in About › Settings, which also approves them on this machine.
 screens-settings-how-designer-behaves-machine-snapping-grid = How the designer behaves on this machine — snapping, the grid, the minimap — how long it waits before saving a revision, and how many finished runs in the workspace each workflow keeps.
-screens-settings-how-much-scratchpad-screen-how-behaves = How much of the scratchpad is on screen, and how it behaves while you write. All of it is window state on this machine — a note never leaves it.
+screens-settings-how-much-scratchpad-screen-how-behaves = How much of the scratchpad is on screen, and how it behaves while you write. All of it is window state on this machine. The notes stay here too, unless you push their repository.
 screens-settings-how-new-goal-moves-auto-guided = How a new goal moves — auto, guided or manual — and how many failed runs an auto goal repairs on its own before it asks.
 screens-settings-identity = Identity
 screens-settings-key-each-organization-generate-here-put = A key for each organization: generate it here, put its public half on the host, check that the host knows it, then bind it in a profile — one card per key, one step at a time. Public material only: nothing here opens a private key or writes your ssh config.
@@ -298,9 +330,9 @@ screens-settings-keypair-account-there-no-server-knows = The keypair is the acco
 screens-settings-keys-tokens-values-rules-recognise-never = Keys, tokens and values the rules recognise never reach an agent or a harness: they travel as placeholders, and are restored only where a command is about to run on this machine.
 screens-settings-design = Design
 screens-settings-design-skill-who-follows-it-screen-work = The UI/UX Design skill, and who is held to it when work changes what a person sees or does on a screen.
-screens-settings-design-skill-catalog-install-sentence-prompt = The skill itself is the catalog's UI/UX Design, installed from the Library (the UI/UX Designer and the Developer carry it; the Mobile Developer comes with it). With everyone, every session is told in one sentence to read it before screen work; with assigned, only the agents that carry it; with nobody, it reaches no session.
+screens-settings-design-skill-catalog-install-sentence-prompt = The skill itself is the catalog's UI/UX Design, installed from the Catalog (the UI/UX Designer and the Developer carry it; the Mobile Developer comes with it). With everyone, every session is told in one sentence to read it before screen work; with assigned, only the agents that carry it; with nobody, it reaches no session.
 screens-settings-language-servers = Language servers
-screens-settings-library = Library
+screens-settings-library = Catalog
 screens-settings-logging = Logging
 screens-settings-mermaid-s-theme-how-diagram-exported = Mermaid's theme and how a diagram is exported.
 screens-settings-mobile-development = Mobile Development
@@ -353,6 +385,7 @@ screens-settings-workspace = Workspace
 screens-settings-workstreams = Workstreams
 screens-teams-actions = Actions for { $t }
 screens-teams-add-members = Add members
+screens-teams-add-member = Add member
 screens-teams-agents-do-work-people-approve-gates = Agents do the work; people approve the gates.
 screens-teams-back-list = Back to the list
 screens-teams-build-one-yourself = Build one yourself
@@ -360,7 +393,7 @@ screens-teams-carries-no-work-until-has-members = It carries no work until it ha
 screens-teams-create-team = Create team
 screens-teams-definition-removed-nothing-assigned-no-gate = The definition is removed. Nothing is assigned to it and no gate policy names it, so nothing else changes.
 screens-teams-delete = Delete { $selected }?
-screens-teams-delivery = Delivery
+screens-teams-delivery = e.g. Delivery
 screens-teams-edit = Edit { $team }
 screens-teams-edit-team = Edit team
 screens-teams-has-anybody-been-put = has anybody been put on it
@@ -386,13 +419,13 @@ screens-teams-remove = Remove
 screens-teams-search-agents-people = Search agents and people…
 screens-teams-search-teams = Search teams…
 screens-teams-search-teams-2 = Search teams
-screens-teams-ships-product-surface-builds-reviews-signs = Ships the product surface: builds, reviews and signs off.
+screens-teams-ships-product-surface-builds-reviews-signs = e.g. Ships the product surface: builds, reviews and signs off.
 screens-teams-team-created = Team created.
 screens-teams-team-deleted = Team deleted.
 screens-teams-team-not-here = That team is not here
 screens-teams-team-updated = Team updated.
 screens-teams-what-team-operating-brief-optional = What this team is for — its operating brief. Optional.
-screens-teams-who-what-carrying-how-files-show = Who is on it, what it is carrying, and how it files show here. { $TEAM_EFFECT }
+screens-teams-who-what-carrying-how-files-show = Who is on it and how it files show here. { $TEAM_EFFECT }
 screens-teams-words = { $shown } of { $teams }
 screens-workbench-back-landing = Back to the landing
 screens-workbench-cautions = { $cautions } { $cautions ->
@@ -406,11 +439,13 @@ screens-workbench-connection-has-caution-see-about-checkout = The connection has
 screens-workbench-desktop-could-not-tell-where-file = The desktop could not tell where that file lives. Open file… (⌘O) picks it by path.
 screens-workbench-document-belongs-another-kind-root = This document belongs to another kind of root.
 screens-workbench-folder-not-disk-yet = That folder is not on disk yet
+screens-workbench-go-to-projects = Go to Projects
 screens-workbench-goal = a goal
 screens-workbench-goal-2 = Goal
 screens-workbench-no-committer = No committer
 screens-workbench-nobody-set-commit-repository-about-checkout = Nobody is set to commit in this repository. About › Checkout offers your { $login } account's identity in one click.
 screens-workbench-nobody-set-commit-repository-set-who = Nobody is set to commit in this repository. Set who commits under About › Checkout — a connected code host account is offered there.
+screens-workbench-nothing-answers-to-id = Nothing in this workspace answers to <id/>. The workstream may have been closed or removed since the link was made.
 screens-workbench-nothing-show-tab-here = Nothing to show for this tab here
 screens-workbench-nothing-uncommitted = Nothing uncommitted
 screens-workbench-open-file-from-machine = Open a file from this machine
@@ -428,12 +463,20 @@ screens-workbench-work-item = Work item
 screens-workbench-work-item-2 = Work item { $slice }
 screens-workbench-workstream = Workstream { $slice }
 screens-workbench-workstream-2 = Workstream
+screens-workbench-workstream-not-here = That workstream is not here
 screens-workbench-workstream-own-checkout-own-branch-own = A workstream: its own checkout, its own branch, its own sessions.
 screens-workflow-designer-archive-workflow = Archive workflow…
+screens-workflow-designer-ask-agent = Ask the Workflow Agent
 screens-workflow-designer-back-to-workflows = Back to Workflows
+screens-workflow-designer-first-step = Click a kind on the left to add the next step, or drag it onto the canvas. The Workflow Agent can draft the flow for you.
+screens-workflow-designer-not-here = This workflow is not here
+screens-workflow-designer-not-here-hint = It was deleted, or the link that led here is wrong.
+screens-workflow-designer-show-problems = Show them in Properties
+screens-workflow-run-not-here = This run is not here
+screens-workflow-run-not-here-hint = It went with its workflow, or the link that led here is wrong.
 screens-workflow-designer-conversations-about-workflow = Conversations about this workflow
 screens-workflow-designer-delete-workflow = Delete workflow…
-screens-workflow-designer-installed-from = From the catalog: { $slug }
+screens-workflow-designer-installed-from = From the template { $slug }
 screens-workflow-designer-keep-mine-top-theirs = Keep mine on top of theirs
 screens-workflow-designer-nothing-saved-until-choose = Nothing is saved until you choose.
 screens-workflow-designer-list-separator = ,{" "}
@@ -460,14 +503,17 @@ screens-workflow-run-back-to-workflow = Runs
 screens-workflow-run-canvas = Canvas
 screens-workflow-run-open-workflow = Open workflow
 screens-workflow-run-progress = Progress
+screens-workflow-run-step-pane = The step picked, in this run
 screens-workflows-archived = Archived
 screens-workflows-browse-templates = Browse templates
 screens-workflows-clear-filters = Clear filters
 screens-workflows-draw-one = Draw one
 screens-workflows-new-workflow = New workflow
 screens-workflows-no-workflows-yet = No workflows yet
+screens-workflows-not-read = The library could not be read — retry below first.
 screens-workflows-nothing-matches-search = Nothing matches — change the words, the status or the tags.
 screens-workflows-search = Search workflows…
+screens-workflows-search-templates = Search templates…
 screens-workflows-search-2 = Search the library
 screens-workflows-status-all = All
 screens-workflows-status-available = Not yet installed
@@ -482,10 +528,10 @@ screens-workflows-workflow-shape-goal-runs-few-steps = A workflow is the shape a
 screens-workflows-yours = Yours
 
 ## By hand — a sentence with a plural, a slot or several pieces; the generator keeps this section.
-screens-workflow-designer-running-in-goals-read-only = <lead>Running in { $n ->
-    [one] 1 goal
-   *[other] { $n } goals
-  }</lead> — <goals/>; read-only until their runs finish.
+screens-workflow-designer-running-in-goals-read-only = { $n ->
+    [one] <lead>Running in 1 goal</lead> — <goals/>. Read-only until that run finishes.
+   *[other] <lead>Running in { $n } goals</lead> — <goals/>. Read-only until those runs finish.
+  }
 screens-channels-filter-agent-agents-name-role-tag = Filter { $candidates } { $candidates ->
     [one] agent
    *[other] agents
@@ -507,8 +553,7 @@ screens-workbench-attached-more-open-goal = Attached to { $owner }{ $flag ->
    *[no] {""}
   } — open the goal
 screens-agents-label-explain = <label/> — { $explain }
-screens-channels-topic-dot = { $topic } ·
-screens-inbox-keys-legend = <kbd>j</kbd> <kbd>k</kbd> move · <kbd>Enter</kbd> opens · <kbd>a</kbd> answers · <kbd>e</kbd> read · <kbd>u</kbd> unread
+screens-inbox-keys-legend = <kbd>j</kbd>{"\u00A0"}<kbd>k</kbd>{"\u00A0"}move{"\u00A0"}· <kbd>Enter</kbd>{"\u00A0"}opens{"\u00A0"}· <kbd>a</kbd>{"\u00A0"}answers{"\u00A0"}· <kbd>e</kbd>{"\u00A0"}read{"\u00A0"}· <kbd>u</kbd>{"\u00A0"}unread
 screens-teams-nothing-answers-to-id = Nothing in this workspace answers to <id/>. It may have been deleted since the link was made.
 screens-messages-agent-line = { $harness } · { $plan } · { $answers ->
     [you] answers you only
@@ -516,7 +561,7 @@ screens-messages-agent-line = { $harness } · { $plan } · { $answers ->
   }
 screens-messages-agent-disabled = Disabled — it answers nobody until it is enabled again. Runs on { $harness }.
 
-## Settings › Library › Addons, the rail's row (`views/Settings.tsx`).
+## Settings › Catalog › Addons, the rail's row (`views/Settings.tsx`).
 screens-settings-addons = Addons
 screens-settings-addons-blurb = Widgets that float over the app — the built-ins the catalog offers, a folder of your own, and what each was granted
 screens-settings-draw = Draw
@@ -527,13 +572,14 @@ screens-settings-events = Events
 screens-settings-events-blurb = How the events runtime behaves on this machine and in this workspace: whether it listens here and how often it looks, what a check start may cost, whether a public hook may be called, and the guards against a runaway. What a workflow starts on is its start events, set in the designer.
 
 ## The library's status filter: the workflows turned On (`_workflow/libraryModel.mjs`).
-screens-workflows-status-on = On
+screens-workflows-status-on = Turned on
 
 ## Settings › Decision Settings — the group's heading on the rail, over its one panel, Decision Making (`views/Settings.tsx`).
 screens-settings-decision-settings = Decision Settings
 
 ## The Decision-Making Agent's card, the third of the core agents, and the note under the three (`views/Agents.tsx`).
 screens-agents-decision-making-agent = Decision-Making Agent
+screens-agents-decision-making-settings = Open its settings
 screens-agents-reading = reading…
 screens-agents-three-core-agents-pinned-above-filters = The core agents stay here whatever the filters, and can't be removed.
 
@@ -594,6 +640,8 @@ screens-teams-platform-own-agent-belongs-every-team = The platform's own agent b
 
 ## The Project IDE's header — the goal chip when the goal's name is not read yet (`views/Workbench.tsx`) — words moved out of the markup.
 screens-workbench-goal-chip = goal
+screens-workbench-goal-own-folder = The goal's own folder. Its conversation, workflow and work live on the goal's page.
+screens-workbench-landing-state = Where this checkout stands
 screens-workbench-projects-could-not-read = Your projects could not be read, so there may be more here than it shows. The diagnostic log has the detail.
 
 ## A team card's member — a stray team member, named by its id (`views/rosterModel.mjs`) — words moved out of the model.
@@ -603,7 +651,6 @@ screens-roster-team-named = team { $team }
 screens-agents-skill-library-empty = { $rule } Nothing is in the library yet — write the first one under Settings › Capabilities › Skills, or install one from the Catalog.
 
 ## A team member's kind, on its row (`views/Teams.tsx`).
-screens-teams-kind-agent = agent
 screens-teams-kind-team = team
 
 ## An id the roster's list does not hold: the single read's words (`views/_work/AbsentRecord.tsx`, `views/Agents.tsx`, `views/Teams.tsx`).

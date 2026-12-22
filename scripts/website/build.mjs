@@ -45,6 +45,13 @@ function onGitHub(rel) {
   return `${BLOB}/${rel}`;
 }
 
+/** A heading of a repository file as a link on GitHub — refused when the file has no such heading. */
+function onGitHubAt(rel, heading) {
+  const anchor = M.headingAnchor(read(rel), heading);
+  if (!anchor) throw new Error(`a link names the heading "${heading}" of ${rel}, which has none`);
+  return `${onGitHub(rel)}#${anchor}`;
+}
+
 const LINKS = {
   site: SITE,
   repo: REPO,
@@ -57,6 +64,7 @@ const LINKS = {
   cli: onGitHub("docs/reference/cli.md"),
   changelog: onGitHub("CHANGELOG.md"),
   "security-policy": onGitHub("SECURITY.md"),
+  verify: onGitHubAt("SECURITY.md", "Verifying a download"),
   license: onGitHub("LICENSE"),
   notices: onGitHub("THIRD-PARTY-NOTICES.md"),
   "feature-status": onGitHub("docs/feature-status.md"),
@@ -189,7 +197,7 @@ function shotFile(id) {
   return null;
 }
 
-function figure(id, { hero = false } = {}) {
+function figure(id, { hero = false, caption = false } = {}) {
   const shot = SHOTS.get(id);
   if (!shot) return undefined;
   const found = shotFile(id);
@@ -198,8 +206,12 @@ function figure(id, { hero = false } = {}) {
   // never framed again. Only a screenshot still to come is drawn as an outline of the window, labelled.
   if (found) {
     const img = `<img src="/screenshots/${found.file}" width="${found.width}" height="${found.height}" alt="${esc(shot.alt)}"${hero ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async">`;
-    // The app's screens are dense: each opens at its own size, in the browser, on a click.
-    return `<figure class="${place}" id="shot-${esc(id)}"><a class="shot-open" href="/screenshots/${found.file}" title="Open the screenshot at full size">${img}</a></figure>`;
+    // On a reading page the screenshot's own sentence stands under it, since a capture this dense cannot be read at
+    // this size; a screen reader has just heard it as the image's description, so it is not said twice.
+    const said = caption ? `<figcaption aria-hidden="true">${esc(shot.alt)}</figcaption>` : "";
+    // The app's screens are dense: each opens at its own size, in the browser, on a click — which the link says
+    // after the picture's description, to a reader who cannot see the pointer change.
+    return `<figure class="${place}" id="shot-${esc(id)}"><a class="shot-open" href="/screenshots/${found.file}">${img}<span class="sr-only"> (opens the screenshot at full size)</span></a>${said}</figure>`;
   }
   const bar = `<div class="window-bar" aria-hidden="true"><span></span><span></span><span></span><b>${esc(shot.title)}</b></div>`;
   const skeleton = `<div class="skeleton" role="img" aria-label="${esc(`Screenshot to come: ${shot.alt}`)}"><span class="sk-side"></span><span class="sk-main"><i></i><i></i><i></i><i></i></span><span class="sk-note"><strong>${esc(shot.title)}</strong><span>Screenshot to come</span><code>website/screenshots/${esc(id)}.png</code></span></div>`;
@@ -231,7 +243,7 @@ function heroSlides(meta) {
       const found = shotFile(id);
       const shot = SHOTS.get(id);
       const label = `${i + 1} of ${slides.length}: ${esc(f.label)}`;
-      const caption = `<figcaption>${esc(f.label)}</figcaption>`;
+      const caption = `<figcaption>${esc(f.label)} <span class="slide-count">· ${i + 1} of ${slides.length}</span></figcaption>`;
       if (!found) {
         const bar = `<div class="window-bar" aria-hidden="true"><span></span><span></span><span></span><b>${esc(shot.title)}</b></div>`;
         const skeleton = `<div class="skeleton" role="img" aria-label="${esc(`Screenshot to come: ${shot.alt}`)}"><span class="sk-side"></span><span class="sk-main"><i></i><i></i><i></i><i></i></span><span class="sk-note"><strong>${esc(shot.title)}</strong><span>Screenshot to come</span><code>website/screenshots/${esc(id)}.png</code></span></div>`;
@@ -241,7 +253,7 @@ function heroSlides(meta) {
       return `<figure class="slide" id="slide-${esc(id)}" role="group" aria-roledescription="slide" aria-label="${label}">${img}${caption}</figure>`;
     })
     .join("");
-  return `<div class="slides" data-slides role="region" aria-roledescription="carousel" aria-label="The app, screen by screen"><div class="slides-track" tabindex="0">${items}</div></div>`;
+  return `<div class="slides" data-slides role="region" aria-roledescription="carousel" aria-label="The app, screen by screen"><div class="slides-track" tabindex="0" role="group" aria-label="Screens of the app, side by side">${items}</div></div>`;
 }
 
 // --- generated blocks -----------------------------------------------------------
@@ -254,7 +266,6 @@ const names = (list) => {
 };
 const chips = (list) => `<p class="names">${list.map((n) => `<span>${esc(n)}</span>`).join("")}</p>`;
 
-const slug = (text) => String(text).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const TODAY_CLASS = { runs: "runs", "with you": "with-you", "custom connector": "custom" };
 
 function asksBlock() {
@@ -272,21 +283,22 @@ function asksBlock() {
   const legend = Object.entries(TODAY_CLASS)
     .map(([word, cls]) => `<li class="t-${cls}"><span class="swatch" aria-hidden="true"></span><strong>${TALLY[word]}</strong> ${esc(word)}</li>`)
     .join("");
-  const filters = [["all", "All"], ...Object.entries(TODAY_CLASS).map(([word, cls]) => [cls, word[0].toUpperCase() + word.slice(1)])]
-    .map(([value, label], i) => `<button type="button" data-filter="${value}" aria-pressed="${i === 0}">${esc(label)}</button>`)
+  const filters = [["all", "All", total], ...Object.entries(TODAY_CLASS).map(([word, cls]) => [cls, word[0].toUpperCase() + word.slice(1), TALLY[word]])]
+    .map(([value, label, n], i) => `<button type="button" data-filter="${value}" aria-pressed="${i === 0}">${esc(label)} <span class="count">${n}</span></button>`)
     .join("");
+  // Each group is folded under its name and its count, in the look the catalogs have: a hundred rows are there to open, not to scroll past.
   const groups = sections
     .map((section) => {
-      const rows = ASKS.filter((a) => a.section === section)
-        .map((a) => `<li class="ask t-${TODAY_CLASS[a.today]}"><span class="ask-text">${esc(a.ask)}</span><span class="today">${esc(a.today)}</span></li>`)
-        .join("");
-      return `<section class="ask-group" aria-labelledby="asks-${slug(section)}"><h3 id="asks-${slug(section)}">${esc(section)}</h3><ul>${rows}</ul></section>`;
+      const asks = ASKS.filter((a) => a.section === section);
+      const rows = asks.map((a) => `<li class="ask t-${TODAY_CLASS[a.today]}"><span class="ask-text">${esc(a.ask)}</span><span class="today">${esc(a.today)}</span></li>`).join("");
+      return `<details class="more-list ask-group"><summary><span>${esc(section)}</span><span class="count">${asks.length}</span></summary><ul>${rows}</ul></details>`;
     })
     .join("");
   return `<div class="asks" data-filter="all">
 <svg class="tally" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true">${bar}</svg>
 <ul class="tally-legend">${legend}</ul>
-<div class="asks-filter" role="group" aria-label="Show the asks that" hidden>${filters}</div>
+<div class="asks-filter" role="group" aria-label="Show scenarios by what they need" hidden>${filters}</div>
+<p class="asks-shown" role="status" hidden></p>
 <div class="ask-groups">${groups}</div>
 <p class="fine">Read every row with the parts it uses: <a href="${onGitHub("docs/guide/real-world-scenarios.md")}">the scenarios guide</a>.</p>
 </div>`;
@@ -332,12 +344,28 @@ function teamsGallery() {
   return `<div class="teams">${cards}</div>`;
 }
 
+/**
+ * A reading page's contents, from the groups its facts name: a list of links per group, each to a
+ * section of the page — refused when they and the page's sections disagree (`M.contentsOf`).
+ */
+function contents(page) {
+  const lists = M.contentsOf(page.meta.contents, page.body, page.name)
+    .map((g, i) => {
+      const items = g.links.map((l) => `<li><a href="#${l.id}">${esc(l.label)}</a></li>`).join("");
+      return g.group ? `<div class="toc-group"><p class="toc-label" id="toc-g${i}">${esc(g.group)}</p><ul aria-labelledby="toc-g${i}">${items}</ul></div>` : `<ul>${items}</ul>`;
+    })
+    .join("\n");
+  return `<nav class="toc" aria-labelledby="toc-title">\n<p class="toc-title" id="toc-title">On this page</p>\n${lists}\n</nav>`;
+}
+
 const TALLY_WORD = { runs: "runs", "with-you": "with you", "custom-connector": "custom connector" };
 
 // --- pages ------------------------------------------------------------------------
 
 const partial = (name) => read(`scripts/website/partials/${name}.html`);
 const PARTIALS = { head: partial("head"), header: partial("header"), footer: partial("footer") };
+// The browser's bar wears the page's ground, read off the stylesheet's own tokens.
+const THEME = M.pageColours(read("website/assets/site.css"));
 const PAGES = files("scripts/website/pages", ".html").map((f) => ({ name: f, ...M.parseFragment(read(`scripts/website/pages/${f}`), f) }));
 
 const canonical = (path) => `${SITE}${path.replace(/^\//, "")}`;
@@ -394,11 +422,15 @@ function resolver(page) {
       case "macos":
         return MACOS;
       case "figure":
-        return figure(arg);
+        return figure(arg, { caption: meta.captions === true });
       case "hero":
         return figure(arg, { hero: true });
       case "hero-slides":
         return heroSlides(meta);
+      case "theme":
+        return THEME[arg];
+      case "contents":
+        return contents(page);
       case "starts":
         return startsList();
       case "connectors":
@@ -425,7 +457,7 @@ function resolver(page) {
         return TALLY_WORD[arg] === undefined ? undefined : String(TALLY[TALLY_WORD[arg]]);
       case "setting":
         if (!SETTINGS.has(arg)) throw new Error(`${page.name}: ${arg} is not a registered setting (docs/reference/settings-keys.md)`);
-        return `<code>${esc(arg)}</code>`;
+        return `<code>${M.breakableKey(arg)}</code>`;
       default:
         return undefined;
     }
@@ -438,7 +470,9 @@ const fileOf = (path) => (path.endsWith("/") ? `${path.slice(1)}index.html` : pa
 const outputs = new Map();
 for (const page of PAGES) {
   const fill = (text, where) => M.fillTokens(text, resolver(page), `${page.name} (${where})`);
-  const html = [fill(PARTIALS.head, "head"), fill(PARTIALS.header, "header"), fill(page.body, "body").trimEnd(), "\n", fill(PARTIALS.footer, "footer")].join("");
+  // A page with contents is a long one: under the width that keeps them beside the text, each section ends on a way back.
+  const body = page.meta.contents ? M.withWaysBack(page.body, "#toc-title", "Back to contents") : page.body;
+  const html = [fill(PARTIALS.head, "head"), fill(PARTIALS.header, "header"), fill(body, "body").trimEnd(), "\n", fill(PARTIALS.footer, "footer")].join("");
   // Every page but the 404 page reads its files from where it stands — from a host and from the disk alike;
   // the 404 page is served at any depth, so its addresses stay at the root.
   outputs.set(`website/${fileOf(page.meta.path)}`, page.meta.noindex ? html : M.relativeUrls(html, M.prefixFor(page.meta.path)));

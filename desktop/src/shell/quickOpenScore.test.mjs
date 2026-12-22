@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import { readFileSync } from "node:fs";
 
-import { MAX_ITEMS, MAX_ROWS, SECTION_CAPS, admit, groupItems, itemMatches, listed, paletteNeedle, parsePrefix, patchIndex, rankPaths, scorePath } from "./quickOpenScore.mjs";
+import { MAX_ITEMS, MAX_ROWS, SECTION_CAPS, SEED_MIN, admit, groupItems, itemMatches, listed, nothingFound, paletteNeedle, parsePrefix, patchIndex, rankPaths, scorePath } from "./quickOpenScore.mjs";
 
 test("every query character must appear in order", () => {
   assert.equal(scorePath("main", "src/main.rs") !== null, true);
@@ -159,4 +159,21 @@ test("a frame that changes nothing hands the same list back, so nobody re-render
   assert.equal(patchIndex(paths, { kind: "created", path: "a.ts", ignored: false, dir: false }), paths);
   assert.equal(patchIndex(paths, { kind: "removed", path: "nope.ts", ignored: false, dir: false }), paths);
   assert.equal(patchIndex(paths, { kind: "created", path: ".git/index", ignored: false, dir: false }), paths, "git's own files are never listed");
+});
+
+test("a palette that found nothing is never a dead end: it says so, says when the search could not be run, teaches the prefixes where they work, and offers a goal made of the words", () => {
+  // The whole-app palette: the words can start a goal, and a failed full-text search is not mistaken for "nothing is there".
+  assert.deepEqual(nothingFound("  ship the checkout ", "all", false), { line: "Nothing matches “ship the checkout”.", note: null, teach: null, seed: "ship the checkout" });
+  assert.equal(nothingFound("ship the checkout", "all", true).note, "The full-text search could not be run, so only names were looked at.");
+  assert.equal(nothingFound("s", "all", true).note, null, "one letter is never searched, so nothing failed");
+  assert.equal(SEED_MIN, 3);
+  assert.equal(nothingFound("ab", "all", false).seed, null, "a slip of the hand is no goal");
+  assert.equal(nothingFound("abc", "all", false).seed, "abc");
+  // Quick open: the prefixes work there, and the placeholder that names them is gone once a letter is typed.
+  assert.deepEqual(nothingFound("zzz", "places", true), { line: "Nothing matches “zzz”.", note: null, teach: "Start with > for commands, : for a line, # for work items, @ for symbols.", seed: null });
+  assert.equal(nothingFound("#zzz", "places", false).teach, null, "a prefix already typed needs no lesson");
+  assert.equal(nothingFound("#zzz", "places", false).line, "Nothing matches “zzz”.", "the words after the prefix are what was looked for");
+  // Commands and the line box offer neither.
+  assert.deepEqual(nothingFound("zzz", "commands", false), { line: "Nothing matches “zzz”.", note: null, teach: null, seed: null });
+  assert.deepEqual(nothingFound(null, "line", false), { line: "Nothing matches “”.", note: null, teach: null, seed: null });
 });

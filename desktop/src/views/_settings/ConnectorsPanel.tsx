@@ -21,8 +21,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api, openExternal } from "../../api";
 import type { AccountCheck, AuthScheme, ConnectorAccountRow, ConnectorDefinition, ConnectorParamDef, ConnectorRow, ConnectorValidation, SecretField } from "../../types";
-import { Button, Card, Chip, ConfirmDialog, ConnectorMark, Dialog, EmptyState, ErrorNote, Field, ICON, MoreMenu, Pending, SecretInput, SecretTextArea, TextArea, TextInput, Tooltip, failureText, cn, useToast } from "../../ui";
+import { Button, Card, Chip, ConfirmDialog, ConnectorMark, Dialog, EmptyState, ErrorNote, Field, ICON, MoreMenu, Pending, SecretInput, SecretTextArea, TextArea, TextInput, ToneLine, Tooltip, failureText, cn, useToast } from "../../ui";
 import type { MenuItem } from "../../ui";
+import { navigate } from "../../router";
+import { settingsSearch } from "./settingsLink.mjs";
 import { attempt } from "../_work/useAsync";
 import { useResolvedSettings } from "../../shell/settingsStore";
 import { useConnectorDetail, useConnectors } from "../_workflow/useConnectors";
@@ -34,6 +36,8 @@ import {
   accountBody,
   accountDraft,
   accountRows,
+  checksOnAdd,
+  deleteHeldBy,
   accountVerbs,
   addedWords,
   checkLine,
@@ -73,12 +77,11 @@ import {
   validationFor,
 } from "./connectorsModel.mjs";
 import type { PendingFlow } from "./connectorsModel.mjs";
-import { CHECK_ALL_AT_ONCE, checkAllLabel, checkAllReport, checkTargets, healthDetail, healthTone, healthWords } from "./connectorHealthModel.mjs";
+import { CHECK_ALL_AT_ONCE, checkAllKept, checkAllLabel, checkAllReport, checkTargets, healthDetail, healthTone, healthWords } from "./connectorHealthModel.mjs";
 import { checkedWords } from "./mcpHealthModel.mjs";
 import { t } from "../../i18n/l10n.mjs";
 import { rich } from "../../i18n/rich";
 
-const toneClass = (tone: string) => (tone === "ok" ? "text-text" : tone === "danger" ? "text-danger" : tone === "warn" ? "text-warn" : "text-text-dim");
 
 type Secrets = Partial<Record<SecretField, string>>;
 
@@ -297,23 +300,8 @@ function DefinitionDialog({ initial, onClose, onSaved }: { initial: ConnectorDef
           {/* for the machine: the two placeholders a definition's templates take, as they are typed */}
           {rich("settings-connectors-panel-shape-blurb", { code: (inner) => <code className="font-mono">{inner}</code>, params: <code className="font-mono">{"{params.<name>}"}</code>, account: <code className="font-mono">{"{account.<name>}"}</code> })}
         </p>}
-        <Field label={t("settings-connectors-panel-definition-json")}>
-          {/* Held while the node reads it: what is validated and what is written are the same text. */}
-          <TextArea
-            rows={22}
-            autoFocus
-            className="font-mono text-2xs"
-            value={text}
-            spellCheck={false}
-            readOnly={busy !== null}
-            onChange={(e) => {
-              setText(e.target.value);
-              // The parser's word was about the text as it stood: it goes with the first character typed since.
-              setParseError(null);
-            }}
-          />
-        </Field>
-        {/* What the node — or the parser — found, announced as it arrives. */}
+        {/* What the node — or the parser — found, announced as it arrives — above the box, where it is in view at any
+            window height: under a box that filled the dialog it landed below the fold. */}
         <div role="status" aria-live="polite" className="flex flex-col gap-2">
           {parseError && <p className="text-2xs text-danger">{t("settings-connectors-panel-json", { parseError })}</p>}
           {renamed && <p className="text-2xs text-danger">{renamed}</p>}
@@ -326,6 +314,22 @@ function DefinitionDialog({ initial, onClose, onSaved }: { initial: ConnectorDef
             </ul>
           )}
         </div>
+        <Field label={t("settings-connectors-panel-definition-json")}>
+          {/* Held while the node reads it: what is validated and what is written are the same text. */}
+          <TextArea
+            rows={14}
+            autoFocus
+            className="font-mono text-2xs"
+            value={text}
+            spellCheck={false}
+            readOnly={busy !== null}
+            onChange={(e) => {
+              setText(e.target.value);
+              // The parser's word was about the text as it stood: it goes with the first character typed since.
+              setParseError(null);
+            }}
+          />
+        </Field>
       </div>
       <ConfirmDialog
         open={leaving}
@@ -364,6 +368,8 @@ function ConnectorCard({
   const [open, setOpen] = useState(() => startsOpen(row));
   const detail = useConnectorDetail(open ? row.id : null);
   const accounts = useMemo(() => accountRows(detail.data?.accounts), [detail.data]);
+  // The node refuses to delete a definition an account names: said at the door, not after a danger dialog.
+  const held = deleteHeldBy(accounts);
   const [busy, setBusy] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<ConnectorAccountRow | null>(null);
@@ -481,25 +487,33 @@ function ConnectorCard({
   return (
     <Card className="flex flex-col gap-2 p-3">
       <div className="flex flex-wrap items-center gap-2">
-        {/* The header is the disclosure: the whole name row opens and closes the card. */}
-        <button
-          type="button"
-          aria-expanded={open}
-          aria-controls={bodyId}
-          onClick={() => setOpen((o) => !o)}
-          className="anim -m-1 flex min-w-0 flex-1 flex-wrap items-center gap-2 rounded-control p-1 text-left hover:bg-surface-2/50"
-        >
-          <ICON.collapsed size={12} aria-hidden className={cn("anim shrink-0 text-text-dim", open && "rotate-90")} />
-          {/* 18px: where a lettered connector's tile has room for both its letters. */}
-          <ConnectorMark origin={row.origin} name={row.name} size={18} />
-          <h3 className="text-sm font-semibold text-text">{row.name}</h3>
-          <code className="font-mono text-2xs text-text-dim">{row.id}</code>
-          <Chip tone="neutral">{originWords(row.origin)}</Chip>
-        </button>
+        {/* The header is the disclosure: the whole name row opens and closes the card. The heading holds the
+            button, never the reverse — a button's children are presentational, so a heading inside one is no
+            heading — and the button is named by the connector's name alone, its id and origin a description. */}
+        <h3 className="-m-1 flex min-w-0 flex-1">
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls={bodyId}
+            aria-labelledby={`${bodyId}-name`}
+            aria-describedby={`${bodyId}-facts`}
+            onClick={() => setOpen((o) => !o)}
+            className="anim flex min-w-0 flex-1 flex-wrap items-center gap-2 rounded-control p-1 text-left hover:bg-surface-2/50"
+          >
+            <ICON.collapsed size={12} aria-hidden className={cn("anim shrink-0 text-text-dim", open && "rotate-90")} />
+            {/* 18px: where a lettered connector's tile has room for both its letters. */}
+            <ConnectorMark origin={row.origin} name={row.name} size={18} />
+            <span id={`${bodyId}-name`} className="text-sm font-semibold text-text">{row.name}</span>
+            <span id={`${bodyId}-facts`} className="flex flex-wrap items-center gap-2">
+              <code className="font-mono text-2xs text-text-dim">{row.id}</code>
+              <Chip tone="neutral">{originWords(row.origin)}</Chip>
+            </span>
+          </button>
+        </h3>
         {open && custom && (
           <>
             <Button size="sm" variant="ghost" disabled={!mayEditDefinition({ busy: busy !== null, definitionRead })} onClick={() => setEditingDef(true)}>{t("settings-connectors-panel-edit")}</Button>
-            <Button size="sm" variant="ghost" disabled={busy !== null} onClick={() => setDeleting(true)}>{t("settings-connectors-panel-delete")}</Button>
+            <Button size="sm" variant="ghost" disabled={busy !== null || held !== null} disabledReason={held ?? undefined} onClick={() => setDeleting(true)}>{t("settings-connectors-panel-delete")}</Button>
           </>
         )}
         {open && needsAccount(row.auth) && (
@@ -523,7 +537,7 @@ function ConnectorCard({
           {detail.error && <ErrorNote error={detail.error} retry={detail.reload} />}
           {!needsAccount(row.auth) && <p className="text-2xs text-text-dim">{t("settings-connectors-panel-connector-needs-account-operations-called-they")}</p>}
           {needsAccount(row.auth) && !detail.data && !detail.error && <Pending what={t("settings-connectors-panel-accounts-2")} rows={pendingRows(t("settings-connectors-panel-accounts-2"))} />}
-          {needsAccount(row.auth) && accounts.length === 0 && detail.data && <p className="text-2xs text-warn">{t("settings-connectors-panel-account-here-yet-step-calling-cannot")}</p>}
+          {needsAccount(row.auth) && accounts.length === 0 && detail.data && <ToneLine tone="warn">{t("settings-connectors-panel-account-here-yet-step-calling-cannot")}</ToneLine>}
           {accounts.length > 0 && (
             <ul className="flex flex-col gap-2" aria-label={t("settings-connectors-panel-accounts", { row: row.name })}>
               {accounts.map((a) => {
@@ -574,14 +588,14 @@ function ConnectorCard({
                       <MoreMenu label={t("settings-connectors-panel-more-account", { account: a.label })} items={verbs.more.map((verb) => menu[verb])} />
                     </div>
                     {/* Which secrets are held and where, on a line of its own: beside the label it pushed the row's verb off the row. */}
-                    <p className={`mt-1 text-2xs ${toneClass(secrets.tone)}`}>{secrets.text}</p>
+                    <ToneLine tone={secrets.tone} className="mt-1">{secrets.text}</ToneLine>
                     {Object.keys(a.params).length > 0 && (
                       <p className="mt-1 font-mono text-2xs text-text-dim">
                         {Object.entries(a.params).map(([k, v]) => `${k}=${typeof v === "string" ? v : JSON.stringify(v)}`).join(" · ")}
                       </p>
                     )}
                     {expiry && <p className="mt-1 text-2xs text-text-dim">{expiry}</p>}
-                    {detailLine && <p className={`mt-1 text-2xs ${toneClass(healthTone(a.health))}`}>{detailLine}</p>}
+                    {detailLine && <ToneLine tone={healthTone(a.health)} className="mt-1">{detailLine}</ToneLine>}
                     {/* Announced: the box goes away on its own when the browser's callback lands. */}
                     <span className="sr-only" aria-live="polite">
                       {flow ? t("settings-connectors-panel-waiting-platform-s-code-browser-s") : a.secrets_set.includes("access_token") ? t("settings-connectors-panel-connected") : ""}
@@ -602,9 +616,9 @@ function ConnectorCard({
                       </form>
                     )}
                     {flow?.browserFailed && (
-                      <p className="mt-1 max-w-measure break-all text-2xs text-warn">
+                      <ToneLine tone="warn" className="mt-1 max-w-measure break-all">
                         {t("settings-connectors-panel-open-this-link-yourself")} <code className="select-all font-mono">{flow.url}</code>
-                      </p>
+                      </ToneLine>
                     )}
                     {flow && left && <p className="mt-1 text-2xs text-text-dim">{left}</p>}
                   </li>
@@ -623,7 +637,7 @@ function ConnectorCard({
             ))}
         </div>
       )}
-      {adding && detail.data && <AccountDialog connector={row} auth={detail.data.connector.auth} params={detail.data.connector.params ?? []} account={null} onClose={() => setAdding(false)} onSaved={() => { setAdding(false); detail.reload(); onChanged(); }} />}
+      {adding && detail.data && <AccountDialog connector={row} auth={detail.data.connector.auth} params={detail.data.connector.params ?? []} account={null} onClose={() => setAdding(false)} onSaved={(added) => { setAdding(false); detail.reload(); onChanged(); if (checksOnAdd(added, oauth, hasCheck)) onCheck(added); }} />}
       {editing && <AccountDialog connector={row} auth={detail.data?.connector.auth ?? row.auth} params={detail.data?.connector.params ?? null} account={editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); detail.reload(); }} />}
       {editingDef && detail.data && (
         <DefinitionDialog
@@ -677,6 +691,8 @@ export function ConnectorsPanel() {
   const [checking, setChecking] = useState<ReadonlySet<string>>(new Set());
   // *Check all* from its first read to its last check: the button is held the whole way, so a second press cannot start a second pass.
   const [pass, setPass] = useState<Pass>(NO_PASS);
+  // What the last *Check all* found, kept on the page until the next one.
+  const [kept, setKept] = useState<ReturnType<typeof checkAllKept>>(null);
   // The panel left: a pass under way dials nothing more, and says nothing to a screen that is gone.
   const here = useRef(true);
   useEffect(() => {
@@ -737,6 +753,7 @@ export function ConnectorsPanel() {
     await Promise.all(workers);
     if (!here.current) return;
     setPass(NO_PASS);
+    setKept(checkAllKept({ queued, failed: failed.length }));
     const report = checkAllReport({ queued, unread, failed });
     if (report) toast.error(report);
   };
@@ -794,11 +811,13 @@ export function ConnectorsPanel() {
             </span>
           </Tooltip>
           {readAgain}
+          {/* Not a fill: a connector comes from the Library first (the line below, the empty state's lead); a definition written by hand is the other way in. */}
           <Button size="sm" onClick={() => setAdding(true)}>
             <ICON.add size={12} aria-hidden />{t("settings-connectors-panel-add-connector")}</Button>
         </div>
       )}
       {!empty && <p className="-mt-1 text-2xs text-text-dim">{t("settings-connectors-panel-install-more-from-library")}</p>}
+      {kept && <ToneLine tone={kept.tone} role="status">{kept.text}</ToneLine>}
       {/* A read that failed while rows stand: said above them, with the way to try again — the rows are the last read's. */}
       {connectors.error && !empty && <ErrorNote error={connectors.error} retry={connectors.reload} />}
       {empty && (
@@ -807,9 +826,12 @@ export function ConnectorsPanel() {
           title={t("settings-connectors-panel-no-connectors")}
           hint={t("settings-connectors-panel-nothing-installed-here-yet")}
           action={
-            // Read again sits beside the door: one installed from the Library shows up without leaving.
-            <span className="inline-flex items-center gap-1">
-              <Button variant="primary" onClick={() => setAdding(true)}>
+            // The catalog first — its built-ins had no door here; then a definition of one's own. Read again
+            // sits beside them: one installed from the catalog shows up without leaving.
+            <span className="inline-flex flex-wrap items-center justify-center gap-1">
+              <Button variant="primary" onClick={() => navigate({ name: "settings" }, settingsSearch("catalog-connector"))}>
+                {t("settings-connectors-panel-browse-catalog")}</Button>
+              <Button onClick={() => setAdding(true)}>
                 <ICON.add size={12} aria-hidden />{t("settings-connectors-panel-add-connector")}</Button>
               <Button variant="ghost" disabled={connectors.loading} onClick={connectors.reload}>
                 <ICON.refresh size={12} aria-hidden />{t("settings-connectors-panel-read-again")}</Button>

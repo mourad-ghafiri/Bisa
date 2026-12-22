@@ -15,7 +15,7 @@ import type { ActionRef, ActionTarget, CommitActions } from "./useCommitActions"
 // HEAD is where you stand, not a summons: full ink, never the accent.
 const CHIP_TONE: Record<string, string> = {
   head: "border-text/40 text-text",
-  tag: "border-warn/60 text-warn",
+  tag: "border-warn text-warn",
   remote: "border-border text-text-dim",
 };
 
@@ -34,7 +34,7 @@ export function RefChip({ commit, refName, actions, ctx }: { commit: ActionTarge
     // label so it does not read as a menu beside the chips that are.
     return <span className="shrink-0 font-mono text-3xs leading-tight font-semibold text-text">{refName.name}</span>;
   }
-  const tone = CHIP_TONE[refName.kind] ?? "border-ok/60 text-ok";
+  const tone = CHIP_TONE[refName.kind] ?? "border-ok text-ok";
   const chip = (
     <span className={`anim shrink-0 rounded border px-1 font-mono text-3xs leading-tight hover:bg-surface-2 ${tone}`}>
       {refName.name}

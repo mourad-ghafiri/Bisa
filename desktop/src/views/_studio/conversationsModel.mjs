@@ -39,6 +39,22 @@ export function titleOf(row) {
 }
 
 /**
+ * What a delete asks before it runs (the Irreversible Asks Rule): the
+ * conversation by the name its row wears, and how much goes with it. The
+ * record, its log and its rows are removed together and nothing brings them
+ * back — the node stops an agent writing in it first — so the verb never
+ * runs at the click.
+ * @param {{title?: string | null, first_line?: string | null, message_count: number}} row
+ * @returns {{title: string, body: string}}
+ */
+export function deleteAsk(row) {
+  return {
+    title: t("studio-conversation-rows-delete-title", { title: titleOf(row) }),
+    body: t("studio-conversation-rows-delete-body", { count: row.message_count }),
+  };
+}
+
+/**
  * Whether a kind names one record (a goal, a workflow, a project, a
  * workstream) or stands alone (the node, the workspace).
  * @param {string} kind
@@ -210,7 +226,21 @@ export function rowWords(row, words = {}) {
     title: titleOf(row),
     about: originWords(row.origin, words.names),
     agents: agentsWords(row.agents, words.agentName ?? ((id) => id)),
-    count: `${row.message_count} ${row.message_count === 1 ? "message" : "messages"}`,
+    count: t("studio-conversations-message-count", { n: row.message_count }),
     archived: row.archived,
   };
+}
+
+/**
+ * The line under a thread's title: how many messages it holds — nothing for
+ * none, which the thread's own body says — and *Archived* when it is.
+ * `undefined` when there is nothing to say, so the header draws no line.
+ * @param {{message_count: number, archived: boolean}} row
+ * @returns {string | undefined}
+ */
+export function threadSubtitle(row) {
+  const parts = [];
+  if (row.message_count > 0) parts.push(t("studio-conversations-message-count", { n: row.message_count }));
+  if (row.archived) parts.push(t("studio-conversation-thread-archived"));
+  return parts.length > 0 ? parts.join(" · ") : undefined;
 }

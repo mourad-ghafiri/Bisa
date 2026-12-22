@@ -68,7 +68,7 @@ import { usePropertiesSlot } from "../_goal/propertiesSlot";
 import { propertiesReveal, propertiesScrollName } from "../_work/goalInspectorModel.mjs";
 import { designs, modeOf } from "../_goal/goalMode.mjs";
 import { listeningFacts, pageFacts } from "../_goal/goalPageModel.mjs";
-import { listenOffer, liveSessionsOf, runIsQueued, runVerbs } from "../_goal/runControl.mjs";
+import { afterFailureWords, listenOffer, liveSessionsOf, runIsQueued, runVerbs } from "../_goal/runControl.mjs";
 import { startInputs as askedAtStart } from "./forms/startForm.mjs";
 import { blankWorkflow } from "./stepKinds.mjs";
 import { useDesignDraft } from "./designDraftStore";
@@ -458,9 +458,9 @@ export function GoalWorkflowTab({
         )}
         {!closed && !unfinished && (
           <>
-            {/* While a drawing is open its Save is the one ask; Start steps back. */}
+            {/* A plain door beside the workflow it starts: the header's start is the page's solid one, and a drawing's Save is this bar's. */}
             {offer && workflow && (
-              <Button size="sm" variant={draft ? "default" : "primary"} onClick={() => setStarting(true)}>
+              <Button size="sm" onClick={() => setStarting(true)}>
                 {offer.listen ? <ICON.signal size={12} aria-hidden /> : <ICON.run size={12} aria-hidden />}
                 {offer.label}
               </Button>
@@ -494,7 +494,7 @@ export function GoalWorkflowTab({
         {!unfinished && !!activeRun && (
           <span className="text-2xs text-text-dim">
             {failure
-              ? t("workflow-goal-workflow-tab-run-failed-history-read-only-workflow", { failure: failure.name, error: failure.error, flag: (failure.error) ? "yes" : "no", flag2: (designs(mode)) ? "yes" : "no", flag3: (mode === "auto") ? "yes" : "no" })
+              ? t("workflow-goal-workflow-tab-run-failed-history-read-only-workflow", { failure: failure.name, error: failure.error, flag: (failure.error) ? "yes" : "no", next: afterFailureWords(mode, guidance) })
               : runIsQueued(activeRun)
                 ? t("workflow-goal-workflow-tab-queued-run-starts-when-live-run")
                 : t("workflow-goal-workflow-tab-finished-run-history-read-only")}

@@ -91,11 +91,12 @@ settings-catalog-panel-catalog = the catalog
 settings-catalog-panel-catalog-holds-agents-skills-teams-channels = The catalog holds agents, skills, teams and channels ready to install, and nothing in it is written into a workspace until you choose it.
 settings-catalog-panel-catalog-matches-search-tags-have = No { $kind } in the catalog matches the search and tags you have on.
 settings-catalog-panel-clear-filters = Clear filters
-settings-catalog-panel-declarative-definition-one-outside-platform-s = A declarative definition of one outside platform's API — its hosts, its auth scheme, a handful of operations — that a workflow's connector step calls. Nothing here holds a credential: an account is added under Settings › Capabilities › Connectors on the machine that has one.
+settings-catalog-panel-declarative-definition-one-outside-platform-s = A declarative definition of one outside platform's API — its hosts, its auth scheme, a handful of operations — that a workflow's connector step calls. Nothing here holds a credential.
 settings-catalog-panel-dismiss = Dismiss
 settings-catalog-panel-everything-else-needs-already-here-left = Everything else it needs is already here and is left exactly as it is.
 settings-catalog-panel-everything-needs-already-answers-id-so = Everything it needs already answers to its id, so nothing was created and nothing was changed. Installing twice is not an error.
 settings-catalog-panel-install = Install
+settings-catalog-panel-install-named = Install { $name }
 settings-catalog-panel-install-2 = Install { $confirming }?
 settings-catalog-panel-installed = installed
 settings-catalog-panel-installed-2 = Installed { $entry }
@@ -106,7 +107,7 @@ settings-catalog-panel-nothing-here-exists-workspace-until-install = Nothing her
 settings-catalog-panel-nothing-matches = Nothing matches
 settings-catalog-panel-object-already-answers-id-here-may = An object already answers to this id here. It may be this entry, or it may be something you made — either way the install would refuse to overwrite it.
 settings-catalog-panel-procedure-agent-works-through-prompt-says = A procedure an agent works through. The prompt says who it is; a skill says how it does one specific thing.
-settings-catalog-panel-refresh = Refresh
+settings-catalog-panel-refresh = Read again
 settings-catalog-panel-room-standing-roster-so-question-has = A room with a standing roster, so a question has somewhere to be asked.
 settings-catalog-panel-search = Search { $kind }…
 settings-catalog-panel-search-2 = Search { $kind }
@@ -118,7 +119,7 @@ settings-catalog-panel-words = { $parts } and { $parts2 }
 settings-catalog-panel-update-from-catalog = Update from the catalog
 settings-catalog-panel-copy-differs-from-catalog = This copy no longer says what the catalog says — its words were edited here, or the catalog moved. Update brings the catalog's definition back.
 settings-catalog-panel-updating = Updating…
-settings-catalog-panel-update = Update
+settings-catalog-panel-update = Update from the catalog
 settings-catalog-panel-update-from-catalog-title = Update { $entry } from the catalog?
 settings-catalog-panel-update-replaces-skill = Its name, description, tags and procedure go back to the catalog's. Edits you made to them are lost, and this cannot be undone.
 settings-catalog-panel-update-replaces-agent = Its name, description, prompt, tags, respond policy and the catalog's skills go back to the catalog's; a skill you added stays. Edits you made to those words are lost, and this cannot be undone. Its harness, model plan, MCP servers, switch, photo and key stay as they are.
@@ -192,7 +193,7 @@ settings-code-host-panel-connection-check-refused = the connection check refused
 settings-code-host-panel-copy-command = Copy the { $l } command
 settings-code-host-panel-default-account = Default account
 settings-code-host-panel-forget = Forget…
-settings-code-host-panel-forget-2 = Forget
+settings-code-host-panel-forget-2 = Forget account
 settings-code-host-panel-forget-3 = Forget @{ $forgetting }?
 settings-code-host-panel-github-cli = the GitHub CLI
 settings-code-host-panel-login = Login
@@ -233,6 +234,7 @@ settings-connectors-panel-accounts = { $row } accounts
 settings-connectors-panel-accounts-2 = the accounts
 settings-connectors-panel-add-account = Add an account for { $connector }
 settings-connectors-panel-add-connector = Add a connector
+settings-connectors-panel-browse-catalog = Browse the catalog
 settings-connectors-panel-added-add-account = { $def } added — add an account for it.
 settings-connectors-panel-cancel = Cancel
 settings-connectors-panel-check-all = Check all
@@ -244,10 +246,10 @@ settings-connectors-panel-connected = Connected.
 settings-connectors-panel-connecting = Connecting…
 settings-connectors-panel-connector-needs-account-operations-called-they = This connector needs no account: its operations are called as they are.
 settings-connectors-panel-connectors = the connectors
-settings-connectors-panel-install-more-from-library = Install more from Library › Connectors.
+settings-connectors-panel-install-more-from-library = Install more from Catalog › Connectors.
 settings-connectors-panel-delete = Delete…
 settings-connectors-panel-delete-2 = Delete { $row }?
-settings-connectors-panel-delete-3 = Delete
+settings-connectors-panel-delete-3 = Delete connector
 settings-connectors-panel-edit = Edit
 settings-connectors-panel-edit-2 = Edit { $account }
 settings-connectors-panel-edit-3 = Edit { $initial }
@@ -278,6 +280,10 @@ settings-connectors-panel-validating = Validating…
 settings-connectors-panel-waiting-platform-s-code-browser-s = Waiting for the platform's code or the browser's return.
 settings-connectors-password-api-token = Password or API token
 settings-connectors-platform = the platform
+settings-connectors-delete-held-by-accounts = { $n ->
+    [one] Remove its account here first
+   *[other] Remove its { $n } accounts here first
+  }: a connector that holds an account is not deleted.
 settings-connectors-private-key-pem = Private key (PEM)
 settings-connectors-app-key = Application key
 settings-connectors-webhook-address = Webhook address
@@ -295,10 +301,9 @@ settings-connectors-token-without-expiry = token without an expiry{ $scope }
 settings-connectors-username-email = Username or email
 settings-connectors-what-platform-one-sentence = What the platform is, in one sentence.
 settings-decisions-agent-s-own-decide-tool = An agent's own decide tool
-settings-decisions-calibrated-probabilities-above-model-s-own = Not calibrated: the probabilities above are this model's own estimate, not a measured rate.
+settings-decisions-calibrated-probabilities-above-model-s-own = Not calibrated: a probability shown for this model is its own estimate, not a measured rate.
 settings-decisions-choice-needs-least-two-options = a choice needs at least two options
 settings-decisions-give-question-instructions = give the question instructions
-settings-decisions-core-off = off
 settings-decisions-core-unread = could not be read: { $error }
 settings-decisions-off-asked-where-selected = Off for the workspace — asked only where it is selected by name, or where an agent or a workflow switches it on. Answers as { $answers_as }.
 settings-decisions-off-cannot-be-asked = Off for the workspace — and where it is selected it cannot be asked: { $problem }
@@ -306,7 +311,10 @@ settings-decisions-panel-add-option = Add an option
 settings-decisions-panel-api-key = API key
 settings-decisions-panel-asking = Asking…
 settings-decisions-panel-choice-among-options = a choice among options
-settings-decisions-panel-clear = Clear
+settings-decisions-panel-clear = Clear…
+settings-decisions-panel-clear-key = Clear key
+settings-decisions-panel-clear-key-title = Clear the kept key?
+settings-decisions-panel-clear-key-body = The key is deleted from this machine and cannot be read back. Decisions that need it are not answered until a key is saved again.
 settings-decisions-panel-customer-asked-refund-order-4821 = the customer asked for a refund on order #4821
 settings-decisions-panel-decision-points = the decision points
 settings-decisions-panel-decisions = the decisions
@@ -426,20 +434,17 @@ settings-goals-panel-new-goals-start = New goals start in
 settings-goals-panel-step-s-ceiling-auto-goal = A step's ceiling in an auto goal
 settings-harnesses-panel-asking = asking…
 settings-harnesses-panel-available = Available ({ $installed })
-settings-harnesses-panel-browser-did-open = The browser did not open.
-settings-harnesses-panel-clipboard-refused = The clipboard refused.
-settings-harnesses-panel-copied = Copied.
-settings-harnesses-panel-copy = Copy
 settings-harnesses-panel-does-list-models-type-one-hand = Does not list its models — type one by hand when you configure an agent, or leave it on the harness default.
 settings-harnesses-panel-harness-asks-node-before-tool-runs = This harness asks the node before a tool runs and obeys a refusal; the guard's rules apply to every call.
 settings-harnesses-panel-harness-runs-under-own-sandbox-only = This harness runs under its own sandbox and only reports what it did; the guard cannot stop a call in it.
 settings-harnesses-panel-harnesses = the harnesses
 settings-harnesses-panel-harnesses-found = No harnesses found
-settings-harnesses-panel-install-claude-code-codex-opencode-any = Install Claude Code, Codex, OpenCode, GitHub Copilot CLI, Grok Build, Gemini CLI, Muse Code or any ACP agent, then probe again.
+settings-harnesses-panel-install-claude-code-codex-opencode-any = Install Claude Code, Codex, OpenCode, GitHub Copilot CLI, Grok Build, Gemini CLI, Muse Code or any ACP agent, then check again.
 settings-harnesses-panel-installed = Not installed ({ $missing })
 settings-harnesses-panel-installed-2 = not installed
-settings-harnesses-panel-open-official-docs = Open official docs
-settings-harnesses-panel-probe-again = Probe again
+settings-harnesses-panel-probe-again = Check again
+settings-harnesses-panel-none-installed = None is installed yet. Agents run on a harness, and one is enough: the lines under each one below install it.
+settings-harnesses-panel-no-lines = No install lines are recorded for this one: its own project says how. Check again once it is installed.
 settings-harnesses-panel-probe-refused = the probe refused
 settings-host-block-dialog-alias = Alias
 settings-host-block-dialog-close = Close
@@ -479,15 +484,39 @@ settings-key-card-load-into-ssh-agent = Load into ssh-agent
 settings-key-card-loading = Loading…
 settings-key-card-new = new
 settings-key-card-use-profile = Use in a profile
-settings-keymap-panel-already-means-there-unbind-first-pick = { $chord } already means "{ $other }" there. Unbind it first, or pick another chord.
+settings-keymap-panel-already-means-there-unbind-first-pick = { $chord } already means "{ $other }" there. Press another chord, or cancel and unbind that one first.
 settings-keymap-panel-back-preset = { $b } back to the preset.
 settings-keymap-panel-browser-tab-s-body-focused-ide = With a browser tab's body focused — in the IDE's centre or the Browser pane; the same chords work inside the page.
 settings-keymap-panel-chord = Chord
-settings-keymap-panel-chord-needs-modifier-except-enter-space = A chord needs a modifier, except Enter, Space, Delete, Backspace, Tab and the function keys — a tree or a strip means something by those. When two live scopes hold one chord, the narrowest wins.
-settings-keymap-panel-clear-all-overrides = Clear all overrides
+settings-keymap-panel-chord-needs-modifier-except-enter-space = A chord needs a modifier, except Enter, Space, Delete, Backspace, Tab and the function keys — a tree or a strip means something by those. When two live scopes hold one chord, the narrowest wins. The palette's chords and Quit work from anywhere, a text box and a focused shell included, so they are fixed.
+settings-keymap-panel-clear-all-overrides = Clear all overrides…
+settings-keymap-panel-clear-overrides = Clear overrides
+settings-keymap-panel-clear-overrides-title = Clear every override?
+settings-keymap-panel-clear-overrides-body = { $n ->
+    [one] The one chord you recorded goes back to the preset's.
+   *[other] All { $n } chords you recorded go back to the preset's.
+  } The preset itself stays as it is.
 settings-keymap-panel-command = Command
 settings-keymap-panel-command-matches = No command matches “{ $filter }”.
-settings-keymap-panel-default-keeps-what-app-has-always = default keeps what the app has always had; vscode moves what a VS Code hand expects; vim adds modal editing in the editor.
+settings-keymap-panel-default-keeps-what-app-has-always = Default keeps what the app has always had; VS Code moves what a VS Code hand expects; Vim adds modal editing in the editor.
+settings-keymap-panel-preset-name = { $preset ->
+    [vscode] VS Code
+    [vim] Vim
+   *[default] Default
+  }
+settings-keymap-panel-scope-name = { $when ->
+    [global] Global
+    [workbench] Project IDE
+    [designer] Workflow Designer
+    [tabs] Tab strip
+    [files] Files tree
+    [editor] Editor
+    [document] Document
+    [terminal] Terminal
+   *[browser] Browser tab
+  }
+settings-keymap-panel-workflow-designer-screen = While the Workflow Designer is on screen.
+settings-keymap-panel-fixed = fixed
 settings-keymap-panel-editor-focused = With the editor focused.
 settings-keymap-panel-editor-rendered-document-focused-find-document = With the editor or a rendered document focused — find is the document's either way.
 settings-keymap-panel-files-tree-focused-narrowest-scope-wins = With the Files tree focused. The narrowest scope wins: ⌘C here copies a file, not text.
@@ -530,7 +559,7 @@ settings-logging-panel-file = File
 settings-logging-panel-hide-details = Hide details
 settings-logging-panel-last-crash = Last crash
 settings-logging-panel-last-lines-before = The last lines before it
-settings-logging-panel-log-folder = the log folder
+settings-logging-panel-log-folder = Log folder
 settings-logging-panel-machine = On this machine
 settings-logging-panel-nothing-yet = nothing yet
 settings-logging-panel-period = Period
@@ -778,7 +807,21 @@ settings-network-window-reports-network-mac-s-network = The window reports a net
 settings-network-words = { $who } on { $interface }, { $route }{ $more }.
 settings-node-panel-app-runs-node-child-process-restarting = The app runs the node as a child process; restarting it drops nothing durable - goals, journals and memory live on disk.
 settings-node-panel-build-talks-node-started-yourself-so = This build talks to a node you started yourself, so the app cannot restart it.
+settings-measure-unit-ms = ms
+settings-measure-unit-secs = seconds
+settings-measure-unit-hours = hours
+settings-measure-unit-days = days
+settings-measure-unit-lines = lines
+settings-measure-unit-tokens = tokens
+settings-measure-range = { $min } to { $max }
+settings-measure-at-least = { $min } or more
+settings-measure-at-most = up to { $max }
 settings-node-panel-engine = Engine
+settings-node-panel-engine-unknown = The node has not said whether the engine is running.
+settings-node-panel-address = Address
+settings-node-panel-data-folder = Data folder
+settings-node-panel-log-folder = Log folder
+settings-node-panel-places = Where the node is
 settings-node-panel-engine-paused = Engine paused.
 settings-node-panel-engine-running = Engine running.
 settings-node-panel-node = Node
@@ -786,9 +829,9 @@ settings-node-panel-node-2 = the node
 settings-node-panel-node-restarting = Node restarting...
 settings-node-panel-pause = Pause
 settings-node-panel-pausing-parks-every-loop-safe-boundary = Pausing parks every loop at a safe boundary - in-flight turns finish, nothing is aborted, and queued work waits. Use it when you want to read what an agent did before it does more.
-settings-node-panel-restart-sidecar = Restart sidecar
+settings-node-panel-restart-sidecar = Restart the node
 settings-node-panel-resume = Resume
-settings-node-panel-sidecar-only-managed-desktop-app = The sidecar is only managed by the desktop app.
+settings-node-panel-sidecar-only-managed-desktop-app = Only the desktop app can restart the node.
 settings-node-panel-v = v{ $version }
 settings-node-panel-workspace = Workspace
 settings-node-panel-workspace-problems-count = { $n ->
@@ -798,7 +841,7 @@ settings-node-panel-workspace-problems-count = { $n ->
 settings-node-panel-workspace-problems-lead = The last open found files it could not read and went on without them: each was moved under quarantine/ or skipped, and the node came up. What a moved file held is kept there for you.
 settings-node-panel-workspace-moved-to = moved to { $path }
 settings-node-panel-workspace-problems-check = To restore one, put the file back by hand and restart the node; to see the whole list without the node, run `bisa workspace check`.
-settings-notes-panel-button-corner-alt-n-still-opens = The button in the corner. Alt+N still opens the panel when this is off.
+settings-notes-panel-button-corner-alt-n-still-opens = The button in the corner. { $chord } still opens the panel when this is off.
 settings-notes-panel-default-view = Default view
 settings-notes-panel-dock-has-been-dragged-from-corner = The dock has been dragged from its corner.
 settings-notes-panel-dock-where-started = The dock is where it started.
@@ -853,18 +896,22 @@ settings-people-panel-change-role = Change the role
 settings-people-panel-channel-besides-general-yet-make-one = No channel besides #general yet — make one first, or invite as a member.
 settings-people-panel-channels = Channels
 settings-people-panel-close-invitation-body = The link and the code are shown here once. Closed, they cannot be shown again: you would withdraw this invitation and make another.
-settings-people-panel-close-invitation-confirm = Close
+settings-people-panel-close-invitation-confirm = Close invitation
 settings-people-panel-close-invitation-keep = Keep it open
 settings-people-panel-close-invitation-title = Close before sharing it?
 settings-people-panel-code = Code
 settings-people-panel-done = Done
 settings-people-panel-forget = Forget…
 settings-people-panel-forget-body = It leaves this list and the sidebar. What you received from it is kept aside on this machine, in the hosts-forgotten folder, where nothing reads it. To join again you need a new invitation.
-settings-people-panel-forget-confirm = Forget
+settings-people-panel-forget-confirm = Forget workspace
 settings-people-panel-forget-named = Forget { $host }…
 settings-people-panel-forget-title = Forget { $host }?
 settings-people-panel-forgotten = Forgotten. What you received is kept aside.
-settings-people-panel-guest-reaches-these-nothing-else-add = A guest reaches these and nothing else. Add more later from the channel's roster.
+settings-people-panel-guest-channels-picked = { $picked ->
+    [0] None picked: this guest reaches direct messages only. Pick the channels they reach — more can be added later from a channel's roster.
+    [one] 1 of { $total } picked: the guest reaches it and direct messages, nothing else. More can be added later from a channel's roster.
+   *[other] { $picked } of { $total } picked: the guest reaches these and direct messages, nothing else. More can be added later from a channel's roster.
+ }
 settings-people-panel-has-answered-yet-admits-hand-will = { $answer } has not answered yet, or admits by hand. You will hear back here.
 settings-people-panel-held = Held messages ({ $held })
 settings-people-panel-held-row = { $person } in { $scope }, held { $since }
@@ -934,7 +981,10 @@ settings-people-panel-welcomed-channels-sidebar-under-hosted = Welcomed by { $an
     }. Its channels are in the sidebar under “Hosted by { $answer }”.
 settings-people-panel-what-call-them = What to call them
 settings-people-panel-what-called-there = What to be called there
-settings-people-panel-withdraw = Withdraw
+settings-people-panel-withdraw = Withdraw…
+settings-people-panel-withdraw-title = Withdraw this invitation?
+settings-people-panel-withdraw-body = It was made for: { $offer }. The code and the link already sent stop working at once. To ask again, make a new invitation.
+settings-people-panel-withdraw-invitation = Withdraw invitation
 settings-people-panel-words = you are { $role ->
         [owner] the owner
         [admin] an admin
@@ -961,7 +1011,14 @@ settings-pet-panel-own-pack-imports-here-codex-s = Your own pack imports here �
 settings-pet-panel-pet = The pet
 settings-pet-panel-pets = the pets
 settings-pet-panel-removing = Removing…
+settings-pet-panel-remove-pet = Remove pet
+settings-pet-panel-remove-pet-title = Remove { $name }?
+settings-pet-panel-remove-pet-body = The pack you imported is deleted from this machine. To have it again, import its folder again.
 settings-pet-panel-which-pet = Which pet
+settings-ready-word-not-ready = Not ready
+settings-ready-word-off = Off
+settings-ready-word-off-not-ready = Off, not ready
+settings-ready-word-ready = Ready
 settings-registry-panel-copy-key = Copy the key { $key }
 settings-registry-panel-project-may-set-own-under-about = A project may set its own, under its About › Settings.
 settings-registry-panel-registry-read-refused = Could not read the list of settings.
@@ -1008,7 +1065,10 @@ settings-relays-panel-relays-2 = No relays
 settings-relays-panel-relays-3 = Relays on.
 settings-relays-panel-relays-off = Relays off.
 settings-relays-panel-remove-relay = Remove this relay?
-settings-relays-panel-reset-defaults = Reset to the defaults
+settings-relays-panel-reset-defaults = Reset to the defaults…
+settings-relays-panel-reset-relays = Reset relays
+settings-relays-panel-reset-relays-title = Reset the relays to the defaults?
+settings-relays-panel-reset-relays-body = Every relay you added is removed and the shipped list is put back. The node stops publishing to and reading from the ones that go.
 settings-relays-panel-sessions = { $iroh_peers_connected } sessions
 settings-relays-panel-sync-over-relays = Sync over relays
 settings-relays-panel-wire = The wire
@@ -1077,6 +1137,13 @@ settings-security-panels-workspace-shared-team = the workspace — shared with t
 settings-security-rules-another-rule-already-called = another rule is already called { $rule }
 settings-security-rules-answers-within-s-ready = { $agent } answers within { $deadline_secs }s — ready.
 settings-security-rules-asks = asks you
+settings-security-rules-builtins-line = { $total ->
+    [one] 1 built-in rule
+   *[other] { $total } built-in rules
+ }, { $off ->
+    [0] all on
+   *[other] { $off } switched off
+ }.
 settings-security-rules-classifier-reads = classifier reads it
 settings-security-rules-classifier-reads-first = the classifier reads it first
 settings-security-rules-classify-rule-asks-instead = { $agent }: { $classifier_note } — a classify rule asks you instead.
@@ -1089,6 +1156,8 @@ settings-security-rules-judged-before-runs-restores-placeholders = judged before
 settings-security-rules-node-s-environment-read-only-rules = This node's environment is not read: only the rules above and your own apply.
 settings-security-rules-observed-only-runs-under-own-sandbox = observed only — runs under its own sandbox; the guard cannot veto it
 settings-security-rules-off-classify-rule-asks-instead = Off — a classify rule asks you instead.
+settings-security-rules-off-for-workspace = off for the workspace
+settings-security-rules-off-on-machine = off on this machine
 settings-security-rules-off-nothing-redacted-node-every-rule = Off: nothing is redacted on this node. Every rule below stands idle, and agents see what you write as you wrote it.
 settings-security-rules-off-tool-call-judged-node-every = Off: no tool call is judged on this node. Every rule below stands idle; each harness's own prompt is all that stands before a command.
 settings-security-rules-paths-matching = paths matching { $glob }
@@ -1101,6 +1170,10 @@ settings-security-rules-put-inbox = put to you in the Inbox
 settings-security-rules-reading-policy = Reading the policy…
 settings-security-rules-ready = not ready
 settings-security-rules-refused-agent-hears-why = refused — the agent hears why
+settings-security-rules-verdict-allow = runs
+settings-security-rules-verdict-deny = refused
+settings-security-rules-verdict-ask = asks you
+settings-security-rules-verdict-classify = classifier first
 settings-security-rules-remembered = you · remembered
 settings-security-rules-remembered-from-earlier-answer-goal = remembered from your earlier answer on this goal or run
 settings-security-rules-rule-applies = no rule applies
@@ -1513,16 +1586,26 @@ settings-code-host-panel-forget-body = The stored token for <login/> is removed 
 settings-git-profiles-panel-remove-body = Its includes leave your global git config and its file goes. Repositories under <under/> fall back to your global git config; nothing in any repository changes.
 settings-mobile-development-settings-installed = installed
 
-## Settings › Library › Addons (`views/_settings/AddonsPanel.tsx`).
+## Settings › Catalog › Addons (`views/_settings/AddonsPanel.tsx`).
 settings-addons-panel-addons = Addons
-settings-addons-panel-blurb = An addon is a folder of HTML, CSS and JavaScript that floats over the app in a window its developer shaped. It runs behind three walls and reaches the platform only through what you grant it here.
+settings-addons-panel-blurb = An addon is a folder of HTML, CSS and JavaScript that floats over the app in a window its developer shaped. It never sees your files, your token or your messages, and reaches the platform only through what you grant it here.
 settings-addons-panel-show-addons-machine = Run addons on this machine
 settings-addons-panel-machine-hint = Off, no addon runs or draws; what each is and what it was granted is kept
 settings-addons-panel-installed = Installed
 settings-addons-panel-none-installed = Install one from the catalog below, or import a folder of your own.
 settings-addons-panel-none-installed-title = No addon installed yet
-settings-addons-panel-on = On
-settings-addons-panel-may = It may
+settings-addons-panel-remove-confirm = Remove addon
+settings-git-profiles-panel-remove-confirm = Remove profile
+settings-relays-panel-remove-confirm = Remove relay
+settings-people-panel-remove-confirm = Remove from workspace
+settings-people-panel-refuse-confirm = Refuse message
+settings-people-panel-leave-confirm = Leave workspace
+settings-addons-panel-to-catalog = See the catalog
+settings-addons-panel-on = Run { $name }
+settings-addons-panel-may = { $running ->
+    [yes] It may
+   *[no] Once it runs, it may
+  }
 settings-addons-panel-asks-nothing = It asks for nothing: it can only draw itself
 settings-addons-panel-files-not-here = Its files are not on this machine; import the folder under the same id to run it here
 settings-addons-panel-remove = Remove
@@ -1555,7 +1638,8 @@ settings-addons-panel-review-walls = Whatever you grant, an addon never sees you
 settings-catalog-panel-widget-floats-over-app = A widget that floats over the app — a folder of HTML that runs behind the platform's walls and may do only what you grant it
 settings-draw-panel-on-screen = On screen
 settings-draw-panel-show-floating-dock = Show the floating dock
-settings-draw-panel-dock-hint = The round button in the corner. Off, the keymap still opens the panel — this hides the button, never the feature.
+settings-draw-panel-dock-hint = The round button in the corner. { $chord } still opens the panel when this is off.
+settings-draw-panel-dock-hint-unbound = The round button in the corner. The footer's read-out still opens the panel when this is off.
 settings-draw-panel-show-count = Show the drawing count on the dock
 settings-draw-panel-count-hint = A small number in the button's corner.
 settings-draw-panel-count-hidden-hint = Nothing to put a count on while the dock is hidden.
@@ -1566,7 +1650,7 @@ settings-draw-panel-save-after-stroke = Save after you stop drawing
 settings-draw-panel-save-hint = Shorter saves sooner and asks the node more often; a scene is heavier than a note.
 settings-draw-panel-layout = Layout
 settings-draw-panel-dock-dragged = The dock has been dragged from where it starts.
-settings-draw-panel-dock-where-started = The dock is where it starts, above the notes button.
+settings-draw-panel-dock-where-started = The dock is where it starts, beside the notes button.
 settings-draw-panel-reset-position = Reset position
 
 ## Settings › Desktop › Where you were (`views/_settings/WhereIWasCard.tsx`).
@@ -1578,7 +1662,7 @@ settings-where-i-was-card-blurb = Bisa opens where it was closed, and every scre
 settings-where-i-was-card-forget = Forget where I was
 settings-where-i-was-card-forget-title = Forget where you were?
 settings-where-i-was-card-forget-body = Every screen starts as new and Bisa opens on its first screen. Your documents stay, and so does your layout — sizes, docks, the sidebar's order, the theme, the window's size and position. Unsaved documents are saved first, then the window opens again.
-settings-where-i-was-card-forget-confirm = Forget
+settings-where-i-was-card-forget-confirm = Forget places
 settings-where-i-was-card-also-discard-messages = Also discard the messages I was writing
 settings-where-i-was-card-also-discard-messages-hint = Every message typed and not sent, in every conversation. Notes are not messages and stay.
 settings-where-i-was-card-document-not-saved = A document could not be saved, so nothing was forgotten.
@@ -1610,7 +1694,7 @@ settings-connectors-days = { $left } d
 
 ## Settings › Capabilities › Connectors — the panel's sentences moved out of the markup (`views/_settings/ConnectorsPanel.tsx`).
 settings-connectors-panel-forget-body = The account and every secret it holds are removed from this machine. Nothing changes on { $name }; a workflow step that named it fails at start until another account is picked.
-settings-connectors-panel-nothing-installed-here-yet = Install one from Library › Connectors, or add your own definition.
+settings-connectors-panel-nothing-installed-here-yet = Install one from Catalog › Connectors, or add your own definition.
 settings-connectors-panel-no-connectors = No connectors installed yet
 settings-connectors-panel-definition = the connector's definition
 settings-connectors-panel-definition-json = Definition, as JSON
@@ -1655,14 +1739,21 @@ settings-mcp-form-cwd-absolute = The working directory must be an absolute path.
 
 ## Settings › You › Appearance — the accent, the text size and the sidebar's order (`views/_settings/AppearancePanel.tsx`) — words moved out of the markup.
 settings-appearance-panel-whatever-waiting-on-you-wears-it = Whatever is waiting on you wears it, and nothing else does — so this is not a choice about decoration, it is a choice about which colour summons you across a room. Each family brings its own; the other three are tuned to read on every family's surfaces, frosted glass included.
-settings-appearance-panel-multiplier-not-list-of-sizes = A multiplier, not a list of sizes, because the window's own zoom is already multiplying the real rem and two competing ladders would drift apart. Rows, the file tree and the commit graph are measured against the same unit, so they grow with the text instead of clipping it. The bounds are where the meta text stops being legible at one end and the rail stops fitting a label at the other.
+settings-appearance-panel-multiplier-not-list-of-sizes = A multiplier, not a list of sizes, because the window's own zoom is already multiplying the real rem and two competing ladders would drift apart. Rows, the file tree and the commit graph are measured against the same unit, so they grow with the text instead of clipping it. The bounds are where the meta text stops being legible at one end and the rail stops fitting a label at the other. The editor and the terminal keep sizes of their own: Settings › Project IDE › Editor and Settings › Project IDE › Terminal.
 settings-appearance-panel-drag-row-or-icon-to-move = Drag a row — or an icon when the sidebar is collapsed — to move one; from the keyboard, Space lifts, the arrows move, Space drops.
 
-## Settings › Library — the catalog's panels (`views/_settings/CatalogPanel.tsx`) — words moved out of the markup.
+## Settings › Catalog — the catalog's panels (`views/_settings/CatalogPanel.tsx`) — words moved out of the markup.
 settings-catalog-panel-brings-with-it = Brings { $brought } with it.
 settings-catalog-panel-workspace-holds-one-agent-nothing-else = This workspace holds the platform's own agents — the General Agent, which answers you and delegates, and the Workflow Agent, which shapes a goal into steps — and nobody else. The catalog is { $catalog } compiled into the binary, offered rather than installed, so the staff you end up with is the staff you chose. Install an agent to have somewhere to send a piece of work, or a team to get a group and its agents in one act.
 settings-catalog-panel-install-brings-what-entry-needs = An install brings what its entry needs — a team brings its agents, an agent brings its skills — and never overwrites an id you already hold.
-settings-catalog-panel-shown-of-not-installed = { $shown } of { $all } · { $free } not installed
+settings-catalog-panel-shown-of-not-installed = { $shown } of { $all }
+settings-catalog-panel-show-label = Which entries are listed
+settings-catalog-panel-show-all = All
+settings-catalog-panel-show-free = Not installed { $free }
+settings-catalog-panel-open = Open
+settings-catalog-panel-open-named = Open { $name }
+settings-catalog-panel-here = here
+settings-catalog-panel-not-here = not installed
 settings-catalog-panel-this-creates = This creates { $what }: <slugs/>.
 settings-catalog-panel-each-agent-created-mints-own-keypair = Each agent created here mints its own keypair and joins the pool that unassigned work items route across.
 
@@ -1696,7 +1787,7 @@ settings-ide-panel-workstream-already-switched-keeps-own = { $hint }. A workstre
 settings-identity-panel-no-export-command-yet-back-up = There is no export command yet — back up the keyring entry (or that directory) the way you would an SSH key. Lose it and this identity is gone: nothing can reissue it.
 
 ## Settings › Project IDE › Keymap — a binding's chord (`views/_settings/KeymapPanel.tsx`) — words moved out of the markup.
-settings-keymap-panel-press-new-chord-esc-cancels = Press the new chord… (Esc cancels)
+settings-keymap-panel-press-new-chord-esc-cancels = Press keys…
 settings-keymap-panel-chord-unbound = unbound{ $flag ->
     [yes] {" "}(override)
    *[no] {""}
@@ -1847,6 +1938,11 @@ settings-connectors-check-all-failed = { $failed } of { $queued } { $queued ->
     [one] account
    *[other] accounts
   } did not answer as connected: { $list }.
+settings-connectors-check-all-kept-clean = { $queued ->
+    [one] The one account answered.
+   *[other] All { $queued } accounts answered.
+  }
+settings-connectors-check-all-kept-some = { $answered } of { $queued } accounts answered; { $failed } did not.
 settings-connectors-check-all-failed-one = { $connector } · { $account } — { $words }
 settings-connectors-check-all-failed-more = and { $more } more
 settings-connectors-check-all-progress = Checking { $done } of { $total }…
@@ -1858,7 +1954,7 @@ settings-connectors-panel-checking-verb = Checking…
 settings-connectors-panel-checking-chip = checking…
 settings-connectors-panel-make-default = Make default
 settings-connectors-panel-forget-verb = Forget…
-settings-connectors-panel-forget-confirm = Forget
+settings-connectors-panel-forget-confirm = Forget account
 settings-connectors-panel-default-chip = default
 settings-connectors-panel-fill-required = { $count ->
     [one] { $names } is required.
@@ -1873,7 +1969,7 @@ settings-connectors-panel-account-gone = { $label } was removed from somewhere e
 settings-connectors-flow-ran-out = The connection for { $label } was not finished in time. Connect starts another.
 settings-connectors-panel-discard-title = Discard this definition?
 settings-connectors-panel-discard-body = What you typed has not been saved, and closing loses it.
-settings-connectors-panel-discard = Discard
+settings-connectors-panel-discard = Discard changes
 settings-connectors-panel-search = Search connectors
 settings-connectors-panel-search-label = Search the connectors installed here
 settings-connectors-panel-shown-of = { $shown } of { $all }

@@ -7,7 +7,7 @@ import { strict as assert } from "node:assert";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { FROZEN_HINT, anyRunLive, cancelWords, listenVerb, liveRun, panelFrozen, queuedRuns, restartWords, runIndex, runIsLive, runIsQueued, runRows, runStatus, runVerbs, runWords, stopWords, summaryIsLive, summaryIsQueued, liveSessionsOf, sessionsByGoal, spawnedOpen, listenOffer } from "./runControl.mjs";
+import { FROZEN_HINT, afterFailure, afterFailureWords, startVariant, anyRunLive, cancelWords, listenVerb, liveRun, panelFrozen, queuedRuns, restartWords, runIndex, runIsLive, runIsQueued, runRows, runStatus, runVerbs, runWords, stopWords, summaryIsLive, summaryIsQueued, liveSessionsOf, sessionsByGoal, spawnedOpen, listenOffer } from "./runControl.mjs";
 
 const goal = { id: "01G", mode: "manual", closed: null };
 const manual = { mode: "manual", design_enabled: true, phase: "manual", design: null, open_questions: [] };
@@ -180,6 +180,9 @@ test("the right panel is frozen exactly while a run is live — a queue freezes 
   assert.equal(panelFrozen(stopped, [s("1", "cancelled")]), false);
   assert.equal(panelFrozen(null, []), false);
   assert.match(FROZEN_HINT, /read-only/);
+  // The title and the tags can still change while a run goes: the note says what waits and what does not, never "the details" whole.
+  assert.match(FROZEN_HINT, /statement/);
+  assert.match(FROZEN_HINT, /title and tags can still change/);
   assert.match(FROZEN_HINT, /workflow/, "the workflow is frozen with the rest");
   assert.doesNotMatch(FROZEN_HINT, /Amend/, "no door into a running workflow is offered");
 });
@@ -292,4 +295,27 @@ test("an auto goal after a done run offers New run and Restart, like the card", 
   // While a design is owed and no fact has landed, neither is offered.
   const owed = { ...between, phase: "design" };
   assert.deepEqual(runVerbs(args({ goal: auto, guidance: owed })), none);
+});
+
+test("who acts next on a failed run is one answer, said in one sentence wherever the failure is read", () => {
+  const on = { design_enabled: true };
+  assert.equal(afterFailure("auto", on), "agent");
+  assert.equal(afterFailure("guided", on), "either");
+  assert.equal(afterFailure("manual", on), "you");
+  // Designing switched off on this node: nobody repairs, whatever the mode says.
+  assert.equal(afterFailure("auto", { design_enabled: false }), "you");
+  assert.equal(afterFailure("guided", null), "you");
+  assert.equal(afterFailureWords("auto", on), "The Workflow Agent repairs it and the platform starts again.");
+  assert.equal(afterFailureWords("guided", on), "Restart it, start a new run, or wait for the Workflow Agent's repair.");
+  assert.equal(afterFailureWords("manual", on), "Restart it, or start a new run.");
+  // The three places read the one sentence.
+  const read = (name) => readFileSync(new URL(name, import.meta.url), "utf8");
+  assert.ok(read("./ProgressTab.tsx").includes("afterFailureWords(modeOf(goal), view.guidance)"));
+  assert.ok(read("../_workflow/GoalWorkflowTab.tsx").includes("afterFailureWords(mode, guidance)"));
+});
+
+test("the start is the page's one solid button only while nothing of the goal runs: a start that queues steps back", () => {
+  assert.equal(startVariant({ label: "Start run…", queues: false }), "primary");
+  assert.equal(startVariant({ label: "New run…", queues: true }), "default");
+  assert.equal(startVariant(null), "primary");
 });

@@ -301,9 +301,12 @@ where it stands, in a person's words: the act under way, *running the app*, *up*
 and **Stop**, which type `r`, `R` and `q` into the run terminal found by workstream and device
 (`writeToTerminalTab`, the one door to type into a terminal), held with *Run on this device
 first* until there is one and until the shell has opened its terminal; **Window**, which brings
-the Simulator forward; the camera's *Copy the screen* — through the kit's one door to the
-clipboard (`ui/clipboard.ts`), which answers whether the picture landed —, *Save the screen…*,
-*Attach the screen to the Agent panel*; the wand — over the **mirror**: the node's frame, asked
+the Simulator forward; the camera's *Copy a screenshot* — through the kit's one door to the
+clipboard (`ui/clipboard.ts`), which answers whether the picture landed —, *Save a screenshot
+as…*, *Attach a screenshot to the Agent panel* (the camera's picture is a **screenshot**, the
+page bar's word; a **capture** is a marked screen with its note), each row held with its reason
+on its second line; the wand, with the captures waiting at its corner and in its name
+(`markWandName`, the page wand's `WandCount`) — over the **mirror**: the node's frame, asked
 again a few times a second (`FRAME_MS`, 500 ms) while the device is up and the window is awake —
 **behind another window too**, since the app is touched in the Simulator's — slower after a
 failure and stopped with a word after five (`deviceMirrorModel.mirrorCadence`). **The picture on
@@ -316,11 +319,14 @@ did not arrive, the window hidden, a device that stopped answering, with *Try ag
 is read out when the wand comes on and written only where the tray below is not already saying
 it. A node that came back resumes
 it, and frames that stopped ask the list whether the device is still there. A held button's
-reason rides a wrapper the keyboard reaches.
+reason is the kit's to carry (`Button.disabledReason`): a wrapper the keyboard reaches, words a
+screen reader reads. The device's whole title is a tip on the title itself, which takes the
+focus.
 
 The mirror is **watch-only**: a touch is made in the Simulator or emulator window, which *Window*
 brings forward — a simulator cannot be told to tap, and one behaviour on both platforms beats a
-tap on one. Where the mirror would be, a device that is shut down shows a boot door — waited for,
+tap on one. A press on the live picture is answered in words: for a few seconds the mirror's line
+says it is a picture of the screen and where the app is touched (`mirrorStatus`'s `touched`). Where the mirror would be, a device that is shut down shows a boot door — waited for,
 not pressed twice, while it boots, and no door for an emulator that is not answering —; one that
 left, a word and *Look again*; a list that could not be read, its reason and a retry. **While
 mobile development is off the document says so**, with a door to Settings, and asks the node
@@ -374,7 +380,8 @@ was being asked stays. Where a tray offers two requests, what is asked and the m
 line and the doors the next, at every width; the agent chip and **Send** wrap as one.
 
 **Send** posts to the checkout's conversation, one chip per capture; **Attach** puts the chips in
-the Agent panel and sends nothing; *Clear* empties the tray. **To a harness**
+the Agent panel and sends nothing; *Clear* empties the tray at once, and its toast's *Undo* puts
+the captures back (`useTrayClear`). **To a harness**
 (`HarnessHandoffMenu`, [18](18-browser-and-servers.md) §Annotating a page) types the request into
 a harness of the person's own, in a terminal — **only when they pick a row of its menu**; nothing
 is typed on a mark, a note or a change of request, and terminal tabs are handed nothing else of

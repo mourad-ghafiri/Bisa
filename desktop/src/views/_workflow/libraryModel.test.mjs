@@ -13,6 +13,9 @@ import {
   STATUS_ALL,
   VIEWS,
   groupByDomain,
+  librarySections,
+  libraryUnread,
+  searchPlaceholder,
   libraryReads,
   narrowed,
   parseFilters,
@@ -55,7 +58,7 @@ test("two views, Yours first; a stray view falls to the remembered one, then to 
       ["available", "Not yet installed"],
     ],
   );
-  assert.deepEqual(statusSegments("yours").map((s) => s.label), ["All", "Ready to run", "On", "Has problems", "In use"]);
+  assert.deepEqual(statusSegments("yours").map((s) => s.label), ["All", "Ready to run", "Turned on", "Has problems", "In use"]);
 });
 
 test("the filters round-trip the address: a default writes nothing, the remembered view stands in when the address names none", () => {
@@ -142,6 +145,31 @@ test("the cards group by their first tag, the sections by name, a card with no t
   assert.deepEqual(groupByDomain([], () => []), []);
 });
 
+test("sections earn their headings: one grid while they would hold a card or two each, or once a tag is picked", () => {
+  const card = (n, ...tags) => ({ n, tags });
+  const names = (sections) => sections.map((s) => [s.domain, s.items.map((i) => i.n)]);
+  // Eight cards under six first tags: headings over one or two cards each cost a row apiece — one grid, the domains' order kept.
+  const few = [card("a", "ops"), card("b", "code"), card("c", "ops"), card("d")];
+  assert.deepEqual(names(librarySections(few, (i) => i.tags, false)), [[null, ["b", "d", "a", "c"]]]);
+  // Sections that average a row's worth — three cards — are drawn as sections.
+  const many = [card("a", "ops"), card("b", "ops"), card("c", "ops"), card("d", "code"), card("e", "code"), card("f", "code")];
+  assert.deepEqual(names(librarySections(many, (i) => i.tags, false)), [["code", ["d", "e", "f"]], ["ops", ["a", "b", "c"]]]);
+  // A picked tag already says which cards: filing them again by their first tag would scatter the answer.
+  assert.deepEqual(names(librarySections(many, (i) => i.tags, true)), [[null, ["d", "e", "f", "a", "b", "c"]]]);
+  // One domain is one section, and it needs no heading to be told from another.
+  assert.deepEqual(names(librarySections([card("a", "ops"), card("b", "ops"), card("c", "ops")], (i) => i.tags, false)), [[null, ["a", "b", "c"]]]);
+  assert.deepEqual(librarySections([], (i) => i.tags, false), []);
+});
+
+test("the search says what it searches, and a library that could not be read offers nothing to narrow", () => {
+  assert.equal(searchPlaceholder("yours"), "Search workflows…");
+  assert.equal(searchPlaceholder("templates"), "Search templates…");
+  assert.equal(libraryUnread({ error: "node unreachable", data: null }), true);
+  assert.equal(libraryUnread({ error: "node unreachable", data: { workflows: [] } }), false, "what was read stays on screen");
+  assert.equal(libraryUnread({ error: null, data: null }), false, "still loading is not unread");
+  assert.deepEqual(statusSegments("yours").map((s) => s.label), ["All", "Ready to run", "Turned on", "Has problems", "In use"]);
+});
+
 test("which of the library's two reads a fact on the bus moves: a workflow's own news both, a run or its listening the rows alone", () => {
   for (const type of ["workflow_changed", "workflow_proposed", "workflow_deleted", "workflow_archived"]) {
     assert.deepEqual(libraryReads({ type }), { library: true, catalog: true }, `${type}: an install moves a template's mark and the library both`);
@@ -164,6 +192,6 @@ test("a section is headed by its tag as written, and the cards with none by the 
   const { readFileSync } = await import("node:fs");
   for (const screen of ["../Workflows.tsx", "./TemplateGallery.tsx"]) {
     const text = readFileSync(new URL(screen, import.meta.url), "utf8");
-    assert.ok(text.includes("{domainLabel(domain)}") && !text.includes(">{domain}<"), `${screen} draws the heading the model says`);
+    assert.ok(text.includes("{domainLabel(section.domain)}") && !text.includes(">{domain}<"), `${screen} draws the heading the model says`);
   }
 });

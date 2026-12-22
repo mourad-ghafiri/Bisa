@@ -28,7 +28,7 @@ import { AssigneePicker } from "../../_work/AssigneePicker";
 import { EffortPicker } from "../../_work/EffortPicker";
 import { effortOptions, withEffort } from "../../_work/effortModel.mjs";
 import { useAsync } from "../../_work/useAsync";
-import { TEMPLATE_HINT } from "../stepKinds.mjs";
+import { TEMPLATE_MARK } from "../stepKinds.mjs";
 import { answersFor, harnessText, harnessesFrom, stepEffortHint, stepEfforts, stepHarnesses } from "./agentStepModel.mjs";
 import { JsonField } from "./JsonField";
 import { picked, valueOf } from "./assigneeRefModel.mjs";
@@ -135,7 +135,7 @@ export function AgentStepForm({
     <div className="flex flex-col gap-3">
       <Field
         label={t("workflow-agent-step-form-instructions")}
-        hint={t("workflow-agent-step-form-actionable-fresh-session-no-memory-conversation", { TEMPLATE_HINT })}
+        hint={t("workflow-agent-step-form-actionable-fresh-session-no-memory-conversation", { mark: TEMPLATE_MARK })}
       >
         <TextArea rows={5} value={step.instructions} disabled={disabled} onChange={(e) => set({ instructions: e.target.value })} />
       </Field>

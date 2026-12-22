@@ -38,7 +38,8 @@ import { TemplateGallery } from "./_workflow/TemplateGallery";
 import { WorkflowCard } from "./_workflow/WorkflowCard";
 import { blankWorkflow } from "./_workflow/stepKinds.mjs";
 import { definitionBody } from "./_workflow/designerSession.mjs";
-import { domainLabel, groupByDomain, libraryReads, narrowed, parseFilters, searchTemplates, searchWorkflows, serializeFilters, statusSegments, viewOf, type LibraryFilters, type LibraryView } from "./_workflow/libraryModel.mjs";
+import { domainLabel, libraryReads, librarySections, libraryUnread, narrowed, parseFilters, searchPlaceholder, searchTemplates, searchWorkflows, serializeFilters, statusSegments, viewOf, type LibraryFilters, type LibraryView } from "./_workflow/libraryModel.mjs";
+import { templateNames } from "./_workflow/workflowCardModel.mjs";
 import { LIBRARY_GRID } from "./_workflow/libraryLayout.mjs";
 import { t as tr } from "../i18n/l10n.mjs";
 
@@ -86,6 +87,8 @@ export default function Workflows() {
 
   const rows = useMemo(() => library.data?.workflows ?? [], [library.data?.workflows]);
   const entries = useMemo(() => catalog.data?.entries ?? [], [catalog.data?.entries]);
+  // A card says the template it came from by name, once the catalog is read.
+  const names = useMemo(() => templateNames(entries), [entries]);
   const shownRows = useMemo(() => searchWorkflows(rows, tagFilter, q, status), [rows, tagFilter, q, status]);
   const shownEntries = useMemo(() => searchTemplates(entries, tagFilter, q, status), [entries, tagFilter, q, status]);
   const total = view === "yours" ? rows.length : entries.length;
@@ -117,6 +120,9 @@ export default function Workflows() {
   };
 
   const current = view === "yours" ? library : catalog;
+  // A view that could not be read has nothing to count or narrow, and nothing new is made beside it.
+  const unread = libraryUnread(current);
+  const tagPicked = tagFilter.selected.length > 0;
   const nothingAtAll = view === "yours" ? rows.length === 0 : entries.length === 0;
 
   return (
@@ -127,21 +133,26 @@ export default function Workflows() {
         tabs={<Tabs bare label={tr("screens-workflows-which-workflows")} tabs={[...VIEWS]} active={view} onChange={(v) => set({ view: v as LibraryView, status: "all" })} />}
         end={
           <>
-            <span className="tnum text-2xs text-text-dim">{tr("screens-goals-words", { shown, rows: total })}</span>
-            {isNarrowed && (
+            {!unread && <span className="tnum text-2xs text-text-dim">{tr("screens-goals-words", { shown, rows: total })}</span>}
+            {!unread && isNarrowed && (
               <Button size="sm" variant="ghost" onClick={clear}>{tr("screens-workflows-clear-filters")}</Button>
             )}
-            <Button size="sm" variant="primary" disabled={creating} onClick={create}>
+            <Button size="sm" variant="primary" disabled={creating || unread} disabledReason={unread ? tr("screens-workflows-not-read") : undefined} onClick={create}>
               <ICON.add size={12} aria-hidden />{tr("screens-workflows-new-workflow")}</Button>
           </>
         }
       >
-        <span className="relative" data-library-filters>
-          <ICON.search size={12} aria-hidden className="pointer-events-none absolute top-1/2 left-2 -translate-y-1/2 text-text-dim" />
-          <TextInput value={q ?? ""} placeholder={tr("screens-workflows-search")} aria-label={tr("screens-workflows-search-2")} className="h-7 w-56 py-0 pl-7" onChange={(e) => set({ q: e.target.value || undefined }, { replace: true })} />
-        </span>
-        <SegmentedControl options={statusSegments(view)} value={status} onChange={(s) => set({ status: s })} label={tr("screens-workflows-which-of-them")} size="sm" />
-        {view === "yours" && <Switch checked={archived} onChange={(on) => set({ archived: on })} label={tr("screens-workflows-archived")} />}
+        {!unread && (
+          <>
+            <span className="relative" data-library-filters>
+              <ICON.search size={12} aria-hidden className="pointer-events-none absolute top-1/2 left-2 -translate-y-1/2 text-text-dim" />
+              <TextInput value={q ?? ""} placeholder={searchPlaceholder(view)} aria-label={tr("screens-workflows-search-2")} className="h-7 w-56 py-0 pl-7" onChange={(e) => set({ q: e.target.value || undefined }, { replace: true })} />
+            </span>
+            {/* The kit's 24px segments: five words are read, not glanced at. */}
+            <SegmentedControl options={statusSegments(view)} value={status} onChange={(s) => set({ status: s })} label={tr("screens-workflows-which-of-them")} />
+            {view === "yours" && <Switch checked={archived} onChange={(on) => set({ archived: on })} label={tr("screens-workflows-archived")} />}
+          </>
+        )}
       </ScreenBar>
 
       <div data-scroll-keep={`list:${view}`} className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
@@ -163,7 +174,8 @@ export default function Workflows() {
               hint={tr("screens-workflows-workflow-shape-goal-runs-few-steps")}
               action={
                 <div className="flex gap-2">
-                  <Button variant="primary" onClick={() => set({ view: "templates", status: "all" })}>{tr("screens-workflows-browse-templates")}</Button>
+                  {/* Default buttons: the band above carries the screen's one primary, *New workflow* (The One Band Rule). */}
+                  <Button onClick={() => set({ view: "templates", status: "all" })}>{tr("screens-workflows-browse-templates")}</Button>
                   <Button disabled={creating} onClick={create}>{tr("screens-workflows-draw-one")}</Button>
                 </div>
               }
@@ -176,6 +188,7 @@ export default function Workflows() {
         ) : view === "templates" ? (
           <TemplateGallery
             entries={shownEntries}
+            tagPicked={tagPicked}
             onInstalled={() => {
               library.reload();
               catalog.reload();
@@ -183,13 +196,13 @@ export default function Workflows() {
           />
         ) : (
           <div className="flex flex-col gap-6">
-            {groupByDomain(shownRows, (r) => r.workflow.tags).map(([domain, list]) => (
-              <section key={domain}>
-                {/* A domain is a lowercase tag from the data, so it is capitalised rather than shouted; an `h2`, the level under the chrome's `h1`. */}
-                <h2 className="mb-2 text-sm font-semibold text-text capitalize">{domainLabel(domain)}</h2>
+            {librarySections(shownRows, (r) => r.workflow.tags, tagPicked).map((section) => (
+              <section key={section.domain ?? ""}>
+                {/* A domain is a lowercase tag from the data, so it is capitalised rather than shouted; an `h2`, the level under the chrome's `h1`. One grid has no heading. */}
+                {section.domain !== null && <h2 className="mb-2 text-sm font-semibold text-text capitalize">{domainLabel(section.domain)}</h2>}
                 <div className={LIBRARY_GRID}>
-                  {list.map((r) => (
-                    <WorkflowCard key={r.workflow.id} row={r} projects={projectsMadeByWorkflow(ws.projects, r.workflow.id)} onChanged={library.reload} />
+                  {section.items.map((r) => (
+                    <WorkflowCard key={r.workflow.id} row={r} names={names} projects={projectsMadeByWorkflow(ws.projects, r.workflow.id)} onChanged={library.reload} />
                   ))}
                 </div>
               </section>

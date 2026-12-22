@@ -275,7 +275,7 @@ on the platform; a workflow puts an `approval` or `human` step before it, unless
         addons.len(),
         "An addon is a folder of HTML, CSS and JavaScript that floats over the desktop in a window its developer shaped, runs\n\
 behind three walls and reaches the platform only through what the person granted ([18 — Addons](../architecture/18-addons.md)).\n\
-These ship in the binary from `library/addons/` and install on demand from Settings › Library › Addons, granted what they\n\
+These ship in the binary from `library/addons/` and install on demand from Settings › Catalog › Addons, granted what they\n\
 declare; a folder of your own imports there with nothing granted until you say so. Guide: [Addons](../guide/addons.md).",
         "| Addon | Slug | For | Version | Window | Permissions | Tags |\n|---|---|---|---|---|---|---|",
     );

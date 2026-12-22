@@ -25,5 +25,9 @@ export interface CardMenuItem {
 }
 export declare function cardStatus(row: WorkflowRow): CardStatus;
 export declare function onMark(row: WorkflowRow | null | undefined): OnMark | null;
-export declare function cardMeta(row: WorkflowRow): string[];
+/** The catalog's templates by slug, for a card to say where it came from by name. */
+export declare function templateNames(entries: readonly { slug: string; name: string }[] | null | undefined): Map<string, string>;
+/** Who uses the workflow, by kind — or `null` when nothing does. */
+export declare function usedWords(usedBy: readonly { kind: string }[] | null | undefined): string | null;
+export declare function cardMeta(row: WorkflowRow, names?: ReadonlyMap<string, string>): string[];
 export declare function cardMenu(verbs: WorkflowVerbs): CardMenuItem[];

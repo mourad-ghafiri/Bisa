@@ -29,6 +29,7 @@ import { BODY, HEADER, OVERLAY, PANEL } from "./dialogLayout.mjs";
 import { ICON } from "./icons";
 import { ImmediateIndicators } from "./indicatorBeat";
 import { useSurface } from "./openSurfaces";
+import { useFocusReturn } from "./useFocusReturn";
 import { t } from "../i18n/l10n.mjs";
 
 export interface Choice {
@@ -58,6 +59,7 @@ export function ChoiceDialog({
   choices: readonly Choice[];
 }) {
   useSurface(open);
+  const focusReturn = useFocusReturn(open);
   const rows = useRef(new Map<string, HTMLButtonElement>());
   const focus = (id: string | null) => {
     if (id !== null) rows.current.get(id)?.focus();
@@ -75,11 +77,13 @@ export function ChoiceDialog({
           data-pane
           className={cn(PANEL, "max-w-md")}
           onOpenAutoFocus={(e) => {
+            focusReturn.remember();
             const first = openingChoice(choices);
             if (first === null) return;
             e.preventDefault();
             focus(first);
           }}
+          onCloseAutoFocus={focusReturn.giveBack}
         >
           <header className={HEADER}>
             <A.Title className="text-base font-semibold tracking-tight">{title}</A.Title>

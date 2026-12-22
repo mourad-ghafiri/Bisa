@@ -21,3 +21,5 @@ export declare function workstreamActivity(
   workstream: string,
 ): Activity;
 export declare function projectActivity(byWorkstream: readonly Activity[]): Activity;
+/** Whether nobody stands in the place: no agent's session, and nothing a shell has to say. */
+export declare function nobodyHere(activity: Activity): boolean;

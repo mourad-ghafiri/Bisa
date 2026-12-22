@@ -37,7 +37,6 @@ board-board-changes-commits-pull-request = Changes, commits, a pull request
 board-board-closed-put-away = Closed, or put away
 board-board-column-view-fold = Fold { $column }
 board-board-column-view-move = Move to { $column }
-board-board-column-view-nothing-here-drop-card-move-one = Nothing here. Drop a card, or move one from its menu.
 board-board-column-view-overdue = · { $overdue } overdue
 board-board-column-view-overdue-2 = { $overdue } overdue
 board-board-column-view-unfold = Unfold { $column }
@@ -76,6 +75,9 @@ board-board-count = { $shown } of { $total } { $total ->
     [one] workstream
    *[other] workstreams
   }
+board-board-count-away = { $count } · { $away } archived
+board-board-center-archived-column = Archived column
+board-board-column-view-drop-card-move-one = Drop a card here, or move one from its menu.
 board-board-over-doing-limit = Over the Doing limit — a warning, never a refusal
 board-board-close-record-moves-archived = The record moves to Archived; the checkout stays on disk. Removing the checkout is the IDE's, with a recovery ref first.
 board-board-card-project = project

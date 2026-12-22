@@ -93,7 +93,7 @@ function NoteRow({
           <TextArea value={draft} rows={2} autoFocus onChange={(e) => setDraft(e.target.value)} />
           <div className="flex gap-2">
             <Button size="sm" variant="ghost" onClick={() => setEditing(false)}>{t("work-agent-editor-cancel")}</Button>
-            <Button size="sm" variant="primary" disabled={busy || !draft.trim()} onClick={() => void onEdit(draft.trim()).then(() => setEditing(false))}>{t("work-agent-editor-save")}</Button>
+            <Button size="sm" disabled={busy || !draft.trim()} onClick={() => void onEdit(draft.trim()).then(() => setEditing(false))}>{t("work-agent-editor-save")}</Button>
           </div>
         </div>
       ) : (
@@ -168,7 +168,7 @@ export function ReviewNotes({
         action={
           <Tooltip label={t("work-review-notes-post-unsent-notes-their-hunks-goal")}>
             <span className="inline-flex">
-              <Button size="sm" variant={pending.length > 0 ? "primary" : "ghost"} disabled={busy !== null || pending.length === 0} onClick={() => void send()}>
+              <Button size="sm" variant={pending.length > 0 ? "default" : "ghost"} disabled={busy !== null || pending.length === 0} onClick={() => void send()}>
                 <ICON.send size={12} aria-hidden />
                 {busy === "send" ? t("work-review-notes-sending") : pending.length > 0 ? t("work-review-notes-send-agents", { pending: pending.length }) : t("work-review-notes-send-agents-2")}
               </Button>

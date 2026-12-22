@@ -61,7 +61,8 @@ export declare function counts(
   filter: FilterId,
 ): { buckets: Record<FilterId, number>; sources: Record<SourceId, number> };
 export declare function filterSegments(buckets: Record<FilterId, number>): { id: FilterId; label: string }[];
-export declare function sourceTabs(sources: Record<SourceId, number>): { id: SourceId; label: string; icon: IconName; count: number }[];
+/** The strip's tabs: word, glyph, the turn in which the word yields (`fold`), and the count — none for *Any*. */
+export declare function sourceTabs(sources: Record<SourceId, number>): { id: SourceId; label: string; icon: IconName; fold: number; count: number }[];
 export declare function groupRows(visible: readonly InboxRow[]): { id: GroupId; title: string; rows: InboxRow[] }[];
 export declare function nextSelection(visible: readonly InboxRow[], known: readonly InboxRow[], selected: string | null, dismissed: boolean): string | null;
 /** The row a move lands on: one step from the selection, the first or the last row when the selection is not in view. */
@@ -78,7 +79,7 @@ export declare function needsReload(rows: readonly InboxRow[], frame: InboxFrame
 /**
  * `icon` is a name, not a component: `waiting` | `question` | `handled` |
  * `gate:<GateKind>` | `notice:<NoticeKind>` | `kind:<InboxKind>`. The view maps it.
- * `tone` is the accent for an ask, the notice's own tone, `ok` when handled, `dim` otherwise.
+ * `tone` is the accent for an ask, the notice's own tone, `ok` when approved, `dim` otherwise — a decline included (`icon: "handled:no"`).
  */
 export declare function summarize(row: InboxRow): {
   text: string;
@@ -97,10 +98,15 @@ export interface NoticeLine {
   source: PulseSource;
 }
 export declare function noticeLine(notice: NoticeDto): NoticeLine;
+/** The step that asked, beside a question's chip; `null` when none did or the chip names it. */
+export declare function askFrom(action: Pick<NeedsAction, "step"> | null | undefined, isQuestion: boolean): string | null;
 /** The chip an ask's card wears: *question*, or what its gate is about. */
 export declare function askTitle(action: Pick<NeedsAction, "subject" | "gate_kind">, isQuestion: boolean): string;
 export declare function askVerbs(action: Pick<NeedsAction, "subject">): { approve: string; decline: string | null };
-export declare function askHint(action: Pick<NeedsAction, "subject">): string | null;
+export declare function askHint(action: Pick<NeedsAction, "subject">, isQuestion?: boolean): string | null;
+/** One ask as a line: a question in its own words, a gate behind its verb. */
+export declare function needLine(one: Pick<NeedsAction, "expects" | "question" | "subject" | "gate_kind">): string;
+export declare function askLine(question: string | null | undefined): string | null;
 
 export declare function doorOf(row: InboxRow): { route: Route; search: string | null } | null;
 export declare function conversationOf(row: InboxRow): { kind: "goal" | "channel" | "dm" | "conversation"; scope: string } | null;
@@ -118,7 +124,13 @@ export declare function isNewestRead(asked: number, newest: number): boolean;
 /** The door's words, by the kind of thing a row is. */
 export declare function doorLabel(kind: InboxKind | string | null | undefined): string;
 /** What an empty list says under a bucket and a source. */
-export declare function emptyWords(filter: FilterId, source: SourceId): { title: string; hint: string };
+export declare function emptyWords(filter: FilterId, source: SourceId, facts?: { noGoals?: boolean }): { title: string; hint: string; act: "new_goal" | "goals" | "everything" | "any_source" };
+/** The thread's field in the pane: *Reply…*, and that it is not the answer while something is asked above it. */
+export declare function replyWords(row: InboxRow): string;
+/** The pane's *waiting on you* chip: a count when several wait, the fact when no holder chip says it, else `null`. */
+export declare function waitingChip(row: InboxRow, heldByYou: boolean): string | null;
+/** The one row Tab lands on: the selected one while in view, else the first; `null` for an empty list. */
+export declare function tabStop(visible: readonly { key: string }[], selected: string | null): string | null;
 export declare function keyAction(
   key: string,
   ctx: {
@@ -128,6 +140,8 @@ export declare function keyAction(
     hasSelection: boolean;
     /** Focus stands on a control outside the list's rows — anything but the page itself or the list. */
     onControl?: boolean;
+    /** Focus stands on the list or one of its rows: the arrows move there. */
+    inList?: boolean;
   },
 ): KeyAction | null;
 

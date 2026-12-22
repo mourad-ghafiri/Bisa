@@ -96,7 +96,9 @@ import {
   ICON,
   Markdown,
   Menu,
+  Note,
   Popover,
+  sayFailure,
   RelativeTime,
   DayDivider,
   dayKey,
@@ -107,6 +109,7 @@ import {
   Tooltip,
   WorkingDot,
   useToast,
+  useToolbarKeys,
   type LucideIcon,
   type ComposerFiles,
   type ComposerStop,
@@ -114,11 +117,26 @@ import {
   StreamedMarkdown,
   copyText,
   harnessMark,
+  useDockOverlap,
 } from "../../ui";
 import { messageVerbs, quotedWords, verbWords } from "./messageVerbsModel.mjs";
 import { TIMELINE_END } from "./turnChangesModel.mjs";
 import { ChangedFilesBar } from "./ChangedFilesBar";
 import type { ChangedFilesBarProps } from "./ChangedFilesBar";
+
+/**
+ * What stands where the box stood on a thread that takes no message: the
+ * reason and the way back, kept clear of a floating dock as the box is.
+ */
+function ClosedFoot({ closed }: { closed: { note: string; door?: { label: string; onClick: () => void } } }) {
+  const root = useRef<HTMLDivElement>(null);
+  const dockRoom = useDockOverlap(root);
+  return (
+    <div ref={root} style={dockRoom > 0 ? { marginRight: dockRoom } : undefined}>
+      <Note door={closed.door}>{closed.note}</Note>
+    </div>
+  );
+}
 
 /** The harness's own mark on the agent chip — which harness answered, at a glance. */
 function HarnessGlyph({ harness }: { harness: string | null | undefined }) {
@@ -138,7 +156,7 @@ import { useWorkspace } from "../../shell/useWorkspaceData";
 import { useArtifactLibraries } from "../../shell/artifactSettings";
 import { hostedUnread, scopeKey } from "../../shell/hostedModel.mjs";
 import { useVisible } from "../../shell/visibility";
-import { atBottomOf, firstUnreadId as firstUnreadOf, shownToReader } from "./readModel.mjs";
+import { arrivalOf, arrivedSince, atBottomOf, firstUnreadId as firstUnreadOf, jumpWords, shownToReader } from "./readModel.mjs";
 import { useReadAsShown } from "./useReadAsShown";
 import { chatKey } from "./chatScopeModel.mjs";
 import { linkedPlace, messageLink, placeFrom, prepended, restoreStep } from "./threadPlaceModel.mjs";
@@ -211,7 +229,7 @@ function LiveTurnRow({ scope, agentId, agent, name }: { scope: string; agentId: 
   if (!turn) return null;
   const live = !landed;
   return (
-    <div className="border-l border-l-transparent px-3 py-1">
+    <div className="border-l-2 border-l-transparent px-3 py-1">
       <div className="flex gap-2">
         <div className="w-6 shrink-0 pt-0.5">
           <Avatar id={agent?.pubkey ?? agentId} name={name} photo={agent?.photo} size={24} />
@@ -235,7 +253,9 @@ function LiveTurnRow({ scope, agentId, agent, name }: { scope: string; agentId: 
             </div>
           )}
           {live && turn.working && (
-            <p className="mt-0.5 truncate text-2xs text-text-dim italic" title={turn.working}>{tr("studio-chat-running", { working: turn.working })}</p>
+            <Tooltip label={turn.working}>
+              <p className="mt-0.5 truncate text-2xs text-text-dim italic">{tr("studio-chat-running", { working: turn.working })}</p>
+            </Tooltip>
           )}
         </div>
       </div>
@@ -343,18 +363,20 @@ function AttachmentChip({ file }: { file: MessageAttachment }) {
 
   if (isRenderableImage(file, present)) {
     return (
-      <a
-        href={api.attachmentUrl(file.sha256)}
-        download={file.name}
-        title={`${file.name} · ${describeFile(file, present)}`}
-        className="anim block max-w-xs overflow-hidden rounded-control border border-border"
-      >
-        <img
-          src={api.attachmentUrl(file.sha256, { image: true })}
-          alt={file.name}
-          className="max-h-64 w-auto object-contain"
-        />
-      </a>
+      // The file's name and size: a tip the keyboard shows too, never a native title.
+      <Tooltip label={`${file.name} · ${describeFile(file, present)}`}>
+        <a
+          href={api.attachmentUrl(file.sha256)}
+          download={file.name}
+          className="anim block max-w-xs overflow-hidden rounded-control border border-border"
+        >
+          <img
+            src={api.attachmentUrl(file.sha256, { image: true })}
+            alt={file.name}
+            className="max-h-64 w-auto object-contain"
+          />
+        </a>
+      </Tooltip>
     );
   }
 
@@ -368,28 +390,31 @@ function AttachmentChip({ file }: { file: MessageAttachment }) {
 
   if (!present) {
     return (
-      <button
-        type="button"
-        disabled={asking}
-        onClick={() => void request()}
-        title={tr("studio-chat-ask-peer", { file: file.name })}
-        className="anim inline-flex max-w-72 items-center gap-1.5 rounded-full border border-border px-2 py-1 text-2xs text-text-dim hover:bg-surface-2 hover:text-text disabled:opacity-45"
-      >
-        {body}
-        <span className="shrink-0 font-medium text-text">{asking ? tr("studio-chat-asking") : tr("studio-chat-request")}</span>
-      </button>
+      <Tooltip label={tr("studio-chat-ask-peer", { file: file.name })}>
+        <button
+          type="button"
+          disabled={asking}
+          onClick={() => void request()}
+          className="anim inline-flex max-w-72 items-center gap-1.5 rounded-full border border-border px-2 py-1 text-2xs text-text-dim hover:bg-surface-2 hover:text-text disabled:opacity-45"
+        >
+          {body}
+          <span className="shrink-0 font-medium text-text">{asking ? tr("studio-chat-asking") : tr("studio-chat-request")}</span>
+        </button>
+      </Tooltip>
     );
   }
 
   return (
-    <a
-      href={api.attachmentUrl(file.sha256)}
-      download={file.name}
-      title={file.name}
-      className="anim inline-flex max-w-72 items-center gap-1.5 rounded-full border border-border bg-surface px-2 py-1 text-2xs hover:bg-surface-2"
-    >
-      {body}
-    </a>
+    // A long name is cut by the chip: the whole of it is the chip's tip.
+    <Tooltip label={file.name}>
+      <a
+        href={api.attachmentUrl(file.sha256)}
+        download={file.name}
+        className="anim inline-flex max-w-72 items-center gap-1.5 rounded-full border border-border bg-surface px-2 py-1 text-2xs hover:bg-surface-2"
+      >
+        {body}
+      </a>
+    </Tooltip>
   );
 }
 
@@ -441,11 +466,12 @@ function Row({
   extraActions?: MenuItem[];
 }) {
   const [picking, setPicking] = useState(false);
+  const bar = useToolbarKeys<HTMLDivElement>();
   const mine = message.author === me;
 
   if (message.retracted) {
     return (
-      <div className="border-l border-l-transparent px-3 py-1 text-2xs text-text-dim italic">{tr("studio-chat-retracted-message", { name })}</div>
+      <div className="border-l-2 border-l-transparent px-3 py-1 text-2xs text-text-dim italic">{tr("studio-chat-retracted-message", { name })}</div>
     );
   }
 
@@ -470,15 +496,17 @@ function Row({
   return (
     <ContextMenu items={items} className="block">
       <div
-        className={`group relative border-l px-3 py-1 hover:bg-surface-2/60 ${
+        className={`group relative border-l-2 px-3 py-1 hover:bg-surface-2/60 ${
           // Your own messages carry a quiet rail rather than being pushed to
           // the other side of the pane: alignment is what makes a timeline
           // scannable, and a right-aligned run of your own turns costs that to
           // say something the name already says. The rail is reserved as a
           // transparent border on every row, so it changes colour rather than
           // width and nothing shifts. Neutral ink, never the accent: your own
-          // words are not waiting on you.
-          mine ? "border-l-text-dim/60" : "border-l-transparent"
+          // words are not waiting on you. Two pixels of the whole dim ink: on
+          // a grouped row it is the only mark of whose words these are, and a
+          // thinned hairline at the pane's edge read as one more pane edge.
+          mine ? "border-l-text-dim" : "border-l-transparent"
         }`}
       >
         <div className="flex gap-2">
@@ -564,7 +592,7 @@ function Row({
                         aria-pressed={!!r.mine}
                         aria-label={`${r.emoji} — ${who}`}
                         onClick={() => (r.mine ? onUnreact(r.mine) : onReact(r.emoji))}
-                        className={`anim inline-flex h-5 items-center gap-1 rounded-full border px-1.5 text-2xs ${
+                        className={`anim inline-flex h-6 items-center gap-1 rounded-full border px-1.5 text-2xs ${
                           // Your own mark is a pressed toggle, not a summons: the selected ground.
                           r.mine
                             ? "border-text/35 bg-selected text-text"
@@ -586,12 +614,18 @@ function Row({
 
         {/* `row-actions` is opacity-only and reveals on hover *and* focus, so
             the bar is reachable by tab without the timeline reflowing. The
-            emoji picker portals out of this subtree, which takes `:hover` and
-            `:focus-within` with it — so while it is open the bar is pinned
-            visible, or the row it belongs to would fade out from under it. */}
+            emoji picker and the ⋮ menu portal out of this subtree, which takes
+            `:hover` and `:focus-within` with them — so while either is open
+            the bar stays (the stylesheet's `:has([data-state="open"])`), or
+            the row it belongs to would fade out from under its own panel.
+            A toolbar: one tab stop a message, the arrows between its four
+            verbs (`useToolbarKeys`), each a 24px square at a 24px pitch. */}
         <div
-          style={picking ? { opacity: 1 } : undefined}
-          className="row-actions anim absolute top-0.5 right-2 flex items-center gap-0.5 rounded-control border border-border bg-surface px-1 py-0.5 shadow-sm"
+          ref={bar.ref}
+          role="toolbar"
+          aria-label={tr("studio-chat-actions-on", { name })}
+          onKeyDown={bar.onKeyDown}
+          className="row-actions anim absolute top-0.5 right-2 flex items-center rounded-control border border-border bg-surface shadow-sm"
         >
           <Popover
             open={picking}
@@ -602,7 +636,7 @@ function Row({
             trigger={
               // A sticker, not a face: the picker below offers arbitrary
               // emoji, and a smiley would promise only the happy ones.
-              <span className="anim flex h-5 w-5 items-center justify-center rounded-control text-text-dim hover:bg-surface-2 hover:text-text">
+              <span className="anim flex h-6 w-6 items-center justify-center rounded-control text-text-dim hover:bg-surface-2 hover:text-text">
                 <ICON.react size={13} aria-hidden />
               </span>
             }
@@ -635,7 +669,7 @@ function Row({
               type="button"
               aria-label={tr("studio-chat-reply-to", { name })}
               onClick={onReply}
-              className="anim flex h-5 w-5 items-center justify-center rounded-control text-text-dim hover:bg-surface-2 hover:text-text"
+              className="anim flex h-6 w-6 items-center justify-center rounded-control text-text-dim hover:bg-surface-2 hover:text-text"
             >
               <ICON.reply size={13} aria-hidden />
             </button>
@@ -645,7 +679,7 @@ function Row({
               type="button"
               aria-label={tr("studio-chat-copy-of", { name })}
               onClick={onCopy}
-              className="anim flex h-5 w-5 items-center justify-center rounded-control text-text-dim hover:bg-surface-2 hover:text-text"
+              className="anim flex h-6 w-6 items-center justify-center rounded-control text-text-dim hover:bg-surface-2 hover:text-text"
             >
               <ICON.copy size={13} aria-hidden />
             </button>
@@ -654,7 +688,7 @@ function Row({
             label={tr("studio-chat-more-for", { name })}
             items={items}
             trigger={
-              <span className="anim flex h-5 w-5 items-center justify-center rounded-control text-text-dim hover:bg-surface-2 hover:text-text">
+              <span className="anim flex h-6 w-6 items-center justify-center rounded-control text-text-dim hover:bg-surface-2 hover:text-text">
                 <ICON.more size={13} aria-hidden />
               </span>
             }
@@ -723,7 +757,15 @@ export function Chat({
   composerLeading,
   onComposerKeyDownCapture,
   holdRead = false,
+  closed = null,
 }: {
+  /**
+   * The thread takes no message — an archived conversation: no box is
+   * drawn, and the reason stands where it stood with the way back, never in
+   * a placeholder that leaves with the first key. A draft typed before is
+   * kept and comes back with the box.
+   */
+  closed?: { note: string; door?: { label: string; onClick: () => void } } | null;
   /** The person put this thread back unread while it is open (the Inbox's `u`): it does not read itself until they leave. */
   holdRead?: boolean;
   scope: string;
@@ -818,7 +860,7 @@ export function Chat({
   const viewport = useRef<HTMLDivElement>(null);
   /** The timeline's content inside the viewport — what grows as a reply streams. */
   const content = useRef<HTMLDivElement>(null);
-  /** The cards pinned above the timeline: an ask that took the focus wins over a kept place. */
+  /** The cards held above the timeline, outside its scrollport: an ask that took the focus wins over a kept place. */
   const pinnedBox = useRef<HTMLDivElement>(null);
   // Where this thread was being read, under the chat's own key — one place
   // whichever screen shows the thread. Read once, here; kept on scroll.
@@ -1023,13 +1065,34 @@ export function Chat({
       else if (following.current) el.scrollTop = el.scrollHeight;
     });
     ro.observe(inner);
+    // The scrollport itself too: the band above it comes and goes with an
+    // ask, and a thread followed at its foot keeps its foot as it does.
+    ro.observe(el);
     return () => ro.disconnect();
   }, []);
 
-  /** A verb's call, its failure toasted: the server's reason when it gave one, else the verb's own sentence. */
+  /** A verb's call, its failure toasted through the kit's one door: what failed leads, the node's reason follows, a raw exception goes to the log. */
   const guard = (p: Promise<unknown>, fallback: string) => {
-    void p.catch((e: unknown) => toast.error(e instanceof Error ? e.message : fallback));
+    void p.catch((e: unknown) => toast.error(sayFailure("conversation", fallback, e)));
   };
+  /** A send that did not land: said above the box, where the words are kept, until one does. */
+  const [unsent, setUnsent] = useState<string | null>(null);
+  /** The newest message while the reader stood at the foot: what the door back down counts from. */
+  const newestSeen = useRef<string | null>(null);
+  if (atBottom) newestSeen.current = conv.messages[conv.messages.length - 1]?.id ?? null;
+  /** A person's post that landed, for whoever cannot see the thread: said once, in the status region the turns speak in. */
+  const [heard, setHeard] = useState("");
+  const foot = useRef<string | null | undefined>(undefined);
+  useEffect(() => {
+    if (conv.loading) return;
+    const landed = arrivalOf(conv.messages, foot.current, { me: ws.me, isAgent: (author) => !hosted && ws.agentByPubkey(author) !== undefined });
+    foot.current = conv.messages[conv.messages.length - 1]?.id ?? null;
+    if (!landed) return;
+    const words = quotedWords(landed);
+    setHeard(words ? tr("studio-chat-arrived", { name: nameOf(landed.author), words }) : tr("studio-chat-arrived-wordless", { name: nameOf(landed.author) }));
+    // Deliberately on the list alone: the names and the workspace's facts are read at that moment.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [conv.messages, conv.loading]);
 
   const copyLink = (id: string) => {
     const url = messageLink(window.location.origin, window.location.pathname, window.location.hash, id);
@@ -1090,6 +1153,17 @@ export function Chat({
 
   return (
     <div ref={root} className="flex h-full min-h-0 flex-col">
+      {/* What the thread is handed to hold — an open ask, what happened — is
+          a band above the scrollport, never rows inside it. The thread opens
+          at its foot, so an ask drawn inside scrolled out of view the moment
+          the thread was taller than the pane: a person was asked to answer a
+          question they could not read. Its own height and its own scroll for
+          a long ask, as the goal page's band (`YourMoveBand`). */}
+      {pinned && (
+        <div ref={pinnedBox} className="flex max-h-[40vh] shrink-0 flex-col gap-2 overflow-y-auto border-b border-hairline px-3 py-2">
+          {pinned}
+        </div>
+      )}
       <div
         ref={viewport}
         onScroll={(e) => {
@@ -1111,11 +1185,14 @@ export function Chat({
         // scrollport's padding and its containing block's, so a `pt-2` here
         // left it 8px short of the top with a strip of the scrolled words
         // showing above its band; the head room is a spacer in the flow.
+        //
+        // Its content is a log by name, quiet by itself: a live list would
+        // read an older page aloud as it loads and a reply as it is written.
+        // What lands is said below, once (`arrivalOf`).
         className="relative min-h-0 flex-1 overflow-y-auto pb-2"
       >
-        <div ref={content}>
+        <div ref={content} role="log" aria-live="off" aria-label={tr("studio-chat-messages")}>
         <div className="h-2" aria-hidden="true" />
-        {pinned && <div ref={pinnedBox} className="flex flex-col gap-2 px-3 pb-2">{pinned}</div>}
 
         {conv.error && (
           <div className="px-3 pb-2">
@@ -1125,27 +1202,23 @@ export function Chat({
 
         {conv.loading ? (
           <TimelineSkeleton />
-        ) : conv.messages.length === 0 ? (
+        ) : conv.messages.length === 0 && !pinned ? (
           <div className="p-4">
             <EmptyState
               icon={SCOPE_ICON[kind]}
               title={emptyTitle ?? tr("studio-chat-no-messages-yet")}
               hint={
                 emptyHint ??
-                (agents.length
-                  ? tr("studio-chat-say-something-address-agent-below-will")
-                  : kind === "channel"
-                    ? // Nothing to pick is not the same as nobody to ask. Since
-                      // M13 an unaddressed message in a standing channel reaches
-                      // the core agent, so the honest instruction here is to
-                      // send it rather than to go and install an agent first.
-                      tr("studio-chat-say-something-message-addresses-nobody-reaches")
-                    : tr("studio-chat-say-something-where-work-gets-talked"))
+                // Who answers a message that names nobody is the caller's to
+                // say (`emptyHint`): a channel names the agent the engine
+                // hands it to, and this fallback promises no one.
+                (agents.length ? tr("studio-chat-say-something-address-agent-below-will") : tr("studio-chat-say-something-where-work-gets-talked"))
               }
               action={emptyAction ?? null}
             />
           </div>
-        ) : (
+        ) : conv.messages.length === 0 ? null : (
+          // (Nothing said yet under a pinned ask draws nothing: *No messages yet* stood larger than the decision above it.)
           <>
             {conv.hasOlder && (
               <div className="px-3 pb-2">
@@ -1194,6 +1267,7 @@ export function Chat({
         })}
         {/* Mounted whether or not a turn is out, so its first words are heard. */}
         <span role="status" className="sr-only">
+          {heard}
           {liveAgents.map((id) => {
             const def = hosted ? undefined : ws.agents.find((a) => a.id === id);
             return <LiveTurnWords key={`words:${id}`} scope={own} agentId={id} name={def?.name ?? id} />;
@@ -1209,7 +1283,7 @@ export function Chat({
           <div className="pointer-events-none absolute inset-x-0 -top-9 flex justify-center">
             <Button size="sm" className="pointer-events-auto rounded-full shadow-lg" onClick={jumpToNewest}>
               <ICON.down size={12} aria-hidden />
-              {tr("studio-chat-jump-newest")}
+              {jumpWords(arrivedSince(conv.messages, newestSeen.current))}
             </Button>
           </div>
         )}
@@ -1253,74 +1327,89 @@ export function Chat({
         {/* What the agents changed in this conversation — the ledger's bar (ide/20); nothing of git's tree is here. */}
         {changedFiles && <ChangedFilesBar {...changedFiles} />}
 
-        {replyTo && (
-          <div className="mb-1 flex items-center gap-2 rounded-control bg-surface-2 px-2 py-1 text-2xs text-text-dim">
-            <span className="truncate">{tr("studio-chat-replying-to", { name: nameOf(replyTo.author), words: contentOf(replyTo).slice(0, 60) })}</span>
-            <Tooltip label={tr("studio-chat-stop-replying")}>
-              <button
-                type="button"
-                aria-label={tr("studio-chat-stop-replying")}
-                className="anim ml-auto shrink-0 hover:text-text"
-                onClick={() => setReplyTo(null)}
-              >
-                <ICON.close size={12} aria-hidden />
-              </button>
-            </Tooltip>
+        {/* A thread that takes no message draws no box, no tray and no reply line: the reason stands where they stood, with the way back. */}
+        {closed ? (
+          <ClosedFoot closed={closed} />
+        ) : (
+          <>
+          {replyTo && (
+            <div className="mb-1 flex items-center gap-2 rounded-control bg-surface-2 py-0.5 pr-0.5 pl-2 text-2xs text-text-dim">
+              {/* The line cuts the quote where it runs out of room, with its ellipsis — never at a count of letters, mid-word. */}
+              <span className="min-w-0 truncate">{tr("studio-chat-replying-to", { name: nameOf(replyTo.author), words: contentOf(replyTo) })}</span>
+              <Tooltip label={tr("studio-chat-stop-replying")}>
+                <button
+                  type="button"
+                  aria-label={tr("studio-chat-stop-replying")}
+                  className="anim ml-auto inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-control hover:bg-surface hover:text-text"
+                  onClick={() => setReplyTo(null)}
+                >
+                  <ICON.close size={12} aria-hidden />
+                </button>
+              </Tooltip>
+            </div>
+          )}
+
+          {/* Rendered whenever there is something to say — an offer to address
+              somebody, or somebody already addressed. Gating it on the offer
+              alone is how a remembered addressee ended up on the wire with no
+              chip anywhere on screen. */}
+          {/* A hosted room has no tray: the agents it could address are its host's, and this workspace's are not in it. */}
+          {!hosted && (
+            <AddressTray
+              addressed={addressed}
+              candidates={addressCandidates}
+              known={ws.agents}
+              working={workingHere}
+              lead={addressee}
+            />
+          )}
+
+          <ContextTray
+            frame={frame ?? []}
+            refs={attached}
+            onRemove={(i) => onRemoveContext?.(i)}
+            onClear={() => onClearContext?.()}
+            overBudget={overBudget}
+          />
+
+          {unsent && (
+            <Note tone="warn" className="mb-1">
+              {unsent}
+            </Note>
+          )}
+          <div onKeyDownCapture={onComposerKeyDownCapture}>
+            <Composer
+              scope={own}
+              // A hosted channel takes words alone: no file is offered a door it would be dropped behind.
+              attachable={!hosted}
+              mentionables={mentionables}
+              placeholder={placeholder}
+              files={files}
+              attachItems={attachItems}
+              stop={stop}
+              leading={composerLeading}
+              // Over the budget only the send closes: the reader removes a chip
+              // rather than losing the sentence they were on.
+              sendDisabled={overBudget}
+              onSend={async (text, mentions, attachments, artifacts) => {
+                try {
+                  // Everyone addressed in the tray is mentioned, whether or not
+                  // the text names them — that is what the tray promises.
+                  const all = hosted ? mentions : [...new Set([...mentions, ...addressed.pubkeys])];
+                  await conv.post(text, all, attachments, replyTo?.id, [...attached], artifacts);
+                  onClearContext?.();
+                  setReplyTo(null);
+                  setUnsent(null);
+                } catch (e) {
+                  // Said by the box, not in a toast that leaves: the words are still in it, and the reason stays until a send lands.
+                  setUnsent(tr("studio-chat-not-sent-kept", { why: sayFailure("conversation", tr("studio-chat-could-not-send"), e) }));
+                  throw e;
+                }
+              }}
+            />
           </div>
+          </>
         )}
-
-        {/* Rendered whenever there is something to say — an offer to address
-            somebody, or somebody already addressed. Gating it on the offer
-            alone is how a remembered addressee ended up on the wire with no
-            chip anywhere on screen. */}
-        {/* A hosted room has no tray: the agents it could address are its host's, and this workspace's are not in it. */}
-        {!hosted && (
-          <AddressTray
-            addressed={addressed}
-            candidates={addressCandidates}
-            known={ws.agents}
-            working={workingHere}
-            lead={addressee}
-          />
-        )}
-
-        <ContextTray
-          frame={frame ?? []}
-          refs={attached}
-          onRemove={(i) => onRemoveContext?.(i)}
-          onClear={() => onClearContext?.()}
-          overBudget={overBudget}
-        />
-
-        <div onKeyDownCapture={onComposerKeyDownCapture}>
-          <Composer
-            scope={own}
-            // A hosted channel takes words alone: no file is offered a door it would be dropped behind.
-            attachable={!hosted}
-            mentionables={mentionables}
-            placeholder={placeholder}
-            files={files}
-            attachItems={attachItems}
-            stop={stop}
-            leading={composerLeading}
-            // Over the budget only the send closes: the reader removes a chip
-            // rather than losing the sentence they were on.
-            sendDisabled={overBudget}
-            onSend={async (text, mentions, attachments, artifacts) => {
-              try {
-                // Everyone addressed in the tray is mentioned, whether or not
-                // the text names them — that is what the tray promises.
-                const all = hosted ? mentions : [...new Set([...mentions, ...addressed.pubkeys])];
-                await conv.post(text, all, attachments, replyTo?.id, [...attached], artifacts);
-                onClearContext?.();
-                setReplyTo(null);
-              } catch (e) {
-                toast.error(e instanceof Error ? e.message : tr("studio-chat-could-not-send"));
-                throw e;
-              }
-            }}
-          />
-        </div>
         {restore && (
           <ConfirmDialog
             open={restoreConfirm !== null}

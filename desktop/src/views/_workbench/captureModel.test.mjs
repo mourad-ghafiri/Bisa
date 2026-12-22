@@ -16,6 +16,7 @@ import {
   captureAsk,
   captureChips,
   captureEmptyWords,
+  markWandName,
   captureLabel,
   captureQuestion,
   captureRequest,
@@ -176,4 +177,10 @@ test("a mark is drawn over its picture as a share of the picture's own size, and
   assert.equal(markBox({ x: 1, y: 1, width: 10, height: 10 }, null), null);
   assert.equal(markBox({ x: 1, y: 1, width: 10, height: 10 }, { width: 0, height: 0 }), null);
   assert.deepEqual(markBox({ x: 1000, y: 2000, width: 600, height: 900 }, { width: 1170, height: 2532 }).width <= 100 - (1000 / 1170) * 100 + 1e-9, true, "a mark is never drawn past the picture's edge");
+});
+
+test("the device wand's name carries how many captures wait, in words a screen reader hears", () => {
+  assert.equal(markWandName(0), "Mark the screen for an agent");
+  assert.equal(markWandName(1), "Mark the screen for an agent, 1 capture waiting");
+  assert.equal(markWandName(5), "Mark the screen for an agent, 5 captures waiting");
 });

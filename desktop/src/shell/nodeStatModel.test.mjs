@@ -5,7 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { footnote, nodeShare, overlaySections, sinceOf, sinceWords, statWords } from "./nodeStatModel.mjs";
+import { footnote, nodeShare, overlayFootnote, overlaySections, sinceOf, sinceWords, statWords } from "./nodeStatModel.mjs";
 
 const NOW = 1_000_000;
 const info = (over = {}) => ({
@@ -165,6 +165,16 @@ test("an unreachable node keeps the last read under its sentence; nothing read s
   assert.equal(nothing[1].sentence, "The node has not been read yet.");
   assert.deepEqual(nothing[1].rows, []);
   assert.equal(nothing[2].sentence, "Not read yet.");
+  // Away with nothing read: the one sentence says so, and no section under it claims a read that never was
+  // ("what follows is the last read", then "The node has not been read yet." — the read-out contradicted itself).
+  const away = overlaySections("closed", facts({ info: null, status: null, workspace: workspace(), sync: null, paused: null, share: null }));
+  assert.deepEqual(away.map((x) => x.key), ["connection"]);
+  assert.equal(away[0].sentence, "The node is unreachable, and nothing was read from it.");
+  assert.deepEqual(rows(away[0]), { Address: "http://127.0.0.1:4477", "Run by": "—" });
+  // What was read stays, section by section: the shell still counts the node's process while the node does not answer.
+  assert.deepEqual(overlaySections("closed", facts({ info: null, sync: null, paused: null })).map((x) => x.key), ["connection", "load"]);
+  assert.equal(overlaySections("closed", facts({ info: null, sync: null, paused: null }))[0].sentence, "The node is unreachable, and nothing was read from it.");
+  assert.deepEqual(overlaySections("closed", facts({ share: null })).map((x) => x.key), ["connection", "node", "sync"]);
 });
 
 test("the node's share is the process whose root is the node; the footnote says when the read landed", () => {
@@ -173,6 +183,12 @@ test("the node's share is the process whose root is the node; the footnote says 
   assert.equal(nodeShare(null), null);
   assert.equal(footnote(null), "not read yet");
   assert.equal(footnote(1000, 1012), "read 12 s ago");
+  // The overlay's last line dates what it shows; with the node away and nothing read there is nothing to date.
+  assert.equal(overlayFootnote("closed", true, 1000, 1012), "read 12 s ago", "the last read is dated");
+  assert.equal(overlayFootnote("closed", false, 1000, 1012), null, "the sentence above already says nothing was read");
+  assert.equal(overlayFootnote("connecting", false, 1000, 1012), "not read yet");
+  assert.equal(overlayFootnote("open", true, null, 1012), "not read yet");
+  assert.equal(typeof overlayFootnote("open", true, Date.now() / 1000 - 3), "string", "the clock is the wall's when none is given");
 });
 
 test("the footer's words for the node are the catalog's: connected, connecting, unreachable, and the engine running or paused", async () => {

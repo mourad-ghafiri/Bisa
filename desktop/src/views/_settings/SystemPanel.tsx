@@ -19,7 +19,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, inDesktopShell } from "../../api";
 import { useResolvedSettingsRead, useSettingsRegistry } from "../../shell/settingsStore";
 import type { SettingDef } from "../../types";
-import { Button, Card, Chip, Dot, ErrorNote, ICON, Pending, ReadLine, failureText, cn, useToast } from "../../ui";
+import { Button, Card, Chip, Dot, ErrorNote, ICON, Marked, Pending, ReadLine, failureText, useToast } from "../../ui";
 import { permissionStatus, requestPermission } from "../../shell/systemPermissions";
 import type { PermissionKind, PermissionReport } from "../../shell/systemPermissions";
 import { attempt, useAsync } from "../_work/useAsync";
@@ -134,12 +134,13 @@ function NotificationsCard({ master, categories, values, desktop, onWrote }: { m
       </div>
       <p className="text-2xs text-text-dim">{words.sentence}</p>
       <SettingControl def={master} value={enabled} onChange={(v) => void write(master, v)} disabled={writing !== null} />
-      <p className="text-2xs text-text-dim">{master.help}</p>
-      <div className={cn("flex flex-col gap-2 border-t border-hairline pt-2", !enabled && "opacity-60")} aria-disabled={!enabled}>
+      <p className="text-2xs text-text-dim"><Marked text={master.help} /></p>
+      {/* With the master off each category is a disabled control and says so itself; the help under it stays readable (a fade over the dim ink was about 3:1). */}
+      <div className="flex flex-col gap-2 border-t border-hairline pt-2">
         {categories.map((def) => (
           <div key={def.key} className="flex flex-col gap-0.5">
             <SettingControl def={def} value={values.get(def.key) ?? def.default} onChange={(v) => void write(def, v)} disabled={writing !== null || !enabled} />
-            <p className="text-2xs text-text-dim">{def.help}</p>
+            <p className="text-2xs text-text-dim"><Marked text={def.help} /></p>
           </div>
         ))}
       </div>
@@ -208,7 +209,7 @@ function GrantCard({ kind, def, enabled, desktop, onWrote }: { kind: PermissionK
       {asking ? <Pending what={t("settings-system-panel-grant")} rows={0} /> : <p className="text-2xs text-text-dim">{words.sentence}</p>}
       {report.data?.detail && <p className="text-2xs text-text-dim">{unavailableWords(report.data.detail)}</p>}
       <SettingControl def={def} value={enabled} onChange={(v) => void toggle(v)} disabled={writing} />
-      <p className="text-2xs text-text-dim">{def.help}</p>
+      <p className="text-2xs text-text-dim"><Marked text={def.help} /></p>
       <div className="flex flex-col gap-1 rounded-control bg-surface-2/50 p-2 text-2xs leading-relaxed text-text-dim">
         <p>{rec.why}</p>
         <p>{rec.safety}</p>

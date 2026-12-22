@@ -33,7 +33,7 @@
 
 import { memo } from "react";
 import type { Boundary, Step, StepState } from "../../types";
-import { BOUNDARY_ACT_ICON, BOUNDARY_ON_ICON, Chip, StepStateChip, cn, stepKindIcon } from "../../ui";
+import { BOUNDARY_ACT_ICON, BOUNDARY_ON_ICON, Chip, StepStateChip, Tooltip, cn, stepKindIcon } from "../../ui";
 import { FlowHandle, type FlowNodeProps } from "../../ui/flow";
 import { chipOf, ownOffsets } from "./forms/boundaryModel.mjs";
 import { eventPhrase } from "./forms/startForm.mjs";
@@ -93,11 +93,11 @@ function BoundaryChip({ boundary, lit }: { boundary: Boundary; lit: boolean }) {
   const OnIcon = BOUNDARY_ON_ICON[chip.event as keyof typeof BOUNDARY_ON_ICON] ?? BOUNDARY_ON_ICON.after;
   const ActIcon = chip.act === "divert" ? null : BOUNDARY_ACT_ICON[chip.act as keyof typeof BOUNDARY_ACT_ICON];
   return (
+    <Tooltip label={chip.diverts ? t("workflow-step-node-boundary-diverts", { name: chip.name, words: chip.words }) : t("workflow-step-node-boundary-acts", { name: chip.name, words: chip.words })}>
     <span
-      title={chip.diverts ? t("workflow-step-node-boundary-diverts", { name: chip.name, words: chip.words }) : t("workflow-step-node-boundary-acts", { name: chip.name, words: chip.words })}
       className={cn(
         "relative inline-flex h-5 max-w-[7.5rem] items-center gap-0.5 rounded-full border bg-surface px-1.5 text-2xs whitespace-nowrap",
-        chip.diverts ? "border-warn/70 text-warn" : "border-dashed border-border text-text-dim",
+        chip.diverts ? "border-warn text-warn" : "border-dashed border-border text-text-dim",
         // A boundary that fired is a fact of the run, not a summons: it rings in its own warn ink.
         lit && "bg-warn-soft ring-2 ring-warn",
       )}
@@ -108,6 +108,7 @@ function BoundaryChip({ boundary, lit }: { boundary: Boundary; lit: boolean }) {
       {/* A divert's path leaves from under its chip: the handle is the chip's own. */}
       {chip.diverts && <FlowHandle kind="source" id={branchHandle(chip.name)} side="bottom" />}
     </span>
+    </Tooltip>
   );
 }
 
@@ -149,11 +150,16 @@ function StepNodeInner({ data, selected }: FlowNodeProps<StepNodeData>) {
       <div className="flex items-center gap-2">
         <KindGlyph step={step} />
         {/* A step size up from the dense rows: the canvas is read zoomed out. Width and handles are the layout's, untouched. */}
-        <span className="min-w-0 flex-1 truncate text-sm font-semibold">{step.name || step.id}</span>
+        {/* The whole name in the kit's tip: a card cuts a long one, and a fitted canvas draws every one small. */}
+        <Tooltip label={step.name || step.id}>
+          <span className="min-w-0 flex-1 truncate text-sm font-semibold">{step.name || step.id}</span>
+        </Tooltip>
         {problems > 0 && (
-          <Chip tone="danger" title={t("workflow-step-node-problem-problems", { problems })}>
-            {problems}
-          </Chip>
+          <Tooltip label={t("workflow-step-node-problem-problems", { problems })}>
+            <span className="inline-flex shrink-0">
+              <Chip tone="danger">{problems}</Chip>
+            </span>
+          </Tooltip>
         )}
       </div>
       <div className="mt-0.5 flex items-center gap-1.5">
@@ -177,7 +183,7 @@ function StepNodeInner({ data, selected }: FlowNodeProps<StepNodeData>) {
       )}
       {state && (
         <div className="mt-1.5 flex items-center gap-1.5">
-          <StepStateChip state={state} />
+          <StepStateChip state={state} yours={yours} />
           {label && <span className="truncate text-2xs text-text-dim">{label}</span>}
         </div>
       )}

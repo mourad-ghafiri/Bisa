@@ -15,6 +15,7 @@ import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 
 import { NODE_EVENTS } from "../shell/nodeBootModel.mjs";
+import { t } from "../i18n/l10n.mjs";
 
 const src = join(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (rel) => readFileSync(join(src, rel), "utf8");
@@ -90,7 +91,24 @@ test("the webview says the shell's account wherever the node's absence is said, 
   assert.ok(hook.includes("LOAD_SHAPES,"), "and an answer of the wrong shape never throws there");
   const sidebar = read("shell/Sidebar.tsx");
   const footer = between(sidebar, "function SidebarFooter() {", "\n}\n");
-  assert.ok(footer.includes("nodeDoors(boot).map(") && footer.includes("openNodeDoor(door)"), "the doors beside the line");
+  // The doors are one component, drawn by the card, by the collapsed rail's marker and by the footer's
+  // read-out: wherever the node is said to be away, the way back is within reach.
+  const doors = read("shell/NodeDoorButtons.tsx");
+  assert.ok(footer.includes("<NodeDoors"), "the doors beside the line");
+  assert.ok(doors.includes("nodeDoors(boot)") && doors.includes("openNodeDoor(door)"), "the doors that need no node, opened by the shell");
+  assert.ok(doors.includes('doorRank(door) === "lead"') && doors.includes('doorRank(door) === "tool"') && doors.includes('doorRank(door) === "exit"'), "ranked: the restart is the one button, the ways to look are quiet, the way out stands apart");
+  const rail = read("shell/SidebarRail.tsx");
+  assert.ok(rail.includes("<Popover") && rail.includes("<NodeDoors"), "the collapsed rail's marker opens the same doors: nobody has to guess that expanding the sidebar reveals the restart");
+  assert.ok(rail.includes('settingsSearch("node")'), "and the door to where the node is seen to stays");
+  const overlay = read("shell/NodeOverlay.tsx");
+  assert.ok(overlay.includes('conn === "closed" && <NodeDoors'), "the footer's read-out offers them under its sentence while the node is away");
+  assert.ok(!footer.includes('role="status"') && footer.includes('aria-label={t("shell-sidebar-node-unreachable")}'), "the card is named and announces nothing: the top bar's chip is the one announcement");
+  assert.ok(!footer.includes("text-danger hover:bg-danger-soft"), "no door is danger ink on a danger wash, where hover showed nothing");
+  assert.ok(doors.includes('className="h-6 px-1.5 text-2xs text-text"'), "every door in the text ink: the dim ink on the wash is short of 4.5:1");
+  for (const [file, call] of [["views/Goals.tsx", 'unreadWords(ws.degraded, ws.offline, "goals", t("screens-goals-could-not-read"))'], ["views/Channels.tsx", 'unreadWords(ws.degraded, ws.offline, "channels", t("screens-channels-could-not-read"))'], ["views/Messages.tsx", 'unreadWords(ws.degraded, ws.offline, "dms", t("screens-messages-could-not-read"))'], ["views/Workbench.tsx", 'unreadWords(ws.degraded, ws.offline, "projects", tr("screens-workbench-projects-could-not-read"))'], ["views/_workbench/ProjectRail.tsx", 'unreadWords(ws.degraded, ws.offline, "projects", tr("workbench-project-rail-could-not-read"))']]) {
+    assert.ok(read(file).includes(call), `${file}: a list that could not be read says the model's one sentence`);
+  }
+  assert.ok(read("shell/ProfileMenu.tsx").includes("ws.offline ? nodeAwayWords() : t(\"shell-profile-menu-connecting\")"), "and the profile's tip says the same sentence, never Connecting… for a node that is away");
   assert.ok(footer.includes("failure?.details") && footer.includes("<details"), "what the node said, in a fold");
   assert.ok(read("views/_settings/NodePanel.tsx").includes("bootLine(boot)"), "Settings › Node says it too");
   const main = read("main.tsx");
@@ -119,4 +137,16 @@ test("the kit's crash boundary speaks the catalog and is no longer exempt from t
   assert.ok(!read("i18n/ratchetModel.mjs").includes('"ui/ErrorBoundary.tsx"'), "a file that speaks the catalog needs no exemption");
   const toast = read("ui/Toast.tsx");
   assert.ok(toast.includes("class RailBoundary extends Component") && toast.includes("<RailBoundary>"), "the toast rail has a silent boundary of its own");
+});
+
+test("the act that brings the node back has one name wherever it is offered, and no word of the build is said to a person", () => {
+  // The sidebar's card, the root crash card and Settings › Node offered one act under three names.
+  assert.deepEqual(["shell-node-doors-restart-now", "shell-root-crash-restart-node", "settings-node-panel-restart-sidecar"].map((id) => t(id)), ["Restart the node", "Restart the node", "Restart the node"]);
+  for (const file of ["shell.ftl", "settings.ftl"]) {
+    const said = readFileSync(join(src, "../../locales/en/desktop", file), "utf8")
+      .split("\n")
+      .map((line) => /^[a-z0-9-]+ = (.*)$/.exec(line)?.[1] ?? (/^\s/.test(line) ? line : ""))
+      .filter((words) => /sidecar/i.test(words));
+    assert.deepEqual(said, [], `${file}: the node is "the node" to the person; "sidecar" is the build's word`);
+  }
 });

@@ -4,7 +4,7 @@ export type ReviewTarget = { kind: "pr"; pr: { number: number; title: string }; 
 export declare function reviewPrompt(pr: { number: number; title: string }, noun?: string, message?: string): string;
 export declare function branchReviewPrompt(base: string, message?: string): string;
 export declare function askContent(target: ReviewTarget, message?: string): string;
-export declare function askLabel(target: ReviewTarget, agent: string): string;
+export declare function askLabel(target: ReviewTarget): string;
 export declare function landsWords(target: ReviewTarget): string;
 export declare const FIX_MENU_LABEL: string;
 export declare function fixLabel(remembered: string): string;

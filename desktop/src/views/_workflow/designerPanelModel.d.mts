@@ -19,6 +19,8 @@ export declare function paneOf(value: unknown): DesignerPane;
 export declare function pressPane(state: DesignerPanelState, target: string): DesignerPanelState;
 /** A step, a flow or a many picked on the canvas shows Properties; nothing picked changes nothing. */
 export declare function paneForSelection(state: DesignerPanelState, selected: unknown): DesignerPanelState;
+/** What the Agent pane says while no conversation is about the workflow yet; `frozen` while a goal runs it. */
+export declare function agentPaneHint(frozen: boolean): string;
 export declare function panelTabs(screen: { open: boolean; tab: DesignerPane }): {
   id: DesignerPane;
   label: string;

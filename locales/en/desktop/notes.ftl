@@ -8,8 +8,8 @@ notes-note-editor-back-list = Back to the list
 notes-note-editor-bold = Bold
 notes-note-editor-close-find = Close find
 notes-note-editor-code = Code
-notes-note-editor-could-not-delete = could not delete
-notes-note-editor-could-not-save = could not save
+notes-note-editor-could-not-delete = The note could not be deleted.
+notes-note-editor-could-not-save = The note could not be saved.
 notes-note-editor-delete = Delete
 notes-note-editor-draft-from-before = Text you typed earlier is here, unsaved — the note changed since.
 notes-note-editor-find-note = Find in the note
@@ -64,7 +64,8 @@ notes-notes-git-commit-needs-message = A commit needs a message.
 notes-notes-git-email-address-needed = An email address is needed.
 notes-notes-git-name-needed = A name is needed.
 notes-notes-git-no-commits-yet = no commits yet
-notes-notes-git-no-origin-yet-set-origin-door = No origin yet — Set origin… is the door.
+notes-notes-git-no-origin-yet-set-origin-door = No origin yet: choose Set origin… first.
+notes-notes-git-commit-stays-here = A commit stays on this machine. Nothing leaves until you push.
 notes-notes-git-nobody-set-commit-notes = Nobody is set to commit notes.
 notes-notes-git-nothing-commit = Nothing to commit
 notes-notes-git-nothing-has-been-committed-yet = Nothing has been committed yet.
@@ -129,6 +130,8 @@ notes-notes-link-address = url
 notes-notes-project = A project
 notes-notes-projects = Projects
 notes-notes-saved = Saved
+notes-notes-conflict = Conflict
+notes-notes-not-saved = Not saved
 notes-notes-saving = Saving…
 notes-notes-unsaved = Unsaved
 notes-notes-workflow = A workflow
@@ -159,11 +162,18 @@ notes-note-editor-delete-title = Delete “{ $title }”?
 notes-note-editor-delete-body = The note and its conversations are gone. The notes repository records the deletion at your next commit.
 notes-note-editor-delete-confirm = Delete
 notes-note-editor-saving-paused = Your text is still here and saving is paused.
+notes-note-editor-took-theirs = Their version is in the note now. Yours is kept until you type or leave.
+notes-note-editor-save-held = { $why ->
+    [gone] Nothing more is saved to this note.
+    [conflict] Choose a version first: saving is paused.
+    [saving] A save is under way.
+   *[saved] Nothing to save: the note is as it was saved.
+}
 notes-note-editor-characters = { $count ->
     [one] { $n } character
    *[other] { $n } characters
 }
-notes-note-editor-could-not-re-read = could not re-read the note
+notes-note-editor-could-not-re-read = The note could not be read again.
 
 ## The repository strip's line (`shell/repo/repoStripModel.mjs`) — words moved out of the model.
 notes-notes-git-committed-ago = committed { $ago }

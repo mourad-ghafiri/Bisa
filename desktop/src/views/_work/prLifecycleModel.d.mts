@@ -4,6 +4,8 @@ import type { ReviewFacts } from "./reviewStepModel.mjs";
 export type StepId = "commit" | "push" | "open_pr" | "checks" | "review" | "merge" | "cleanup";
 /** `current` is the one step in hand — the act's; `waiting` is in flight and nobody's act; `blocked` says why the act is off. */
 export type StepStatus = "done" | "current" | "waiting" | "todo" | "blocked";
+/** A step's status as a word, for whoever cannot see its mark. */
+export declare function statusWord(status: string): string;
 export interface LifecycleStep {
   id: StepId;
   label: string;
@@ -15,8 +17,8 @@ export interface LifecycleStep {
 export interface LifecycleCta {
   /** The verb pushes the branch first, then opens the request. */
   pushes?: boolean;
-  /** What the act does — `close` is the way out of a pull request the host closed without merging. */
-  id: StepId | "close";
+  /** What the act does — `close` is the way out of a pull request the host closed without merging, `set_origin` the way to a remote when the checkout names none. */
+  id: StepId | "close" | "set_origin";
   /** The step the act is drawn under — always the step in hand. */
   step: StepId;
   label: string;
@@ -42,6 +44,8 @@ export declare function lifecycle(facts: {
   aheadOfBase: number | null | undefined;
   upstream: string | null | undefined;
   ahead: number | null | undefined;
+  /** `origin`'s address, as the git status reads it; none means there is nowhere to push. */
+  remote: string | null | undefined;
   base: string | null | undefined;
   pr: PullRequest | null | undefined;
   checks: readonly CheckRun[] | null | undefined;

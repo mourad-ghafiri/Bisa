@@ -6,6 +6,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { inspectorView, readOnlyReason } from "./inspectorModel.mjs";
 import { flowRef, stepSelection } from "./selectionModel.mjs";
+import { PROBLEM_KIND_LABEL } from "./stepKinds.mjs";
 
 const wf = {
   name: "Release",
@@ -31,18 +32,46 @@ test("the read-only reason is the first that holds, in priority, with the door t
   assert.deepEqual(readOnlyReason(true, { proposed: true, ownDesign: true }), { reason: "Proposed by the Workflow Agent. Edit the steps to make it this goal's own.", door: { act: "edit", label: "Edit the steps" } });
   assert.deepEqual(readOnlyReason(true, { ownDesign: true, library: true }), { reason: "Saved for this goal. Edit the steps before a run starts.", door: { act: "edit", label: "Edit the steps" } });
   assert.deepEqual(readOnlyReason(true, { library: true }), { reason: "From the library. It is edited in the designer.", door: { act: "designer", label: "Open in the designer" } });
+  assert.deepEqual(readOnlyReason(true, { runCopy: true, runLive: true }), { reason: "The copy this run started with. It is read-only.", door: null }, "on a run's own page: the run keeps its copy, going or done");
   assert.deepEqual(readOnlyReason(true, {}), { reason: "Read-only here.", door: null });
   assert.deepEqual(readOnlyReason(true, null), { reason: "Read-only here.", door: null });
+});
+
+test("one read-only notice: where the screen's band says why, the pane's note is not drawn again — on the workflow, a step and a flow alike", () => {
+  const workflow = { name: "Order", steps: [{ id: "a", kind: "start", name: "Start", next: ["b"] }, { id: "b", kind: "end", name: "Done" }] };
+  const edit = { readOnly: true, editable: null };
+  for (const selection of [null, { kind: "step", id: "a" }, { kind: "flow", from: "a", to: "b", branch: null, flow: "then" }]) {
+    const said = inspectorView({ selection, workflow, edit, why: { runningIn: 1, saidAbove: true } });
+    assert.equal(said.readOnly, null, `no second notice (${selection?.kind ?? "workflow"})`);
+    const unsaid = inspectorView({ selection, workflow, edit, why: { runningIn: 1 } });
+    assert.equal(unsaid.readOnly.reason, "Running in 1 goal. Read-only until that run finishes.");
+    assert.equal(said.kind, unsaid.kind);
+  }
+  // The band is a way to say it, not a way to edit: a step stays frozen under it.
+  assert.equal(inspectorView({ selection: { kind: "step", id: "a" }, workflow, edit, why: { runningIn: 1, saidAbove: true } }).frozen, true);
 });
 
 test("nothing picked: the workflow's own view — its sections in order, every problem, and whether it can run", () => {
   const v = inspectorView({ selection: null, workflow: wf, problems });
   assert.deepEqual([v.kind, v.title, v.subtitle, v.frozen, v.readOnly, v.remove], ["workflow", "Workflow", "Release", false, null, false]);
-  assert.deepEqual(v.sections, ["identity", "runs", "inputs", "problems"]);
+  assert.deepEqual(v.sections, ["problems", "identity", "runs", "inputs"], "what stops it running is read first");
   assert.deepEqual([v.problems.count, v.problems.canRun, v.problems.list], [2, false, problems]);
+  // Each row leads with the step's name — the design's own under "Workflow" — then the kind in words.
+  assert.deepEqual(
+    v.problems.rows.map((r) => [r.step, r.lead, r.mono, r.kind, r.text]),
+    [
+      ["draft", "Draft the note", false, PROBLEM_KIND_LABEL.unknown_assignee, problems[0].text],
+      [null, "Workflow", false, PROBLEM_KIND_LABEL.no_start, problems[1].text],
+    ],
+  );
+  const odd = inspectorView({ selection: null, workflow: wf, problems: [{ step: "done", kind: "strange", text: problems[0].text }, { step: "gone", kind: "no_start", text: problems[1].text }] });
+  assert.deepEqual(odd.problems.rows.map((r) => [r.lead, r.mono, r.kind]), [["done", true, "strange"], ["gone", true, PROBLEM_KIND_LABEL.no_start]], "a step with no name, or one the design lost, is its id; a kind with no words is itself");
   const clean = inspectorView({ selection: null, workflow: { ...wf, name: "" } });
-  assert.deepEqual([clean.subtitle, clean.problems.canRun], ["Untitled workflow", true]);
-  assert.equal(inspectorView({ selection: null, workflow: wf, unreadable: "offline" }).problems.canRun, false, "a design the node could not read is not known to run");
+  assert.deepEqual([clean.subtitle, clean.problems.canRun, clean.problems.rows], ["Untitled workflow", true, []]);
+  assert.deepEqual(clean.sections, ["identity", "runs", "inputs", "problems"], "none: the all-clear closes the page");
+  const unread = inspectorView({ selection: null, workflow: wf, unreadable: "offline" });
+  assert.equal(unread.problems.canRun, false, "a design the node could not read is not known to run");
+  assert.deepEqual(unread.sections, ["problems", "identity", "runs", "inputs"], "and that is said first too");
   const frozen = inspectorView({ selection: null, workflow: wf, edit: { readOnly: true }, why: { library: true } });
   assert.deepEqual([frozen.frozen, frozen.readOnly.door.act], [true, "designer"]);
   assert.equal(inspectorView({ selection: stepSelection("gone"), workflow: wf }).kind, "workflow", "a step the workflow has not got is the workflow's view");
@@ -51,14 +80,17 @@ test("nothing picked: the workflow's own view — its sections in order, every p
 test("a step: its name and kind, its own problems only, the fold and the danger footer, and the amendment's grain", () => {
   const v = inspectorView({ selection: stepSelection("draft"), workflow: wf, problems });
   assert.deepEqual([v.kind, v.title, v.subtitle, v.frozen, v.stepStarted, v.remove], ["step", "Draft the note", "Agent", false, false, true]);
-  assert.deepEqual(v.sections, ["identity", "kind", "flow", "problems", "danger"]);
+  assert.deepEqual(v.sections, ["identity", "kind", "flow", "placeholders", "problems", "danger"], "an agent's instructions take placeholders: their grammar is said once, after the fields");
+  assert.deepEqual(v.problems.rows.map((r) => [r.step, r.lead, r.kind]), [["draft", null, PROBLEM_KIND_LABEL.unknown_assignee]], "on the step's own page a row leads with the kind: the page says whose it is");
   assert.deepEqual([v.problems.count, v.problems.list[0].kind, v.problems.canRun], [1, "unknown_assignee", false]);
   assert.equal(v.run, null);
   const quiet = inspectorView({ selection: stepSelection("read"), workflow: wf, problems });
-  assert.deepEqual(quiet.sections, ["identity", "kind", "flow", "danger"], "no problems of its own, no Problems section");
+  assert.deepEqual(quiet.sections, ["identity", "kind", "flow", "placeholders", "danger"], "no problems of its own, no Problems section");
+  assert.deepEqual(inspectorView({ selection: stepSelection("done"), workflow: wf }).sections, ["identity", "kind", "flow", "danger"], "an end has no field that takes one");
   assert.equal(inspectorView({ selection: stepSelection("done"), workflow: wf }).title, "done", "a step with no name is its id");
   const ro = inspectorView({ selection: stepSelection("draft"), workflow: wf, edit: { readOnly: true }, why: { runLive: true } });
   assert.deepEqual([ro.frozen, ro.stepStarted, ro.remove, ro.sections.includes("danger"), ro.readOnly.reason], [true, false, false, false, "A run is going. The steps are read-only until it finishes."]);
+  assert.ok(!ro.sections.includes("placeholders"), "nothing is written on a read-only page: no grammar to write it in");
   // An amendment: the started step is frozen with its own note, the rest is not.
   const started = inspectorView({ selection: stepSelection("draft"), workflow: wf, edit: { readOnly: false, editable: new Set(["read", "done"]) } });
   assert.deepEqual([started.frozen, started.stepStarted, started.readOnly, started.remove], [true, true, null, false]);

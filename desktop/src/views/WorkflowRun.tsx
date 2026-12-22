@@ -25,12 +25,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api";
 import { useEngineEvents } from "../bus";
+import type { Problem } from "../types";
 import { navigate, replace } from "../router";
 import { useGonePlace } from "../shell/useGonePlace";
 import { useViewScroll } from "../shell/useViewScroll";
 import { placeOf, useViewState } from "../shell/viewMemoryStore";
 import { idValue, wordOf } from "../shell/viewValuesModel.mjs";
-import { Button, Chip, ErrorNote, ICON, PageHeader, RUN_STATUS_ICON, RelativeTime, SkeletonRows, Tabs } from "../ui";
+import { Button, Chip, EmptyState, ErrorNote, ICON, PageHeader, RUN_STATUS_ICON, RelativeTime, SkeletonRows, Tabs } from "../ui";
+import { RunFailedNote } from "./_goal/RunFailedNote";
 import { RunSteps } from "./_goal/RunSteps";
 import { YourMoveBand, scrollToYourMove } from "./_goal/YourMoveBand";
 import { readKey } from "./_work/keptReadsModel.mjs";
@@ -38,6 +40,8 @@ import { forgetRead } from "./_work/keptReadsStore";
 import { useAsync } from "./_work/useAsync";
 import { ConnectorIndexProvider } from "./_workflow/connectorIndex";
 import { Designer } from "./_workflow/Designer";
+import { Inspector } from "./_workflow/Inspector";
+import { RunLegend } from "./_workflow/RunOverlay";
 import { keptSelection } from "./_workflow/designerMemoryModel.mjs";
 import { stepOf, stepSelection } from "./_workflow/selectionModel.mjs";
 import { canvasViewportAt, rememberViewportAt } from "./_workflow/designerMemoryStore";
@@ -45,9 +49,14 @@ import { useDesignerSettings } from "./_workflow/useDesignerSettings";
 import { StopRunDialog } from "./_workflow/StopRunDialog";
 import { useRunVerbs } from "./_workflow/useRunVerbs";
 import { movesRun, readStanding, runPageFacts } from "./_workflow/workflowRunsModel.mjs";
+import { heldSteps } from "./_goal/yourMoveModel.mjs";
 import { t } from "../i18n/l10n.mjs";
 
 const RUN_TABS = ["progress", "canvas"] as const;
+/** The canvas here is a run's frozen copy: it has no problems to list, takes no edit, and says why. */
+const NO_PROBLEMS: readonly Problem[] = [];
+const RUN_COPY = { runCopy: true } as const;
+const noop = () => {};
 type RunTab = (typeof RUN_TABS)[number];
 const TAB_DEFS = [
   { id: "progress", label: t("screens-workflow-run-progress") },
@@ -99,7 +108,23 @@ export default function WorkflowRun({ id }: { id: string }) {
   const drawn = (read.standing === "ready" || read.standing === "stale") && !goal;
   useViewScroll(root, `${place}#${drawn ? tab : "reading"}`, place);
 
-  if (read.standing === "failed" || read.standing === "gone") {
+  // Gone: said in the catalog's words, with the way back.
+  if (read.standing === "gone") {
+    return (
+      <EmptyState
+        icon={ICON.run}
+        title={t("screens-workflow-run-not-here")}
+        hint={t("screens-workflow-run-not-here-hint")}
+        action={
+          <Button size="sm" onClick={() => navigate({ name: "workflows" })}>
+            <ICON.back size={12} aria-hidden />
+            {t("screens-workflow-designer-back-to-workflows")}
+          </Button>
+        }
+      />
+    );
+  }
+  if (read.standing === "failed") {
     return (
       <div className="p-6">
         <ErrorNote error={read.line ?? t("screens-goal-detail-not-found")} retry={reload} />
@@ -134,7 +159,7 @@ export default function WorkflowRun({ id }: { id: string }) {
             <Chip tone={words.tone} icon={StatusIcon}>
               {words.word}
             </Chip>
-            <Chip>{facts.holder}</Chip>
+            {facts.holder && <Chip>{facts.holder}</Chip>}
             {words.at != null && (
               <span className="text-2xs text-text-dim">
                 {words.atWord} <RelativeTime at={words.at} />
@@ -147,7 +172,7 @@ export default function WorkflowRun({ id }: { id: string }) {
         actions={
           <div className="flex items-center gap-1">
             {verbs.stop && (
-              <Button size="sm" variant="ghost" disabled={busy} onClick={() => setStopping(run.id)}>
+              <Button size="sm" variant="danger" disabled={busy} onClick={() => setStopping(run.id)}>
                 <ICON.stop size={12} aria-hidden />
                 {t("workflow-runs-pane-stop")}
               </Button>
@@ -173,13 +198,15 @@ export default function WorkflowRun({ id }: { id: string }) {
       )}
       <Tabs className="shrink-0 border-b border-border px-4" tabs={TAB_DEFS} active={tab} onChange={(next) => setTab(next as RunTab)} />
       <div data-scroll-keep={tab === "progress" ? "tab:progress" : undefined} className={tab === "progress" ? "relative min-h-0 flex-1 overflow-y-auto" : "relative flex min-h-0 flex-1 flex-col overflow-hidden"}>
-        <YourMoveBand actions={needs_actions} adoptInputs={null} onResolved={reload} />
+        <YourMoveBand actions={needs_actions} adoptInputs={null} onResolved={reload} roomy={tab === "progress"} />
         {tab === "progress" ? (
           <div className="flex w-full max-w-4xl flex-col gap-2 px-4 py-3">
+            {facts.failure && <RunFailedNote head={facts.failure.head} reason={facts.failure.reason} />}
             <RunSteps
               run={run}
               strip={{ current: facts.live, steps: [] }}
               place={place}
+              held={heldSteps(needs_actions, run.id)}
               onChanged={reload}
               onOpenItem={(item) => navigate({ name: "workbench", scope: "work_item", id: item })}
               onDecide={scrollToYourMove}
@@ -187,9 +214,36 @@ export default function WorkflowRun({ id }: { id: string }) {
             {facts.ended && <p className="px-3 py-2 text-2xs text-text-dim">{facts.ended}</p>}
           </div>
         ) : (
-          <div className="relative min-h-0 flex-1">
-            {/* The run's page picks steps only — a flow picked is nothing to show here — and keeps the step as a bare id. */}
-            <Designer value={run.workflow} problems={[]} run={run} selected={stepSelection(selected)} onSelect={(sel) => setSelected(stepOf(sel))} onChange={() => {}} readOnly settings={settings} startViewport={startViewport} onViewport={keepViewport} />
+          <div className="flex min-h-0 flex-1 flex-col">
+            {/* What the ring colours mean, said: the canvas is readable without having learned them. */}
+            <div className="flex shrink-0 justify-end border-b border-hairline px-3 py-1.5 text-2xs">
+              <RunLegend />
+            </div>
+            <div className="flex min-h-0 flex-1">
+              <div className="relative min-w-0 flex-1">
+                {/* The run's page picks steps only — a flow picked is nothing to show here — and keeps the step as a bare id. */}
+                <Designer value={run.workflow} problems={[]} run={run} selected={stepSelection(selected)} onSelect={(sel) => setSelected(stepOf(sel))} onChange={() => {}} readOnly settings={settings} startViewport={startViewport} onViewport={keepViewport} />
+              </div>
+              {/* A step picked: its page beside the canvas, as on a goal — *This run* first, then the step as the run froze it. */}
+              {selected !== null && (
+                <aside className="w-80 max-w-[45%] shrink-0 overflow-y-auto border-l border-border" aria-label={t("screens-workflow-run-step-pane")} data-run-step>
+                  <Inspector
+                    value={run.workflow}
+                    selected={stepSelection(selected)}
+                    problems={NO_PROBLEMS}
+                    onChange={noop}
+                    onSelect={(sel) => setSelected(stepOf(sel))}
+                    readOnly
+                    why={RUN_COPY}
+                    run={run}
+                    closes
+                    onChanged={reload}
+                    onOpenItem={(item) => navigate({ name: "workbench", scope: "work_item", id: item })}
+                    onDecide={scrollToYourMove}
+                  />
+                </aside>
+              )}
+            </div>
           </div>
         )}
       </div>

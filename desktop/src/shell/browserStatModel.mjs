@@ -66,9 +66,10 @@ export function statWords({ sessions, busy, shown }) {
 /**
  * The bar over every tab: the ones in sight, then the ones kept out of
  * sight, each as a percent of the whole; an empty part left out, nothing
- * for no tab at all.
+ * for no tab at all. Both bands are neutral: a share of the tabs is a fact
+ * and waits on nobody, so neither wears the accent.
  * @param {readonly {headless: boolean}[]} sessions
- * @returns {{key: string, label: string, percent: number, tone: "accent" | "quiet"}[]}
+ * @returns {{key: string, label: string, percent: number, tone: "quiet" | "neutral"}[]}
  */
 export function visibilityBar(sessions) {
   const tabs = sessions ?? [];
@@ -77,8 +78,8 @@ export function visibilityBar(sessions) {
   const seen = tabs.length - unseen;
   const share = (n) => (n / tabs.length) * 100;
   return [
-    { key: "seen", label: t("shell-browser-stat-sight"), percent: share(seen), tone: "accent" },
-    { key: "unseen", label: t("shell-browser-stat-out-sight"), percent: share(unseen), tone: "quiet" },
+    { key: "seen", label: t("shell-browser-stat-sight"), percent: share(seen), tone: "quiet" },
+    { key: "unseen", label: t("shell-browser-stat-out-sight"), percent: share(unseen), tone: "neutral" },
   ].filter((s) => s.percent > 0);
 }
 
@@ -110,7 +111,7 @@ function tabRow(s, { places, busy, shown, agentName }) {
 
 /** An origin's sub: how many tabs, how many out of sight, how many an agent works in — the asides only when there are any. */
 function originSub(tabs, busy) {
-  const parts = [tabs.length === 1 ? "1 tab" : t("shell-browser-stat-tabs", { tabs: tabs.length })];
+  const parts = [t("shell-browser-stat-tabs", { tabs: tabs.length })];
   const unseen = headlessOf(tabs).length;
   if (unseen > 0) parts.push(t("shell-browser-stat-out-sight-2", { unseen }));
   const working = tabs.filter((s) => (busy ?? []).includes(s.key)).length;

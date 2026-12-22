@@ -38,7 +38,7 @@ test("each overlay wears the frame the same way: fixed and square when maximized
     const overlay = read(file);
     assert.ok(overlay.includes('data-maximized={fixed ? "true" : undefined}'), `${file} says so on the pane`);
     assert.ok(overlay.includes("style={fixed ?? { width, height }}"), `${file}: the fixed style, else the remembered size`);
-    assert.ok(overlay.includes('fixed ? "fixed rounded-none" : "fixed right-4 bottom-20'), `${file}: square at the box, a card in the corner`);
+    assert.ok(overlay.includes('fixed ? "fixed rounded-none" : cn("fixed right-4", PANEL_ABOVE_DOCKS, "max-w-[calc(100vw-2rem)] rounded-card'), `${file}: square at the box, a card in the corner above the docks' row`);
     assert.equal(overlay.split("{!fixed && <ResizeHandle").length - 1, 2, `${file}: neither handle is drawn while maximized`);
     assert.ok(overlay.includes("<MaximizeToggle maximized={maximized}"), `${file}: the shared button in the list header`);
   }
@@ -60,8 +60,9 @@ test("the button is one component with a pressed state and the shared words", ()
 
 test("Escape restores the notes panel unless the find bar or the search took the key first", () => {
   const overlay = read("notes/NoteOverlay.tsx");
-  assert.ok(overlay.includes('if (e.key !== "Escape" || !maximized || e.defaultPrevented) return;'), "yield to whatever handled Escape");
-  assert.ok(overlay.includes("setNotesMaximized(false)"), "then restore");
+  // The rule is the model's (`floatingPanelModel.panelEscape`): `taken` is whatever handled Escape first.
+  assert.ok(overlay.includes("const step = panelEscape({ taken: e.defaultPrevented, maximized, inDocument: current !== null });"), "yield to whatever handled Escape");
+  assert.ok(overlay.includes('if (step === "restore") setNotesMaximized(false);\n    else setNotesOpen(false);'), "then restore — or, from the list, close");
   assert.ok(overlay.includes("onKeyDown={onPanelKey}"), "listened on the pane itself");
   // Those two prevent the default when they take Escape — the reason the rule above is enough.
   assert.ok(read("ui/find/FindBar.tsx").includes('if (e.key === "Escape") {\n      e.preventDefault();'), "the find bar claims its Escape");

@@ -445,3 +445,19 @@ test("what the pet is doing is said in the catalog's words for every row of the 
   const model = readFileSync(new URL("./petModel.mjs", import.meta.url), "utf8");
   assert.ok(!model.includes('"yours"'), "no word of its own");
 });
+
+test("a tile's pet moves when it is the chosen one or somebody points at it, and its name says how it stands", async () => {
+  const { tileMoves, tileStanding } = await import("./petModel.mjs");
+  const { t } = await import("../i18n/l10n.mjs");
+  // Nine idle loops without end were a row nobody could read; only the system's reduced-motion setting stopped them.
+  assert.equal(tileMoves(true, false), true);
+  assert.equal(tileMoves(false, true), true);
+  assert.equal(tileMoves(false, false), false);
+  assert.equal(tileStanding(true, false), "yes");
+  assert.equal(tileStanding(true, true), "yes", "the one showing is showing, whatever else is said of it");
+  assert.equal(tileStanding(false, true), "next");
+  assert.equal(tileStanding(false, false), "no");
+  assert.equal(t("pet-pet-tile-showing", { displayName: "Jolt", flag: tileStanding(true, false) }), "Jolt — showing");
+  assert.equal(t("pet-pet-tile-showing", { displayName: "Jolt", flag: tileStanding(false, true) }), "Jolt — shows next");
+  assert.equal(t("pet-pet-tile-showing", { displayName: "Jolt", flag: tileStanding(false, false) }), "Jolt");
+});

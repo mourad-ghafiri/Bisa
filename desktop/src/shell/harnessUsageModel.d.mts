@@ -38,3 +38,4 @@ export declare function resetWords(resetsAt: number | null | undefined, now?: nu
 export declare function usageWords(state: UsageState | null | undefined, now?: number): UsageWords;
 export declare function usageTitle(report: UsageReport, now?: number, stale?: string | null): string;
 export declare function settled(previous: { state: UsageState | null; readAt: number }, answer: UsageState, now: number): Settled;
+export declare function usageInk(tone: string, stale: unknown): "danger" | "warn" | "text" | "dim";

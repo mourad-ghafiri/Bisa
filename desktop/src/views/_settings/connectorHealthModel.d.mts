@@ -14,6 +14,8 @@ export declare function detailReloads(payload: { type?: string; connector?: stri
 /** The toast after *Check all*: null when every connector was read, else how many were not. */
 export declare function checkAllSummary(tally: { queued: number; unread: number }): string | null;
 /** *Check all* in one sentence: what did not answer as connected, and what could not be read; null when there is nothing to say. */
+/** What *Check all* leaves on the page: how many answered and how many did not; null when nothing was asked. */
+export declare function checkAllKept(tally: { queued: number; failed: number }): { tone: "ok" | "warn"; text: string } | null;
 export declare function checkAllReport(tally: { queued: number; unread: number; failed: readonly { connector: string; account: string; words: string }[] }): string | null;
 /** What the *Check all* button reads while idle, reading or checking. */
 export declare function checkAllLabel(pass: { phase: "idle" | "reading" | "checking"; done: number; total: number }): string;

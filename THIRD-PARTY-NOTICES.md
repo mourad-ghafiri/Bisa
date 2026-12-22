@@ -256,7 +256,7 @@ those files stay MPL and their source is where the notices say (§3.2): `attohtt
   copyright notice that is included in or attached to the work; copyright license to reproduce, prepare Derivative Works of,; (c) You must retain, in the Source form of any Derivative Works
 - **pin-project-internal** 1.1.13 — Apache-2.0 OR MIT — taken as Apache-2.0
   copyright notice that is included in or attached to the work; copyright license to reproduce, prepare Derivative Works of,; (c) You must retain, in the Source form of any Derivative Works
-- **pin-project-lite** 0.2.17 — Apache-2.0 OR MIT — taken as Apache-2.0
+- **pin-project-lite** 0.2.19 — Apache-2.0 OR MIT — taken as Apache-2.0
   copyright notice that is included in or attached to the work; copyright license to reproduce, prepare Derivative Works of,; (c) You must retain, in the Source form of any Derivative Works
 - **pkcs8** 0.11.0 — Apache-2.0 OR MIT — taken as Apache-2.0
   copyright notice that is included in or attached to the work; copyright license to reproduce, prepare Derivative Works of,; (c) You must retain, in the Source form of any Derivative Works; Copyright [yyyy] [name of copyright owner]; Copyright (c) 2020-2026 The RustCrypto Project Developers
@@ -394,8 +394,8 @@ those files stay MPL and their source is where the notices say (§3.2): `attohtt
 - **alloc-stdlib** 0.2.4 — BSD-3-Clause
 - **brotli-decompressor** 5.0.3 — BSD-3-Clause/MIT — taken as BSD-3-Clause
   Copyright (c) 2016 Dropbox, Inc.
-- **curve25519-dalek** 5.0.0 — BSD-3-Clause
-  Copyright (c) 2016-2021 isis agora lovecruft. All rights reserved.; Copyright (c) 2016-2021 Henry de Valence. All rights reserved.
+- **curve25519-dalek** 5.1.0 — BSD-3-Clause
+  Copyright (c) 2016-2021 isis agora lovecruft. All rights reserved.; Copyright (c) 2016-2021 Henry de Valence. All rights reserved.; Copyright (c) 2025-2026 The Beneficial AI Foundation. All rights reserved.
 - **ed25519-dalek** 3.0.0 — BSD-3-Clause
   Copyright (c) 2017-2019 isis agora lovecruft. All rights reserved.
 - **instant** 0.1.13 — BSD-3-Clause
@@ -596,7 +596,7 @@ those files stay MPL and their source is where the notices say (§3.2): `attohtt
   Copyright (c) 2015 Markus Westerlind
 - **convert_case** 0.10.0 — MIT
   Copyright (c) 2025 rutrum
-- **cookie** 0.18.2 — MIT OR Apache-2.0 — taken as MIT
+- **cookie** 0.18.4 — MIT OR Apache-2.0 — taken as MIT
   copyright notice that is included in or attached to the work; copyright license to reproduce, prepare Derivative Works of,; (c) You must retain, in the Source form of any Derivative Works; Copyright 2017 Sergio Benitez; Copyright 2014 Alex Chricton; Copyright (c) 2017 Sergio Benitez
 - **cordyceps** 0.3.5 — MIT
   Copyright (c) 2022 Eliza Weisman
@@ -746,7 +746,7 @@ those files stay MPL and their source is where the notices say (§3.2): `attohtt
   copyright notice that is included in or attached to the work; copyright license to reproduce, prepare Derivative Works of,; (c) You must retain, in the Source form of any Derivative Works; Copyright {yyyy} {name of copyright owner}; Copyright (c) 2017 The foreign-types Developers
 - **foreign-types-shared** 0.3.1 — MIT/Apache-2.0 — taken as MIT
   copyright notice that is included in or attached to the work; copyright license to reproduce, prepare Derivative Works of,; (c) You must retain, in the Source form of any Derivative Works; Copyright {yyyy} {name of copyright owner}; Copyright (c) 2017 The foreign-types Developers
-- **form_urlencoded** 1.2.2 — MIT OR Apache-2.0 — taken as MIT
+- **form_urlencoded** 1.2.3 — MIT OR Apache-2.0 — taken as MIT
   copyright notice that is included in or attached to the work; copyright license to reproduce, prepare Derivative Works of,; (c) You must retain, in the Source form of any Derivative Works; Copyright [yyyy] [name of copyright owner]; Copyright (c) 2013-2016 The rust-url developers
 - **fraction** 0.16.0 — MIT OR Apache-2.0 — taken as MIT
   copyright notice that is included in or attached to the work; copyright license to reproduce, prepare Derivative Works of,; (c) You must retain, in the Source form of any Derivative Works; Copyright [yyyy] [name of copyright owner]; Copyright (c) 2014 The Rust Project Developers
@@ -989,13 +989,14 @@ those files stay MPL and their source is where the notices say (§3.2): `attohtt
 - **noq-udp** 1.2.0 — MIT OR Apache-2.0 — taken as MIT
   copyright notice that is included in or attached to the work; copyright license to reproduce, prepare Derivative Works of,; (c) You must retain, in the Source form of any Derivative Works; Copyright [2025] [The quinn developers]; Copyright [2025] [N0, Inc]; Copyright (c) 2018-2025 The quinn Developers
 - **nostr** 0.44.8 — MIT
-- **nostr** 0.45.3 — MIT
+- **nostr** 0.45.11 — MIT
+  Copyright (c) 2022-2023 Yuki Kishimoto; Copyright (c) 2023-present Nostr Dev Kit Developers
 - **nostr-database** 0.44.0 — MIT
 - **nostr-database** 0.45.1 — MIT
 - **nostr-gossip** 0.45.0 — MIT
 - **nostr-memory** 0.45.1 — MIT
 - **nostr-relay-builder** 0.44.1 — MIT
-- **nostr-sdk** 0.45.6 — MIT
+- **nostr-sdk** 0.45.7 — MIT
   Copyright (c) 2022-2023 Yuki Kishimoto; Copyright (c) 2023-present Nostr Dev Kit Developers
 - **notify-rust** 4.18.0 — MIT OR Apache-2.0 — taken as MIT
   copyright notice that is included in or attached to the work; copyright license to reproduce, prepare Derivative Works of,; (c) You must retain, in the Source form of any Derivative Works; Copyright {yyyy} {name of copyright owner}; Copyright (c) 2017 Hendrik Sollich
@@ -1228,19 +1229,19 @@ those files stay MPL and their source is where the notices say (§3.2): `attohtt
   copyright notice that is included in or attached to the work; copyright license to reproduce, prepare Derivative Works of,; (c) You must retain, in the Source form of any Derivative Works
 - **send_wrapper** 0.6.0 — MIT/Apache-2.0 — taken as MIT
   copyright notice that is included in or attached to the work; copyright license to reproduce, prepare Derivative Works of,; (c) You must retain, in the Source form of any Derivative Works; Copyright [yyyy] [name of copyright owner]
-- **serde** 1.0.229 — MIT OR Apache-2.0 — taken as MIT
+- **serde** 1.0.230 — MIT OR Apache-2.0 — taken as MIT
   copyright notice that is included in or attached to the work; copyright license to reproduce, prepare Derivative Works of,; (c) You must retain, in the Source form of any Derivative Works
 - **serde_bytes** 0.11.19 — MIT OR Apache-2.0 — taken as MIT
   copyright notice that is included in or attached to the work; copyright license to reproduce, prepare Derivative Works of,; (c) You must retain, in the Source form of any Derivative Works
-- **serde_core** 1.0.229 — MIT OR Apache-2.0 — taken as MIT
+- **serde_core** 1.0.230 — MIT OR Apache-2.0 — taken as MIT
   copyright notice that is included in or attached to the work; copyright license to reproduce, prepare Derivative Works of,; (c) You must retain, in the Source form of any Derivative Works
-- **serde_derive** 1.0.229 — MIT OR Apache-2.0 — taken as MIT
+- **serde_derive** 1.0.230 — MIT OR Apache-2.0 — taken as MIT
   copyright notice that is included in or attached to the work; copyright license to reproduce, prepare Derivative Works of,; (c) You must retain, in the Source form of any Derivative Works
 - **serde_derive_internals** 0.29.1 — MIT OR Apache-2.0 — taken as MIT
   copyright notice that is included in or attached to the work; copyright license to reproduce, prepare Derivative Works of,; (c) You must retain, in the Source form of any Derivative Works
 - **serde_derive_internals** 0.30.0 — MIT OR Apache-2.0 — taken as MIT
   copyright notice that is included in or attached to the work; copyright license to reproduce, prepare Derivative Works of,; (c) You must retain, in the Source form of any Derivative Works
-- **serde_json** 1.0.151 — MIT OR Apache-2.0 — taken as MIT
+- **serde_json** 1.0.157 — MIT OR Apache-2.0 — taken as MIT
   copyright notice that is included in or attached to the work; copyright license to reproduce, prepare Derivative Works of,; (c) You must retain, in the Source form of any Derivative Works
 - **serde_path_to_error** 0.1.20 — MIT OR Apache-2.0 — taken as MIT
   copyright notice that is included in or attached to the work; copyright license to reproduce, prepare Derivative Works of,; (c) You must retain, in the Source form of any Derivative Works
@@ -1469,7 +1470,7 @@ those files stay MPL and their source is where the notices say (§3.2): `attohtt
   copyright notice that is included in or attached to the work; copyright license to reproduce, prepare Derivative Works of,; (c) You must retain, in the Source form of any Derivative Works; Copyright [yyyy] [name of copyright owner]; Copyright (c) 2019-2020 RustCrypto Developers
 - **universal-time** 0.3.1 — MIT
   Copyright (c) 2026 Yuki Kishimoto
-- **url** 2.5.8 — MIT OR Apache-2.0 — taken as MIT
+- **url** 2.5.9 — MIT OR Apache-2.0 — taken as MIT
   copyright notice that is included in or attached to the work; copyright license to reproduce, prepare Derivative Works of,; (c) You must retain, in the Source form of any Derivative Works; Copyright [yyyy] [name of copyright owner]; Copyright (c) 2013-2025 The rust-url developers
 - **urlencoding** 2.1.3 — MIT
   © 2016 Bertram Truong; © 2021 Kornel Lesiński
@@ -1783,7 +1784,7 @@ those files stay MPL and their source is where the notices say (§3.2): `attohtt
 - **tinyvec** 1.12.0 — Zlib OR Apache-2.0 OR MIT — taken as Zlib
   copyright notice that is included in or attached to the work; copyright license to reproduce, prepare Derivative Works of,; (c) You must retain, in the Source form of any Derivative Works; Copyright [yyyy] [name of copyright owner]; Copyright (c) 2019 Daniel "Lokathor" Gee.
 
-## npm packages — 427 in the desktop
+## npm packages — 424 in the desktop
 
 ### 0BSD
 
@@ -1836,7 +1837,7 @@ those files stay MPL and their source is where the notices say (§3.2): `attohtt
   Copyright (c) 2013, Michael Williamson
 - **lop** 0.4.2 — BSD-2-Clause
   Copyright (c) 2013, Michael Williamson
-- **mammoth** 1.12.2 — BSD-2-Clause
+- **mammoth** 1.13.1 — BSD-2-Clause
   Copyright (c) 2013, Michael Williamson
 - **option** 0.2.4 — BSD-2-Clause
   Copyright (c) 2013, Michael Williamson
@@ -1857,8 +1858,6 @@ those files stay MPL and their source is where the notices say (§3.2): `attohtt
   Copyright (c) 2014-2016, Michael Bostock
 - **source-map-js** 1.2.2 — BSD-3-Clause
   Copyright (c) 2009-2011, Mozilla Foundation and contributors
-- **sprintf-js** 1.0.3 — BSD-3-Clause
-  Copyright (c) 2007-2014, Alexandru Marasteanu <hello [at) alexei (dot] ro>
 
 ### CC0-1.0
 
@@ -2233,16 +2232,12 @@ those files stay MPL and their source is where the notices say (§3.2): `attohtt
   Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (sindresorhus.com)
 - **ansi-styles** 4.3.0 — MIT
   Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (sindresorhus.com)
-- **argparse** 1.0.10 — MIT
-  Copyright (C) 2012 by Vitaly Puzrin
 - **aria-hidden** 1.2.6 — MIT
   Copyright (c) 2017 Anton Korzunov
 - **base64-js** 1.5.1 — MIT
   Copyright (c) 2014 Jameson Little
 - **binary-extensions** 2.3.0 — MIT
   Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com); Copyright (c) Paul Miller (https://paulmillr.com)
-- **bluebird** 3.4.7 — MIT
-  Copyright (c) 2013-2015 Petka Antonov
 - **braces** 3.0.3 — MIT
   Copyright (c) 2014-present, Jon Schlinkert.
 - **camelcase** 5.3.1 — MIT
@@ -2265,9 +2260,9 @@ those files stay MPL and their source is where the notices say (§3.2): `attohtt
   Copyright (c) 2011-2016 Heather Arthur <fayearthur@gmail.com>
 - **color-name** 1.1.4 — MIT
   Copyright (c) 2015 Dmitry Ivanov
-- **commander** 7.2.0 — MIT
+- **commander** 15.1.0 — MIT
   Copyright (c) 2011 TJ Holowaychuk <tj@vision-media.ca>
-- **commander** 8.3.0 — MIT
+- **commander** 7.2.0 — MIT
   Copyright (c) 2011 TJ Holowaychuk <tj@vision-media.ca>
 - **core-util-is** 1.0.3 — MIT
   Copyright Node.js contributors. All rights reserved.
@@ -2277,7 +2272,7 @@ those files stay MPL and their source is where the notices say (§3.2): `attohtt
   Copyright (c) 2019 - present, iVis@Bilkent.
 - **cross-env** 7.0.3 — MIT
   Copyright (c) 2017 Kent C. Dodds
-- **cross-spawn** 7.0.6 — MIT
+- **cross-spawn** 7.1.2 — MIT
   Copyright (c) 2018 Made With MOXY Lda <hello@moxy.studio>
 - **csstype** 3.2.3 — MIT
   Copyright (c) 2017-2018 Fredrik Nicol
@@ -2355,7 +2350,7 @@ those files stay MPL and their source is where the notices say (§3.2): `attohtt
   Copyright (c) 2023 Daishi Kato
 - **jszip** 3.10.1 — (MIT OR GPL-3.0-or-later) — taken as MIT
   Copyright (c) 2009-2016 Stuart Knightley, David Duponchel, Franz Buchinger, António Afonso; Copyright (C) 2007 Free Software Foundation, Inc. <http://fsf.org/>; copyright on the Program, and are irrevocable provided the stated; copyright holder, and you cure the violation prior to 30 days after
-- **katex** 0.16.47 — MIT
+- **katex** 0.18.10 — MIT
   Copyright (c) 2013-2020 Khan Academy and other contributors
 - **khroma** 2.1.0 — MIT
   Copyright (c) 2019-present Fabio Spampinato, Andrew Maney
@@ -2464,8 +2459,6 @@ those files stay MPL and their source is where the notices say (§3.2): `attohtt
 - **path-data-parser** 0.1.0 — MIT
   Copyright (c) 2020 Preet Shihn
 - **path-exists** 4.0.0 — MIT
-  Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (sindresorhus.com)
-- **path-is-absolute** 1.0.1 — MIT
   Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (sindresorhus.com)
 - **path-key** 3.1.1 — MIT
   Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (sindresorhus.com)
@@ -2596,9 +2589,9 @@ those files stay MPL and their source is where the notices say (§3.2): `attohtt
 
 ### MPL-2.0
 
-- **dompurify** 3.4.17 — (MPL-2.0 OR Apache-2.0) — taken as MPL-2.0
+- **dompurify** 3.5.2 — (MPL-2.0 OR Apache-2.0) — taken as MPL-2.0
   copyright notice that is included in or attached to the work; copyright license to reproduce, prepare Derivative Works of,; (c) You must retain, in the Source form of any Derivative Works; Copyright [yyyy] [name of copyright owner]; (c) under Patent Claims infringed by Covered Software in the absence of
-  source: https://www.npmjs.com/package/dompurify/v/3.4.17
+  source: https://www.npmjs.com/package/dompurify/v/3.5.2
 
 ### OFL-1.1
 
@@ -2610,6 +2603,10 @@ those files stay MPL and their source is where the notices say (§3.2): `attohtt
   copyright statement(s).; Copyright Holder. This restriction only applies to the primary font name as; Copyright Holder(s) and the Author(s) or with their explicit written; COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
 - **@fontsource/ibm-plex-mono** 5.3.0 — OFL-1.1
   copyright statement(s).; Copyright Holder. This restriction only applies to the primary font name as; Copyright Holder(s) and the Author(s) or with their explicit written; COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+
+### PSF-2.0
+
+- **argparse** 3.0.5 — PSF-2.0
 
 ### Unlicense
 
@@ -3675,6 +3672,60 @@ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
 DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
+```
+
+### PSF-2.0
+
+As shipped by argparse 3.0.5 (LICENSE).
+
+```
+PYTHON SOFTWARE FOUNDATION LICENSE VERSION 2
+
+1. This LICENSE AGREEMENT is between the Python Software Foundation
+("PSF"), and the Individual or Organization ("Licensee") accessing and
+otherwise using this software ("Python") in source or binary form and
+its associated documentation.
+
+2. Subject to the terms and conditions of this License Agreement, PSF hereby
+grants Licensee a nonexclusive, royalty-free, world-wide license to reproduce,
+analyze, test, perform and/or display publicly, prepare derivative works,
+distribute, and otherwise use Python alone or in any derivative version,
+provided, however, that PSF's License Agreement and PSF's notice of copyright,
+i.e., "Copyright (c) 2001, 2002, 2003, 2004, 2005, 2006, 2007, 2008, 2009, 2010,
+2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019 Python Software Foundation;
+All Rights Reserved" are retained in Python alone or in any derivative version
+prepared by Licensee.
+
+3. In the event Licensee prepares a derivative work that is based on
+or incorporates Python or any part thereof, and wants to make
+the derivative work available to others as provided herein, then
+Licensee hereby agrees to include in any such work a brief summary of
+the changes made to Python.
+
+4. PSF is making Python available to Licensee on an "AS IS"
+basis.  PSF MAKES NO REPRESENTATIONS OR WARRANTIES, EXPRESS OR
+IMPLIED.  BY WAY OF EXAMPLE, BUT NOT LIMITATION, PSF MAKES NO AND
+DISCLAIMS ANY REPRESENTATION OR WARRANTY OF MERCHANTABILITY OR FITNESS
+FOR ANY PARTICULAR PURPOSE OR THAT THE USE OF PYTHON WILL NOT
+INFRINGE ANY THIRD PARTY RIGHTS.
+
+5. PSF SHALL NOT BE LIABLE TO LICENSEE OR ANY OTHER USERS OF PYTHON
+FOR ANY INCIDENTAL, SPECIAL, OR CONSEQUENTIAL DAMAGES OR LOSS AS
+A RESULT OF MODIFYING, DISTRIBUTING, OR OTHERWISE USING PYTHON,
+OR ANY DERIVATIVE THEREOF, EVEN IF ADVISED OF THE POSSIBILITY THEREOF.
+
+6. This License Agreement will automatically terminate upon a material
+breach of its terms and conditions.
+
+7. Nothing in this License Agreement shall be deemed to create any
+relationship of agency, partnership, or joint venture between PSF and
+Licensee.  This License Agreement does not grant permission to use PSF
+trademarks or trade name in a trademark sense to endorse or promote
+products or services of Licensee, or any third party.
+
+8. By copying, installing or otherwise using Python, Licensee
+agrees to be bound by the terms and conditions of this License
+Agreement.
 ```
 
 ### Unicode-3.0

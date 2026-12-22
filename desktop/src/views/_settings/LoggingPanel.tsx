@@ -56,6 +56,10 @@ export function LoggingPanel() {
         </Section>
       )}
 
+      <Section title={t("settings-logging-panel-what-written")}>
+        <RegistryPanel group="logging" />
+      </Section>
+
       <Section title={t("settings-logging-panel-machine")}>
         <Card>
           <p className="max-w-measure text-2xs leading-relaxed text-text-dim">{LOCAL_ONLY}</p>
@@ -64,7 +68,9 @@ export function LoggingPanel() {
           {logs.data && (
             <>
               <div className="mt-2 flex flex-wrap items-center gap-2">
-                <CopyText value={logs.data.dir} label={t("settings-logging-panel-log-folder")} />
+                {/* The place itself, not a chip that names it: a person comes here for the path. */}
+                <span className="text-2xs text-text-dim">{t("settings-logging-panel-log-folder")}</span>
+                <CopyText value={logs.data.dir} />
                 <Button size="sm" variant="ghost" className="ml-auto" onClick={() => logs.reload()}>{t("settings-catalog-panel-refresh")}</Button>
                 {desktop && (
                   <Button size="sm" onClick={() => reveal(dir)}>
@@ -146,10 +152,6 @@ export function LoggingPanel() {
             </>
           )}
         </Card>
-      </Section>
-
-      <Section title={t("settings-logging-panel-what-written")}>
-        <RegistryPanel group="logging" />
       </Section>
     </div>
   );

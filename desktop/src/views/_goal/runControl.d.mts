@@ -61,6 +61,12 @@ export declare function summaryIsQueued(summary: RunSummary | null | undefined):
 export declare function anyRunLive(run: WorkflowRun | null | undefined, runs: readonly RunSummary[] | null | undefined): boolean;
 export declare function panelFrozen(run: WorkflowRun | null | undefined, runs: readonly RunSummary[] | null | undefined): boolean;
 export declare const FROZEN_HINT: string;
+/** Who acts next on a goal whose run failed: the Workflow Agent, the person, or either. */
+export declare function afterFailure(mode: string, guidance: Pick<GuidanceInfo, "design_enabled"> | null | undefined): "agent" | "either" | "you";
+/** The one sentence for it, wherever a failure is read. */
+export declare function afterFailureWords(mode: string, guidance: Pick<GuidanceInfo, "design_enabled"> | null | undefined): string;
+/** How the page's start button is drawn: solid while nothing runs, plain when the start would queue. */
+export declare function startVariant(start: { queues?: boolean } | null | undefined): "primary" | "default";
 export declare function liveRun(run: WorkflowRun | null | undefined, runs: readonly RunSummary[] | null | undefined): string | null;
 export declare function queuedRuns(runs: readonly RunSummary[] | null | undefined): RunSummary[];
 export declare function runIndex(runs: readonly RunSummary[] | null | undefined, id: string): number | null;

@@ -18,11 +18,11 @@
  * problem appeared — is said in words and the row is read again, so the
  * card says what the node said.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ApiError, api } from "../../api";
 import { navigate } from "../../router";
 import type { WorkflowRow } from "../../types";
-import { Button, Dialog, Field, Select, TextArea, failureText, useToast } from "../../ui";
+import { Button, Dialog, Field, Select, TextArea, failureText, useFirstField, useToast } from "../../ui";
 import { InputsForm } from "./InputsForm";
 import { BY_HAND, askedInputs, entryStart, firstEntry, runEntries, runRefusal, runRequest, sampleText } from "./runDialogModel.mjs";
 import { initialValues, type InputValues } from "./workflowForm.mjs";
@@ -38,6 +38,16 @@ export function RunWorkflowDialog({ open, row, onClose, onDone }: { open: boolea
   const [entry, setEntry] = useState<string>(BY_HAND);
   const [payload, setPayload] = useState("");
   const [payloadError, setPayloadError] = useState<string | null>(null);
+  const payloadBox = useRef<HTMLTextAreaElement>(null);
+  // It opens on its first field — the verb when it asks nothing.
+  const form = useRef<HTMLDivElement>(null);
+  const verb = useRef<HTMLButtonElement>(null);
+  const focus = useFirstField(form, verb);
+  // A payload that is no JSON is the first thing wrong on the page: at each
+  // refusal — a new `errors` — the caret goes to it, before any input below.
+  useEffect(() => {
+    if (payloadError !== null) payloadBox.current?.focus();
+  }, [payloadError, errors]);
   const chosen = entries.find((e) => e.id === entry) ?? null;
   const test = entryStart(workflow, entry) !== null;
   const { asked, mapped } = askedInputs(workflow, entry);
@@ -93,16 +103,17 @@ export function RunWorkflowDialog({ open, row, onClose, onDone }: { open: boolea
       onClose={onClose}
       title={tr("workflow-run-workflow-dialog-run", { workflow: workflow.name })}
       description={test ? tr("workflow-run-workflow-dialog-test-description") : tr("workflow-run-workflow-dialog-runs-in-workspace")}
+      initialFocus={focus}
       footer={
         <>
           <Button variant="ghost" disabled={busy} onClick={onClose}>{tr("workflow-goal-workflow-tab-cancel")}</Button>
-          <Button variant="primary" disabled={busy || chosen === null} onClick={() => void submit()}>
+          <Button ref={verb} variant="primary" disabled={busy || chosen === null} onClick={() => void submit()}>
             {busy ? tr("workflow-run-workflow-dialog-starting") : test ? tr("workflow-run-workflow-dialog-test-run") : tr("workflow-run-workflow-dialog-run-2")}
           </Button>
         </>
       }
     >
-      <div className="flex flex-col gap-4">
+      <div ref={form} className="flex flex-col gap-4">
         {entries.some((e) => e.test) && (
           <Field label={tr("workflow-run-workflow-dialog-entry")} hint={chosen?.hint ?? undefined}>
             <Select value={entry} disabled={busy} onChange={(e) => choose(e.currentTarget.value)}>
@@ -115,21 +126,20 @@ export function RunWorkflowDialog({ open, row, onClose, onDone }: { open: boolea
           </Field>
         )}
         {test && (
-          <Field label={tr("workflow-run-workflow-dialog-payload")} hint={tr("workflow-run-workflow-dialog-payload-hint")}>
+          <Field label={tr("workflow-run-workflow-dialog-payload")} hint={tr("workflow-run-workflow-dialog-payload-hint")} error={payloadError ?? undefined}>
             <TextArea
+              ref={payloadBox}
               rows={6}
               value={payload}
               disabled={busy}
               spellCheck={false}
               className="font-mono text-2xs"
-              aria-invalid={payloadError !== null}
               onChange={(e) => setPayload(e.currentTarget.value)}
             />
-            {payloadError && <p className="mt-1 text-2xs text-danger">{payloadError}</p>}
           </Field>
         )}
         {askedDefs.length > 0 ? (
-          <InputsForm inputs={askedDefs} values={values} errors={errors} home="workspace" onChange={setValues} disabled={busy} />
+          <InputsForm inputs={askedDefs} values={values} errors={errors} home="workspace" onChange={setValues} disabled={busy} focusRefused={payloadError === null} />
         ) : (
           <p className="text-2xs text-text-dim">{tr("workflow-run-workflow-dialog-no-inputs")}</p>
         )}

@@ -12099,7 +12099,11 @@ export interface RunStrip {
    */
   current: StepId[];
   /**
-   * Steps that reached an end state, over the total. The reader divides.
+   * The steps of work that reached an end of their own, over the steps
+   * of work there are. The reader divides. A `start` and a `parallel`
+   * are chips in `steps` and no work to count; a step the run's end
+   * cancelled never reached its own, so a run that failed or was stopped
+   * counts what it got to and no more.
    */
   reached: number;
   total: number;
@@ -12108,6 +12112,8 @@ export interface RunStrip {
   /**
    * Where a failed run failed: the newest step in `failed`, with its
    * error — so a row and a banner say why without opening the run.
+   * Absent on a run that did not fail, one that passed over a failure
+   * among them.
    */
   failure?: RunFailure | null;
   [k: string]: unknown;

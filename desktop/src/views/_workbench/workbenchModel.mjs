@@ -509,18 +509,28 @@ export function panesFor(state, key) {
 
 
 /**
+ * Whether a pane holding `count` documents can be split. A split takes the
+ * active document across and the pane it leaves keeps two — a pane left with
+ * one shows a single document beside a strip with no choice in it — so it
+ * takes three. One answer for the store, the strip's buttons and the tab's
+ * menu: a door that offered a split the store then refused did nothing and
+ * said nothing.
+ * @param {number} count the documents in the pane
+ */
+export function canSplitDocs(count) {
+  return count >= 3;
+}
+
+/**
  * Split the focused pane (or `leafId`), moving the active document into the
  * new half so the split shows two things, not one and an empty pane. A pane
- * with fewer than two documents has nothing to split with and stays.
+ * that cannot be split (`canSplitDocs`) stays as it is.
  */
 export function splitDocPane(state, key, dir, leafId = null) {
   const entry = rootAt(state, key);
   if (!entry) return state;
   const leaf = findLeaf(entry.panes, leafId ?? entry.focusedPane) ?? leaves(entry.panes)[0];
-  // A split takes the active document across; the pane it leaves must keep
-  // two, or one of the two panes shows a single document beside an empty
-  // choice — no split when only one document would be left showing.
-  if (leaf.tabs.length < 3) return state;
+  if (!canSplitDocs(leaf.tabs.length)) return state;
   const splitId = `ds${entry.paneSeq + 1}`;
   const newLeaf = `d${entry.paneSeq + 2}`;
   const panes = splitLeaf(entry.panes, leaf.id, dir, splitId, newLeaf, true);

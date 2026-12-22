@@ -75,9 +75,9 @@ test("the read-out counts every tab, in sight or not; its title is the footer's 
 test("the bar is the tabs in sight then the ones out of sight over every tab, an empty part left out, and nothing for no tab", () => {
   assert.deepEqual(visibilityBar([]), []);
   assert.deepEqual(visibilityBar(tabs), [
-    { key: "seen", label: "in sight", percent: 75, tone: "accent" },
-    { key: "unseen", label: "out of sight", percent: 25, tone: "quiet" },
-  ]);
+    { key: "seen", label: "in sight", percent: 75, tone: "quiet" },
+    { key: "unseen", label: "out of sight", percent: 25, tone: "neutral" },
+  ], "a share of the tabs waits on nobody: neither band wears the accent");
   assert.deepEqual(
     visibilityBar([pricing, docs]).map((s) => [s.key, s.percent]),
     [["seen", 100]],

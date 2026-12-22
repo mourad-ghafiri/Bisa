@@ -17,6 +17,7 @@ import {
   PLACEMENT,
   PROVENANCE,
   bodyKind,
+  createBlock,
   COMMITTER_POLICIES,
   committerNote,
   creationBody,
@@ -278,4 +279,22 @@ test("the body a creation sends is the kind's own keys by name: a clone's URL, a
   assert.notEqual(withConfig.git_config, set, "a copy, not the form's map");
   // A form that holds more than the body takes — the dialog's own state — leaves it behind.
   assert.deepEqual(Object.keys(creationBody({ ...form, target: "01GOAL", existing: "", overriding: true, busy: false })), ["slug", "name", "publish", "tags", "kind"]);
+});
+
+test("Create says the first thing missing", () => {
+  const ok = { name: "Storefront", slug: "storefront", provenance: "new", url: "", path: "", gitOpen: false, gitValid: true };
+  assert.equal(createBlock(ok), null);
+  assert.equal(createBlock({ ...ok, name: "  " }), "Give the project a name.");
+  assert.equal(createBlock({ ...ok, slug: "" }), "Give its folder a name.");
+  assert.equal(createBlock({ ...ok, provenance: "clone" }), "Say which repository to clone.");
+  assert.equal(createBlock({ ...ok, provenance: "clone", url: "https://example.test/r.git" }), null);
+  assert.equal(createBlock({ ...ok, provenance: "import" }), "Choose the folder to import.");
+  assert.equal(createBlock({ ...ok, provenance: "import", path: "/x" }), null);
+  assert.equal(createBlock({ ...ok, gitOpen: true, gitValid: false }), "A git config value here cannot be saved as it is.");
+  assert.equal(createBlock({ ...ok, gitOpen: false, gitValid: false }), null, "a form that is not shown asks nothing");
+  assert.equal(createBlock({ ...ok, name: "", provenance: "import" }), "Choose the folder to import.", "the source first: the name is read from it");
+  const dialog = readFileSync(new URL("./NewProjectDialog.tsx", import.meta.url), "utf8");
+  assert.ok(dialog.includes("disabledReason={block ?? undefined}") && dialog.includes("disabled={block !== null || busy}"), "the reason is the button's");
+  assert.ok(dialog.includes('label={t("work-new-project-dialog-project-name")}'), "the project's name is not a second field called Name beside git's");
+  assert.ok(dialog.includes('t("work-new-project-dialog-who-commits")'), "the identity fields say what they are for, before them");
 });

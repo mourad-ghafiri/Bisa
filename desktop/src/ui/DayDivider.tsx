@@ -19,12 +19,16 @@ export { dayKey, dayLabel };
  * in a normally-flowing list. A windowed list positions every row absolutely,
  * where `position: sticky` does nothing at all — so a default of `true` would
  * be a promise the Pulse silently fails to keep.
+ *
+ * `level` makes the day a heading of that level — for a list whose days are
+ * its only structure (the Pulse), where a screen reader's heading keys are
+ * the way from one day to the next.
  */
-export function DayDivider({ at, sticky = false }: { at: number; sticky?: boolean }) {
+export function DayDivider({ at, sticky = false, level }: { at: number; sticky?: boolean; level?: 2 | 3 }) {
   const row = (
     <div className={`flex items-center gap-2 px-3 py-1.5 ${sticky ? "bg-bg" : ""}`}>
       <Separator className="flex-1" />
-      <span className="rounded-full border border-border bg-surface px-2 py-0.5 text-2xs font-medium text-text-dim">
+      <span role={level ? "heading" : undefined} aria-level={level} className="rounded-full border border-border bg-surface px-2 py-0.5 text-2xs font-medium text-text-dim">
         {dayLabel(at)}
       </span>
       <Separator className="flex-1" />

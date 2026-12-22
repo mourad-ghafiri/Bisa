@@ -4,6 +4,7 @@
  * with no projects yet) it is the way in.
  */
 
+import type { ReactNode } from "react";
 import { CommandHint } from "../../shell/CommandHint";
 import { Button, ICON, PlatformMark } from "../../ui";
 import { t } from "../../i18n/l10n.mjs";
@@ -13,6 +14,7 @@ export function CenterLanding({
   title,
   subtitle,
   path,
+  state = null,
   onOpenFile,
   onNewTerminal,
   onAgents,
@@ -21,6 +23,8 @@ export function CenterLanding({
   title: string;
   subtitle?: string | null;
   path?: string | null;
+  /** The root's state — its chips and the doors to what changed and what is in hand — under what the root is. */
+  state?: ReactNode;
   onOpenFile: () => void;
   onNewTerminal: (() => void) | null;
   onAgents: (() => void) | null;
@@ -31,10 +35,12 @@ export function CenterLanding({
     <div className="flex h-full min-w-0 flex-col items-center justify-center gap-4 p-8 text-center">
       {/* As wide as the column allows and no wider: on a narrow window the words wrap and the path ends in an ellipsis, never past the column's edges. */}
       <div className="flex w-full max-w-md min-w-0 flex-col gap-1">
-        <h3 className="text-base font-semibold tracking-tight">{title}</h3>
+        {/* Not a heading: the header above already names this root as one, and the same name twice in the outline is one place announced as two. */}
+        <p className="text-base font-semibold tracking-tight text-balance">{title}</p>
         {subtitle && <p className="text-2xs text-text-dim">{subtitle}</p>}
         {path && <p className="truncate font-mono text-2xs text-text-dim" title={path}>{path}</p>}
       </div>
+      {state}
       <div className="flex flex-wrap items-center justify-center gap-2">
         <Button size="sm" onClick={onOpenFile}>
           <ICON.search size={12} aria-hidden />{t("workbench-center-landing-open-file")}<CommandHint id="quick_open" />
@@ -71,7 +77,7 @@ export function EmptyIdeLanding({ onNewProject }: { onNewProject: () => void }) 
       <div className="flex max-w-md flex-col gap-1">
         <h3 className="text-base font-semibold tracking-tight">{t("workbench-center-landing-add-project-get-started")}</h3>
         <p className="max-w-measure text-2xs leading-relaxed text-text-dim">
-          {t("workbench-center-landing-project-is-a-folder")}
+          {t("workbench-center-landing-project-is-a-folder")} {t("workbench-project-rail-import-folder-clone-repository-start")}
         </p>
       </div>
       <Button size="sm" variant="primary" onClick={onNewProject}>

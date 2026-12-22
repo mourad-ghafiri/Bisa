@@ -7,8 +7,10 @@
  * one destination that used to sit under the sidebar's seven, moved out of
  * the work's way.
  *
- * Before the workspace has answered, the person glyph stands in the same
- * place, disabled, so the bar never jumps.
+ * Before the workspace has answered, and while the node is away, the person
+ * glyph stands in the same place, so the bar never jumps — and the menu
+ * still opens: Settings, Update and About are the app's own and need no
+ * node; only Identity waits for the workspace (`profileMenuModel`).
  */
 
 import { useState } from "react";
@@ -19,7 +21,9 @@ import { settingsSearch } from "../views/_settings/settingsLink.mjs";
 import { AboutDialog } from "./AboutDialog";
 import { UpdateDialog } from "./UpdateDialog";
 import { useChord } from "./useKeymap";
+import { profileItems, type ProfileItem } from "./profileMenuModel.mjs";
 import { useWorkspace } from "./useWorkspaceData";
+import { nodeAwayWords } from "./workspaceLoadModel.mjs";
 import { t } from "../i18n/l10n.mjs";
 
 export function ProfileMenu() {
@@ -28,21 +32,22 @@ export function ProfileMenu() {
   const [about, setAbout] = useState(false);
   const [update, setUpdate] = useState(false);
   const ready = Boolean(ws.info);
-  const items: MenuItem[] = ready
-    ? [
-        { label: t("shell-profile-menu-identity"), icon: ICON.identity, onSelect: () => navigate({ name: "settings" }, settingsSearch("identity")) },
-        { label: t("shell-keymap-settings"), icon: ICON.settings, shortcut: settingsChord, onSelect: () => navigate({ name: "settings" }) },
-        { label: t("shell-profile-menu-update"), icon: ICON.update, separatorBefore: true, onSelect: () => setUpdate(true) },
-        { label: t("shell-profile-menu-about-bisa"), icon: ICON.info, onSelect: () => setAbout(true) },
-      ]
-    : [];
+  const entries: Record<ProfileItem, MenuItem> = {
+    identity: { label: t("shell-profile-menu-identity"), icon: ICON.identity, onSelect: () => navigate({ name: "settings" }, settingsSearch("identity")) },
+    settings: { label: t("shell-keymap-settings"), icon: ICON.settings, shortcut: settingsChord, onSelect: () => navigate({ name: "settings" }) },
+    update: { label: t("shell-profile-menu-update"), icon: ICON.update, separatorBefore: true, onSelect: () => setUpdate(true) },
+    about: { label: t("shell-profile-menu-about-bisa"), icon: ICON.info, onSelect: () => setAbout(true) },
+  };
+  const items = profileItems(ready).map((id) => entries[id]);
+  // A node that is away is said in the frame's one sentence; *Connecting…* is only the first load.
+  const tip = ready ? t("shell-profile-menu-you") : ws.offline ? nodeAwayWords() : t("shell-profile-menu-connecting");
   return (
     <>
       <Menu
         label={t("shell-profile-menu-words")}
         items={items}
         trigger={
-          <Tooltip label={ready ? t("shell-profile-menu-you") : t("shell-profile-menu-connecting")}>
+          <Tooltip label={tip}>
             <span
               aria-label={t("shell-profile-menu-words")}
               className="anim flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-full hover:bg-surface-2"

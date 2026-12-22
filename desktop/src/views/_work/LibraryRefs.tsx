@@ -24,7 +24,7 @@
  */
 
 import { healthWords } from "../_settings/mcpHealthModel.mjs";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
 import { useReloadOnReconnect } from "../../ui/useReloadOnReconnect";
 import { api, type UsageKind } from "../../api";
 import { useConversationEvents, useEngineEvents } from "../../bus";
@@ -45,6 +45,7 @@ import {
 } from "../../ui";
 import { OriginChip } from "./Origin";
 import { attempt, useAsync } from "./useAsync";
+import { isBlocked, usageTitle } from "./usageModel.mjs";
 import { t as tr } from "../../i18n/l10n.mjs";
 
 /**
@@ -207,7 +208,7 @@ export function AttachedRefs({
           // No edge of its own — the list sits in a fieldset or a section that
           // has one; an unresolved id is washed in danger beside its chip.
           className={`flex items-start gap-2 rounded-control px-2 py-1.5 ${
-            e.known ? "bg-surface-2/50" : "bg-danger-soft/50"
+            e.known ? "bg-surface-2/50" : "bg-danger-soft"
           }`}
         >
           <span className="min-w-0 flex-1">
@@ -396,15 +397,15 @@ export function RefPicker({
  * type error rather than as a blank label.
  */
 const REFERENCE_NOUN: Record<ReferenceKind, string> = {
-  agent: "agent",
-  team: "team",
-  channel: "channel",
-  goal: "goal",
-  project: "project",
+  agent: tr("work-library-refs-kind-agent"),
+  team: tr("work-library-refs-kind-team"),
+  channel: tr("work-library-refs-kind-channel"),
+  goal: tr("work-library-refs-kind-goal"),
+  project: tr("work-library-refs-kind-project"),
   work_item: tr("work-library-refs-work-item"),
   governance: tr("work-library-refs-gate-policy"),
-  workflow: "workflow",
-  account: "account",
+  workflow: tr("work-library-refs-kind-workflow"),
+  account: tr("work-library-refs-kind-account"),
 };
 
 /** The one thing to do next, per kind of holder. */
@@ -515,8 +516,14 @@ export function useUsage(kind: UsageKind, id: string | null): Usage {
  * search the workspace for why. Each row links to where the reference is
  * held, with the remedy beside it, so "what is using this" and "where do I go
  * to stop it" are one answer rather than two.
+ *
+ * On a record's own page the same rows say what uses it (`remedy={false}`):
+ * the remedy is a refused delete's next step, and reads as an order there.
+ * A row that leads somewhere wears the forward glyph — a link that looked
+ * like a label was followed by nobody. `first` is the first row's element,
+ * for the dialog that opens on it.
  */
-function UsageRows({ usage }: { usage: Reference[] }) {
+export function UsageRows({ usage, remedy = true, first }: { usage: readonly Reference[]; remedy?: boolean; first?: Ref<HTMLElement> }) {
   return (
     <ul className="flex flex-col gap-1">
       {usage.map((r, i) => {
@@ -526,22 +533,26 @@ function UsageRows({ usage }: { usage: Reference[] }) {
             <Chip tone="quiet">{REFERENCE_NOUN[r.kind]}</Chip>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-2xs font-medium text-text">{r.label}</span>
-              <span className="block text-2xs text-text-dim">{REFERENCE_REMEDY[r.kind]}</span>
+              {remedy && <span className="block text-2xs text-text-dim">{REFERENCE_REMEDY[r.kind]}</span>}
             </span>
           </>
         );
+        const here = i === 0 ? first : undefined;
         return (
           <li key={`${r.kind}:${r.id}:${i}`}>
             {to === null ? (
-              <div className="flex items-center gap-2 rounded-control bg-surface-2/50 px-2 py-1.5">
+              // No address to follow: still the place a blocked dialog opens on, so it takes focus without being a Tab stop.
+              <div ref={here as Ref<HTMLDivElement>} tabIndex={here ? -1 : undefined} className="flex items-center gap-2 rounded-control bg-surface-2/50 px-2 py-1.5">
                 {body}
               </div>
             ) : (
               <a
+                ref={here as Ref<HTMLAnchorElement>}
                 href={to}
                 className="anim flex items-center gap-2 rounded-control bg-surface-2/50 px-2 py-1.5 hover:bg-surface-2"
               >
                 {body}
+                <ICON.forward size={12} aria-hidden className="shrink-0 text-text-dim" />
               </a>
             )}
           </li>
@@ -598,6 +609,7 @@ export function DeleteButton({ usage, onOpen }: { usage: Usage; onOpen: () => vo
 export function DeleteDialog({
   open,
   title,
+  name,
   consequence,
   note,
   usage,
@@ -606,8 +618,10 @@ export function DeleteDialog({
   onDeleted,
 }: {
   open: boolean;
-  /** The question, e.g. `Delete Engineering?`. */
+  /** The question, e.g. `Delete Engineering?` — asked only while the delete can go through. */
   title: string;
+  /** The record's name: a delete something still holds is no question, and the dialog says *{name} is in use* (`usageModel.usageTitle`). */
+  name: string;
   /** What removing it costs, in the caller's own words. Shown when clear. */
   consequence: ReactNode;
   /** Anything the caller wants said about *why* a holder counts. */
@@ -628,7 +642,11 @@ export function DeleteDialog({
   }, [open]);
   // Read once into a local so the blocked branch narrows without an assertion.
   const refs = usage.refs;
-  const blocked = refs !== null && refs.length > 0;
+  const blocked = isBlocked(refs);
+  // Where the dialog opens: on the first holder when the delete is refused — the work that has to happen next —
+  // and on Cancel when it is a question, never on the ✕ and never on the destructive button.
+  const firstHolder = useRef<HTMLElement>(null);
+  const cancel = useRef<HTMLButtonElement>(null);
 
   const run = async () => {
     setBusy(true);
@@ -653,10 +671,11 @@ export function DeleteDialog({
     <Dialog
       open={open}
       onClose={onClose}
-      title={title}
+      title={usageTitle(title, name, refs)}
+      initialFocus={blocked ? firstHolder : cancel}
       footer={
         <>
-          <Button variant="ghost" disabled={busy} onClick={onClose}>
+          <Button ref={cancel} variant="ghost" disabled={busy} onClick={onClose}>
             {blocked ? tr("work-after-merge-dialog-close") : tr("work-agent-editor-cancel")}
           </Button>
           {!blocked && !usage.checking && (
@@ -689,7 +708,7 @@ export function DeleteDialog({
                 : tr("work-library-refs-things-still-point-so-cannot-removed", { refs: refs.length })}{" "}
               {tr("work-library-refs-detach-where-held-go-through")}
             </p>
-            <UsageRows usage={refs} />
+            <UsageRows usage={refs} first={firstHolder} />
             {note && <div>{note}</div>}
           </>
         ) : (

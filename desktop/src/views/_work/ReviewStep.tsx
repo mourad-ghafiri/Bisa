@@ -349,6 +349,7 @@ export function ReviewStep({
         <Row n={1} title={t("work-review-step-agent")} done={false}>
           <AgentReviewRequest
             scope={scope}
+            pid={pid}
             target={target}
             disabled={nothing}
             busy={run.busy}
@@ -400,7 +401,7 @@ export function ReviewStep({
         {data === null ? (
           <SkeletonRows rows={1} />
         ) : (
-          <AgentReviewRequest scope={scope} target={target} facts={facts} disabled={!isOpen} busy={run.busy} reason={isOpen ? null : t("work-review-step-pull-request-no-longer-open")} onAsk={run.ask} />
+          <AgentReviewRequest scope={scope} pid={pid} target={target} facts={facts} disabled={!isOpen} busy={run.busy} reason={isOpen ? null : t("work-review-step-pull-request-no-longer-open")} onAsk={run.ask} />
         )}
         {reviewLine}
       </Row>

@@ -11,6 +11,8 @@
  * Plain `.mjs`, so `node --test` reads it.
  */
 
+import { t } from "../../i18n/l10n.mjs";
+
 /** The beat a shown thread waits before it reads itself — a `j` past a row reads nothing. */
 export const READ_AFTER_MS = 800;
 
@@ -75,4 +77,45 @@ export function rowRead(rows, key) {
   const next = rows.slice();
   next[at] = { ...rows[at], read: true, unread_count: 0, unread_notices: 0 };
   return next;
+}
+
+/**
+ * How many messages landed below the one that was newest when the reader
+ * left the thread's foot — what the door back down counts. Nothing when
+ * nothing was seen yet, when that message is still the newest, or when it
+ * left the page (a retraction): the door then says only where it leads. An
+ * older page read in above changes no count.
+ * @param {readonly {id: string}[] | null | undefined} messages oldest first
+ * @param {string | null | undefined} newestSeen the newest message's id while the reader was at the foot
+ */
+export function arrivedSince(messages, newestSeen) {
+  const page = messages ?? [];
+  const at = newestSeen ? page.findIndex((m) => m.id === newestSeen) : -1;
+  return at < 0 ? 0 : page.length - 1 - at;
+}
+
+/** The door back down, in words: what landed meanwhile, counted, else where it leads. @param {number} arrived */
+export function jumpWords(arrived) {
+  return arrived > 0 ? t("studio-chat-jump-new", { count: arrived }) : t("studio-chat-jump-newest");
+}
+
+/**
+ * The message a screen reader is told of when the thread's foot moves: a
+ * person's post that landed below the old foot. `null` on the first read
+ * (`footBefore` undefined: the thread is being opened, not heard), for an
+ * older page read in above, for a foot that moved up (a retraction), for
+ * one's own post, and for an agent's reply — its own turn says that.
+ * @template {{id: string, author: string}} M
+ * @param {readonly M[] | null | undefined} messages oldest first
+ * @param {string | null | undefined} footBefore the newest message's id at the last look — `null` for an empty thread, `undefined` before the first read
+ * @param {{me: string | null | undefined, isAgent: (author: string) => boolean}} who
+ * @returns {M | null}
+ */
+export function arrivalOf(messages, footBefore, who) {
+  const page = messages ?? [];
+  const foot = page[page.length - 1];
+  if (!foot || footBefore === undefined || foot.id === footBefore) return null;
+  if (footBefore !== null && !page.some((m) => m.id === footBefore)) return null;
+  if (foot.author === who.me || who.isAgent(foot.author)) return null;
+  return foot;
 }

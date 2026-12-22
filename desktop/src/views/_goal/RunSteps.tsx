@@ -16,7 +16,7 @@ import { useViewState } from "../../shell/viewMemoryStore";
 import { wordsOf } from "../../shell/viewValuesModel.mjs";
 import type { RunStrip, WorkflowRun } from "../../types";
 import { parseOpened } from "../_work/openedModel.mjs";
-import { progressRows, rowOpen, rowPressed } from "./progressModel.mjs";
+import { failedAt, progressRows, resultStep, rowOpen, rowPressed, standsOpen } from "./progressModel.mjs";
 import { StepRow } from "./StepRow";
 
 /** Nothing said by hand: what a run's rows begin with. */
@@ -26,6 +26,7 @@ export function RunSteps({
   run,
   strip,
   place,
+  held,
   onChanged,
   onOpenItem,
   onDecide,
@@ -35,6 +36,8 @@ export function RunSteps({
   strip: Pick<RunStrip, "current" | "steps">;
   /** The place the rows opened by hand are kept under: the run's, or before a run the goal's. */
   place: string;
+  /** The steps whose ask the page's *Your move* band holds (`yourMoveModel.heldSteps`): their rows point up to it. */
+  held?: ReadonlySet<string>;
   onChanged: () => void;
   onOpenItem: (item: string) => void;
   /** Bring the band that signs a decision into view. */
@@ -46,11 +49,15 @@ export function RunSteps({
   // that closed under the reader the moment its step finished would take
   // what it had just produced out of sight.
   const [wasLive] = useState<ReadonlySet<string>>(() => new Set(strip.current));
+  // The step a failed run failed at stands open too: the reason is read where the run stopped.
+  const failedStep = failedAt(run)?.id ?? null;
+  // And the step a finished run's result is read at: a goal that is done shows what it came to.
+  const result = resultStep(run);
   return (
     // A size container: a row's holder and time take their columns only where the list has the room (`StepRow`).
     <ul className="@container flex flex-col gap-0.5">
       {rows.map((r) => {
-        const live = r.current || wasLive.has(r.id);
+        const open = standsOpen(r, wasLive, failedStep, result);
         return (
           <StepRow
             key={r.id}
@@ -58,8 +65,9 @@ export function RunSteps({
             row={r}
             step={run?.workflow.steps.find((s) => s.id === r.id) ?? null}
             record={run?.steps[r.id] ?? null}
-            expanded={rowOpen(said, r.id, live)}
-            onToggle={() => setSaid((prev) => rowPressed(prev, r.id, live))}
+            expanded={rowOpen(said, r.id, open)}
+            held={held?.has(r.id) ?? false}
+            onToggle={() => setSaid((prev) => rowPressed(prev, r.id, open))}
             onChanged={onChanged}
             onOpenItem={onOpenItem}
             onDecide={onDecide}

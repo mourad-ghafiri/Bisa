@@ -50,10 +50,14 @@
  * its arrows.
  *
  * **Where it looks.** A canvas opens on the viewport its caller hands in
- * (`startViewport` — where the person left it), and fitted to the picture
- * when there is none; every pan and zoom that settles is reported
- * (`onViewport`) for the caller to keep. A `fitKey` change fits again either
- * way — *Fit*, *Tidy*.
+ * (`startViewport` — where the person left it). Handed none, it opens where
+ * its steps can be read (`flowFitModel.openingView`): the whole picture when
+ * a step keeps three quarters of its size or more, never magnified; else at
+ * a readable scale on the step the caller names (`openOn` — where a run
+ * stands) or on the first in reading order, and the long side scrolls. Every
+ * pan and zoom that settles is reported (`onViewport`) for the caller to
+ * keep. A `fitKey` change is the person's own ask — *Fit*, *Tidy* — and
+ * shows the whole picture at whatever scale that takes.
  */
 
 import {
@@ -68,6 +72,7 @@ import {
   ReactFlowProvider,
   applyEdgeChanges,
   applyNodeChanges,
+  useNodesInitialized,
   useReactFlow,
   type AriaLabelConfig,
   type Connection,
@@ -84,6 +89,7 @@ import {
 import "@xyflow/react/dist/style.css";
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent, type ReactNode } from "react";
 import { cn } from "./cn";
+import { openingView } from "./flowFitModel.mjs";
 import { reconcileEdges, reconcileNodes, samePick, selectedOf } from "./flowMirrorModel.mjs";
 import { t } from "../i18n/l10n.mjs";
 
@@ -104,6 +110,8 @@ export interface FlowNode<D extends Record<string, unknown> = Record<string, unk
   type: string;
   selected?: boolean;
   draggable?: boolean;
+  /** Its accessible name. Without one, assistive technology reads the card's text run together. */
+  ariaLabel?: string;
 }
 
 /**
@@ -127,6 +135,8 @@ export interface FlowEdge {
   /** The flow a running process came along to where it stands now — drawn moving toward it (`theme/flow.css`, `.is-live`). */
   live?: boolean;
   selected?: boolean;
+  /** Its accessible name. Without one, the library says its ends by id, in its own English. */
+  ariaLabel?: string;
 }
 
 /** What a node measured at, reported once xyflow knows. */
@@ -157,10 +167,12 @@ export interface FlowCanvasProps<D extends Record<string, unknown>> {
   snap?: boolean;
   grid?: number;
   minimap?: boolean;
-  /** Change it to refit the view — after a layout, or a load. */
+  /** Change it to show the whole picture — the person's *Fit*, and after a layout. */
   fitKey?: string | number;
-  /** The view to open on — where the person left it. Read once, at mount; none fits the picture. */
+  /** The view to open on — where the person left it. Read once, at mount; none opens where the steps can be read. */
   startViewport?: FlowViewport | null;
+  /** The node an opening too large to read whole is placed on — where a run stands; none is the first in reading order. */
+  openOn?: string | null;
   /** A pan or a zoom settled here: the caller keeps it to open on next time. */
   onViewport?: (viewport: FlowViewport) => void;
   /** A node measured: the caller lays out at real sizes. */
@@ -235,6 +247,14 @@ export function FlowHandle({
   );
 }
 
+/**
+ * The bounds of a fit — the opening one and every refit. The whole picture,
+ * with a margin, and never magnified: a step is drawn at most at its own
+ * size, so a lone Start is a card and not a poster. The person's own zoom
+ * keeps its range (`minZoom`, `maxZoom` on the canvas).
+ */
+const FIT = { padding: 0.2, maxZoom: 1 } as const;
+
 function toEdge(e: FlowEdge): Edge {
   return {
     id: e.id,
@@ -245,6 +265,7 @@ function toEdge(e: FlowEdge): Edge {
     label: e.label,
     animated: e.animated,
     selected: e.selected,
+    ariaLabel: e.ariaLabel,
     className: cn(`tone-${e.tone ?? "default"}`, `kind-${e.kind ?? "then"}`, e.loop && "kind-loop", e.live && "is-live"),
     // Every flow is a smooth step from its handle to the other's; a loop and
     // an on_fail leave from a side handle and come around.
@@ -272,6 +293,7 @@ function Inner<D extends Record<string, unknown>>({
   minimap = false,
   fitKey,
   startViewport,
+  openOn,
   onViewport,
   onMeasured,
   reveal,
@@ -281,11 +303,18 @@ function Inner<D extends Record<string, unknown>>({
 }: FlowCanvasProps<D>) {
   const flow = useReactFlow();
   const aria = useMemo(ariaLabels, []);
-  // The view it opens on, and the fit key it opened with: a canvas handed a
-  // place opens there and fits only when the key moves; one handed none
-  // fits at once.
+  // The view it opens on, and the fit key it last answered: a canvas handed
+  // a place opens there, one handed none opens where its steps can be read,
+  // and either shows the whole picture only when the key moves.
   const [opening] = useState<FlowViewport | null>(() => startViewport ?? null);
-  const openingFit = useRef(fitKey);
+  const answeredFit = useRef(fitKey);
+  // Whether the opening view is settled: a remembered place is one, and an
+  // empty canvas has nothing to open on — its first step is brought into
+  // view by `reveal`, at the zoom the person has.
+  const opened = useRef(opening !== null || nodes.length === 0);
+  const openOnNow = useRef(openOn);
+  openOnNow.current = openOn;
+  const measured = useNodesInitialized();
 
   const rfNodes = useMemo<Node<D>[]>(
     () =>
@@ -297,6 +326,7 @@ function Inner<D extends Record<string, unknown>>({
         selected: n.selected,
         draggable: !readOnly && n.draggable !== false,
         connectable: !readOnly,
+        ariaLabel: n.ariaLabel,
       })),
     [nodes, readOnly],
   );
@@ -327,14 +357,38 @@ function Inner<D extends Record<string, unknown>>({
     [],
   );
 
+  // The person's ask — *Fit*, *Tidy*: the whole picture, at whatever scale
+  // that takes. A timeout lets the nodes measure themselves first; xyflow
+  // fits to measured bounds. The key is marked answered when the fit runs,
+  // so an effect run again before it did still owes it.
   useEffect(() => {
-    // Opened on a remembered place: it stays until the caller asks for a fit.
-    if (opening && fitKey === openingFit.current) return;
-    // After the caller changed the picture, frame it. A timeout lets the
-    // nodes measure themselves first; xyflow fits to measured bounds.
-    const t = setTimeout(() => void flow.fitView({ padding: 0.2, duration: 200 }), 30);
-    return () => clearTimeout(t);
-  }, [fitKey, flow, opening]);
+    if (fitKey === answeredFit.current) return;
+    const timer = setTimeout(() => {
+      answeredFit.current = fitKey;
+      opened.current = true;
+      void flow.fitView({ ...FIT, duration: 200 });
+    }, 30);
+    return () => clearTimeout(timer);
+  }, [fitKey, flow]);
+
+  // The opening, once, when every node has measured: the whole picture where
+  // it can be read whole, else a readable scale on the step the caller named
+  // (`flowFitModel.openingView`). Settled inside the timeout, for the reason
+  // above; after it the viewport is the person's own.
+  useEffect(() => {
+    if (opened.current || !measured) return;
+    const timer = setTimeout(() => {
+      opened.current = true;
+      const view = openingView({
+        rects: flow.getNodes().map((n) => ({ id: n.id, x: n.position.x, y: n.position.y, width: n.measured?.width ?? 0, height: n.measured?.height ?? 0 })),
+        pane: { width: box.current?.clientWidth ?? 0, height: box.current?.clientHeight ?? 0 },
+        openOn: openOnNow.current ?? null,
+      });
+      if (view.whole) void flow.fitView({ ...FIT, duration: 200 });
+      else void flow.setViewport({ x: view.x, y: view.y, zoom: view.zoom }, { duration: 200 });
+    }, 30);
+    return () => clearTimeout(timer);
+  }, [measured, flow]);
 
   // Bring one node into view at the zoom the person has, once xyflow has
   // measured it (the timeout): what a step just added asks, and what a
@@ -529,6 +583,7 @@ function Inner<D extends Record<string, unknown>>({
         snapToGrid={snap}
         snapGrid={[grid, grid]}
         fitView={!opening}
+        fitViewOptions={FIT}
         defaultViewport={opening ?? undefined}
         onMoveEnd={onViewport ? (_e, v) => onViewport({ x: v.x, y: v.y, zoom: v.zoom }) : undefined}
         minZoom={0.25}

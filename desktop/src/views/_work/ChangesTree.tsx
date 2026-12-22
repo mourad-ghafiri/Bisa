@@ -28,7 +28,7 @@
 
 import { useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
 import type { GitFileRow } from "../../types";
-import { CURSOR_RING, Chip, ContextMenu, ICON, MoreMenu, Tooltip, TreeList, cn, fileIcon, useTokenPx } from "../../ui";
+import { CURSOR_RING, Chip, ContextMenu, ICON, MoreMenu, Tooltip, TreeList, chordLabel, cn, fileIcon, useTokenPx } from "../../ui";
 import type { MenuItem, TreeRowState } from "../../ui";
 import type { ChangesLayout } from "../_workbench/rightPanelModel.mjs";
 import type { GitSelection, GitSide, RowAction } from "./gitFiles.mjs";
@@ -75,23 +75,41 @@ export interface ChangesTreeProps {
  * it stays clickable. The standing chips, which are the doors to the two
  * patches, never move.
  */
-function Verbs({ actions, subject, disabled, act, children }: { actions: RowAction[]; subject: string; disabled: boolean; act: (id: RowAction["id"]) => void; children?: ReactNode }) {
+function Verbs({
+  actions,
+  subject,
+  disabled,
+  act,
+  keys,
+  children,
+}: {
+  actions: RowAction[];
+  subject: string;
+  disabled: boolean;
+  act: (id: RowAction["id"]) => void;
+  /** The key that does a verb on the row under the cursor — Space, Delete — said in that verb's tip. */
+  keys?: Partial<Record<RowAction["id"], string>>;
+  children?: ReactNode;
+}) {
   return (
     <span
-      className="row-actions anim pointer-events-none absolute inset-y-0 right-0 flex items-center rounded-control bg-surface-2 pl-2 group-hover:pointer-events-auto group-focus-within:pointer-events-auto"
+      // In the row's flow, with no width at rest: when the row shows its verbs the name gives way and ends in an
+      // ellipsis before them. Laid over the name's tail, on a ground a glass family keeps see-through, they were
+      // drawn across the name. Kept in the tree while hidden, so an open menu keeps its anchor.
+      className="row-actions anim pointer-events-none flex h-full w-0 shrink-0 items-center overflow-hidden group-hover:w-auto group-focus-within:w-auto group-data-[selected]:w-auto group-hover:pointer-events-auto group-focus-within:pointer-events-auto group-data-[selected]:pointer-events-auto"
       onClick={(e) => e.stopPropagation()}
     >
       {actions.map((a) => {
         const Glyph = ICON[a.icon];
         return (
-          <Tooltip key={a.id} label={a.label(subject)}>
+          <Tooltip key={a.id} label={chordLabel(a.label(subject), keys?.[a.id])}>
             <button
               type="button"
               tabIndex={-1}
               disabled={disabled}
               onClick={() => act(a.id)}
               aria-label={a.label(subject)}
-              className={cn("anim shrink-0 rounded px-1 py-0.5 text-text-dim disabled:opacity-45", a.tone === "danger" ? "hover:text-danger" : "hover:text-text")}
+              className={cn("anim flex h-6 w-6 shrink-0 items-center justify-center rounded text-text-dim disabled:opacity-45", a.tone === "danger" ? "hover:text-danger" : "hover:text-text")}
             >
               <Glyph size={13} aria-hidden />
             </button>
@@ -124,6 +142,15 @@ function Twisty({ open, onToggle }: { open: boolean | null; onToggle?: () => voi
 }
 
 const ROW = "group anim relative mr-1 flex h-row-sm items-center gap-1 rounded-control pr-1";
+/** The keys of the row under the cursor, by the verb each does: Space stages or unstages, Delete discards or deletes (`spaceVerb`, `deleteVerb`). */
+function verbKeys(row: Parameters<typeof spaceVerb>[0]): Partial<Record<RowAction["id"], string>> {
+  const keys: Partial<Record<RowAction["id"], string>> = {};
+  const space = spaceVerb(row);
+  const del = deleteVerb(row);
+  if (space) keys[space] = "Space";
+  if (del) keys[del] = "Delete";
+  return keys;
+}
 /** The disclosure column is the tree's: a flat list has no folder to open, so its rows start at the edge. */
 const twistyFor = (layout: ChangesLayout) => (layout === "tree" ? <Twisty open={null} /> : null);
 
@@ -186,14 +213,14 @@ export function ChangesTree(p: ChangesTreeProps) {
     const Glyph = group ? ICON.warn : row.expanded ? ICON.folderOpen : ICON.folder;
     return (
       <ContextMenu items={p.folderMenuFor(row)} className="block" selected={rs.cursor}>
-        <div style={{ marginLeft: rs.indent }} className={cn(ROW, "cursor-pointer hover:bg-surface-2", rs.cursor && CURSOR_RING, group && "text-warn")} onMouseDown={() => p.onCursor(row.id)} onClick={() => toggle(row)} title={dirRowTitle(row)}>
+        <div style={{ marginLeft: rs.indent }} className={cn(ROW, "cursor-pointer hover:bg-surface-2", rs.cursor && CURSOR_RING, group && "text-danger")} data-selected={rs.cursor ? "" : undefined} onMouseDown={() => p.onCursor(row.id)} onClick={() => toggle(row)} title={dirRowTitle(row)}>
           <Twisty open={row.expanded ?? false} onToggle={() => toggle(row)} />
-          <Glyph size={13} aria-hidden className={cn("shrink-0", group ? "text-warn" : "text-text-dim")} />
-          {/* The name and the count, with the verbs overlaid on their tail when wanted. */}
+          <Glyph size={13} aria-hidden className={cn("shrink-0", group ? "text-danger" : "text-text-dim")} />
+          {/* The name and the count, with the verbs after them when wanted. */}
           <span className="relative flex min-w-0 flex-1 items-center gap-1">
             <span className="min-w-0 flex-1 truncate font-mono text-2xs text-text">{row.label}</span>
-            <span className="tnum text-2xs text-text-dim/70">{row.count}</span>
-            <Verbs actions={folderActions(row)} subject={row.path} disabled={p.busy || p.askingDelete} act={(id) => verb(id, row.id)}>
+            <span className="tnum text-2xs text-text-dim">{row.count}</span>
+            <Verbs actions={folderActions(row)} subject={row.path} disabled={p.busy || p.askingDelete} act={(id) => verb(id, row.id)} keys={verbKeys(row)}>
               <MoreMenu label={t("work-changes-tree-more", { row: row.path })} items={p.folderMenuFor(row)} />
             </Verbs>
           </span>
@@ -209,14 +236,14 @@ export function ChangesTree(p: ChangesTreeProps) {
     const Glyph = fileIcon(basename(f.path));
     return (
       <ContextMenu items={p.menuFor(row)} className="block" selected={rs.selected}>
-        <div style={{ marginLeft: rs.indent }} className={cn(ROW, rs.cursor && CURSOR_RING)} onMouseDown={() => p.onCursor(row.id)}>
+        <div style={{ marginLeft: rs.indent }} className={cn(ROW, rs.cursor && CURSOR_RING)} data-selected={rs.cursor || rs.selected ? "" : undefined} onMouseDown={() => p.onCursor(row.id)}>
           {twistyFor(p.layout)}
           {/* The row body opens the primary side's patch; the chips open
               theirs; the trailing controls stage, discard or delete — acts
               apart, buttons apart, so reading a file can never change the
               index by accident. */}
-          {/* The body and, overlaid on its tail when wanted, the verbs — so the
-              name has the row's width at rest and the chips never move. */}
+          {/* The body and, after it when wanted, the verbs — so the name has
+              the row's width at rest and the chips never move. */}
           <span className="relative flex h-full min-w-0 flex-1 items-center">
             <button type="button" tabIndex={-1} onClick={() => p.onSelect(row, row.standing.primary)} aria-pressed={rs.selected} className={cn("anim flex h-full min-w-0 flex-1 items-center gap-1.5 rounded-control px-1 text-left font-mono text-2xs hover:bg-surface-2", rs.selected ? "bg-selected text-text" : "text-text-dim")}>
               <Glyph size={13} aria-hidden className="shrink-0 text-text-dim" />
@@ -224,7 +251,7 @@ export function ChangesTree(p: ChangesTreeProps) {
                 {name}
               </span>
             </button>
-            <Verbs actions={rowActions(row.standing)} subject={f.path} disabled={p.busy || p.askingDelete} act={(id) => verb(id, row.id)}>
+            <Verbs actions={rowActions(row.standing)} subject={f.path} disabled={p.busy || p.askingDelete} act={(id) => verb(id, row.id)} keys={verbKeys(row)}>
               <MoreMenu label={t("work-changes-tree-more-2", { f: f.path })} items={p.menuFor(row)} />
             </Verbs>
           </span>
@@ -267,7 +294,7 @@ export function ChangesTree(p: ChangesTreeProps) {
         }}
         onKeyDown={onKeyDown}
         label={t("work-changes-tree-changed-files")}
-        className="rounded-control focus-visible:ring-1 focus-visible:ring-accent/50"
+        className="rounded-control focus-visible:ring-1 focus-visible:ring-accent"
         render={(row, rs) => (row.kind === "dir" ? renderDir(row, rs) : renderFile(row, rs))}
       />
     </div>

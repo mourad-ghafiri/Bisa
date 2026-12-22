@@ -14,6 +14,8 @@
  * rendering as nothing.
  */
 
+import { designs, modeOf } from "../_goal/goalMode.mjs";
+import { STEP_TONE_TOKENS, stepStateWord } from "../_workflow/runView.mjs";
 import { t } from "../../i18n/l10n.mjs";
 
 /** Holder words in the order the filter offers them. */
@@ -45,8 +47,9 @@ export const HOLDER_FILTER_LABEL = {
  * Theme roles, not colours: you = the accent (it wants you — the one colour
  * the tokens file reserves for a summons), agents = text (work is happening,
  * and nothing is asked of you; the strip's working glyph says it is live),
- * world/design = dim, finished = ok — or danger when the outcome is failed,
- * which is a tone rule, not a grouping.
+ * world/design = dim, finished = ok. A goal nobody holds is toned by how
+ * it ended (`holderChip`): danger when its run failed, dim when a person
+ * closed it — a tone rule, not a grouping.
  */
 export const HOLDER_TONE = {
   you: "accent",
@@ -78,9 +81,37 @@ export const KIND_LABEL = {
   end: t("goals-goal-strip-kind-end"),
 };
 
-/** The tone a finished strip earns: ok, or danger when it failed. */
-export function finishedTone(strip) {
-  return strip?.outcome === "failed" ? "danger" : "ok";
+/**
+ * How a goal nobody holds any more came to its end: `closed` by a person —
+ * the goal's last word, whatever its run came to — else `failed` or
+ * `finished` by its run's outcome.
+ */
+export function endingOf(strip, closed = false) {
+  if (closed) return "closed";
+  return strip?.outcome === "failed" ? "failed" : "finished";
+}
+
+/** Each ending as the chip says it, and the theme role it wears. */
+const ENDING = Object.freeze({
+  closed: { label: t("goals-goal-strip-ended-closed"), tone: "text-dim" },
+  failed: { label: t("goals-goal-strip-ended-failed"), tone: "danger" },
+  finished: { label: t("goals-goal-strip-finished"), tone: "ok" },
+});
+
+/**
+ * What a holder's chip says and the role it wears. A goal somebody holds
+ * reads by its holder; one nobody holds says how it ended, so a failure is
+ * never worded as *finished* — and `failed` tells the chip to wear a glyph,
+ * so the difference is not the colour alone. A design nobody draws — the
+ * goal's `mode` leaves it to the person — is *yours to design*, never *being
+ * designed*: the node's holder is the design either way. A word this build
+ * does not know is shown as it came, quietly.
+ */
+export function holderChip(holder, strip, closed = false, mode = undefined) {
+  if (holder === "design" && !designs(modeOf({ mode }))) return { label: t("goals-goal-strip-yours-to-design"), tone: HOLDER_TONE.design, failed: false };
+  if (holder !== "finished") return { label: HOLDER_LABEL[holder] ?? String(holder), tone: HOLDER_TONE[holder] ?? "text-dim", failed: false };
+  const ending = endingOf(strip, closed);
+  return { ...ENDING[ending], failed: ending === "failed" };
 }
 
 /** Where a failed strip failed, in a sentence for the row — `null` while nothing failed. */
@@ -90,18 +121,49 @@ export function failureWords(strip) {
   return t("goals-goal-strip-failed", { step: failure.name || failure.step, error: failure.error, flag: (failure.error) ? "yes" : "no" });
 }
 
-/** The chips of a strip, with the current ones marked. */
+/** The kinds whose wait is the person's, as far as a strip can tell: a question and an approval. A hold a person releases is known only to the run (`runView.yours`). */
+const YOUR_KINDS = new Set(["human", "approval"]);
+
+/** The states that say a step did not happen: told by a mark of their own, so they are not a pending chip's twin. */
+const OFF_STATES = new Set(["cancelled", "skipped"]);
+
+/**
+ * The chips of a strip, with the current ones marked. Each says what it is
+ * read by — its name, its kind's word, its state's word — the theme role it
+ * wears (the accent while it waits on the person, else its state's), and the
+ * mark that tells a failure (`failed`) or a step that never ran (`off`)
+ * without the hue.
+ */
 export function chipsOf(strip) {
   const steps = strip?.steps ?? [];
   const current = new Set(strip?.current ?? []);
-  return steps.map((s) => ({
-    id: s.id,
-    name: s.name || s.id,
-    kind: s.kind,
-    state: s.state,
-    current: current.has(s.id),
-    label: `${s.name || s.id}: ${s.state.state}`,
-  }));
+  return steps.map((s) => {
+    const state = s.state.state;
+    const yours = state === "waiting" && YOUR_KINDS.has(s.kind);
+    const name = s.name || s.id;
+    return {
+      id: s.id,
+      name,
+      kind: s.kind,
+      state: s.state,
+      current: current.has(s.id),
+      yours,
+      role: yours ? "accent" : (STEP_TONE_TOKENS[state] ?? "text-dim"),
+      mark: state === "failed" ? "failed" : OFF_STATES.has(state) ? "off" : null,
+      label: t("goals-goal-strip-chip-label", { name, kind: KIND_LABEL[s.kind] ?? String(s.kind), state: yours ? t("goals-goal-strip-chip-waiting-you") : stepStateWord(state) }),
+    };
+  });
+}
+
+/** The chip a strip's one Tab stop rests on: where the run stands — its first live step — else the first. */
+export function stripTabStop(chips) {
+  const at = (chips ?? []).findIndex((c) => c.current);
+  return at < 0 ? 0 : at;
+}
+
+/** How many of the rows wait on the person — what the list's bar counts, whatever the filters show. */
+export function waitsOnYou(rows) {
+  return (rows ?? []).filter((r) => r.holder === "you").length;
 }
 
 /** The step to name beside the strip: the first live one, else nothing. */

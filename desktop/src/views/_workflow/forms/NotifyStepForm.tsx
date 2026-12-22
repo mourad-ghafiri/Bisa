@@ -6,7 +6,7 @@
 import type { InputDef, Step } from "../../../types";
 import { Field, TextArea } from "../../../ui";
 import { AssigneePicker } from "../../_work/AssigneePicker";
-import { TEMPLATE_HINT } from "../stepKinds.mjs";
+import { TEMPLATE_MARK } from "../stepKinds.mjs";
 import { fixedWords, inputNames, toggleInput, withFixed } from "./assigneeRefModel.mjs";
 import { NotifyAuthorField, NotifyScopeSelect } from "./NotifyWhereFields";
 import { t } from "../../../i18n/l10n.mjs";
@@ -21,7 +21,7 @@ export function NotifyStepForm({ step, inputs, onChange, disabled }: { step: Not
     <div className="flex flex-col gap-3">
       <NotifyScopeSelect value={step.scope} inputs={inputs} disabled={disabled} hint={t("workflow-notify-step-form-blank-posts-into-goal-s-own")} onChange={(scope) => set({ scope })} />
       <NotifyAuthorField value={step.author} inputs={inputs} disabled={disabled} hint={t("workflow-notify-step-form-agent-whose-message-left-blank-workflow")} onChange={(author) => set({ author })} />
-      <Field label={t("workflow-notify-step-form-message")} hint={t("workflow-notify-step-form-mentions-what-wake-agent-prose-reaches", { TEMPLATE_HINT })}>
+      <Field label={t("workflow-notify-step-form-message")} hint={t("workflow-notify-step-form-mentions-what-wake-agent-prose-reaches", { mark: TEMPLATE_MARK })}>
         <TextArea rows={3} value={step.template} disabled={disabled} onChange={(e) => set({ template: e.target.value })} />
       </Field>
       <Field label={t("workflow-notify-step-form-mention")} hint={t("workflow-notify-step-form-who-woken-none-wakes-nobody-notice")}>

@@ -32,6 +32,8 @@ export interface DeviceMenuItem {
   disabled?: boolean;
   danger?: boolean;
   separatorBefore?: boolean;
+  /** What type-ahead matches: a device row's device, by name. */
+  typeahead?: string;
 }
 export interface DeviceMenu {
   main: DeviceMenuItem & { hint: string };

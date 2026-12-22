@@ -92,10 +92,13 @@ section in the sidebar; this list is the one place.
 Opening a goal opens on **Progress**: the run read downward, one row per step of its workflow — the
 kind, the name, its state, who holds it, when it started and how long it took — with the live steps
 open. An open row shows what the step produced, what went wrong, its work item (*Open the work item*
-shows the transcript), and the verbs the step admits right now: answer, mark done, release. Above
+shows the transcript), and the verbs the step admits right now: answer, mark done, release. **A run
+that failed says so above its steps**: the step it failed at, the reason that step recorded, and
+*Restart* and *New run…* beside it — and the failed step's row stands open. Above
 the tabs, **Your move** holds everything owed to you on this goal — every question and gate as the
 same card the Inbox shows, including one rebuilt after a restart — so you answer here or there, and
-the Inbox keeps it either way. A restart of the node itself is a note in Activity, not a lost goal:
+the Inbox keeps it either way; over the Workflow and Conversation tabs, and in a small window, it
+folds to one line that says what is asked, with **Answer** to open it. A restart of the node itself is a note in Activity, not a lost goal:
 the steps it interrupted resume on the work they had or run again, and a decision it could no longer
 take — a publish, a guard's ask — is withdrawn with a line saying where to ask again. A goal whose run file this node cannot read wears *run unreadable*
 and is drawn as a goal with no run; the diagnostic log names the file. The header names the goal by its words — the title with the statement under it, or the

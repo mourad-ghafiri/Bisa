@@ -1,6 +1,6 @@
 ### Bisa — the desktop: workflow (`desktop/src/views/_workflow/forms`).
 
-workflow-agent-step-form-actionable-fresh-session-no-memory-conversation = Actionable by a fresh session with no memory of this conversation. Say what the step produces; its shape is the output schema below. { $TEMPLATE_HINT }
+workflow-agent-step-form-actionable-fresh-session-no-memory-conversation = Actionable by a fresh session with no memory of this conversation. Say what the step produces; its shape is the output schema below. { $mark }
 workflow-agent-step-form-assignee = Assignee
 workflow-agent-step-form-comma-separated-fallback-order-blank-means = Comma-separated fallback order. Blank means the agent's own.
 workflow-agent-step-form-exec = Read, write and run commands
@@ -21,7 +21,7 @@ workflow-agent-step-form-where-work-happens-must-attached-goal = Where the work 
 workflow-agent-step-form-who-runs-blank-falls-back-goal = Who runs it. Blank falls back to the goal's own assignees.
 workflow-agent-step-form-write = Read and write
 workflow-approval-step-form-prompt = Prompt
-workflow-approval-step-form-what-being-approved-declined-failure-step = What is being approved. Declined is a failure of the step, so put it before anything irreversible. { $TEMPLATE_HINT }
+workflow-approval-step-form-what-being-approved-declined-failure-step = What is being approved. Declined is a failure of the step, so put it before anything irreversible. Who may sign is the workspace's approval policy, in Settings › Workspace › Governance. { $mark }
 workflow-check-step-form-command = Command
 workflow-check-step-form-json-schema = JSON Schema
 workflow-check-step-form-judged = Judged by
@@ -29,7 +29,7 @@ workflow-check-step-form-nothing-runs-before-step-yet-judges = Nothing runs befo
 workflow-check-step-form-output = Output of
 workflow-check-step-form-pick-step = Pick a step…
 workflow-check-step-form-project = Project
-workflow-check-step-form-runs-goal-s-work-folder-node = Runs in the goal's work folder with the node's privileges. Exit 0 passes; the output is the evidence. Every substituted value is one shell word. { $TEMPLATE_HINT }
+workflow-check-step-form-runs-goal-s-work-folder-node = Runs in the goal's work folder with the node's privileges. Exit 0 passes; the output is the evidence. Every substituted value is one shell word. { $mark }
 workflow-check-step-form-upstream-step-whose-result-schema-judges = An upstream step whose result the schema judges.
 workflow-check-step-form-what-step-s-output-must-satisfy = What the step's output must satisfy. Committed when you leave the field.
 workflow-check-step-form-where-command-runs = Where the command runs: a project attached to the goal — the checkout of the run's latest agent step that worked there, else its root. Blank runs where the run's work landed.
@@ -56,7 +56,7 @@ workflow-condition-editor-remove-condition = Remove condition
 workflow-condition-editor-words = and
 workflow-connector-step-form-account = Account
 workflow-connector-step-form-account-machine = An account on this machine
-workflow-connector-step-form-connector-installed-here-slug = A connector installed here, by slug.
+workflow-connector-step-form-connector-installed-here-slug = A connector installed in this workspace.
 workflow-connector-step-form-connector-s-default-account = The connector's default account
 workflow-connector-step-form-connector-s-default-account-node-one = The connector's default account on this node, one by name, or an input the run is started with.
 workflow-connector-step-form-default = default { $value }
@@ -68,7 +68,7 @@ workflow-connector-step-form-machine-holds-no-account-yet-default = This machine
 workflow-connector-step-form-not-parameter-operation = not a parameter of this operation
 workflow-connector-step-form-nothing-installed-here-yet-settings-connectors = Nothing is installed here yet — Settings › Capabilities › Connectors.
 workflow-connector-step-form-one-connector-s-operations = One of the connector's operations.
-workflow-connector-step-form-one-template-per-parameter-required-one = One template per parameter; a required one cannot be left unset. { $TEMPLATE_HINT }
+workflow-connector-step-form-one-template-per-parameter-required-one = One template per parameter; a required one cannot be left unset. { $mark }
 workflow-connector-step-form-operation = Operation
 workflow-connector-step-form-operation-takes-no-parameters = This operation takes no parameters.
 workflow-connector-step-form-output-selected = Output: <selected/>, held to the schema below — a later step reads it as {"{"}steps.{ $step }.output.<field>{"}"}.
@@ -101,7 +101,6 @@ workflow-designer-panel-rail = Designer panel
 workflow-designer-panel-resize = Resize the panel
 workflow-designer-panel-runs = Runs
 workflow-designer-redo = Redo
-workflow-designer-redo-mod-shift-z = Redo (Mod+Shift+Z)
 workflow-designer-session-conflict-somebody-saved-first = Conflict — somebody saved first
 workflow-designer-session-not-saved-node-could-not-read = Not saved — the node could not read this design: { $failure }
 workflow-designer-session-saved = Saved
@@ -114,12 +113,11 @@ workflow-designer-step-has-already-run-stays-where = A step that has already run
 workflow-designer-tidy = Tidy
 workflow-designer-tidy-lay-every-step-out-again = Tidy: lay every step out again, top to bottom
 workflow-designer-undo = Undo
-workflow-designer-undo-mod-z = Undo (Mod+Z)
 workflow-for-each-step-form-items = Items
 workflow-for-each-step-form-longer-list-fails-step-before-first = A longer list fails the step before its first item. { $DEFAULT_MAX_ITERATIONS } unless you say otherwise.
 workflow-for-each-step-form-max-iterations = Max iterations
 workflow-for-each-step-form-max-iterations-2 = max iterations
-workflow-for-each-step-form-template-renders-json-array-upstream-output = A template that renders to a JSON array — an upstream output, {"{"}steps.list.output.items{"}"}. The body reads {"{"}steps.{ $step }.output.item{"}"}, .index and .count. { $TEMPLATE_HINT }
+workflow-for-each-step-form-template-renders-json-array-upstream-output = A template that renders to a JSON array — an upstream output, {"{"}steps.list.output.items{"}"}. The body reads {"{"}steps.{ $step }.output.item{"}"}, .index and .count. { $mark }
 workflow-goal-workflow-tab-adopted-run-carries-own-copy = — adopted; the run carries its own copy.
 workflow-goal-workflow-tab-being-designed = being designed
 workflow-goal-workflow-tab-cancel = Cancel
@@ -142,7 +140,10 @@ workflow-goal-workflow-tab-save-changes = Save changes
 workflow-goal-workflow-tab-saved-review-steps-then-start-run = Saved — review the steps, then start the run when you are ready.
 workflow-goal-workflow-tab-saving = Saving…
 workflow-goal-workflow-tab-drawing-dropped-run-started = The goal started a run, so the drawing was put away: a running workflow is not edited here.
-workflow-goal-workflow-tab-steps = { $steps } steps
+workflow-goal-workflow-tab-steps = { $steps ->
+    [one] { $steps } step
+   *[other] { $steps } steps
+}
 workflow-goal-workflow-tab-steps-2 = Steps
 workflow-goal-workflow-tab-untitled-workflow = Untitled workflow
 workflow-goal-workflow-tab-workflow-changed-elsewhere-drawing-kept-saving = This workflow changed elsewhere. Your drawing is kept; saving it will be refused until you take the newer one.
@@ -152,7 +153,7 @@ workflow-human-step-form-blank-asks-goal-s-own-people = Blank asks the goal's ow
 workflow-human-step-form-id = id
 workflow-human-step-form-label = label
 workflow-human-step-form-leave-empty-free-text-question-ids = Leave empty for a free-text question. Ids come back in the answer; at most one recommended.
-workflow-human-step-form-one-question-answerable-sentence = One question, answerable in a sentence. { $TEMPLATE_HINT }
+workflow-human-step-form-one-question-answerable-sentence = One question, answerable in a sentence. { $mark }
 workflow-human-step-form-option-label = option label
 workflow-human-step-form-options = Options
 workflow-human-step-form-several-may-picked = Several may be picked
@@ -196,7 +197,7 @@ workflow-judge-step-form-minimum-confidence = Minimum confidence
 workflow-judge-step-form-option-n = Option { $n }
 workflow-judge-step-form-question-sentence-decision-making-agent-reads-against = The question, in a sentence the Decision-Making Agent reads against the state above.
 workflow-judge-step-form-remove-option = Remove option
-workflow-judge-step-form-rendered-text-when-step-entered-what = Rendered as text when the step is entered — what the Decision-Making Agent judges. { $TEMPLATE_HINT }
+workflow-judge-step-form-rendered-text-when-step-entered-what = Rendered as text when the step is entered — what the Decision-Making Agent judges. { $mark }
 workflow-judge-step-form-state = State
 workflow-judge-step-form-what-choosing-branch-means = what choosing this branch means
 workflow-judge-step-form-what-each-branch-means-decision-making-agent = What each branch means, in the Decision-Making Agent's own words. A judgement chooses between at least two. Draw a flow per branch from the step's handles.
@@ -210,7 +211,7 @@ workflow-notify-step-form-goal = goal · { $goal }
 workflow-notify-step-form-goal-s-conversation = The goal's conversation
 workflow-notify-step-form-goals = Goals
 workflow-notify-step-form-mention = Mention
-workflow-notify-step-form-mentions-what-wake-agent-prose-reaches = Mentions are what wake an agent; prose reaches nobody. { $TEMPLATE_HINT }
+workflow-notify-step-form-mentions-what-wake-agent-prose-reaches = Mentions are what wake an agent; prose reaches nobody. { $mark }
 workflow-notify-step-form-message = Message
 workflow-notify-step-form-read-from-input-start = Read from an input at start
 workflow-notify-step-form-speaks = Speaks as
@@ -220,16 +221,18 @@ workflow-notify-step-form-workstream = { $project } · { $workstream }
 workflow-notify-step-form-workstreams = Workstreams
 workflow-palette-drag-onto-canvas-press-enter-add = { $explain } Drag onto the canvas, or press Enter to add.
 workflow-palette-named-drag-onto-canvas = { $label }: { $explain } Drag onto the canvas, or press Enter to add.
+workflow-palette-named-reason = { $label }: { $reason }
 workflow-palette-step-kinds = Step kinds
 workflow-problems-list-no-problems-can-run = No problems — it can run.
 workflow-problems-list-no-problems-last-design-read = No problems in the last design it read.
-workflow-problems-list-workflow = workflow
+workflow-problems-list-workflow = Workflow
 workflow-run-history-run = Run { $index }
 workflow-run-history-runs = Runs
 workflow-run-history-view = View
 workflow-run-history-withdraw = Withdraw
 workflow-run-history-withdrawn = Withdrawn.
 workflow-run-overlay-legend = Legend
+workflow-run-overlay-progress = Steps reached
 workflow-run-overlay-run = Run { $index } · { $word }
 workflow-run-overlay-run-2 = Run { $run }
 workflow-run-overlay-runs = { $runs } runs
@@ -266,7 +269,7 @@ workflow-run-workflow-dialog-run-has-started = The run has started.
 workflow-run-workflow-dialog-runs-in-workspace = It runs in the workspace, with no goal — at once, beside any other run of it.
 workflow-run-workflow-dialog-starting = Starting…
 workflow-run-workflow-dialog-statement = Statement
-workflow-runs-pane-no-runs-yet = Run… starts one in the workspace.
+workflow-runs-pane-no-runs-yet = Start one from the header. A goal's runs are on the goal's page.
 workflow-runs-pane-older-hidden = { $n ->
     [one] One older run is not shown.
    *[other] { $n } older runs are not shown.
@@ -303,7 +306,7 @@ workflow-spawn-step-form-also-from-inputs = Also from inputs
 workflow-spawn-step-form-assignee-input-run-started-carries-child = An assignee input the run was started with carries the child too.
 workflow-spawn-step-form-assignees = Assignees
 workflow-spawn-step-form-blank-hands-child-workflow-agent-parent = Blank hands the child to the Workflow Agent, in the parent goal's mode.
-workflow-spawn-step-form-child-goal-s-own-words = The child goal's own words. { $TEMPLATE_HINT }
+workflow-spawn-step-form-child-goal-s-own-words = The child goal's own words. { $mark }
 workflow-spawn-step-form-guided-workflow-agent-proposes = Guided — the Workflow Agent proposes
 workflow-spawn-step-form-off-step-done-moment-child-exists = Off: this step is done the moment the child exists.
 workflow-spawn-step-form-wait-child-s-run-finish = Wait for the child's run to finish
@@ -313,7 +316,7 @@ workflow-spawn-step-form-could-not-read-workflow = Could not read the workflow: 
 workflow-spawn-step-form-gives = What this step gives { $input }
 workflow-spawn-step-form-its-run-needs-this = its run needs this
 workflow-spawn-step-form-what-child-is-given = What the child is given
-workflow-spawn-step-form-what-child-is-given-hint = Each input the child's workflow asks for, and what this step gives it, read as the input's kind: a number where a number is asked, a project's id where a project is. { $TEMPLATE_HINT }
+workflow-spawn-step-form-what-child-is-given-hint = Each input the child's workflow asks for, and what this step gives it, read as the input's kind: a number where a number is asked, a project's id where a project is. { $mark }
 workflow-spawn-step-form-workflow = Workflow
 workflow-start-run-dialog-adopt-start = Adopt “{ $name }” and start it?
 workflow-start-run-dialog-adopt-start-2 = Adopt and start
@@ -323,9 +326,11 @@ workflow-start-run-dialog-queuing = Queuing…
 workflow-start-run-dialog-run-live-one-starts-when-finishes = A run is live: this one starts when it finishes. One run at a time; the rest wait their turn.
 workflow-start-run-dialog-run-starts-once-these-inputs = The run starts at once with these inputs.
 workflow-start-run-dialog-start = Start “{ $name }”
+workflow-start-run-dialog-queue = Queue a run of “{ $name }”
 workflow-start-run-dialog-start-run = Start run
 workflow-start-run-dialog-workflow-agent-proposed-shape-adopting-records = The Workflow Agent proposed this shape. Adopting it records your decision and starts the run with these inputs.
 workflow-step-actions-agent-step = An agent is on this step.
+workflow-step-actions-agent-step-was = An agent worked on this step.
 workflow-step-actions-answer = Your answer…
 workflow-step-actions-answer-with = { $picked ->
     [0] Answer with the ticked options
@@ -335,9 +340,13 @@ workflow-step-actions-answer-with = { $picked ->
 workflow-step-actions-answered = Answered { $o }.
 workflow-step-actions-answered-2 = Answered.
 workflow-step-actions-anything-options-miss = Anything the options miss…
-workflow-step-actions-approval-signed-decision-decide-gate-pinned = An approval is a signed decision — decide it on the gate pinned above the conversation.
+workflow-step-actions-approval-signed-decision-decide-gate-pinned = An approval is a signed decision: decide it above, under Your move.
+workflow-step-actions-decide-on-page = An approval is a signed decision: decide it on its page, under Your move, or from the Inbox.
+workflow-step-actions-answer-above = Answer it above, under Your move.
+workflow-step-actions-done-hand-title = Mark “{ $step }” done by hand?
+workflow-step-actions-done-hand-body = The step is recorded as done with no answer, and the run moves on. This is not taken back.
 workflow-step-actions-done-hand = Done by hand
-workflow-step-actions-go-gate = Go to the gate
+workflow-step-actions-go-gate = Go to Your move
 workflow-step-actions-i-m-not-sure = I'm not sure
 workflow-step-actions-marked-done = Marked done.
 workflow-step-actions-open-work-item = Open the work item
@@ -425,6 +434,7 @@ workflow-step-kinds-person-answers-does-something-hand-marks = A person answers,
 workflow-step-kinds-person-releasing = a person releasing it
 workflow-step-kinds-pins-model-harness-does-not-list = pins a model the harness does not list
 workflow-step-kinds-placeholder-root-platform-does-not-know = a placeholder root this platform does not know — to write a brace literally, double it
+workflow-step-kinds-takes-placeholders = Takes placeholders.
 workflow-step-kinds-placeholders-inputs-x-steps-id-output = Placeholders: {"{"}inputs.x{"}"}, {"{"}steps.id.output.field{"}"}, {"{"}steps.id.answer{"}"}, {"{"}goal.statement{"}"}, {"{"}goal.title{"}"}; a literal brace is doubled: {"{"}{"{"} and {"}"}{"}"}.
 workflow-step-kinds-post-into-conversation-agent-workflow-agent = Post into a conversation as an agent — the Workflow Agent unless one is named. Mentions wake the agents named.
 workflow-step-kinds-posts-into-something-not-channel-goal = posts into something that is not a channel, goal or workstream
@@ -472,7 +482,7 @@ workflow-switch-step-form-case-value = case value
 workflow-switch-step-form-cases = Cases
 workflow-switch-step-form-first-case-whose-value-text-names = The first case whose value is the text names the branch. Draw a flow per branch from the step's handles.
 workflow-switch-step-form-remove-case = Remove case
-workflow-switch-step-form-rendered-text-when-step-entered-compared = Rendered as text when the step is entered and compared to each case's value exactly. { $TEMPLATE_HINT }
+workflow-switch-step-form-rendered-text-when-step-entered-compared = Rendered as text when the step is entered and compared to each case's value exactly. { $mark }
 workflow-switch-step-form-words = On
 workflow-template-card-brings = brings { $list }
 workflow-template-card-installed = installed
@@ -501,12 +511,15 @@ workflow-wait-step-form-value-source = value source
 workflow-wait-step-form-wait = Wait for
 workflow-while-step-form-reaching-fails-step-unless-say-otherwise = Reaching it fails the step. { $DEFAULT_MAX_ITERATIONS } unless you say otherwise.
 workflow-while-step-form-tested-every-entry-holds-loop-flow = Tested on every entry. Holds → the loop flow; the body's last step flows back here. Does not → done.
-workflow-workflow-agent-pane-hint = The Workflow Agent answers here — no need to name it. Ask it to analyse, fix or finish this workflow: it reads the inputs, steps and flows, validates, and saves at the revision it read; the canvas beside you shows the change. Every conversation about this workflow is saved here and yours to come back to.
+workflow-workflow-agent-pane-hint = The Workflow Agent answers here — no need to name it. Ask it to analyse, fix or finish this workflow: it validates and saves, and the canvas shows the change.
+workflow-workflow-agent-pane-hint-frozen = A goal is running this workflow, so the designer is read-only until that run finishes. The Workflow Agent still answers here: ask it to read or explain the workflow.
 workflow-workflow-card-archived = archived
 workflow-workflow-card-delete = Delete…
-workflow-workflow-card-from-template = from { $slug }
-workflow-workflow-card-goals-workflows-use-it = Goals and workflows that use it
-workflow-workflow-card-inputs = { $inputs } inputs
+workflow-workflow-card-from-template = from { $name }
+workflow-workflow-card-inputs = { $inputs ->
+    [one] { $inputs } input
+   *[other] { $inputs } inputs
+}
 workflow-workflow-card-menu = Actions for { $w }
 workflow-workflow-card-nothing-running = Nothing was running it.
 workflow-workflow-card-open-project-ide = Open in the Project IDE
@@ -530,12 +543,28 @@ workflow-workflow-card-running-in-goals = { $n ->
 workflow-workflow-card-runs-on-goal = runs on a goal
 workflow-workflow-card-stop-every-run = Stop every run
 workflow-workflow-card-stop-every-run-workflow = Stop every run of this workflow?
-workflow-workflow-card-used = used by { $used_by }
+workflow-workflow-card-used-both = used by { $goals ->
+    [one] { $goals } goal
+   *[other] { $goals } goals
+} and { $workflows ->
+    [one] { $workflows } workflow
+   *[other] { $workflows } workflows
+}
+workflow-workflow-card-used-goals = used by { $n ->
+    [one] { $n } goal
+   *[other] { $n } goals
+}
+workflow-workflow-card-used-workflows = used by { $n ->
+    [one] { $n } workflow
+   *[other] { $n } workflows
+}
 workflow-workflow-card-yours = yours
 workflow-workflow-form-account = One of the connector's accounts.
 workflow-workflow-form-agent-id-team-id-human-64 = agent:<id>, team:<id> or human:<64 hex>.
+workflow-workflow-form-fill-first = Fill this in first.
 workflow-workflow-form-number = A number.
 workflow-workflow-form-one-options = One of the options.
+workflow-workflow-form-pick-first = Pick one first.
 workflow-workflow-form-project-id = A project id.
 workflow-workflow-form-required = Required.
 workflow-workflow-form-yes-no = Yes or no.
@@ -567,18 +596,17 @@ workflow-workflow-picker-option-problems = { $name } ({ $n } { $n ->
 workflow-workflow-picker-pick-workflow = Pick a workflow…
 workflow-workflow-picker-workflow = workflow
 workflow-workflow-verbs-run = Run…
+workflow-workflow-verbs-run-blocked-archived = It is archived. Unarchive it to run it.
+workflow-workflow-verbs-run-blocked-problems = { $n ->
+    [one] Fix its problem first.
+   *[other] Fix its { $n } problems first.
+}
 
 ## By hand — a sentence with a plural, a slot or several pieces; the generator keeps this section.
 workflow-goal-workflow-tab-run-failed-history-read-only-workflow = This run failed at { $failure }{ $flag ->
     [yes] {" "}— { $error }
    *[no] {""}
-  }. It is history and read-only: { $flag3 ->
-    [yes] the Workflow Agent repairs it and the platform starts again
-   *[no] restart it, or start a new { $flag2 ->
-    [yes] run, or wait for the Workflow Agent's repair
-   *[no] run
-  }
-  }.
+  }. It is history and read-only. { $next }
 workflow-step-actions-answered-one-option-options = Answered { $picked ->
     [one] one option
    *[other] { $picked } options
@@ -618,6 +646,7 @@ workflow-connector-step-form-operation-option = { $id } — { $name }{ $writes -
 workflow-judge-step-form-minimum-confidence-hint = How sure the pick must be to be taken. Left blank, the node's own decisions.confidence.act applies.
 workflow-problems-list-node-could-not-read-design = The node could not read this design: <detail/>
 workflow-run-overlay-live-steps = live: <steps/>
+workflow-step-record-raw = Raw output
 workflow-designer-session-not-saved = Not saved: { $failure }
 workflow-graph-branches-fixed = a { $kind } step's branches are fixed: { $branches }
 
@@ -738,7 +767,7 @@ workflow-start-form-check = { $fire_on ->
   }
 workflow-start-step-form-begins = Begins
 workflow-start-step-form-begins-hint = What begins a run here. A workflow may carry several starts; a run enters the one it began at.
-workflow-start-step-form-by-hand-hint = A person begins it — Run… in the library, a goal's start, the CLI — and gives its inputs then. A start by hand maps nothing and has no guard.
+workflow-start-step-form-by-hand-hint = A person begins it — Run… in the library, a goal's start, the CLI — and gives its inputs then. So there is nothing to map onto inputs, and no condition for it to pass.
 workflow-start-step-form-listening-inputs-hint = Placeholders: {"{"}inputs.x{"}"} — the inputs given when it was turned on; a literal brace is doubled: {"{"}{"{"} and {"}"}{"}"}.
 workflow-start-step-form-could-not-arm = This start is not heard: { $why }
 workflow-start-step-form-inputs-from-event = Inputs from the event
@@ -837,7 +866,7 @@ workflow-boundary-events-editor-at-most = At most
 workflow-boundary-events-editor-at-most-hint = How many times it fires while the step is live. { $n } unless you say otherwise.
 workflow-boundary-events-editor-speaks-hint = The agent whose message it is. Left blank, the Workflow Agent's.
 workflow-boundary-events-editor-where-hint = Where the post lands: a channel, a goal's or a workstream's conversation, or a text input read at start. Blank posts into the run's own conversation.
-workflow-boundary-events-editor-post-hint = Posted beside the live step — into the run's own conversation, as the Workflow Agent, unless the design names another. { $TEMPLATE_HINT }
+workflow-boundary-events-editor-post-hint = Posted beside the live step — into the run's own conversation, as the Workflow Agent, unless the design names another. { $mark }
 workflow-boundary-events-editor-emit-hint = The signal it raises beside the live step — dotted lowercase words.
 workflow-step-node-boundary-events = Boundary events
 workflow-step-node-boundary-diverts = { $name } — { $words }: stops the step and takes its own path
@@ -845,11 +874,11 @@ workflow-step-node-boundary-acts = { $name } — { $words }: acts beside the ste
 
 ## Catch, throw and end events, and the gateways (`forms/WaitStepForm.tsx`, `EmitStepForm.tsx`, `EndStepForm.tsx`, `DecideStepForm.tsx`, `ParallelStepForm.tsx`).
 workflow-wait-step-form-until = Until
-workflow-wait-step-form-moment-hint = A moment: Unix seconds or an RFC 3339 timestamp — a deadline an input or an upstream step names. { $TEMPLATE_HINT }
+workflow-wait-step-form-moment-hint = A moment: Unix seconds or an RFC 3339 timestamp — a deadline an input or an upstream step names. { $mark }
 workflow-wait-step-form-heard-is-output = What it heard is the step's output: {"{"}steps.{ $step }.output{"}"}.
-workflow-emit-step-form-signal-hint = Its name, dotted lowercase words — report.ready. Heard by the starts, the waits and the boundary events that name it. { $TEMPLATE_HINT }
+workflow-emit-step-form-signal-hint = Its name, dotted lowercase words — report.ready. Heard by the starts, the waits and the boundary events that name it. { $mark }
 workflow-emit-step-form-payload = Payload
-workflow-emit-step-form-payload-hint = What the signal carries, by dotted path — what a start maps onto its inputs and a filter matches. { $TEMPLATE_HINT }
+workflow-emit-step-form-payload-hint = What the signal carries, by dotted path — what a start maps onto its inputs and a filter matches. { $mark }
 workflow-emit-step-form-heard-by = Raised once, and never a failure because nobody listens. Its output names the signal: {"{"}steps.{ $step }.output.signal{"}"}.
 workflow-end-step-form-ends = Ends
 workflow-end-step-form-path-hint = This path ends here; the run is done once every path has.
@@ -901,9 +930,9 @@ workflow-turn-on-dialog-needs = What its events do not supply — every run it s
 workflow-turn-on-dialog-no-needs = Its events supply everything a run needs: nothing to fill.
 workflow-turn-on-dialog-budget = Each run may spend
 workflow-turn-on-dialog-budget-hint = A ceiling for every run it starts. Left blank, the workspace's default applies — Settings › Automation › Budgets.
-workflow-turn-on-dialog-dollars = dollars
-workflow-turn-on-dialog-tokens = tokens
-workflow-turn-on-dialog-minutes = minutes
+workflow-turn-on-dialog-dollars = Dollars
+workflow-turn-on-dialog-tokens = Tokens
+workflow-turn-on-dialog-minutes = Minutes
 workflow-turn-on-dialog-turn-on = Turn on
 workflow-turn-on-dialog-turning-on = Turning on…
 workflow-turn-on-dialog-done = Done
@@ -1008,6 +1037,10 @@ workflow-then-field-nowhere-yet = Nowhere yet
 workflow-then-field-next-steps = Next steps
 workflow-inspector-flow-and-failure = Flow and failure
 workflow-designer-canvas = Workflow canvas
+workflow-designer-flow-aria = Flow from { $from } to { $to }
+workflow-designer-flow-aria-branch = Flow from { $from } to { $to }: { $branch }
+workflow-designer-step-aria = { $name }, { $kind }
+workflow-designer-step-aria-run = { $name }, { $kind }, { $state }
 
 ## A goal's drawing: saving and discarding it (`GoalWorkflowTab.tsx`).
 workflow-goal-workflow-tab-checking-steps = Checking the steps…
@@ -1019,7 +1052,7 @@ workflow-goal-workflow-tab-discard-body = The steps go back to the saved workflo
 workflow-stop-run-dialog-title = Stop this run?
 workflow-stop-run-dialog-body = The run is cancelled, its sessions end and are waited for, and the goals it spawned are stopped with it. Restart begins a new run with the same inputs.
 workflow-stop-run-dialog-confirm = Stop the run
-workflow-runs-pane-no-runs-title = No runs yet
+workflow-runs-pane-no-runs-title = No runs in the workspace yet
 
 ## A template being installed or opened (`TemplateCard.tsx`).
 workflow-template-card-opening = Opening…
@@ -1049,6 +1082,7 @@ workflow-inspector-remove-flow = Remove flow
 workflow-inspector-remove-hint = Undo brings it back.
 workflow-inspector-back = Workflow
 workflow-inspector-read-only-closed = This goal is closed. Its workflow stays as it was.
+workflow-inspector-read-only-run-copy = The copy this run started with. It is read-only.
 workflow-inspector-read-only-run-live = A run is going. The steps are read-only until it finishes.
 workflow-inspector-read-only-running-in = Running in { $n } { $n ->
     [one] goal. Read-only until that run finishes.

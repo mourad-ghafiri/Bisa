@@ -184,6 +184,20 @@ export function readBudget(draft) {
   return { budget, errors };
 }
 
+/** The ceiling's fields, in the order the dialog draws them. */
+const BUDGET_FIELDS = ["dollars", "tokens", "minutes"];
+
+/**
+ * The first ceiling a refusal names, in the order the fields are drawn —
+ * the one that takes the focus when the inputs above it stand. `null` when
+ * every ceiling reads.
+ * @param {Partial<Record<"dollars" | "tokens" | "minutes", string>> | null | undefined} errors
+ * @returns {"dollars" | "tokens" | "minutes" | null}
+ */
+export function firstBudgetRefused(errors) {
+  return BUDGET_FIELDS.find((field) => errors?.[field]) ?? null;
+}
+
 /** What listening again sends: the inputs and the budget the host listened with before. */
 export function againBody(listening) {
   return turnOnBody(listening?.inputs ?? {}, listening?.budget ?? null);

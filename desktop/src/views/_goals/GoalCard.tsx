@@ -27,7 +27,7 @@ import { progressCount } from "../_goal/progressModel.mjs";
 import { RunVerbDialogs, type RunVerb } from "../_goal/RunVerbDialogs";
 import { CurrentStepPill } from "./CurrentStepPill";
 import { GoalActPopover } from "./GoalActPopover";
-import { assigneeSummary, assigneeTitle, cardMenu, compactChips, listeningChip, needsYouCount, projectNames, projectsOf, queuedChip, rowVerbs, secondLine, statusTone, statusWord, workflowWord, designingRow } from "./goalCardModel.mjs";
+import { actsInline, pressOpens, assigneeSummary, assigneeTitle, cardMenu, compactChips, listeningChip, needsYouCount, projectNames, projectsOf, queuedChip, rowVerbs, secondLine, statusTone, statusWord, workflowWord, designingRow } from "./goalCardModel.mjs";
 import { HolderBadge } from "./HolderBadge";
 import { RetireDialog } from "../_work/RetireDialog";
 import { retiredWords } from "../_work/retireModel.mjs";
@@ -88,9 +88,9 @@ export function GoalCard({
   const label = headerWords(row).title;
   const second = secondLine(row);
   const StatusIcon = GOAL_STATUS_ICON[row.status] ?? ICON.goal;
-  const tone = statusTone(row.status);
+  const tone = statusTone(row.status, row.holder);
   const folded = compactChips(row.strip.steps, row.strip.current);
-  const progress = progressCount(row.strip);
+  const progress = progressCount(row.strip, row.status === "closed");
   const workflow = workflowWord(row.strip);
   const attached = projectsOf(row.id, projects);
   const owed = needsYouCount(row.id, inbox);
@@ -100,17 +100,25 @@ export function GoalCard({
   const ModeIcon = ICON[MODE_ICON[mode]];
 
   return (
-    <div className="anim flex min-w-0 flex-col gap-1 rounded-card px-3 py-2 hover:bg-surface-2">
+    // The row washes under the pointer, so a plain press on its own ground opens the goal (`pressOpens`); the name stays the link a keyboard and a reader find.
+    <div
+      className="anim flex min-w-0 cursor-pointer flex-col gap-1 rounded-card px-3 py-2 hover:bg-surface-2"
+      onClick={(e) => {
+        const target = e.target as HTMLElement;
+        if (pressOpens({ within: e.currentTarget.contains(target), onControl: !!target.closest("a, button, input, textarea, select, [role='dialog'], [role='menu']"), selecting: !(window.getSelection()?.isCollapsed ?? true), button: e.button, modified: e.metaKey || e.ctrlKey || e.shiftKey || e.altKey })) navigate({ name: "goal", id: row.id });
+      }}
+    >
       <div className="flex min-w-0 items-center gap-2">
         <Tooltip label={statusWord(row.status)}>
           <span className="inline-flex">
             <StatusIcon size={14} aria-hidden className="shrink-0" style={{ color: `var(--color-${tone})` }} />
           </span>
         </Tooltip>
-        <a href={href({ name: "goal", id: row.id })} className="min-w-0 flex-1 truncate text-sm font-medium text-text" title={row.statement}>
+        <a href={href({ name: "goal", id: row.id })} className="min-w-0 truncate text-sm font-medium text-text" title={row.statement}>
           {label}
         </a>
-        <HolderBadge holder={row.holder} strip={row.strip} />
+        {/* Whose move it is, beside the name it is said of — the row's meta keeps the far edge. */}
+        <HolderBadge holder={row.holder} strip={row.strip} closed={row.status === "closed"} mode={row.mode} />
         {row.run_unreadable && (
           <Tooltip label={t("goals-goal-card-goal-names-run-node-cannot-read")}>
             <span className="inline-flex">
@@ -131,6 +139,7 @@ export function GoalCard({
             <Chip tone={listening.tone} icon={ICON.signal}>{listening.words}</Chip>
           </span>
         )}
+        <span className="min-w-0 flex-1" />
         {/* The mode is meta, not a state to act on: plain words with their
             glyph, so the line keeps its chips for what matters. */}
         {designing ? (
@@ -202,11 +211,16 @@ export function GoalCard({
         )}
         {/* A card is a row of the list, never the screen's one primary: the
             summons is already the holder badge and the count beside it. */}
-        {row.holder === "you" && (
+        {/* *Act* where the row is answered in place — a question, a hold to release; elsewhere the move is the goal page's, and the row offers that door rather than a popover that says so. */}
+        {row.holder === "you" && (actsInline(row) ? (
           <GoalActPopover goal={row.id} open={acting} onClose={() => setActing(false)} onChanged={onChanged}>
             <Button size="sm" variant="default" onClick={() => setActing(true)} aria-label={t("goals-goal-card-act-2", { label })}>{t("goals-goal-card-act")}</Button>
           </GoalActPopover>
-        )}
+        ) : (
+          <Button asChild size="sm" variant="default">
+            <a href={href({ name: "goal", id: row.id })} aria-label={t("goals-goal-card-open-named", { label })}>{t("goals-goal-card-open")}</a>
+          </Button>
+        ))}
         <MoreMenu vertical label={t("goals-goal-card-menu", { label })} items={menu} />
       </div>
       {verb && view && (

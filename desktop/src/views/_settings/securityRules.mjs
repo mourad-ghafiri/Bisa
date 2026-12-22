@@ -52,6 +52,16 @@ export const KEYS = {
 };
 
 /**
+ * Each feature's master switch — drawn first in its panel, above what it
+ * governs; the rest of the feature's scalars follow the panel's own lists.
+ */
+export const MASTER = {
+  redactor: [KEYS.redactor.enabled],
+  guard: [KEYS.guard.enabled],
+  classifier: [KEYS.classifier.enabled],
+};
+
+/**
  * The scalar keys each panel's generated section shows. The classifier's
  * agent is not among them: the panel above offers a picker over the enabled
  * agents rather than a box to type an id into. The two host lists are the
@@ -260,6 +270,36 @@ export function toggleBuiltin(off, id, enabled) {
   return [...set];
 }
 
+/**
+ * What a list of built-in rules says of itself above its switches: how many
+ * there are and how many are switched off — at either scope, since the two
+ * lists are a union. Said when none is off too, so a switch that goes off
+ * changes a line that was already there.
+ * @param {readonly {enabled?: boolean}[]} rules the rules as the node resolved them
+ * @returns {{ off: number, text: string }}
+ */
+export function builtinsLine(rules) {
+  const off = rules.filter((r) => r.enabled === false).length;
+  return { off, text: tr("settings-security-rules-builtins-line", { total: rules.length, off }) };
+}
+
+/**
+ * The word an off built-in keeps on its row — where it is off — so the
+ * exceptions can be found again; nothing for a rule that is on. A rule off
+ * by the list being edited is off there; off and not in that list, it is
+ * the other scope's.
+ * @param {{id: string, enabled?: boolean}} rule
+ * @param {readonly string[]} offHere the ids switched off in the scope being edited
+ * @param {string} scope the scope being edited — one of `RULE_SCOPES`: the workspace's, else the machine's
+ * @returns {string | null}
+ */
+export function builtinOffWord(rule, offHere, scope) {
+  if (rule.enabled !== false) return null;
+  const here = offHere.includes(rule.id);
+  const workspace = here ? scope === "workspace" : scope !== "workspace";
+  return workspace ? tr("settings-security-rules-off-for-workspace") : tr("settings-security-rules-off-on-machine");
+}
+
 /** The verdict's words for a chip. */
 export function verdictWords(verdict) {
   switch (verdict) {
@@ -342,15 +382,39 @@ export function appliesWords(rule) {
 }
 
 /**
- * A guard rule's one line: what it does, where it applies when it is scoped,
- * then what it looks at — the pattern last, since a long one is what the row
- * truncates, and the scope must stay in view.
- * @param {{ action: string, matcher: object, applies_to?: string | null }} rule
+ * A rule's verdict as a row's chip says it: one short word an action, where
+ * `actionWords` is the phrase the editor's menu explains it with. The row
+ * once ran the phrase and the pattern together in one line cut to fit, so
+ * *refused* and *asks you* were the first words lost. An action the model
+ * does not know wears no chip.
+ * @param {string | null | undefined} action
+ * @returns {{key: "allow" | "deny" | "ask" | "classify", word: string} | null}
  */
-export function ruleWords(rule) {
+export function verdictOf(action) {
+  switch (action) {
+    case "allow":
+      return { key: "allow", word: tr("settings-security-rules-verdict-allow") };
+    case "deny":
+      return { key: "deny", word: tr("settings-security-rules-verdict-deny") };
+    case "ask":
+      return { key: "ask", word: tr("settings-security-rules-verdict-ask") };
+    case "classify":
+      return { key: "classify", word: tr("settings-security-rules-verdict-classify") };
+    default:
+      return null;
+  }
+}
+
+/**
+ * A guard rule's detail line: where it applies when it is scoped, then what
+ * it looks at. The verdict is the row's chip (`verdictOf`), never a prefix
+ * of the pattern.
+ * @param {{ matcher: object, applies_to?: string | null }} rule
+ */
+export function ruleDetail(rule) {
   const where = appliesWords(rule);
   const matcher = matcherWords(rule.matcher);
-  return where ? `${actionWords(rule.action)} · ${where} · ${matcher}` : `${actionWords(rule.action)} · ${matcher}`;
+  return where ? `${where} · ${matcher}` : matcher;
 }
 
 /** One phrase for how a redaction rule recognises a secret. */
@@ -380,11 +444,11 @@ export function harnessGuardWords(h) {
  * @param {{ classifier: { enabled: boolean, agent: string, deadline_secs: number }, classifier_ready: boolean, classifier_note?: string | null } | null | undefined} status
  */
 export function readinessLine(status) {
-  if (!status) return { tone: "quiet", text: tr("settings-security-rules-reading-policy") };
+  if (!status) return { tone: "quiet", word: null, text: tr("settings-security-rules-reading-policy") };
   const c = status.classifier;
-  if (!c.enabled) return { tone: "quiet", text: tr("settings-security-rules-off-classify-rule-asks-instead") };
-  if (status.classifier_ready) return { tone: "ok", text: tr("settings-security-rules-answers-within-s-ready", { agent: c.agent, deadline_secs: c.deadline_secs }) };
-  return { tone: "warn", text: tr("settings-security-rules-classify-rule-asks-instead", { agent: c.agent, classifier_note: status.classifier_note ?? tr("settings-security-rules-ready") }) };
+  if (!c.enabled) return { tone: "quiet", word: tr("settings-ready-word-off"), text: tr("settings-security-rules-off-classify-rule-asks-instead") };
+  if (status.classifier_ready) return { tone: "ok", word: tr("settings-ready-word-ready"), text: tr("settings-security-rules-answers-within-s-ready", { agent: c.agent, deadline_secs: c.deadline_secs }) };
+  return { tone: "warn", word: tr("settings-ready-word-not-ready"), text: tr("settings-security-rules-classify-rule-asks-instead", { agent: c.agent, classifier_note: status.classifier_note ?? tr("settings-security-rules-ready") }) };
 }
 
 /**

@@ -55,20 +55,51 @@ is never unknown for the life of the window. A read that failed keeps the last a
 (`afterRead`).
 Three modes (`gateMode`): **nothing** while ready — or while unknown, since a node not yet answered
 must never block the app; a **banner** over Settings, Agents and an agent's page — *Setup incomplete
-— 3 of 5 ready · Check again · Back to setup* — because that is where things are fixed by hand; the
-**modal** everywhere else: an `alertdialog` on the kit's overlay and panel, with no close and Escape
-held (`onEscapeKeyDown` prevented), titled *Before you start*, a progress chip, and one card per check
-— its glyph, title, state chip (*ready* · *not installed* · *not set up*) and detail; for a check that
-is not ready, this platform's official lines each with **Copy** (`platformOf(navigator)` picks
-`mac_os` · `linux` · `windows`), the *verify* and *sign in* sentences, **Open official docs**
-(`openExternal`, never a link), the **fixes** as primary buttons (`api.setSettings("workspace", set)`
-or `api.patchAgent(id, {harness, models})`, then a re-check — `offeredFixes`: a fix that names no
-agent, no harness, no plan or no setting is no call and no button, and nothing is made up for what
-the node did not say) and the **door** (*Open Settings › Capabilities › Harnesses*, *Open Settings ›
-Decision Settings › Decision Making*, *Open Agents* — a Settings door says the rail's own path for
-the panel it opens, `settingsLink.settingsPath`), which navigates and so turns the modal into
-the banner. Settings › Capabilities › Harnesses shows the same lines and page for a missing compiled-in harness
-(`HarnessRow.install`).
+3 of 5 ready. Finish here, or go back to setup. · Check again · Back to setup* — because that is
+where things are fixed by hand; the **modal** everywhere else.
+
+The banner is a row of the frame, under the top bar (`App.tsx` mounts the gate there): the frame
+fills the window and the body clips, so a box mounted after the frame is laid out below the window's
+edge. It wears the kit's warn roles — the wash, the plain edge, `text` ink — and *Back to setup*
+lands where the gate shows as the modal again: the home, or the Inbox when the home is itself a
+screen the banner covers (`setupHome`).
+
+The modal is an `alertdialog` on the kit's overlay and panel, with no close and Escape held
+(`onEscapeKeyDown` prevented), titled *Before you start* with a progress chip. It takes the keyboard
+when it opens (`onOpenAutoFocus` → the foot's *Check again*, or the panel itself while a check is in
+flight): an alert dialog hands its first focus to its Cancel, the gate has none, and left alone Tab
+walked the page behind it. What the gate is — three sentences, the agents named in the order of
+their checks — scrolls with the checks, so it never takes the room they need in a short window.
+
+Each check is drawn as the model says (`gateRows`), in the node's order, which is the order things
+are done in:
+
+- a **card** for a check that can be acted on — its glyph, title, state chip (*not installed* ·
+  *not set up*) and detail, a word the node marked with backticks drawn as code (`codeSpans`); this
+  platform's official lines each with **Copy** (`platformOf(navigator)` picks `mac_os` · `linux` ·
+  `windows`), the *verify* and *sign in* sentences and **Open official docs** (`openExternal`, never
+  a link) — one component, `shell/InstallHint.tsx`; the **fixes** (`api.setSettings("workspace",
+  set)` or `api.patchAgent(id, {harness, models})`, then a re-check — `offeredFixes`: a fix that
+  names no agent, no harness, no plan or no setting is no call and no button, and nothing is made up
+  for what the node did not say) and the **door** (*Open Settings › Capabilities › Harnesses*, *Open
+  Settings › Decision Settings › Decision Making*, *Open Agents* — a Settings door says the rail's
+  own path for the panel it opens, `settingsLink.settingsPath`), which navigates and so turns the
+  modal into the banner;
+- one **line** for a check that is *ready* — glyph, title, chip and what it found;
+- one **line** for an agent's check that waits on a harness nobody has installed yet — chip *after a
+  harness*, no advice and no door. With no harness the node answers each of the three agents' checks
+  with advice that cannot be followed until one is installed; drawn as three more cards, one missing
+  install read as four jobs. A fix the node vouches for is never folded away: a check that offers one
+  is a card.
+
+One primary (`gatePrimary`): the first card's first fix — the next thing to do — or the foot's
+**Check again** when that card offers none, because what it misses is installed outside the app and
+reading again is the next thing to press. The foot also says when the gate reads again, in the
+cadence's own number, and that Settings and Agents stay open (`rereadWords`).
+
+Settings › Capabilities › Harnesses draws the same `InstallHint` for a missing compiled-in harness
+(`HarnessRow.install`) — lines, the check, the sign-in and the page — and does not dim the card: its
+install lines are the thing to read there.
 
 ## `bisa doctor`
 

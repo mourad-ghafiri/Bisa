@@ -146,7 +146,20 @@ export declare const SAVE_DEFAULT_MS: number;
 
 /** A stored or typed autosave delay, made safe to hand to `setTimeout`. */
 export declare function clampSaveDelay(raw: unknown): number;
-export declare function noteStatusWords(s: { gone?: string | null; conflict?: string | null; error?: string | null; saving?: boolean; dirty?: boolean }): string;
+/** What an editor knows of its save: a sentence held — gone, conflict, error — is a state that is on. */
+export interface NoteSaveFacts {
+  gone?: string | null;
+  conflict?: string | null;
+  error?: string | null;
+  saving?: boolean;
+  dirty?: boolean;
+}
+export declare function noteStatusWords(s: NoteSaveFacts): string;
+export declare function noteStatusTone(s: NoteSaveFacts): "danger" | "dim";
+export declare function noteSaveHeldWords(s: NoteSaveFacts): string | null;
+export declare function keptOnTake(mine: string, theirs: string): string | null;
+export declare function restorableWords(why: "rewrite" | "taken"): string;
+export declare function openingView(preferred: NoteView, fresh: boolean): NoteView;
 /** What a refusal of a note's read or write means, by its status: a lost save, a note that is gone, or a failure. */
 export declare function noteRefusal(status: number | null | undefined, code?: string | null): "conflict" | "gone" | "unreadable" | "failed";
 export declare function noteUnreadableWords(): string;

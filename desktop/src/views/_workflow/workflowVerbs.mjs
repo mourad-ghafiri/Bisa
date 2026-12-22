@@ -47,6 +47,20 @@ export function workflowVerbs(row) {
   };
 }
 
+/**
+ * Why *Run…* is not offered, in words a disabled door can say — the first
+ * that holds, in the order the verb is refused: archived, the design's
+ * problems, a step that reads the goal it serves. `null` while it is offered.
+ */
+export function runBlocked(row) {
+  if (!row) return null;
+  if (row.workflow?.archived) return t("workflow-workflow-verbs-run-blocked-archived");
+  const problems = (row.problems ?? []).length;
+  if (problems > 0) return t("workflow-workflow-verbs-run-blocked-problems", { n: problems });
+  if ((row.workspace_problems ?? []).length > 0) return t("workflow-runs-pane-runs-on-goal-only");
+  return null;
+}
+
 /** What stopping every run does, for the confirm. */
 export function stopEveryWords(live) {
   return t("workflow-workflow-verbs-stop-every-run-words", { n: live });

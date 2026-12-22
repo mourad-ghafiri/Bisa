@@ -18,6 +18,7 @@ import {
   columnForState,
   columnShown,
   countWords,
+  firstHeld,
   daysUntil,
   dueTone,
   headerCounts,
@@ -97,13 +98,16 @@ test("rows land in their columns, placed by rank first then oldest first, filter
   assert.deepEqual(out.columns.archived, [], "archived hidden by default");
   assert.equal(out.total, 6);
   assert.equal(out.hidden, 1);
+  assert.equal(out.away, 1, "of what is hidden, the one that sits in Archived while its column is off");
   assert.equal(boardRows({ refs, statuses, archived: true }).columns.archived.length, 1);
+  assert.equal(boardRows({ refs, statuses, archived: true }).away, 0, "nothing is away once the column shows");
   assert.equal(out.columns.backlog[0].branch, "feature/b-live", "the live branch when the status knows it");
   assert.equal(out.columns.todo[0].title, "Cart total");
   assert.equal(out.columns.todo[1].title, "feature/a");
   const byProject = boardRows({ refs, statuses, projects: new Set(["p2"]) });
   assert.deepEqual(byProject.columns.doing.map((r) => r.id), ["f"]);
   assert.equal(byProject.hidden, 5);
+  assert.equal(byProject.away, 0, "the archived card is another project's: the scope hid it, not the switch");
   const byGroup = boardRows({ refs, statuses, projects: new Set(["p1", "p2"]) });
   assert.equal(byGroup.hidden, 1, "a group is its projects' cards — the Archived one still folded away");
   assert.equal(boardRows({ refs, statuses, projects: new Set() }).hidden, 6, "a selection with no project shows nothing");
@@ -153,6 +157,9 @@ test("the bar counts what the scope and the filters leave, in the catalog's numb
   assert.equal(countWords(3, 12), "3 of 12 workstreams");
   assert.equal(countWords(1, 1), "1 of 1 workstream");
   assert.equal(countWords(0, 0), "0 of 0 workstreams");
+  // Where the rest are, when the Archived column holds some of them.
+  assert.equal(countWords(2, 4, 2), "2 of 4 workstreams · 2 archived");
+  assert.equal(countWords(2, 4, 0), "2 of 4 workstreams");
 });
 
 test("a close says what it does here, then what ends with it — and nothing more when nothing stands there", () => {
@@ -300,3 +307,10 @@ test("a thousand cards land in their columns in order, quickly, and a card set d
   assert.strictEqual(optimisticMove(columns, columns.todo[last].workstream.id, "todo", 9999), columns, "past the end is the end, where it already is");
 });
 
+test("the first column that holds a card is the one a board opens on", () => {
+  const columns = { backlog: [], todo: [], doing: [{ id: "a" }], done: [{ id: "b" }], archived: [] };
+  assert.equal(firstHeld(columns, ["backlog", "todo", "doing", "done"]), "doing");
+  assert.equal(firstHeld({ ...columns, backlog: [{ id: "z" }] }, ["backlog", "todo", "doing", "done"]), "backlog");
+  assert.equal(firstHeld({ backlog: [], todo: [], doing: [], done: [], archived: [{ id: "x" }] }, ["backlog", "todo", "doing", "done"]), null, "a column that is not shown is not a place to open on");
+  assert.equal(firstHeld({}, ["backlog"]), null);
+});

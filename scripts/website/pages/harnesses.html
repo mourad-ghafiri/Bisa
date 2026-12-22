@@ -2,77 +2,136 @@
 <section class="page-head">
   <div class="wrap">
     <h1>Your harnesses, in one IDE</h1>
-    <p class="lede">A harness is a coding agent you run from a terminal. Bisa ships none, and no model client: it drives the harnesses on your machine — signed in as you, on your plans — gives each the platform's tools, and says honestly what it can and cannot do with each one. It installs nothing and signs in to nothing for you: where a harness is missing, it shows the official line to copy.</p>
+    <p class="lede">A harness is a coding agent you run from a terminal. Bisa ships none, and no model client: it drives the ones on your machine, signed in as you, and says here what it does with each.</p>
+    <p class="fine">It installs nothing and signs in to nothing for you: where a harness is missing, it shows the official line to copy.</p>
   </div>
 </section>
 
 <div class="wrap">
-  <div class="table-wrap">
+  <dl class="terms">
+    <div><dt>Judged</dt><dd>The harness asks before a tool runs, and the Tool &amp; Commands Guard answers: allow, refuse, or ask you.</dd></div>
+    <div><dt>Observed</dt><dd>The harness runs under its own sandbox and approval prompt. What it did is reported and redacted; the guard cannot refuse it.</dd></div>
+    <div><dt>Not seen</dt><dd>A plain terminal: the harness takes no hook for one launch, so nothing is reported and nothing is judged.</dd></div>
+    <div><dt>Conversations only</dt><dd>The harness takes no MCP server, so a workflow's agent step is placed on a harness that does.</dd></div>
+  </dl>
+  <div class="table-wrap" role="region" aria-labelledby="cap-harnesses" tabindex="0">
     <table class="reach">
-      <caption>What Bisa does with each harness</caption>
+      <caption id="cap-harnesses">What Bisa does with each harness</caption>
       <thead>
-        <tr><th scope="col">Harness</th><th scope="col">Workflow steps and conversations</th><th scope="col">In a terminal tab</th><th scope="col">The guard</th><th scope="col">Account usage</th></tr>
+        <tr><th scope="col">Harness</th><th scope="col">The guard</th><th scope="col">Workflow steps and conversations</th><th scope="col">In a terminal tab</th><th scope="col">What your account has left</th></tr>
       </thead>
       <tbody>
-        <tr><th scope="row">{{harness:claude_code}}</th><td>driven, with the platform's tools</td><td>reports its state, resumed with <code>--continue</code></td><td>judged before it runs</td><td>yes</td></tr>
-        <tr><th scope="row">{{harness:codex}}</th><td>driven, with the platform's tools</td><td>reports its state, resumed with <code>resume --last</code></td><td>observed</td><td>yes</td></tr>
-        <tr><th scope="row">{{harness:opencode}}</th><td>driven, with the platform's tools — OpenCode 2 over ACP, OpenCode 1 in run mode</td><td>OpenCode 1: read from its own event stream; OpenCode 2: a plain terminal; both resumed with <code>--continue</code></td><td>observed</td><td>with a Claude sign-in</td></tr>
-        <tr><th scope="row">{{harness:copilot}}</th><td>driven over ACP, with the platform's tools</td><td>reports its state, resumed with <code>--continue</code></td><td>judged before it runs</td><td>not offered by the harness</td></tr>
-        <tr><th scope="row">{{harness:grok}}</th><td>driven over ACP, with the platform's tools</td><td>a plain terminal, resumed with <code>--continue</code></td><td>judged when Bisa drives it; not seen in a terminal</td><td>not offered by the harness</td></tr>
-        <tr><th scope="row">{{harness:muse_code}}</th><td>driven over the Muse Session Protocol, with the platform's tools</td><td>a plain terminal, resumed with <code>resume --last</code></td><td>judged when Bisa drives it; not seen in a terminal</td><td>the window and the week its host reports</td></tr>
-        <tr><th scope="row">{{harness:gemini}}</th><td>driven over ACP, with the platform's tools</td><td>a plain terminal, resumed with <code>--resume latest</code></td><td>judged when Bisa drives it; not seen in a terminal</td><td>not offered by the harness</td></tr>
-        <tr><th scope="row">{{harness:pi_rpc}}</th><td>driven, in conversation</td><td>reports its state, resumed with <code>--continue</code></td><td>observed</td><td>not offered by the harness</td></tr>
-        <tr><th scope="row">{{harness:omp}}</th><td>driven, in conversation</td><td>reports its state, resumed with <code>--continue</code></td><td>observed</td><td>yes</td></tr>
-        <tr><th scope="row">Any ACP agent</th><td>driven, with the platform's tools</td><td>—</td><td>judged before it runs</td><td>—</td></tr>
-        <tr><th scope="row">An A2A agent</th><td>a remote agent, driven</td><td>—</td><td>observed</td><td>—</td></tr>
-        <tr><th scope="row">Your own JSON harness</th><td>driven, in conversation</td><td>its own resume, when you give one</td><td>observed</td><td>—</td></tr>
-        <tr><th scope="row">{{preset:goose}} · {{preset:cursor-agent}}</th><td>over ACP, as any ACP agent</td><td>detected and opened, resumed with their own flag</td><td>judged over ACP</td><td>—</td></tr>
+        <tr><th scope="row"><a href="#claude-code">{{harness:claude_code}}</a></th><td><strong>Judged</strong> before it runs</td><td>driven, with the platform's tools</td><td>reports its state</td><td>shown in the app</td></tr>
+        <tr><th scope="row"><a href="#codex">{{harness:codex}}</a></th><td><strong>Observed</strong></td><td>driven, with the platform's tools</td><td>reports its state</td><td>shown in the app</td></tr>
+        <tr><th scope="row"><a href="#opencode">{{harness:opencode}}</a></th><td><strong>Observed</strong></td><td>driven, with the platform's tools: OpenCode 2 over ACP, OpenCode 1 in run mode</td><td>OpenCode 1: read from its own event stream; OpenCode 2: a plain terminal</td><td>shown with a Claude sign-in</td></tr>
+        <tr><th scope="row"><a href="#copilot">{{harness:copilot}}</a></th><td><strong>Judged</strong> before it runs</td><td>driven over ACP, with the platform's tools</td><td>reports its state</td><td>not offered by the harness</td></tr>
+        <tr><th scope="row"><a href="#grok">{{harness:grok}}</a></th><td><strong>Judged</strong> when Bisa drives it; <strong>not seen</strong> in a terminal</td><td>driven over ACP, with the platform's tools</td><td>a plain terminal</td><td>not offered by the harness</td></tr>
+        <tr><th scope="row"><a href="#gemini">{{harness:gemini}}</a></th><td><strong>Judged</strong> when Bisa drives it; <strong>not seen</strong> in a terminal</td><td>driven over ACP, with the platform's tools</td><td>a plain terminal</td><td>not offered by the harness</td></tr>
+        <tr><th scope="row"><a href="#muse-code">{{harness:muse_code}}</a></th><td><strong>Judged</strong> when Bisa drives it; <strong>not seen</strong> in a terminal</td><td>driven over the Muse Session Protocol, with the platform's tools</td><td>a plain terminal</td><td>the window and the week its host reports</td></tr>
+        <tr><th scope="row"><a href="#pi">{{harness:pi_rpc}}</a></th><td><strong>Observed</strong></td><td>conversations only: a workflow's agent step goes to a harness that takes the platform's tools</td><td>reports its state</td><td>not offered by the harness</td></tr>
+        <tr><th scope="row"><a href="#pi">{{harness:omp}}</a></th><td><strong>Observed</strong></td><td>conversations only: a workflow's agent step goes to a harness that takes the platform's tools</td><td>reports its state</td><td>shown in the app</td></tr>
+        <tr><th scope="row"><a href="#acp">Any ACP agent</a></th><td><strong>Judged</strong> before it runs</td><td>driven, with the platform's tools</td><td>not detected</td><td>not shown</td></tr>
+        <tr><th scope="row"><a href="#acp">{{preset:goose}} · {{preset:cursor-agent}}</a></th><td><strong>Judged</strong> before it runs</td><td>over ACP, as any ACP agent</td><td>detected and opened</td><td>not shown</td></tr>
+        <tr><th scope="row"><a href="#a2a">An A2A agent</a></th><td><strong>Observed</strong></td><td>a remote agent, driven</td><td>no terminal: the agent is remote</td><td>not shown</td></tr>
+        <tr><th scope="row"><a href="#a2a">Your own JSON harness</a></th><td><strong>Observed</strong></td><td>conversations only: a workflow's agent step goes to a harness that takes the platform's tools</td><td>its own resume, when you give one</td><td>not shown</td></tr>
       </tbody>
     </table>
   </div>
-  <p class="fine"><em>Judged before it runs</em>: the harness asks before a tool runs, and the Tool &amp; Commands Guard answers. <em>Observed</em>: the harness runs under its own sandbox and approval prompt; what it did is reported and redacted, but not vetoed. <em>In conversation</em>: the harness takes no MCP server, so a workflow's <code>agent</code> step is placed on a harness that does.</p>
 </div>
 
 <div class="wrap prose">
+  <p class="fine">ACP is the Agent Client Protocol; MCP, the Model Context Protocol, is how a harness is handed the platform's tools. The same reach, by what the guard can do: <a href="/security/#reach">the guard's table on Security</a>.</p>
   <section id="claude-code" aria-labelledby="h-claude">
     <h2 id="h-claude">{{harness:claude_code}}</h2>
-    <p>The deepest integration. A workflow step or a conversation runs a {{harness:claude_code}} session with the platform's MCP server; every read, write and command comes back to the guard before it runs, and a secret's placeholder is restored only at that moment. In a terminal tab its hooks report each turn, tool and question to the roster, and the guard answers its <code>PreToolUse</code>. Skills arrive where it reads them; the effort is its own <code>--effort</code>; the footer shows what its account has left.</p>
+    <p>The deepest integration.</p>
+    <ul class="ticks">
+      <li><strong>Driven:</strong> a workflow step or a conversation runs a {{harness:claude_code}} session with the platform's tools, handed over as a Model Context Protocol (MCP) server. Skills arrive where it reads them; the effort is its own <code>--effort</code>.</li>
+      <li><strong>In a terminal tab:</strong> its hooks report each turn, tool and question to <em>Agents › Running</em>, the app's list of what is at work. Resumed with <code>--continue</code>.</li>
+      <li><strong>The guard:</strong> judged. Every read, write and command comes back to the guard before it runs, and a secret's placeholder is restored only at that moment; in a terminal the guard answers its <code>PreToolUse</code> hook.</li>
+      <li><strong>What your account has left:</strong> shown in the app's footer, the status line along the bottom of the window.</li>
+    </ul>
   </section>
   <section id="codex" aria-labelledby="h-codex">
     <h2 id="h-codex">{{harness:codex}}</h2>
-    <p>Driven with the platform's tools and an effort fitted to its levels. In a terminal its hooks report turns, tools and permissions; it asks nobody before a tool runs, so the guard observes it rather than vetoing. Its account's windows and plan come from the CLI itself.</p>
+    <ul class="ticks">
+      <li><strong>Driven:</strong> with the platform's tools and an effort fitted to its levels.</li>
+      <li><strong>In a terminal tab:</strong> its hooks report turns, tools and permissions. Resumed with <code>resume --last</code>.</li>
+      <li><strong>The guard:</strong> observed. It asks nobody before a tool runs, so there is no call for the guard to judge: what it did is reported and redacted.</li>
+      <li><strong>What your account has left:</strong> its windows and its plan, read from the CLI itself.</li>
+    </ul>
   </section>
   <section id="opencode" aria-labelledby="h-opencode">
     <h2 id="h-opencode">{{harness:opencode}}</h2>
-    <p>Driven with the platform's tools. OpenCode 2 is driven over the Agent Client Protocol, as its own ACP server: the session's directory and the platform's tools are handed over the protocol's way, the model and the effort are set the protocol's way. OpenCode 1 runs in its run mode. Observed by the guard. In a terminal Bisa reads OpenCode 1's own event stream — turns, tools, permissions, questions, cost and sub-agents — and injects nothing; a tab on OpenCode 2 is a plain terminal. Bisa finds OpenCode where its installer puts it, even when only your interactive shell knows the folder.</p>
+    <p>Bisa finds OpenCode where its installer puts it, even when only your interactive shell knows the folder.</p>
+    <ul class="ticks">
+      <li><strong>Driven:</strong> with the platform's tools. OpenCode 2 is driven over the Agent Client Protocol (ACP), as its own ACP server: the session's directory and the platform's tools are handed over the protocol's way, and so are the model and the effort. OpenCode 1 runs in its run mode.</li>
+      <li><strong>In a terminal tab:</strong> Bisa reads OpenCode 1's own event stream (turns, tools, permissions, questions, cost and sub-agents) and injects nothing; a tab on OpenCode 2 is a plain terminal. Both are resumed with <code>--continue</code>.</li>
+      <li><strong>The guard:</strong> observed, over ACP too: OpenCode answers its tools by its own permissions and its own prompt, and its events report what ran with no way to refuse it.</li>
+      <li><strong>What your account has left:</strong> shown with a Claude sign-in.</li>
+    </ul>
   </section>
   <section id="copilot" aria-labelledby="h-copilot">
     <h2 id="h-copilot">{{harness:copilot}}</h2>
-    <p>Driven over the Agent Client Protocol: the model and then the effort are set the protocol's way, and every tool is asked before it runs. Bisa never starts it with a word that allows tools unasked. In a terminal, hooks written for that one launch report its state and let the guard answer before each tool.</p>
+    <ul class="ticks">
+      <li><strong>Driven:</strong> over the Agent Client Protocol (ACP): the model and then the effort are set the protocol's way. Bisa never starts it with a word that allows tools unasked.</li>
+      <li><strong>In a terminal tab:</strong> hooks written for that one launch report its state. Resumed with <code>--continue</code>.</li>
+      <li><strong>The guard:</strong> judged, driven and in a terminal alike: every tool is asked before it runs, and the guard answers.</li>
+      <li><strong>What your account has left:</strong> not offered by the harness.</li>
+    </ul>
   </section>
   <section id="grok" aria-labelledby="h-grok">
     <h2 id="h-grok">{{harness:grok}}</h2>
-    <p>Driven over the Agent Client Protocol with the platform's tools, the model and the effort set as the session offers them, every tool asked before it runs. Its terminal takes no hook for one launch and Bisa writes nothing into your configuration, so a Grok tab is a plain terminal: unreported and unguarded.</p>
+    <ul class="ticks">
+      <li><strong>Driven:</strong> over the Agent Client Protocol (ACP) with the platform's tools, the model and the effort set as the session offers them.</li>
+      <li><strong>In a terminal tab:</strong> a plain terminal. Its terminal takes no hook for one launch, and Bisa writes nothing into your configuration, so nothing is reported. Resumed with <code>--continue</code>.</li>
+      <li><strong>The guard:</strong> judged when Bisa drives it, every tool asked before it runs; not seen in a terminal.</li>
+      <li><strong>What your account has left:</strong> not offered by the harness.</li>
+    </ul>
   </section>
   <section id="gemini" aria-labelledby="h-gemini">
     <h2 id="h-gemini">{{harness:gemini}}</h2>
-    <p>Driven over the Agent Client Protocol with the platform's tools: the model is set as the session offers it — Gemini CLI still speaks the protocol's earlier draft for models, and Bisa speaks it back — and every tool is asked before it runs. It has no effort control, so none is sent. Its terminal takes no hook for one launch and Bisa writes nothing into your configuration, so a Gemini tab is a plain terminal: unreported and unguarded. Its account usage is not offered by the harness.</p>
+    <ul class="ticks">
+      <li><strong>Driven:</strong> over the Agent Client Protocol (ACP) with the platform's tools. The model is set as the session offers it: Gemini CLI still speaks the protocol's earlier draft for models, and Bisa speaks it back. It has no effort control, so none is sent.</li>
+      <li><strong>In a terminal tab:</strong> a plain terminal. Its terminal takes no hook for one launch, and Bisa writes nothing into your configuration, so nothing is reported. Resumed with <code>--resume latest</code>.</li>
+      <li><strong>The guard:</strong> judged when Bisa drives it, every tool asked before it runs; not seen in a terminal.</li>
+      <li><strong>What your account has left:</strong> not offered by the harness.</li>
+    </ul>
   </section>
   <section id="muse-code" aria-labelledby="h-muse-code">
     <h2 id="h-muse-code">{{harness:muse_code}}</h2>
-    <p>Driven over the Muse Session Protocol — its own host, started trusted in the checkout and handed the platform's tools. The session is started on its model once the host's own list has been read, so a model your plan lacks is passed over for the plan's next; the effort rides every turn, held to the levels the model's row lists; every tool the host asks about is judged, and answered with its once choice, never a standing grant; the sandbox and the approvals stay on. The footer reads the window and the week its host reports. Its terminal takes no hook for one launch and Bisa writes nothing into your configuration, so a Muse tab is a plain terminal: unreported and unguarded.</p>
+    <ul class="ticks">
+      <li><strong>Driven:</strong> over the Muse Session Protocol: its own host, started trusted in the checkout and handed the platform's tools. The session starts on its model once the host's own list has been read, so a model your plan lacks is passed over for the plan's next; the effort rides every turn, held to the levels the model's row lists; the sandbox and the approvals stay on.</li>
+      <li><strong>In a terminal tab:</strong> a plain terminal. Its terminal takes no hook for one launch, and Bisa writes nothing into your configuration, so nothing is reported. Resumed with <code>resume --last</code>.</li>
+      <li><strong>The guard:</strong> judged when Bisa drives it: every tool the host asks about is answered with its once choice, never a standing grant. Not seen in a terminal.</li>
+      <li><strong>What your account has left:</strong> the window and the week its host reports, in the app's footer.</li>
+    </ul>
   </section>
   <section id="pi" aria-labelledby="h-pi">
     <h2 id="h-pi">{{harness:pi_rpc}} and {{harness:omp}}</h2>
-    <p>Driven in conversation, and reporting their turns and tools from a terminal through a generated extension. Neither takes an MCP server, so a workflow's agent step goes to a harness that does. Oh My Pi's account usage shows in the footer.</p>
+    <ul class="ticks">
+      <li><strong>Driven:</strong> in conversation. Neither takes an MCP server, so a workflow's agent step goes to a harness that does.</li>
+      <li><strong>In a terminal tab:</strong> both report their turns and tools through a generated extension. Resumed with <code>--continue</code>.</li>
+      <li><strong>The guard:</strong> observed.</li>
+      <li><strong>What your account has left:</strong> {{harness:omp}}'s shows in the app's footer; {{harness:pi_rpc}} offers none.</li>
+    </ul>
   </section>
   <section id="acp" aria-labelledby="h-acp">
-    <h2 id="h-acp">Any ACP agent — {{preset:goose}}, {{preset:cursor-agent}} and more</h2>
-    <p>Anything that speaks the Agent Client Protocol is a harness: it is handed the platform's MCP server, asks before each tool, and is set to a model when its session offers one. {{preset:goose}} and {{preset:cursor-agent}} are also detected in a terminal and resumed with their own flags.</p>
+    <h2 id="h-acp">Any ACP agent: {{preset:goose}}, {{preset:cursor-agent}} and more</h2>
+    <p>Anything that speaks the Agent Client Protocol is a harness.</p>
+    <ul class="ticks">
+      <li><strong>Driven:</strong> it is handed the platform's MCP server, and set to a model when its session offers one.</li>
+      <li><strong>In a terminal tab:</strong> {{preset:goose}} and {{preset:cursor-agent}} are detected, and resumed with their own flags.</li>
+      <li><strong>The guard:</strong> judged: it asks before each tool, and the guard answers.</li>
+    </ul>
   </section>
   <section id="a2a" aria-labelledby="h-a2a">
     <h2 id="h-a2a">A2A agents, and your own</h2>
-    <p>A remote agent that speaks A2A can be an agent's harness, and Bisa's own agents can be exposed over A2A. A harness Bisa does not know is a descriptor of your own: a program and its arguments, speaking line-delimited JSON.</p>
+    <p>A2A is the Agent2Agent protocol: a remote agent that speaks it can be an agent's harness, and Bisa's own agents can be exposed over it. A harness Bisa does not know is a descriptor of your own: a program and its arguments, speaking line-delimited JSON.</p>
+    <ul class="ticks">
+      <li><strong>Driven:</strong> an A2A agent as a remote agent; your own harness in conversation.</li>
+      <li><strong>In a terminal tab:</strong> your own harness's resume, when you give one.</li>
+      <li><strong>The guard:</strong> observed, both.</li>
+    </ul>
   </section>
   <p><a class="arrow" href="{{guide:agents-and-teams}}">Agents, harnesses and models, in the guide</a></p>
 </div>
@@ -82,5 +141,6 @@
     <h2 id="end-title">Bring the harnesses you have</h2>
     <p>Free and open source, for macOS {{macos}} or later. Its first launch checks that you have one.</p>
     <a class="button primary" href="/download/">Download for macOS</a>
+    <p class="fine">Or read on: <a class="arrow" href="/security/">Security</a> · <a class="arrow" href="/features/">Every feature</a></p>
   </div>
 </section>

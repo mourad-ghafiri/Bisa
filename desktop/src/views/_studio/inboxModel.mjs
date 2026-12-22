@@ -355,12 +355,22 @@ export function filterSegments(buckets) {
 }
 
 /**
- * The source tabs the strip draws: each source's word, its glyph key and
- * its count — the badge, and the tooltip when the strip folds.
+ * The turn in which each source's tab yields its word to its glyph when the
+ * strip is too tight for six words (`ui/Tabs`, lower first): from the far
+ * edge in, *Any* last — so a narrow window loses a word at a time, never all
+ * six at once.
+ */
+const SOURCE_FOLD = Object.freeze({ people: 1, goals: 2, workflows: 3, projects: 4, messages: 5, any: 6 });
+
+/**
+ * The source tabs the strip draws: each source's word, its glyph key, its
+ * fold turn and its count — the badge, and the tooltip when the strip folds.
+ * *Any* wears no count: its count is the bucket's, which the filter beside
+ * the strip already says, and said twice it read as two numbers.
  * @param {Record<"any" | "messages" | "projects" | "workflows" | "goals" | "people", number>} sources
  */
 export function sourceTabs(sources) {
-  return SOURCES.map((s) => ({ id: s.id, label: s.label, icon: s.icon, count: sources[s.id] ?? 0 }));
+  return SOURCES.map((s) => ({ id: s.id, label: s.label, icon: s.icon, fold: SOURCE_FOLD[s.id], count: s.id === "any" ? 0 : (sources[s.id] ?? 0) }));
 }
 
 /** The three groups the list is drawn in, in order, empty ones left out. */
@@ -532,6 +542,55 @@ function gateText(action) {
   return subject ? t("studio-inbox-gate-subject", { gate: action.gate_kind, subject }) : t("studio-needs-action-gate", { gate_kind: action.gate_kind });
 }
 
+/** How much of somebody's question a row carries: the row cuts it to its width, its title says this much. */
+const ASK_LINE_MAX = 160;
+
+/**
+ * An ask's question as one line for a row: its first line that says
+ * something, a Markdown block's marks and emphasis dropped, the white space
+ * folded, carried to a bound. `null` when the question says nothing.
+ * @param {string | null | undefined} question
+ * @returns {string | null}
+ */
+export function askLine(question) {
+  const first = String(question ?? "")
+    .split("\n")
+    .map((l) =>
+      l
+        .replace(/^\s*(?:#{1,6}|>|[-*+]|\d+[.)])\s+/, "")
+        .replace(/\*\*|`/g, "")
+        .replace(/\s+/g, " ")
+        .trim(),
+    )
+    .find((l) => l !== "");
+  if (!first) return null;
+  return first.length > ASK_LINE_MAX ? `${first.slice(0, ASK_LINE_MAX - 1)}…` : first;
+}
+
+/**
+ * A gate's line on a row: the verb its card offers, then what it is put to
+ * you about — *Approve: Release 1.4.2 is ready. Ship it?* — so a morning's
+ * triage reads the rows instead of opening each. An adoption, an amendment
+ * and a release are said whole by their fixed words; a gate with no question
+ * of its own is named from its subject (`gateText`).
+ */
+function gateLine(action) {
+  const subject = action.subject ?? "";
+  const asked = askLine(action.question);
+  if (!asked || namesAdoption(subject) || subject.startsWith("amend:") || subject.startsWith("release:")) return gateText(action);
+  return t("studio-inbox-gate-asks", { verb: askVerbs(action).approve, question: asked });
+}
+
+/**
+ * One ask as a line: a question in its own words, a gate behind its verb —
+ * what an Inbox row says of the one thing it waits for, and what the goal
+ * page's band says of its first while it stands folded.
+ * @param {{expects?: string, question?: string | null, subject?: string | null}} one
+ */
+export function needLine(one) {
+  return isAnswerAsk(one.expects) ? (askLine(one.question) ?? t("studio-inbox-question")) : gateLine(one);
+}
+
 export function summarize(row) {
   const waiting = waitingOf(row);
   if (waiting) return { text: t("studio-inbox-waiting-3", { words: waitWordsOf(waiting) }), icon: "waiting", urgent: true, tone: "accent" };
@@ -541,15 +600,15 @@ export function summarize(row) {
   }
   if (needs.length === 1) {
     const one = needs[0];
-    if (isAnswerAsk(one.expects)) {
-      // A question, not a clock: the point is that somebody asked you
-      // something, which the clock would flatten into "this is taking time".
-      return { text: t("studio-inbox-question"), icon: "question", urgent: true, tone: "accent" };
-    }
-    // The subject is what is actually being decided. "Approval gate" names
-    // the ceremony; the subject names the thing — and the engine's subjects
+    // A question, not a clock: the point is that somebody asked you
+    // something, which the clock would flatten into "this is taking time".
+    // Its own words are the line — *A question for you* said that there
+    // was one and never which, so every row had to be opened to learn it.
+    // A gate says what is put to you, behind the verb; else the subject,
+    // which is what is actually being decided. "Approval gate" names the
+    // ceremony; the subject names the thing — and the engine's subjects
     // have a grammar this can read: an adoption, an amendment, a step.
-    return { text: gateText(one), icon: `gate:${one.gate_kind}`, urgent: true, tone: "accent" };
+    return { text: needLine(one), icon: isAnswerAsk(one.expects) ? "question" : `gate:${one.gate_kind}`, urgent: true, tone: "accent" };
   }
   // The newest notice you have not read: what happened, in the Pulse's
   // words and tone, so a failure reads as a failure here too.
@@ -562,7 +621,9 @@ export function summarize(row) {
   if (isHandled(row)) {
     const d = row.decided;
     const gate = d?.gate_kind ?? t("studio-inbox-decision");
-    return { text: d?.approve === false ? t("studio-inbox-gate-declined", { gate }) : t("studio-inbox-gate-approved", { gate }), icon: "handled", urgent: false, tone: "ok" };
+    // A decline is a decision made, not a success: no green, no check.
+    if (d?.approve === false) return { text: t("studio-inbox-gate-declined", { gate }), icon: "handled:no", urgent: false, tone: "dim" };
+    return { text: t("studio-inbox-gate-approved", { gate }), icon: "handled", urgent: false, tone: "ok" };
   }
   return { text: kindLabel(row.kind), icon: `kind:${row.kind}`, urgent: false, tone: "dim" };
 }
@@ -590,6 +651,20 @@ export function askTitle(action, isQuestion) {
 }
 
 /**
+ * The step that asked, beside the card's chip — for a question only: a
+ * gate's chip names its step already (`askTitle`), and a question's chip
+ * says *question* whichever of a run's steps put it. `null` when no step
+ * asked, or the chip says it.
+ * @param {{ step?: string | null }} action
+ * @param {boolean} isQuestion `askModel.isAnswerAsk(action.expects)`
+ * @returns {string | null}
+ */
+export function askFrom(action, isQuestion) {
+  if (!isQuestion || !action?.step) return null;
+  return t("studio-needs-action-from-step", { step: action.step });
+}
+
+/**
  * The two verbs an ask's decision wears. A held step's release has one —
  * there is nothing to decline; a decision names Approve and Decline.
  * @param {{ subject?: string | null }} action
@@ -601,14 +676,25 @@ export function askVerbs(action) {
 }
 
 /**
- * A line under the verbs saying what the answer will do beyond this one
- * call — for the guard's asks, that the goal remembers it. `null` for every
- * other ask.
+ * A line under the verbs saying what they do, from the engine's own facts:
+ * for the guard's asks, that the goal remembers the answer; for an approval
+ * step, that a decline fails the step; for an amendment, that it changes
+ * only what has not run; for a held step, that the release is its one
+ * decision — and for every decision, that it stands once sent (a gate is
+ * never decided twice). One click acted with no word on any of it. `null`
+ * for a question a person answers in words: the question says what the
+ * answer is for.
  * @param {Pick<NeedsAction, "subject">} action
+ * @param {boolean} [isQuestion] `askModel.isAnswerAsk(action.expects)`
  */
-export function askHint(action) {
-  if ((action.subject ?? "").startsWith("guard:")) return t("studio-inbox-answer-kept-goal-same-call-will");
-  return null;
+export function askHint(action, isQuestion = false) {
+  const s = action.subject ?? "";
+  if (s.startsWith("guard:")) return t("studio-inbox-answer-kept-goal-same-call-will");
+  if (isQuestion) return null;
+  if (s.startsWith("approval:")) return t("studio-inbox-hint-approval");
+  if (s.startsWith("amend:")) return t("studio-inbox-hint-amendment");
+  if (s.startsWith("release:")) return t("studio-inbox-hint-release");
+  return t("studio-inbox-hint-decision");
 }
 
 /**
@@ -685,20 +771,79 @@ export function doorLabel(kind) {
 }
 
 /**
- * What an empty list says: by the bucket first — nothing waits, nothing is
- * new — and, under *All*, by the source it was narrowed to.
+ * What an empty list says, and the one thing to do about it: by the bucket
+ * first — nothing waits, nothing is new — and, under *All*, by the source it
+ * was narrowed to. The way out (`act`) is the wider list (`everything`), or,
+ * from the whole list, the goals behind it (`goals`).
+ *
+ * On a workspace where **no goal was ever stated** the whole Inbox is the
+ * first screen a person meets, and every way out of it led to another empty
+ * screen: it says where to start instead (`new_goal`) — unless the list is
+ * narrowed to one source, which is a narrower question and keeps its answer.
  * @param {"needs_you" | "unread" | "all"} filter
  * @param {"any" | "goals" | "projects" | "workflows" | "messages" | "people"} source
- * @returns {{title: string, hint: string}}
+ *
+ * A list narrowed to a source **names it** — the filter beside the strip
+ * counts every source's rows, so *Nothing waits on you* under a count of two
+ * read as a contradiction — and its way out is every source (`any_source`),
+ * the bucket left as the person set it.
+ * @param {{ noGoals?: boolean }} [facts] `noGoals`: the workspace was read and holds no goal, kept or put away
+ * @returns {{title: string, hint: string, act: "new_goal" | "goals" | "everything" | "any_source"}}
  */
-export function emptyWords(filter, source) {
-  if (filter === "needs_you") return { title: t("screens-goals-nothing-waits"), hint: t("screens-inbox-questions-from-agents-gates-held-steps") };
-  if (filter === "unread") return { title: t("screens-inbox-nothing-new"), hint: t("screens-inbox-run-finished-script-failed-message-named") };
+export function emptyWords(filter, source, facts = {}) {
   const from = SOURCES.find((s) => s.id === source && s.id !== "any");
+  if (facts.noGoals && !from) return { title: t("screens-inbox-nothing-waits-yet"), hint: t("screens-inbox-state-a-goal"), act: "new_goal" };
+  const named = from ? from.label.toLowerCase() : null;
+  if (filter === "needs_you") {
+    return { title: named ? t("screens-inbox-nothing-from-waits", { source: named }) : t("screens-goals-nothing-waits"), hint: t("screens-inbox-questions-from-agents-gates-held-steps"), act: named ? "any_source" : "everything" };
+  }
+  if (filter === "unread") {
+    return { title: named ? t("screens-inbox-nothing-new-from", { source: named }) : t("screens-inbox-nothing-new"), hint: t("screens-inbox-run-finished-script-failed-message-named"), act: named ? "any_source" : "everything" };
+  }
   return {
-    title: from ? t("screens-inbox-nothing-from-yet", { source: from.label.toLowerCase() }) : t("screens-inbox-nothing-here-yet"),
+    title: named ? t("screens-inbox-nothing-from-yet", { source: named }) : t("screens-inbox-nothing-here-yet"),
     hint: t("screens-inbox-everything-has-ever-concerned-keeps-row"),
+    act: named ? "any_source" : "goals",
   };
+}
+
+/**
+ * What the thread's own field says in the Inbox's pane: *Reply…* — and,
+ * while something is asked in the card above it, that writing here is not
+ * the answer. Two places to type stood in one pane, and nothing said the
+ * lower one answers nothing.
+ * @param {object} row
+ */
+export function replyWords(row) {
+  return needsOf(row).length > 0 ? t("screens-inbox-reply-beside-ask") : t("screens-inbox-reply");
+}
+
+/**
+ * The pane's *waiting on you* chip, drawn where it adds something: a count
+ * when several asks wait, else the fact — unless a holder chip beside it
+ * (*Your move*, on a goal you hold) already says it. One ask on a held goal
+ * wore two accent chips for one fact, over a card that says it a third time.
+ * @param {object} row
+ * @param {boolean} heldByYou a holder chip beside it says the goal waits on you
+ * @returns {string | null}
+ */
+export function waitingChip(row, heldByYou) {
+  const waiting = needsOf(row).length;
+  if (waiting === 0) return null;
+  if (waiting === 1) return heldByYou ? null : t("screens-inbox-waiting");
+  return t("screens-inbox-waiting-2", { needsOf: waiting });
+}
+
+/**
+ * The one row Tab lands on — the list is one stop, and the keys move within
+ * it: the selected row while it is in view, else the first.
+ * @param {readonly {key: string}[]} visible
+ * @param {string | null} selected
+ * @returns {string | null}
+ */
+export function tabStop(visible, selected) {
+  if (selected && visible.some((r) => r.key === selected)) return selected;
+  return visible[0]?.key ?? null;
 }
 
 /**
@@ -840,15 +985,17 @@ export function isNewestRead(asked, newest) {
 }
 
 /**
- * What a key does on the list, or nothing. `j`/`k` move, `Enter` and `o`
- * open, `a` focuses the ask, `e` marks read, `u` marks unread, `Escape`
+ * What a key does on the list, or nothing. `j`/`k` move — and the arrows,
+ * while the list itself holds focus (`inList`): it is one Tab stop, walked by
+ * key; with focus on nothing an arrow scrolls the page as it always did.
+ * `Enter` and `o` open, `a` focuses the ask, `e` marks read, `u` marks unread, `Escape`
  * clears the selection. Nothing while typing, nothing inside an ask's own
  * controls, nothing with a modifier held — and nothing while focus stands on
  * a control outside the list (`onControl`): a tab, a filter, a menu, a
  * button in the detail. The list's keys belong to the list, or to the page
  * when nothing holds focus; an Escape that closes a menu clears nothing.
  * @param {string} key the `KeyboardEvent.key`
- * @param {{inInput: boolean, inAsk: boolean, modifier: boolean, hasSelection: boolean, onControl?: boolean}} ctx
+ * @param {{inInput: boolean, inAsk: boolean, modifier: boolean, hasSelection: boolean, onControl?: boolean, inList?: boolean}} ctx
  * @returns {"next" | "prev" | "open" | "focus_ask" | "mark_read" | "mark_unread" | "clear" | "leave_ask" | null}
  */
 export function keyAction(key, ctx) {
@@ -861,6 +1008,10 @@ export function keyAction(key, ctx) {
       return "next";
     case "k":
       return "prev";
+    case "ArrowDown":
+      return ctx.inList ? "next" : null;
+    case "ArrowUp":
+      return ctx.inList ? "prev" : null;
     case "Enter":
     case "o":
       return ctx.hasSelection ? "open" : null;

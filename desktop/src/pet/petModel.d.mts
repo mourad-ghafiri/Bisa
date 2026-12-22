@@ -113,5 +113,7 @@ export declare function defaultPet(pets: readonly { id: string; origin?: string 
 export declare function stateWords(state: PetState): string;
 export declare function originWords(origin: string | null | undefined): "built in" | "yours";
 export declare function tileWords(def: import("../types").PetDef | null | undefined): { tagline: string; chips: string[] };
+export declare function tileMoves(active: boolean, pointed: boolean): boolean;
+export declare function tileStanding(active: boolean, returning?: boolean): "yes" | "next" | "no";
 export declare function routeFor(state: PetState, scope?: string | null, follow?: Follow | null): Route | null;
 export declare function rowOf(state: PetState): number;

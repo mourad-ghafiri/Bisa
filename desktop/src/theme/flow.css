@@ -45,6 +45,13 @@
   --xy-resize-background-color: var(--color-accent);
 }
 
+/* A flow keeps its weight at any zoom: on a canvas fitted small, a line
+   that thinned with the scale fell under 3:1 against the ground. */
+.bisa-flow .react-flow__edge-path,
+.bisa-flow .react-flow__connection-path {
+  vector-effect: non-scaling-stroke;
+}
+
 /* Edge tones: a taken flow is the way the run went — drawn firm in the
    text's ink, the record of the path — and a skipped one recedes. The
    accent is kept for where the run stands now (`.is-live`, below). */

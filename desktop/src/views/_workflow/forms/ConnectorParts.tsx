@@ -81,7 +81,7 @@ export function ParamRows({
             <code className="font-mono text-2xs">{p.name}</code>
             <Chip tone="quiet">{p.kind ?? "text"}</Chip>{/* for the machine: the parameter kind's wire word, drawn as p.kind is */}
             {/* What a person must fill: required, and with no default an empty field would send in its place. */}
-            {isRequired(p) && <Chip tone="warn">{t("workflow-connector-step-form-required")}</Chip>}
+            {isRequired(p) && <Chip tone="quiet">{t("workflow-connector-step-form-required")}</Chip>}
             {paramHint(p) && <Chip tone="quiet">{t("workflow-connector-step-form-default", { value: paramHint(p) })}</Chip>}
             <span className="truncate text-2xs text-text-dim">{p.label}</span>
           </div>

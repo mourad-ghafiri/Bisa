@@ -40,7 +40,7 @@ export function raised(order: readonly string[], id: string): readonly string[];
 export function stackOf(order: readonly string[], shown: readonly string[], id: string): number;
 /** The palette's rows for the addons. */
 export function addonCommands(facts: { addons: readonly { id: string; active: boolean; manifest: { name: string } }[]; hidden: readonly string[]; layerShown: boolean; switchedOn: boolean }): { id: string; label: string; addon?: string }[];
-export function slotOf(addons: readonly Addon[], id: string): number;
+export function windowFacts(addons: readonly Addon[]): { id: string; dock: string; width: number; height: number }[];
 export function barTitle(addon: Pick<Addon, "manifest">, title: string | null): string;
 export interface ManifestWindow {
   width: number;

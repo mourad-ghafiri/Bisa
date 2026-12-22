@@ -792,10 +792,22 @@ async fn an_expired_cooldown_restores_plan_order() {
     let goal = goal_with_a_running_step(&engine, "two");
     run_item(&engine, &mut rx, goal, item(goal, &agent)).await;
     assert_eq!(asked(&adapter), vec!["fable-5", "opus-5", "fable-5"]);
-    // ...and a model that ran clears its streak with it.
+    // ...and a model that ran clears its streak with it. `model_health` is the
+    // health endpoint's read, kept for `cache.model_health.ttl_ms`: a run
+    // quicker than that is still answered with the list from before it, so the
+    // window is waited out. Waiting longer cannot make this test lie either.
+    let cleared = tokio::time::timeout(Duration::from_secs(20), async {
+        loop {
+            if !engine.model_health().iter().any(|r| r.model == "fable-5") {
+                return;
+            }
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+    })
+    .await;
     assert!(
-        !engine.model_health().iter().any(|r| r.model == "fable-5"),
-        "{:?}",
+        cleared.is_ok(),
+        "the streak outlived a run that worked: {:?}",
         engine.model_health()
     );
 }

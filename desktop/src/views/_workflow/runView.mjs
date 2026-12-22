@@ -39,6 +39,19 @@ const STATE_WORDS = Object.freeze({
 /** The states the legend above a run's canvas names, in the order a run meets them. */
 export const LEGEND_STATES = Object.freeze(["running", "waiting", "done", "diverted", "failed", "skipped"]);
 
+/**
+ * The legend above a run's canvas: every ring it wears with its word, in the
+ * order a run meets them — and the accent's, *waiting on you*, beside the
+ * wait it is a kind of.
+ * @returns {{key: string, state: string, token: string, word: string}[]}
+ */
+export function legendEntries() {
+  return LEGEND_STATES.flatMap((state) => {
+    const entry = { key: state, state, token: STEP_TONE_TOKENS[state], word: stepStateWord(state) };
+    return state === "waiting" ? [entry, { key: "yours", state, token: "accent", word: t("ui-chip-waiting") }] : [entry];
+  });
+}
+
 /** The word for a step's state; a state this build has no word for is said as the node said it. @param {string} state */
 export function stepStateWord(state) {
   return Object.prototype.hasOwnProperty.call(STATE_WORDS, state) ? STATE_WORDS[state]() : String(state);
@@ -98,13 +111,34 @@ export function stepLabel(run, id) {
  * Progress as a fraction: the steps of work that reached an end over the
  * steps of work that exist — a `start` and a `parallel` are no work of their
  * own. A skipped step counts as reached — an untaken branch is not work
- * left — so does a diverted one, and a cancelled run counts what it got to.
+ * left — so does a diverted one, and a failed one: it ran to an end of its
+ * own. A `cancelled` step did not: the run's end took it, most often before
+ * it began, so a run that failed or was stopped counts what it got to and
+ * no more — never "100%" for a run that fell at its first step.
  */
 export function progress(run) {
+  const { reached, total } = reachedOf(run);
+  return total === 0 ? 0 : reached / total;
+}
+
+/** The count behind `progress`: the node's own for a strip (`RunStrip.reached` over `total`), read off a run. */
+function reachedOf(run) {
   const steps = (run?.workflow?.steps ?? []).filter((s) => !NOT_WORK.has(s.kind));
-  if (steps.length === 0) return 0;
-  const reached = steps.filter((s) => ["done", "skipped", "failed", "cancelled", "diverted"].includes(stepStateOf(run, s.id)));
-  return reached.length / steps.length;
+  const reached = steps.filter((s) => ["done", "skipped", "failed", "diverted"].includes(stepStateOf(run, s.id)));
+  return { reached: reached.length, total: steps.length };
+}
+
+/**
+ * "3 of 7 steps" — the one way a count of steps is said: by a goal's header
+ * and by the strip above a run's canvas, which never puts a second number
+ * beside it. With no steps: *No steps yet* — or *No steps*, once nothing is
+ * still to come (`over`).
+ * @param {number} reached
+ * @param {number} total
+ */
+export function stepsCount(reached, total, over = false) {
+  if (total === 0) return over ? t("goal-progress-no-steps") : t("goal-progress-no-steps-yet");
+  return t("goal-progress-steps", { reached, total });
 }
 
 /** The steps that are live right now — running or waiting. */
@@ -140,6 +174,17 @@ export function stepActions(step, record) {
   }
   if (step.kind === "agent" && record?.work_item) out.push("open");
   return out;
+}
+
+/**
+ * The sentence beside the door to an agent step's work item: an agent is on
+ * the step while it is live, and worked on it once it is not — a step that
+ * failed has nobody on it.
+ * @param {{state?: {state?: string}} | null | undefined} record
+ */
+export function openWords(record) {
+  const state = record?.state?.state;
+  return state === "running" || state === "waiting" ? t("workflow-step-actions-agent-step") : t("workflow-step-actions-agent-step-was");
 }
 
 /** The acts that make a waiting step the person's move — an answer, a decision, a release — as `stepActions` names them. */
@@ -212,11 +257,44 @@ export function failedStep(run) {
 }
 
 /**
+ * The step a run's canvas opens on: where the run stands — the first live
+ * step in the design's order — else the step it failed at; `null` for a run
+ * that is nowhere in particular (finished well, stopped, not started) and
+ * for no run, which opens the picture on its first step.
+ * @returns {string | null}
+ */
+export function openingStep(run) {
+  return currentSteps(run)[0] ?? failedStep(run)?.id ?? null;
+}
+
+/**
+ * The line beside a step's state chip on a run's canvas: what the label
+ * adds to the chip — the item it runs in, the branch it chose, where a loop
+ * stands — or `null` where it would say the state a second time. A wait's
+ * chip says whose wait it is, so a waiting step has no line.
+ */
+export function labelBeside(run, id) {
+  const state = stepStateOf(run, id);
+  if (state === "waiting") return null;
+  // A failed step's chip says failed: beside it, the reason alone.
+  if (state === "failed") return run?.steps?.[id]?.error || null;
+  const label = stepLabel(run, id);
+  return label === stepStateWord(state) ? null : label;
+}
+
+/** The live steps by name, in definition order: what a person reads. A step nothing names keeps its id. */
+function liveNames(run) {
+  const live = new Set(currentSteps(run));
+  return (run.workflow?.steps ?? []).filter((s) => live.has(s.id)).map((s) => s.name || s.id);
+}
+
+/**
  * The strip above a run's canvas, as facts: the run's status read off the
  * run itself (`runControl.runStatus` — the core's projection, so the strip,
  * the header and the Runs list say one word), the words and the tone that
  * status wears, its number among the goal's runs (`null` when the list does
- * not hold it), the revision it froze, how far it got, what is live, and
+ * not hold it), the revision it froze, how far it got — the bar's share and
+ * the count in the header's words (`stepsCount`) — what is live, and
  * the two moments that matter — when it began (started, or queued while it
  * waits its turn) and how it ended (finished, or the cause of its cancel).
  * A queued run's place is the list's; nothing else is.
@@ -234,6 +312,7 @@ export function overlayFacts(run, runs) {
     started_at: run.started_at ?? null,
     finished_at: run.finished_at ?? null,
   });
+  const count = reachedOf(run);
   const began = run.started_at != null ? { word: t("goal-run-control-at-started"), at: run.started_at } : { word: t("goal-run-control-at-queued"), at: run.queued_at ?? null };
   const ended = run.finished_at ? { word: run.cancelled ? cancelWords(run.cancelled) : t("goal-run-control-at-finished"), at: run.finished_at } : null;
   return {
@@ -244,7 +323,9 @@ export function overlayFacts(run, runs) {
     index: runIndex(runs, run.id),
     revision: run.workflow?.revision ?? null,
     percent: Math.round(progress(run) * 100),
-    live: currentSteps(run),
+    ...count,
+    count: stepsCount(count.reached, count.total, run.finished_at != null),
+    live: liveNames(run),
     began,
     ended,
   };

@@ -92,7 +92,10 @@ order.
 
 An unaddressed message somebody *asked* — in a standing channel, a goal thread or a
 conversation — wakes one core agent — the default agent, the General Agent unless you chose
-another — which answers or hands the question to the agent that should. A direct
+another — which answers or hands the question to the agent that should. The desktop says who
+before you send: a chip at the head of the composer's address tray names that agent in a channel the
+whole workspace reads, and an empty channel's first line does too. A channel with a named audience
+has no such chip — the agents in its audience answer for being in the room — and a direct
 channel never needs it. A workflow's `notify` step *announces* rather than asks — as the agent it
 names, or the Workflow Agent, never as you — and wakes only the agents it mentions — none, by
 default: every post records which it is, so a chatty webhook cannot
@@ -106,13 +109,14 @@ A message carries text, optional mentions, optional attachments and — from the
 the project attached can act on them. Hover a message for its verbs — **React**, **Reply**, **Copy**
 (its text, as written) — and the ⋮ menu or a right-click for the full list: *Reply · Copy · Copy
 link*, and *Retract* on your own; the same verbs in the same order in a channel, a direct message, a
-goal's thread and the IDE's Agent panel. Replies indent one level; a retracted message collapses to
+goal's thread and the IDE's Agent panel; with the keyboard the verbs are one stop a message, the
+arrows moving between them. Replies indent one level; a retracted message collapses to
 one line and offers nothing; reactions say who. Your message gets a 👀 from the agent that took it, signed by that agent, so
 *who answered me* survives a reload and a sync.
 
 **A conversation comes back where you were reading.** Leave a channel, a direct message or an
 agent's thread scrolled up, and it opens on the message you were on — after a restart too — with
-**Jump to newest** at its foot. It counts as read only when you reach its bottom, so what landed
+**Jump to newest** at its foot, which counts what landed while you read above (*3 new messages*). It counts as read only when you reach its bottom, so what landed
 while you were away is still marked unread. A thread you left at its bottom opens at its bottom.
 
 **Files do not travel with the message.** A message carries the descriptor — name, type, size,

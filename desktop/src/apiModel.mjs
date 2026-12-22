@@ -106,6 +106,19 @@ export function isServerError(status) {
 }
 
 /**
+ * Whether a refused read says its address names nothing. The node holds no
+ * such record (404) — or, for a read that takes nothing but an id (`byId`),
+ * the id is no id at all (400): the one thing such a read can be refused
+ * for as malformed, and the same answer to whoever followed the link. A read
+ * with a query or a body is refused 400 for what was asked, not for where.
+ * @param {number} status
+ * @param {boolean} [byId] the read takes nothing but its record's id
+ */
+export function namesNothing(status, byId = false) {
+  return status === 404 || (byId && status === 400);
+}
+
+/**
  * The node answered, and said no: a refusal about what was asked — a plain
  * folder asked for its git identity, a thing that is not there — as against
  * a malfunction or no answer at all. A read that treats **only** this as

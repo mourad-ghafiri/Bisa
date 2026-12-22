@@ -37,7 +37,7 @@ export interface NavEntry {
  * The catalog is deliberately absent. It is where staff and procedures *come
  * from* rather than a place you work, visited a handful of times in a
  * workspace's life, and a nav row spent on it competed with Goals and the
- * roster every other day. It lives under Settings › Library, one panel per kind
+ * roster every other day. It lives under Settings › Catalog, one panel per kind
  * (`settings?tab=catalog-agent` …); the palette
  * pushes its own "Go to Catalog" entry, since this list no longer generates
  * one.

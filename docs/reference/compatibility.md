@@ -106,7 +106,7 @@ back to the earlier release, the backup is the only way: see [Not promised](#not
   accounts, secrets and steps kept (a peer on an earlier release sets the refreshed snapshot aside,
   as mixed releases already do), and a built-in addon, refreshed to the release's own version when
   the workspace opens, its grants held to the manifest. When *you* ask — *Update from the catalog* in
-  the Library, `bisa catalog install <kind> <slug> --update` — one installed skill, agent or team is
+  the Catalog, `bisa catalog install <kind> <slug> --update` — one installed skill, agent or team is
   brought back to the build's definition: your edits of that definition's words are replaced, and its
   harness, model plan, keys, switch and the people on a team are kept.
 

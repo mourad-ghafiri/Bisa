@@ -198,7 +198,7 @@ test("a person installs, grants, shows, moves, resizes, closes and switches off 
   const opening = defaultPlacement(manifest.window.default_dock, 0);
   const bounds = sizeBounds(manifest.window, viewport);
   let pref = windowPrefFrom(null, { width: manifest.window.width, height: manifest.window.height }, opening, bounds);
-  assert.deepEqual(pref.dock, { h: "right", x: 160, v: "bottom", y: 24 });
+  assert.deepEqual(pref.dock, { h: "right", x: 252, v: "bottom", y: 132 }, "above the composer's band, clear of the docks and the pet");
 
   // Drag: the box moves, the placement re-anchors to the nearest edges.
   const vp = { ...viewport, sizeX: pref.size.width, sizeY: pref.size.height };
@@ -446,4 +446,64 @@ test("every built-in paints its first frame in the machine's scheme, and a switc
   assert.ok(!hunt.includes('"Unmute"') && !/setAttribute\("aria-label", marksWords\)/.test(hunt), "Bug hunt's mute and marks keep their names");
   const media = readFileSync(new URL("media-player/main.js", dir), "utf8");
   assert.ok(!/setAttribute\("aria-label", [^)]*"Unmute"/.test(media), "the media player's mute keeps its name");
+});
+
+test("a window's chrome can be hit, is named in a tooltip, and its close says what the footer says", async () => {
+  const { t } = await import("../i18n/l10n.mjs");
+  const { BAR_HEIGHT } = await import("../addons/addonWindowModel.mjs");
+  const win = src("../addons/AddonWindow.tsx");
+  // The close was 20 by 20 in a 24 px bar, the grip 16 wide, the corner 12 by 12 and unseen at rest (WCAG 2.5.8).
+  assert.ok(BAR_HEIGHT >= 24 + 4, "a bar a 24 px control stands in with air");
+  const close = win.slice(at(win, 'aria-label={t("addons-addon-window-close", { name })}'), at(win, "<ICON.close "));
+  assert.ok(close.includes("h-6 w-6"), "the close is 24 by 24");
+  const cornerButton = win.slice(at(win, 'aria-label={t("addons-addon-window-resize", { name })}'));
+  assert.ok(cornerButton.includes("absolute bottom-0 right-0 h-6 w-6 cursor-nwse-resize touch-none"), "the corner is a 24 by 24 hit box");
+  assert.ok(!cornerButton.slice(0, cornerButton.indexOf("</button>")).includes("opacity-0"), "and its mark is drawn at rest: a handle nobody sees is found by accident");
+  assert.equal(win.split("h-6 min-w-7").length - 1, 1, "the grip of a bare window is 24 px tall");
+  assert.equal(win.split("flex h-6 w-6 shrink-0 cursor-grab").length - 1, 1, "and the grip in a bar 24 by 24");
+  // The name of a glyph is a tooltip a keyboard reaches, never a native title.
+  assert.ok(!/\btitle=\{t\(/.test(win), "no native title on the chrome");
+  assert.equal(win.split("<Tooltip ").length - 1, 4, "both grips, the close and the corner");
+  // The window clips at its rounded edge and the chrome stands against it: a ring two pixels outside was cut on two sides.
+  assert.equal(win.split('data-addon-chrome=""').length - 1, 4, "each of the four draws its ring inside");
+  assert.match(src("../styles.css"), /\[data-addon-chrome\]:focus-visible \{\s*outline-offset: -2px;\s*\}/, "the app's one ring, inside the box");
+  // The × does not end the addon's page for good and the footer brings it back: one act, one name.
+  assert.equal(t("addons-addon-window-close", { name: "Clock" }), "Put Clock away");
+  assert.equal(t("addons-addon-window-close", { name: "Clock" }), t("shell-addons-overlay-put-away", { name: "Clock" }));
+});
+
+test("the sticky note's dim ink reads at 4.5:1 on each of its six papers, in both schemes, whatever shows through the paper", () => {
+  // The placeholder at 13px and the count, the status and the tools at 11px are set in it: it measured 3.9:1 on the
+  // yellow and the stone paper in light and 4.0:1 on the yellow one in dark (WCAG 1.4.3). A paper lets a little of
+  // what is under it through, so each is laid over the lightest and the darkest ground its scheme can stand on.
+  const css = readFileSync(new URL("library/addons/sticky-note/style.css", root), "utf8");
+  const own = css.slice(at(css, "/* --- end chrome --- */"));
+  const channel = (v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
+  const luminance = ([r, g, b]) => 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+  const ratio = (a, b) => (Math.max(luminance(a), luminance(b)) + 0.05) / (Math.min(luminance(a), luminance(b)) + 0.05);
+  const hex = (text) => [1, 3, 5].map((i) => parseInt(text.slice(i, i + 2), 16));
+  const GROUNDS = { light: [[255, 255, 255], [0, 0, 0]], dark: [[0, 0, 0], [52, 56, 62]] };
+  const rules = [...own.matchAll(/^(:root(\[data-scheme="dark"\])?( \.note\[data-color="([a-z]+)"\])?|\.note\[data-color="([a-z]+)"\]) \{[^}]*--ink: (#[0-9a-f]{6}); --dim: (#[0-9a-f]{6}); --paper: rgba\((\d+), (\d+), (\d+), ([\d.]+)\)/gm)];
+  const seen = [];
+  for (const m of rules) {
+    const scheme = m[2] ? "dark" : "light";
+    const paper = m[4] ?? m[5] ?? "yellow";
+    seen.push(`${scheme} ${paper}`);
+    for (const ground of GROUNDS[scheme]) {
+      const alpha = Number(m[11]);
+      const laid = [m[8], m[9], m[10]].map((v, i) => Number(v) * alpha + ground[i] * (1 - alpha));
+      assert.ok(ratio(hex(m[7]), laid) >= 4.5, `${scheme} ${paper}: the dim ink ${m[7]} is ${ratio(hex(m[7]), laid).toFixed(2)}:1 over ${ground.join(",")}`);
+      assert.ok(ratio(hex(m[6]), laid) > ratio(hex(m[7]), laid) + 1.5, `${scheme} ${paper}: the ink still stands clear of the dim`);
+    }
+  }
+  assert.deepEqual(seen.sort(), ["yellow", "rose", "mint", "sky", "lilac", "stone"].flatMap((p) => [`dark ${p}`, `light ${p}`]).sort(), "six papers, each with its dark twin");
+});
+
+test("a built-in's description is sentences with colons and commas, never a dash between clauses", () => {
+  const dir = new URL("library/addons/", root);
+  for (const slug of readdirSync(dir).filter((n) => !n.startsWith("."))) {
+    const { description } = JSON.parse(readFileSync(new URL(`${slug}/addon.json`, dir), "utf8"));
+    assert.ok(!/[\u2013\u2014]/.test(description), `${slug}: ${description}`);
+    assert.ok(description.length <= 400 && /[.]$/.test(description), `${slug}: a sentence the listing can hold`);
+  }
 });

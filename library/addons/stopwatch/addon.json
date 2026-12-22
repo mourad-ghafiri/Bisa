@@ -1,7 +1,7 @@
 {
   "id": "stopwatch",
   "name": "Stopwatch",
-  "description": "Start, lap, reset — time as it passes, with every lap numbered.",
+  "description": "Start, lap, reset: time as it passes, with every lap numbered.",
   "version": "1.0.0",
   "author": "Bisa",
   "homepage": "https://bisa.dev",

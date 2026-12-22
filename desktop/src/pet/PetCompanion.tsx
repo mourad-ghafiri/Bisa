@@ -46,6 +46,7 @@ import { useSettledSessions } from "../shell/useSettledSessions";
 import { useWorkspace } from "../shell/useWorkspaceData";
 import { dockBox, dockStyle, useDockDrag, useDockViewport } from "../ui/Dock";
 import { cn } from "../ui/cn";
+import { Tooltip } from "../ui/Tooltip";
 import { PetSprite } from "./PetSprite";
 import { movePet, refreshPets, usePet } from "./petStore";
 import {
@@ -175,13 +176,15 @@ export function PetCompanion() {
   // change, and what it is doing is the reason to look at it — and, while
   // it follows a harness, whose doing it is.
   const saying = followed ? t("shell-followed-session-who", { state: stateWords(state), who: followWords(followed) }) : stateWords(state);
+  const name = `${label} — ${saying}`;
 
   return createPortal(
+    // Which pet and what it is doing, in a tooltip the keyboard reaches; it stands by while the pet is dragged.
+    <Tooltip label={name} active={!drag.dragging}>
     <button
       ref={body}
       type="button"
-      aria-label={`${label} — ${saying}`}
-      title={`${label} — ${saying}`}
+      aria-label={name}
       // Sized to the pet, so all of the pet is the grab handle.
       style={dockStyle(box, sprite)}
       onPointerDown={drag.onPointerDown}
@@ -210,7 +213,8 @@ export function PetCompanion() {
         onSize={setSprite}
         className="pointer-events-none block"
       />
-    </button>,
+    </button>
+    </Tooltip>,
     document.body,
   );
 }

@@ -24,15 +24,15 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { openExternal } from "../api";
-import { errorFields, log } from "../log";
 import { navigate } from "../router";
 import { browserViewBack, browserViewForward, browserViewReload, browserViewStop, navigateBrowserView } from "../browser/session";
 import type { ServedFolder } from "../types";
 import { Button, ICON, TextInput, Tooltip, sayFailure, useToast } from "../ui";
 import { servedWords } from "../views/_workbench/serversModel.mjs";
 import { openBrowserPane } from "./browserDoors";
-import { chromeOf, loadWords, wandWords } from "./browserChromeModel.mjs";
-import type { BarVerb } from "./browserChromeModel.mjs";
+import { AnnotateWand } from "./AnnotateWand";
+import { chromeOf, failedWords, loadWords } from "./browserChromeModel.mjs";
+import type { BarAct, BarVerb } from "./browserChromeModel.mjs";
 import { placementOf } from "./browserPlacementModel.mjs";
 import { copyShot, saveShot, takeShot } from "./browserShots";
 import { shotWords } from "./browserShotModel.mjs";
@@ -53,15 +53,18 @@ export interface BarWand {
   readonly onToggle: () => void;
 }
 
-/** A round icon button of the bar: free, or held with its reason on the tooltip. */
+/**
+ * A round icon button of the bar. Free, its name is its tip. Held, it stays
+ * in the Tab order and says its reason alone — to the pointer, the keyboard
+ * and a screen reader (the kit's `disabledReason`); the name is still the
+ * button's own, so the two are never glued into one line.
+ */
 function BarButton({ verb, label, onClick, children }: { verb: BarVerb; label: string; onClick: () => void; children: ReactNode }) {
   return (
-    <Tooltip label={verb.enabled ? label : `${label} — ${verb.why}`}>
-      <span className="inline-flex">
-        <Button size="icon" variant="ghost" className="h-7 w-7" aria-label={label} disabled={!verb.enabled} onClick={onClick}>
-          {children}
-        </Button>
-      </span>
+    <Tooltip label={label} active={verb.enabled}>
+      <Button size="icon" variant="ghost" className="h-7 w-7" aria-label={label} disabled={!verb.enabled} disabledReason={verb.why ?? undefined} onClick={onClick}>
+        {children}
+      </Button>
     </Tooltip>
   );
 }
@@ -82,7 +85,8 @@ export function BrowserBar({ session, server = null, inIde, wand = null }: { ses
   const home = workbenchHomeOf(session);
   const chrome = chromeOf({ blank, loading: session.loading, canBack: session.canBack, canForward: session.canForward, inIde, atWorkbenchHome: home !== null, annotatable: wand?.enabled ?? false, whyNot: wand?.whyNot ?? null });
 
-  const fail = (e: unknown) => toast.error(sayFailure("browser", t("shell-browser-bar-could-not-shoot"), e));
+  // Each act says its own sentence when it fails — a page that did not open is never a screenshot that could not be taken.
+  const failed = (act: BarAct) => (e: unknown) => toast.error(sayFailure("browser", failedWords(act), e));
   const go = () => {
     const norm = normalizeUrl(field);
     if ("error" in norm) {
@@ -92,14 +96,11 @@ export function BrowserBar({ session, server = null, inIde, wand = null }: { ses
     setEditing(false);
     address.current?.blur();
     browserAsked(key, norm.url);
-    void navigateBrowserView(key, norm.url).catch(fail);
+    void navigateBrowserView(key, norm.url).catch(failed("open"));
   };
-  const back = () => void browserViewBack(key).catch((e: unknown) => log.warn("browser", "back did not take", { key, ...errorFields(e) }));
-  const forward = () => void browserViewForward(key).catch((e: unknown) => log.warn("browser", "forward did not take", { key, ...errorFields(e) }));
-  const load = () =>
-    void (chrome.load.verb === "stop" ? browserViewStop(key) : browserViewReload(key)).catch((e: unknown) =>
-      log.warn("browser", `${chrome.load.verb} did not take`, { key, ...errorFields(e) }),
-    );
+  const back = () => void browserViewBack(key).catch(failed("back"));
+  const forward = () => void browserViewForward(key).catch(failed("forward"));
+  const load = () => void (chrome.load.verb === "stop" ? browserViewStop(key).catch(failed("stop")) : browserViewReload(key).catch(failed("reload")));
   const focusAddress = () => {
     const el = address.current;
     if (!el) return;
@@ -120,7 +121,7 @@ export function BrowserBar({ session, server = null, inIde, wand = null }: { ses
         if (path) toast.ok(t("shell-browser-bar-saved", { path }));
       }
     } catch (e) {
-      fail(e);
+      failed("shot")(e);
     } finally {
       setShooting(false);
     }
@@ -212,22 +213,15 @@ export function BrowserBar({ session, server = null, inIde, wand = null }: { ses
         />
       </div>
       {server && !blank && (
-        <span className="shrink-0 text-text-dim" title={t("shell-browser-bar-served-by-node-from", { from: servedWords(server) })}>{t("shell-browser-bar-served")}</span>
-      )}
-      {wand && (
-        <Tooltip label={wandWords(chrome.wand, wand.inspecting)}>
-          <span className="inline-flex">
-            <Button size="icon" className={wand.inspecting ? "relative h-7 w-7 bg-selected text-text" : "relative h-7 w-7"} variant="ghost" aria-pressed={wand.inspecting} aria-label={t("shell-browser-bar-annotate-page-agent")} disabled={!chrome.wand.enabled} onClick={wand.onToggle}>
-              <ICON.annotate size={14} aria-hidden />
-              {wand.count > 0 && (
-                <span className="absolute -right-1 -top-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-3xs font-semibold text-accent-contrast" aria-label={t("shell-browser-bar-annotations", { wand: wand.count })}>
-                  {wand.count}
-                </span>
-              )}
-            </Button>
+        // Where the page is served from: a tip for the pointer and the keyboard (the word takes the focus), the whole sentence for a screen reader.
+        <Tooltip label={t("shell-browser-bar-served-by-node-from", { from: servedWords(server) })}>
+          <span tabIndex={0} className="shrink-0 rounded-control px-1 text-text-dim">
+            <span aria-hidden>{t("shell-browser-bar-served")}</span>
+            <span className="sr-only">{t("shell-browser-bar-served-by-node-from", { from: servedWords(server) })}</span>
           </span>
         </Tooltip>
       )}
+      {wand && <AnnotateWand inspecting={wand.inspecting} count={wand.count} held={chrome.wand.enabled ? null : chrome.wand.why} onToggle={wand.onToggle} />}
       <BarButton verb={camera} label={t("shell-browser-bar-copy-screenshot-what-agent-s-browser")} onClick={() => void shoot("copy")}>
         <ICON.camera size={14} aria-hidden />
       </BarButton>
@@ -239,7 +233,7 @@ export function BrowserBar({ session, server = null, inIde, wand = null }: { ses
           <ICON.project size={14} aria-hidden />
         </BarButton>
       )}
-      <BarButton verb={chrome.openOutside} label={t("shell-browser-bar-open-page-machine-s-browser")} onClick={() => void openExternal(session.url).catch(fail)}>
+      <BarButton verb={chrome.openOutside} label={t("shell-browser-bar-open-page-machine-s-browser")} onClick={() => void openExternal(session.url).catch(failed("outside"))}>
         <ICON.open size={14} aria-hidden />
       </BarButton>
     </div>

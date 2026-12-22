@@ -235,6 +235,32 @@ On the desktop:
   it replaces where it overlaps and keeps what is older; a full page with no overlap is a gap, and
   the thread starts over from the page), so a thread that comes back is drawn at once with what
   was loaded; after a restart the node is read.
+- **The thread's own manners** (`views/_studio/Chat.tsx`, `ui/Composer.tsx`). A message's hover
+  verbs are a **toolbar** — one Tab stop a message, ← → Home End between its verbs
+  (`ui/useToolbarKeys.ts` over the strip's `nextStripIndex`), each a 24px square — and the bar
+  stays drawn while its own menu or emoji list is open (`.row-actions:has([data-state="open"])`).
+  The list is a `role="log"` with `aria-live="off"`: a live list would read an older page aloud as
+  it loads and a reply as it is written, so a person's post is said once, through the status
+  region (`readModel.arrivalOf`: the foot changed, the page is not one of older messages, and the
+  author is neither the reader nor an agent, whose turn is already said). Scrolled up, the door
+  back down counts what landed since the reader last stood at the bottom (`arrivedSince`,
+  `jumpWords`). **The box** grows with what is written, up to its own ceiling, and gives a deleted
+  line back (`ui/useAutoGrow.ts`); *Send* says the rule for Enter in its tip and in the field's
+  description, and why it waits through the kit's `disabledReason`; a send that did not land is a
+  `Note` above the box in the frame's sentence (`sayFailure`), the words kept, until the next one
+  lands.
+- **An archived conversation is read, not continued — on the desktop.** Every surface that draws
+  a conversation's thread (the conversation's page, the IDE's Agent pane and Agent mode) draws
+  no box, no address tray and no reply line: a note stands where they stood, saying so with
+  *Take it back out* (`ConversationRows.useArchivedDoor` → `Conversation`'s `closed` → `Chat`'s
+  `ClosedFoot`); a draft typed before is kept and comes back with the box. The header's count and
+  *Archived* are the model's words
+  (`conversationsModel.threadSubtitle`). The engine's post door (`messaging::post_as_person`)
+  does not refuse an archived conversation: a post from the command line still lands.
+- **A room that could not be read** (`views/_studio/UnreadRoom.tsx` — a channel's page and a
+  direct message's): with the node away it says the frame's one sentence (`nodeAwayWords`), not
+  the transport's words, with *Retry*; and when words typed in that room's box are kept on this
+  machine (`ui/Composer.hasComposerDraft`) it says they are.
 
 ---
 

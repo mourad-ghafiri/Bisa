@@ -145,7 +145,7 @@ function RenameField({
         spellCheck={false}
         className={cn(
           "h-5 w-full rounded-control border bg-surface px-1 font-mono text-2xs text-text outline-none",
-          error ? "border-danger" : "border-accent/60",
+          error ? "border-danger" : "border-accent",
         )}
         onChange={(e) => onChange(e.currentTarget.value)}
         onPointerDown={(e) => e.stopPropagation()}
@@ -665,7 +665,8 @@ export function FileTreeView({
             // Ignored by the root's rules: dimmed, never hidden — a build output
             // you cannot see is one you cannot delete. A cut row likewise: it is
             // still here until the paste.
-            (entry.ignored || cut) && "opacity-60",
+            // The dim-text ink, not an opacity: a faded name fell under 4.5:1, its size under 3:1.
+            (entry.ignored || cut) && "text-text-dim",
           )}
           title={cut ? tr("ui-file-tree-cut-paste-move", { entry: entry.name }) : entry.ignored ? tr("ui-file-tree-ignored-gitignore", { entry: entry.name }) : hint ? `${entry.name} — ${hint}` : undefined}
         >
@@ -686,7 +687,10 @@ export function FileTreeView({
             <span className={cn("min-w-0 flex-1 truncate font-mono", tone && TONE_TEXT[tone])}>{entry.name}</span>
           )}
           {mark && !renaming && (
-            <span aria-hidden className={cn("shrink-0 font-mono", tone && TONE_TEXT[tone])}>
+            // Named by the standing's words, as the unsaved dot is by its own: a
+            // tooltip alone never reaches a screen reader, and a folder's mark is
+            // what says it holds changes without the colour.
+            <span role="img" aria-label={hint ?? undefined} className={cn("shrink-0 font-mono", tone && TONE_TEXT[tone])}>
               {mark}
             </span>
           )}
@@ -799,9 +803,14 @@ export function FileTreeView({
         <SectionHeader title={title} action={<span className="flex items-center gap-1">{tools}</span>} />
       ) : (
         <div className="mb-1 flex items-center gap-2">
-          {showRoot && state.root && <CopyText value={state.root} />}
+          {/* The path gives way — it truncates inside its chip — and the tools keep their size at the pane's edge. */}
+          {showRoot && state.root && (
+            <span className="flex min-w-0">
+              <CopyText value={state.root} />
+            </span>
+          )}
           <span className="flex-1" />
-          {tools}
+          <span className="flex shrink-0 items-center gap-1">{tools}</span>
         </div>
       )}
 
@@ -831,7 +840,7 @@ export function FileTreeView({
           beforeRows={rootError}
           empty={rootEmpty}
           fill={fill}
-          className={cn("rounded-control border border-border bg-surface-2/50 py-1 focus-visible:border-accent/60", fill && "min-h-0 flex-1 overflow-hidden")}
+          className={cn("rounded-control border border-border bg-surface-2/50 py-1 focus-visible:border-accent", fill && "min-h-0 flex-1 overflow-hidden")}
         />
       </ContextMenu>
 

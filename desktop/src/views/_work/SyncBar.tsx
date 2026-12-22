@@ -26,7 +26,8 @@ import { patchSession, useGitSession } from "./gitPanelStore";
 import { PublishBanner, type Publish } from "./PublishOutcomeBanner";
 import { publishFailure } from "./publishOutcome.mjs";
 import { PushWithLeaseDialog } from "./PushWithLeaseDialog";
-import { PULL_LABEL, PULL_MEANING, pullBannerWords, pullChoice, syncControls, syncLine, syncMenu, syncState } from "./syncModel.mjs";
+import { BUSY_WORD, columnPrimary, PULL_LABEL, PULL_MEANING, pullBannerWords, pullChoice, syncControls, syncLine, syncMenu, syncState } from "./syncModel.mjs";
+import type { ColumnPrimary } from "./syncModel.mjs";
 import type { PullBanner } from "./syncModel.mjs";
 import { t } from "../../i18n/l10n.mjs";
 
@@ -74,6 +75,8 @@ export function SyncBar({
   const [confirmPull, setConfirmPull] = useState<PullMode | null>(null);
   const [forcePush, setForcePush] = useState(false);
   const anyBusy = session.busy !== null || outerBusy === true;
+  // One primary in the column, by what the checkout asks first (`columnPrimary`): the panel's Commit reads the same rule.
+  const primary = columnPrimary(status, pullBanner);
 
   const fetch = () => void ops.fetch(scope, wid).then((ran) => ran && onChanged());
   const pull = (mode: PullMode) => {
@@ -115,13 +118,12 @@ export function SyncBar({
         {/* The sync bar's own dot is for its own work — fetch / pull / push /
             abort. A commit or a suggest shows its dot beside those buttons, not
             up here. */}
-        {busy !== null && <WorkingDot title={`${busy}…`} />}
-        <span className="min-w-0 truncate text-2xs text-text-dim" title={status.upstream ?? undefined}>
-          {status.branch && <span className="font-mono text-text">{status.branch}</span>}
-          {status.branch && " · "}
-          {syncLine(state)}
-        </span>
-        <span className="flex-1" />
+        {busy !== null && <WorkingDot title={BUSY_WORD[busy]} />}
+        {/* The branch on its own line, where it stands under it and whole: a reason is never cut to "nothing to…". */}
+        <p className="min-w-0 flex-[1_1_12rem] text-2xs text-text-dim">
+          {status.branch && <span className="block font-mono text-text [overflow-wrap:anywhere]">{status.branch}</span>}
+          <span className="block">{syncLine(state)}</span>
+        </p>
         {controls.setOrigin && onOpenAbout && (
           <Button size="sm" variant="ghost" onClick={() => onOpenAbout("checkout")}>
             <ICON.settings size={12} aria-hidden />{t("work-sync-bar-set-origin")}</Button>
@@ -129,7 +131,7 @@ export function SyncBar({
         {controls.push && (
           <Tooltip label={state.kind === "no_upstream" ? t("work-sync-bar-publish-branch-origin-through-project-s") : t("work-sync-bar-push-through-project-s-publishing-policy")}>
             <span className="inline-flex">
-              <Button size="sm" variant="primary" disabled={anyBusy} onClick={push}>
+              <Button size="sm" variant={primary === "push" ? "primary" : "default"} disabled={anyBusy} onClick={push}>
                 <ICON.send size={12} aria-hidden />
                 {busy === "push" ? t("work-sync-bar-pushing") : state.kind === "no_upstream" ? t("work-sync-bar-push-branch") : VERB.push}
               </Button>
@@ -150,7 +152,7 @@ export function SyncBar({
       </div>
 
       {pullBanner && (
-        <PullOutcomeBanner banner={pullBanner} onDismiss={() => setPullBanner(null)} onPull={(mode) => setConfirmPull(mode)} onSelectPath={onSelectPath} />
+        <PullOutcomeBanner banner={pullBanner} primary={primary} onDismiss={() => setPullBanner(null)} onPull={(mode) => setConfirmPull(mode)} onSelectPath={onSelectPath} />
       )}
       <PublishBanner publish={publish} goal={goal} onDismiss={() => setPublish({ kind: "none" })} onOpenAbout={onOpenAbout} />
 
@@ -175,11 +177,14 @@ export function SyncBar({
 /** One banner per pull outcome — moved, current, refused, conflicted. */
 function PullOutcomeBanner({
   banner,
+  primary,
   onDismiss,
   onPull,
   onSelectPath,
 }: {
   banner: PullBanner;
+  /** The column's one primary: a banner's verb is it only when the banner is what asks. */
+  primary: ColumnPrimary;
   onDismiss: () => void;
   onPull: (mode: PullMode) => void;
   onSelectPath?: (path: string) => void;
@@ -208,7 +213,7 @@ function PullOutcomeBanner({
           <p className="font-semibold">{words.title}</p>
           <p className="mt-0.5 text-text-dim">{words.body}</p>
           <div className="mt-1.5 flex flex-wrap gap-2">
-            <Button size="sm" variant="primary" onClick={() => onPull("rebase")}>
+            <Button size="sm" variant={primary === "pull" ? "primary" : "default"} onClick={() => onPull("rebase")}>
               {PULL_LABEL.rebase}
             </Button>
             <Button size="sm" onClick={() => onPull("merge")}>
@@ -219,13 +224,14 @@ function PullOutcomeBanner({
       );
     case "conflict":
       return frame(
-        "border-warn/40 bg-warn-soft text-text",
+        // A pull stopped on a conflict: danger, as a conflict is everywhere, on the plain edge (a status colour never carries alpha).
+        "border-border bg-danger-soft text-text",
         <>
           <p className="font-semibold">{words.title}</p>
           <p className="mt-0.5 text-text-dim">{words.body}</p>
           <div className="mt-1.5 flex flex-wrap gap-2">
             {banner.paths.length > 0 && (
-              <Button size="sm" variant="primary" onClick={() => onSelectPath?.(banner.paths[0]!)}>{t("work-sync-bar-resolve-first")}<ICON.forward size={11} aria-hidden />
+              <Button size="sm" variant={primary === "resolve" ? "primary" : "default"} onClick={() => onSelectPath?.(banner.paths[0]!)}>{t("work-sync-bar-resolve-first")}<ICON.forward size={11} aria-hidden />
               </Button>
             )}
           </div>

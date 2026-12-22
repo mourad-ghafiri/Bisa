@@ -355,7 +355,7 @@ bisa catalog install <kind> <slug> [--update]
 
 An install only ever creates: what is already here is left as it is, and a later release never
 changes an installed copy on its own. **Update from the catalog** is the one act that does, and it is
-yours: in Settings › Library a row whose installed copy no longer says what the catalog says — you
+yours: in Settings › Catalog a row whose installed copy no longer says what the catalog says — you
 edited its words, or the catalog moved under it — offers *Update from the catalog*, and
 `bisa catalog install <kind> <slug> --update` is the same act. A skill takes the catalog's name,
 description, tags and procedure; an agent its name, description, prompt, tags, respond policy and

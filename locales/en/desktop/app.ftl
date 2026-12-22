@@ -11,7 +11,7 @@ app-activity-asked = asked to { $request }
 app-activity-asked-decision = asked for a decision: “{ $p }”
 app-activity-asked-join-waits = { $by } asked to join and waits on you
 app-activity-boundary = Boundary
-app-activity-boundary-acted = boundary { $boundary } acted beside step { $step }
+app-activity-boundary-acted = boundary “{ $boundary }” acted beside step “{ $step }”
 app-activity-branch = Branch
 app-activity-calibrated = Calibrated
 app-activity-ask-content = content from outside
@@ -24,7 +24,11 @@ app-activity-answer-yes = yes
 app-activity-cause = Cause
 app-activity-changed = { $who } changed
 app-activity-changed-who-here = changed who is here
-app-activity-claimed-item-via = claimed item { $work_item } via { $harness }
+# `$ids`: whether the reader has a heading for the row (the Pulse: no) or only the id to tell one from another (the live line: yes).
+app-activity-claimed-item-via = { $ids ->
+    [no] claimed an item via { $harness }
+   *[yes] claimed item { $work_item } via { $harness }
+  }
 app-activity-classifier = the classifier
 app-activity-code-host-accounts = code host accounts
 app-activity-commit-refused = a commit was refused
@@ -41,12 +45,30 @@ app-activity-detail = Detail
 app-activity-engine-paused = engine paused
 app-activity-engine-resumed = engine resumed
 app-activity-error = Error
-app-activity-event-recorded = { $source } event recorded
+app-activity-event-recorded = a { $source } event arrived and was kept: nothing listens for it yet
 app-activity-event-started-no-run = an event started no run: { $reason }
-app-activity-event-started-run-goal = an event started run { $run } on goal { $goal }
-app-activity-event-started-run-workspace = an event started run { $run } in the workspace
+app-activity-event-started-run-goal = { $ids ->
+    [no] { $subject ->
+        [heading] an event started a run
+       *[line] an event started a run on goal { $goal }
+      }
+   *[yes] an event started run { $run } on goal { $goal }
+  }
+app-activity-event-started-run-workspace = { $ids ->
+    [no] an event started a run in the workspace
+   *[yes] an event started run { $run } in the workspace
+  }
 app-activity-event-started-this-run = { $source } event started this run
-app-activity-execution-ended = execution ended → { $outcome }{ $why }
+# How an agent's work on a work item ended; `$why` is ": the reason", or nothing.
+app-activity-execution-ended = { $outcome ->
+    [completed] work on the item finished
+    [failed] work on the item failed{ $why }
+    [cancelled] work on the item was cancelled{ $why }
+    [aborted] work on the item was stopped
+    [budget_exhausted] work on the item ran out of budget
+    [unknown] work on the item ended
+   *[other] work on the item ended: { $outcome }
+  }
 app-activity-session-said = { $who } { $state }
 app-activity-expects = Expects
 app-activity-fact = Fact
@@ -57,8 +79,15 @@ app-activity-gate = Gate
 app-activity-gave-document = gave the document { $file }
 app-activity-global-git-identity = your global git identity
 app-activity-goal-closed = goal closed ({ $closed })
-app-activity-goal-deleted = goal { $goal } deleted
-app-activity-goal-updated = goal { $goal } updated
+# `$subject`: the row stands under a heading that names the thing (`heading`), or the line has to (`line`).
+app-activity-goal-deleted = { $subject ->
+    [heading] goal deleted
+   *[line] goal { $goal } deleted
+  }
+app-activity-goal-updated = { $subject ->
+    [heading] goal updated
+   *[line] goal { $goal } updated
+  }
 app-activity-harness = Harness
 app-activity-hash = Hash
 app-activity-held-message-let-through = a held message in { $scope } was let through
@@ -67,7 +96,7 @@ app-activity-host = Host
 app-activity-input-tokens = Input tokens
 app-activity-invitation-accepted = an invitation was accepted ({ $role })
 app-activity-invitation-expired = an invitation expired
-app-activity-invitation-made = an invitation was made ({ $role })
+app-activity-invitation-made = an invitation was made for the { $role } role
 app-activity-invitation-refused = an invitation was refused
 app-activity-invitation-withdrawn = an invitation was withdrawn
 app-activity-joined = { $who } joined as a { $role }
@@ -104,7 +133,10 @@ app-activity-point = Point
 app-activity-posted-message = posted a message
 app-activity-project = Project
 app-activity-project-created = project { $slug } created{ $born }
-app-activity-project-deleted = project { $project } deleted
+app-activity-project-deleted = { $subject ->
+    [heading] project deleted
+   *[line] project { $project } deleted
+  }
 app-activity-project-edited = project edited
 app-activity-project-needs-someone-commit = project { $slug } needs someone to commit — { $why }
 app-activity-provider = Provider
@@ -125,13 +157,35 @@ app-activity-result-accepted = result accepted
 app-activity-revision = Revision
 app-activity-rule = Rule
 app-activity-run = Run
-app-activity-run-amended-revision = run { $run } amended to revision { $revision }
-app-activity-run-failed = run { $run } failed
-app-activity-run-finished-done = run { $run } finished done
-app-activity-run-queued-line-workflow = run { $run } queued ({ $position } in line) on workflow { $workflow }
-app-activity-run-queued-workflow-rev = run { $run } queued on workflow { $workflow } rev { $revision }
-app-activity-run-started-workflow = run { $run } started on workflow { $workflow }
-app-activity-run-started-workflow-rev = run { $run } started on workflow { $workflow } rev { $revision }
+# A run's facts. Under a heading (`$ids` no) the run is the goal's own, or the workflow's the heading names: neither id is said.
+app-activity-run-amended-revision = { $ids ->
+    [no] run amended to revision { $revision }
+   *[yes] run { $run } amended to revision { $revision }
+  }
+app-activity-run-failed = { $ids ->
+    [no] run failed
+   *[yes] run { $run } failed
+  }
+app-activity-run-finished-done = { $ids ->
+    [no] run finished
+   *[yes] run { $run } finished
+  }
+app-activity-run-queued-line-workflow = { $ids ->
+    [no] run queued ({ $position } in line)
+   *[yes] run { $run } queued ({ $position } in line) on workflow { $workflow }
+  }
+app-activity-run-queued-workflow-rev = { $ids ->
+    [no] run queued, revision { $revision }
+   *[yes] run { $run } queued on workflow { $workflow } rev { $revision }
+  }
+app-activity-run-started-workflow = { $ids ->
+    [no] run started
+   *[yes] run { $run } started on workflow { $workflow }
+  }
+app-activity-run-started-workflow-rev = { $ids ->
+    [no] run started, revision { $revision }
+   *[yes] run { $run } started on workflow { $workflow } rev { $revision }
+  }
 app-activity-scheduled-onto = scheduled onto { $harness }
 app-activity-publish-failed = could not { $what } — { $reason }
 app-activity-script = { $g } script { $first }
@@ -152,20 +206,24 @@ app-activity-source = Source
 app-activity-ssh-keys = SSH keys
 app-activity-status = Status
 app-activity-step = Step
-app-activity-step-cancelled = step { $id } cancelled
-app-activity-step-diverted = step { $step } diverted by boundary { $boundary }
-app-activity-step-done = step { $id } done → { $branch }
-app-activity-step-done-2 = step { $id } done
-app-activity-step-failed = step { $id } failed
-app-activity-step-pending-again = step { $id } is pending again
-app-activity-step-skipped = step { $id } skipped
-app-activity-step-started = step { $id } started
-app-activity-step-started-item = step { $id } started (item { $work_item })
-app-activity-step-waiting = step { $id } is waiting on you
+# A step's id is its name in the workflow, and may be a word (a step named "done"): it is marked as a name.
+app-activity-step-cancelled = step “{ $id }” cancelled
+app-activity-step-diverted = step “{ $step }” diverted by boundary “{ $boundary }”
+app-activity-step-done = step “{ $id }” done → { $branch }
+app-activity-step-done-2 = step “{ $id }” done
+app-activity-step-failed = step “{ $id }” failed
+app-activity-step-pending-again = step “{ $id }” is pending again
+app-activity-step-skipped = step “{ $id }” skipped
+app-activity-step-started = step “{ $id }” started
+app-activity-step-started-item = step “{ $id }” started (item { $work_item })
+app-activity-step-waiting = step “{ $id }” is waiting on you
 app-activity-sub-agent = ↳ sub-agent { $ev } { $description }
 app-activity-sub-agent-failed = ↳ sub-agent failed
 app-activity-subject = Subject
-app-activity-submitted-result = submitted the result for { $work_item }
+app-activity-submitted-result = { $ids ->
+    [no] submitted a result
+   *[yes] submitted the result for { $work_item }
+  }
 app-activity-tokens = { $output_tokens } tokens · { $usd_cents }
 app-activity-tokens-2 = { $pre }{ $output_tokens } tokens · { $usd_cents }
 app-activity-tool = Tool
@@ -186,10 +244,19 @@ app-activity-workflow-agent-could-not-start = the Workflow Agent could not start
 app-activity-workflow-agent-proposed-adopt = the Workflow Agent proposed{ $why } — adopt it?
 app-activity-workflow-agent-designed-workflow-rev = the Workflow Agent designed workflow { $workflow } (rev { $revision })
 app-activity-workflow-agent-proposed-workflow-rev-adopt = the Workflow Agent proposed workflow { $workflow } (rev { $revision }) — adopt it?
-app-activity-workflow-designed-revision = the Workflow Agent wrote workflow { $workflow } as revision { $revision }
+app-activity-workflow-designed-revision = { $subject ->
+    [heading] the Workflow Agent wrote revision { $revision }
+   *[line] the Workflow Agent wrote workflow { $workflow } as revision { $revision }
+  }
 app-activity-workflow-agent-stopped = the Workflow Agent stopped { $job }{ $why }
-app-activity-workflow-deleted = workflow { $workflow } deleted
-app-activity-workflow-saved-revision = workflow { $workflow } saved as revision { $revision }
+app-activity-workflow-deleted = { $subject ->
+    [heading] workflow deleted
+   *[line] workflow { $workflow } deleted
+  }
+app-activity-workflow-saved-revision = { $subject ->
+    [heading] workflow saved as revision { $revision }
+   *[line] workflow { $workflow } saved as revision { $revision }
+  }
 app-activity-workstream = workstream is { $g }
 app-activity-workstream-edited = workstream edited
 app-activity-workstream-opened = workstream opened on { $branch }
@@ -237,7 +304,7 @@ app-activity-approved-declined-gate = { $flag ->
 app-activity-approved-declined-step = { $flag ->
     [yes] approved
    *[no] declined
-  } step { $step }
+  } step “{ $step }”
 app-activity-decision-making-agent-applied = Decision-Making Agent · { $point }{ $flag ->
     [yes] {" "}→ { $chosen }
    *[no] {""}
@@ -266,7 +333,10 @@ app-activity-redacted-secret-secrets-before = redacted { $n } { $n ->
     [one] secret
    *[other] secrets
   } before { $where }{ $kinds }
-app-activity-submitted-result-artifact-artifacts = submitted the result for { $work_item } ({ $artifacts } { $artifacts ->
+app-activity-submitted-result-artifact-artifacts = { $ids ->
+    [no] submitted a result
+   *[yes] submitted the result for { $work_item }
+  } ({ $artifacts } { $artifacts ->
     [one] artifact
    *[other] artifacts
   })
@@ -286,7 +356,7 @@ app-activity-files-kept-undone-restored = { $act ->
     [0] {""}
    *[other] {" "}— { $skipped } left alone
   }
-app-activity-answered-step = answered step { $step }: { $answer }
+app-activity-answered-step = answered step “{ $step }”: { $answer }
 app-activity-goal-created = goal { $goal } { $origin ->
     [spawned] spawned
     [run] spawned by run { $run }
@@ -331,6 +401,23 @@ app-activity-model-went-away = model { $model } went away: { $reason }
 app-activity-session-failed-error = session failed: { $error }
 app-activity-session-suspended = session suspended: { $reason }
 app-activity-settings-changed-at = settings changed at { $scope }: { $keys }
+# A thing said by its name where its id's tail would stand (`activityModel.sayer`).
+app-activity-named = “{ $name }”
+# A message's whole text, in the opened detail of a row too narrow for it.
+app-activity-message = Message
+# The engine's fact of a project joining or leaving a goal, under the project's own heading.
+app-activity-attached-to-goal = { $flag ->
+    [yes] attached to a goal
+   *[no] detached from a goal
+  }
+# A note or a drawing about a goal or a project the workspace lists: by its name.
+app-activity-record-changed-named = { $what ->
+    [note] a note
+   *[drawing] a drawing
+  } about the { $scope ->
+    [goal] goal
+   *[project] project
+  } “{ $name }” changed
 # A note or a drawing changed, in the Pulse: what it is about, never the fact's name.
 app-activity-record-changed = { $scope ->
     [workspace] a workspace { $what ->
@@ -346,7 +433,7 @@ app-activity-record-changed = { $scope ->
        *[drawing] a drawing
     } about a { $scope }
   } changed
-app-activity-step-failed-error = step { $id } failed: { $error }
+app-activity-step-failed-error = step “{ $id }” failed: { $error }
 app-activity-switched-from-to = switched from { $from } to { $to }: { $reason }
 app-activity-waiting-on-you-question = waiting on you: { $question }
 
@@ -358,13 +445,13 @@ app-app-draw-panel = the drawings panel
 app-activity-agent-asked-canvas = an agent asked the canvas to { $action }
 
 ## Events and gateways: a step's state moved to diverted, before its fact names the boundary (`activityModel.mjs`).
-app-activity-step-diverted-2 = step { $id } diverted
+app-activity-step-diverted-2 = step “{ $id }” diverted
 
 ## The overlay that shows a hook's secret once (`App.tsx`).
 app-app-hook-secrets = the hook secrets dialog
 
 ## The activity's lines (`activityModel.mjs`) — words moved out of the model.
-app-activity-step-in-state = step { $id } { $state }
+app-activity-step-in-state = step “{ $id }” { $state }
 app-activity-you = you
 app-activity-rule-named = rule { $rule }
 app-activity-a-rule = a rule
@@ -374,7 +461,10 @@ app-activity-project-attached-detached = project { $project } { $flag ->
     [yes] attached
    *[no] detached
   }
-app-activity-run-cancelled = run { $run } { $cause ->
+app-activity-run-cancelled = { $ids ->
+    [no] run
+   *[yes] run { $run }
+  } { $cause ->
     [stopped] stopped
     [restarted] restarted
     [withdrawn] withdrawn
@@ -395,15 +485,24 @@ app-ask-chose = chose { $picked }
 
 ## The activity feed's lines (`activityModel.mjs`) — the guard's allowed call, and a workflow, a goal or a project put away or taken back out.
 app-activity-allowed = allowed { $tool } ({ $who }){ $call }
-app-activity-workflow-archived = workflow { $workflow } { $flag ->
+app-activity-workflow-archived = { $subject ->
+    [heading] workflow
+   *[line] workflow { $workflow }
+  } { $flag ->
     [yes] archived
    *[no] unarchived
   }
-app-activity-goal-archived = goal { $goal } { $flag ->
+app-activity-goal-archived = { $subject ->
+    [heading] goal
+   *[line] goal { $goal }
+  } { $flag ->
     [yes] archived
    *[no] unarchived
   }
-app-activity-project-archived = project { $project } { $flag ->
+app-activity-project-archived = { $subject ->
+    [heading] project
+   *[line] project { $project }
+  } { $flag ->
     [yes] archived
    *[no] unarchived
   }

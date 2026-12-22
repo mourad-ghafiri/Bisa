@@ -263,9 +263,15 @@ export function retiredWords(kind, thing, terminated, nodeEnded = null) {
   return ended ? tr("screens-workflow-designer-workflow-archived", { ended }) : tr("screens-workflow-designer-workflow-archived-2");
 }
 
-/** Whether the plan deletes anything — the button's danger tone. */
-export function destroys(choices) {
-  return choices.thing === "delete" || choices.projects === "delete";
+/**
+ * Whether the plan does what cannot be taken back — the button's danger
+ * tone: it deletes something, or it cancels a run that is going (a
+ * cancelled run is never resumed).
+ * @param {Choices} choices
+ * @param {{run?: object | null, runs?: readonly object[] | null} | null} [preview] what the node says the retirement would stop
+ */
+export function destroys(choices, preview = null) {
+  return choices.thing === "delete" || choices.projects === "delete" || !!preview?.run || (preview?.runs?.length ?? 0) > 0;
 }
 
 /** The plan as the node takes it. */

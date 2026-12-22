@@ -53,11 +53,15 @@ export function PageHeader({
 }) {
   const Heading = level;
   return (
-    <header className={cn("flex items-start justify-between gap-3 px-4 py-3", className)}>
-      <div className="flex min-w-0 items-start gap-2.5">
+    // The words keep a floor. A row of buttons never shrinks, so in a narrow pane it left a goal's
+    // title a hundred pixels — "Hand ove…" — beside it: the words ask for sixteen rem before they
+    // share the row, and where the two do not fit the actions drop to a row of their own, at the
+    // same far edge.
+    <header className={cn("flex flex-wrap items-start justify-between gap-x-3 gap-y-2 px-4 py-3", className)}>
+      <div className="flex min-w-0 flex-[1_1_16rem] items-start gap-2.5">
         {back && (
           <Tooltip label={back.label}>
-            <button type="button" aria-label={back.label} onClick={back.onClick} className="anim mt-0.5 shrink-0 rounded-control p-1 text-text-dim hover:bg-surface-2 hover:text-text">
+            <button type="button" aria-label={back.label} onClick={back.onClick} className="anim mt-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-control text-text-dim hover:bg-surface-2 hover:text-text">
               <ICON.back size={14} aria-hidden />
             </button>
           </Tooltip>
@@ -67,7 +71,8 @@ export function PageHeader({
           {/* The top bar's h1 names the screen and steps back a size, so the
               thing the screen shows — a goal, a team, a run, at text-lg —
               leads; two 18px titles stacked forty pixels apart read as one. */}
-          <Heading className={cn("truncate leading-tight font-semibold tracking-tight text-text", level === "h1" ? "text-base" : "text-lg")}>
+          {/* Cut at the pane's edge, and read whole on hover: a long title at a large text size had no other way. */}
+          <Heading title={typeof title === "string" ? title : undefined} className={cn("truncate leading-tight font-semibold tracking-tight text-text", level === "h1" ? "text-base" : "text-lg")}>
             {title}
           </Heading>
           {/* No measure cap: a subtitle can be a row that fits itself to the
@@ -77,7 +82,7 @@ export function PageHeader({
           {meta && <div className="mt-1.5 flex flex-wrap items-center gap-1.5">{meta}</div>}
         </div>
       </div>
-      {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+      {actions && <div className="ml-auto flex shrink-0 items-center gap-2">{actions}</div>}
     </header>
   );
 }

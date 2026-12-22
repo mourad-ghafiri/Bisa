@@ -101,10 +101,10 @@ export const MENU_SECTIONS = Object.freeze([
 
 /** The words for an operation left half-done, as the status names it. */
 const IN_PROGRESS_WORDS = Object.freeze({
-  merge: "a merge",
-  rebase: "a rebase",
-  cherry_pick: "a cherry-pick",
-  revert: "a revert",
+  merge: t("work-commit-actions-a-merge"),
+  rebase: t("work-commit-actions-a-rebase"),
+  cherry_pick: t("work-commit-actions-a-cherry-pick"),
+  revert: t("work-commit-actions-a-revert"),
 });
 
 function halfDone(op) {

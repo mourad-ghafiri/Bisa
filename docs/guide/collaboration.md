@@ -47,7 +47,9 @@ person hears
 the change and their sidebar follows. Remove somebody and they stop receiving anything, come off
 every roster and their held messages are dropped — what already reached them cannot be un-sent.
 
-A guest is put on channels two ways: the invitation's `--channel` (repeatable), and a channel's
+A guest is put on channels two ways: the invitation's `--channel` (repeatable — in the desktop's
+*Invite someone* the channels are pills you pick, a picked one wearing a check, and the line under
+them counts what is picked: with none, the guest reaches direct messages only), and a channel's
 roster — the **People** picker under the agents on a channel's edit dialog, or `humans` on
 `PATCH /channels/{id}`. An admin or a member reaches every standing channel whether listed or not.
 

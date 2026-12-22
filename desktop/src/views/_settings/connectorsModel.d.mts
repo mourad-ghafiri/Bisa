@@ -66,6 +66,10 @@ export declare function savedWords(body: NewConnectorAccount, account: Connector
 export declare function validationFor(seen: { text: string; validation: ConnectorValidation } | null | undefined, text: string): ConnectorValidation | null;
 export declare function renamedProblem(initialId: string | null | undefined, def: { id?: unknown } | null | undefined): string | null;
 export declare function mayEditDefinition(state: { busy: boolean; definitionRead: boolean }): boolean;
+/** Whether an account just added is checked at once: when *Check* is the verb its row would show. */
+export declare function checksOnAdd(account: { default: boolean; secrets_set: readonly string[] }, oauth: boolean, hasCheck: boolean): boolean;
+/** Why *Delete…* is not offered — the accounts this machine still holds for the connector — or null when it is. */
+export declare function deleteHeldBy(accounts: readonly unknown[] | null | undefined): string | null;
 /** What the account form holds while it is open. */
 export interface AccountDraft {
   label: string;

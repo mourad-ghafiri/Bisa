@@ -41,6 +41,7 @@ import {
   ErrorNote,
   Field,
   Labelled,
+  Note,
   PhotoField,
   Select,
   Switch,
@@ -61,7 +62,7 @@ import {
   type Library,
 } from "./LibraryRefs";
 import { ModelPlanEditor } from "./ModelPlanEditor";
-import { dirty, draftOf, emptyDraft, harnessChoices, mayClose, maySaveAgent, saveOf, startingHarness, type AgentDraft } from "./agentDraftModel.mjs";
+import { dirty, draftOf, emptyDraft, harnessChoices, mayClose, maySaveAgent, saveBlock, saveOf, startingHarness, type AgentDraft } from "./agentDraftModel.mjs";
 import { CORE_AGENT_LOCKED, CORE_AGENT_PURPOSE } from "./Origin";
 import { settingsSearch } from "../_settings/settingsLink.mjs";
 import { attempt } from "./useAsync";
@@ -147,6 +148,8 @@ export function AgentEditor({
     }, toast.error);
     setBusy(false);
     if (ok) {
+      // A save answers, as a team's does: the dialog closing was the only sign.
+      toast.ok(agent ? t("work-agent-editor-agent-updated") : t("work-agent-editor-agent-created"));
       onSaved();
       onClose();
     }
@@ -171,6 +174,7 @@ export function AgentEditor({
             variant="primary"
             onClick={() => void save()}
             disabled={!maySaveAgent(d, busy)}
+            disabledReason={busy ? undefined : (saveBlock(d, starting !== null) ?? undefined)}
           >
             {busy ? t("work-agent-editor-saving") : agent ? t("work-agent-editor-save") : t("work-agent-editor-create")}
           </Button>
@@ -180,21 +184,20 @@ export function AgentEditor({
       {/* Nothing is typed into a save that is out: every field is held while the node answers. */}
       <fieldset disabled={busy} className="m-0 min-w-0 border-0 p-0">
       <div className="flex flex-col gap-3">
+        {/* Said at the head, where the dialog opens: under the Harness field it was below the fold of a small window, beside a Create that could never enable. */}
+        {choices.length === 0 && <Note tone="warn">{t("work-agent-editor-no-harness-installed")}</Note>}
         {core && (
           <p className="rounded-control border border-border bg-surface-2/70 px-3 py-2 text-2xs leading-relaxed text-text">
             {CORE_AGENT_PURPOSE} {t("work-agent-editor-harness-model-plan-decision-making-switch-editable")}
           </p>
         )}
 
-        {!core && (
-          <Field label={t("work-agent-editor-photo")} hint={t("work-agent-editor-picture-agent-s-card-every-message")}>
-            <PhotoField id={agent?.pubkey ?? "agent"} name={d.name || agent?.name} photo={d.photo} onChange={(photo) => set({ photo })} disabled={busy} />
-          </Field>
-        )}
-        <div className="grid grid-cols-2 gap-3">
-          <Field label={t("work-agent-editor-name")} hint={core ? CORE_AGENT_LOCKED : undefined}>
+        {/* The description has the room of the two: beside an equal Name it was cut mid-sentence. */}
+        <div className="grid grid-cols-[1fr_2fr] gap-3">
+          <Field label={t("work-agent-editor-name")} hint={core ? CORE_AGENT_LOCKED : t("work-agent-editor-required")}>
             <TextInput
               value={d.name}
+              aria-required={!core || undefined}
               readOnly={core}
               className={core ? READ_ONLY : ""}
               autoFocus={!core}
@@ -221,12 +224,40 @@ export function AgentEditor({
           <TextArea
             rows={core ? 12 : 8}
             value={d.system_prompt}
+            aria-required={!core || undefined}
             readOnly={core}
             className={`font-mono ${core ? READ_ONLY : ""}`}
             onChange={(e) => set({ system_prompt: e.target.value })}
           />
         </Field>
 
+        <Field label={t("work-agent-editor-harness")} hint={t("work-agent-editor-what-actually-runs-session-model-plan")}>
+          <Select aria-required value={d.harness ?? ""} onChange={(e) => set({ harness: e.target.value || null })}>
+            {d.harness === null && <option value="">{t("work-agent-editor-pick-harness")}</option>}
+            {choices.map((h) => (
+              <option key={h.id} value={h.id}>
+                {h.label}
+              </option>
+            ))}
+          </Select>
+        </Field>
+
+        <fieldset className="rounded-control border border-hairline p-3">
+          <legend className="px-1 text-2xs font-semibold text-text-dim">{t("work-agent-editor-model-plan")}</legend>
+          {/* A plan is of a harness's models: there is none to pick from until a harness is, and the box says so. */}
+          {d.harness !== null ? (
+            <ModelPlanEditor harness={d.harness} plan={d.plan} onChange={(plan) => set({ plan })} />
+          ) : (
+            <p className="text-2xs text-text-dim">{t("work-agent-editor-model-plan-needs-harness")}</p>
+          )}
+        </fieldset>
+
+        {/* What a save needs stands above; from here, how it looks and files, then what it may do. */}
+        {!core && (
+          <Field label={t("work-agent-editor-photo")} hint={t("work-agent-editor-picture-agent-s-card-every-message")}>
+            <PhotoField id={agent?.pubkey ?? "agent"} name={d.name || agent?.name} photo={d.photo} onChange={(photo) => set({ photo })} disabled={busy} />
+          </Field>
+        )}
         {core ? (
           <Labelled label={t("work-agent-editor-tags")} hint={CORE_AGENT_LOCKED}>
             {(d.tags ?? []).length === 0 ? (
@@ -249,24 +280,6 @@ export function AgentEditor({
             />
           </Labelled>
         )}
-
-        <Field label={t("work-agent-editor-harness")} hint={t("work-agent-editor-what-actually-runs-session-model-plan")}>
-          <Select value={d.harness ?? ""} onChange={(e) => set({ harness: e.target.value || null })}>
-            {d.harness === null && <option value="">{t("work-agent-editor-pick-harness")}</option>}
-            {choices.map((h) => (
-              <option key={h.id} value={h.id}>
-                {h.label}
-              </option>
-            ))}
-          </Select>
-          {choices.length === 0 && <p className="mt-1 text-2xs text-warn">{t("work-agent-editor-no-harness-installed")}</p>}
-        </Field>
-
-        <fieldset className="rounded-control border border-hairline p-3">
-          <legend className="px-1 text-2xs font-semibold text-text-dim">{t("work-agent-editor-model-plan")}</legend>
-          {/* A plan is of a harness's models: there is none to pick from until a harness is. */}
-          {d.harness !== null && <ModelPlanEditor harness={d.harness} plan={d.plan} onChange={(plan) => set({ plan })} />}
-        </fieldset>
 
         <Switch
           checked={d.decision_making}

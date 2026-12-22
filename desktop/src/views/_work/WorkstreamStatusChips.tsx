@@ -8,8 +8,9 @@
  */
 
 import type { Workstream, WorkstreamStatus } from "../../types";
-import { Chip, ExternalLink, Tooltip } from "../../ui";
+import { Chip, ExternalLink, ICON, Tooltip } from "../../ui";
 import { cardChips } from "./workstreamCardModel.mjs";
+import { t } from "../../i18n/l10n.mjs";
 
 export function WorkstreamStatusChips({
   w,
@@ -24,22 +25,31 @@ export function WorkstreamStatusChips({
 }) {
   const chips = cardChips(w ?? null, s).filter((c) => !omit.includes(c.id));
   if (chips.length === 0) return null;
-  // A fact with no tone of its own (`+3`, `↑1 ↓0`, *not pushed*) is drawn as
-  // dim words, so the chips left in the row are the ones that say something.
-  const plain = (tone: string) => tone === "neutral" || tone === "quiet";
+  // What is a chip and what is dim words is the model's (`plain`), and so is
+  // the glyph; each says its meaning after its sign, for whoever hears the row.
+  const said = (c: (typeof chips)[number]) => (
+    <>
+      {c.text}
+      <span className="sr-only"> {t("work-workstream-status-chips-meaning", { title: c.title })}</span>
+    </>
+  );
   return (
     <span className="tnum inline-flex shrink-0 flex-wrap items-center gap-1 text-2xs">
       {chips.map((c) => (
         <Tooltip key={c.id} label={c.title}>
           {c.href ? (
             <ExternalLink href={c.href} className="inline-flex">
-              <Chip tone={c.tone}>{c.text}</Chip>
+              <Chip tone={c.tone} icon={ICON.link}>
+                {said(c)}
+              </Chip>
             </ExternalLink>
-          ) : plain(c.tone) ? (
-            <span className="inline-flex h-5 items-center whitespace-nowrap px-0.5 text-text-dim">{c.text}</span>
+          ) : c.plain ? (
+            <span className="inline-flex h-5 items-center whitespace-nowrap px-0.5 text-text-dim">{said(c)}</span>
           ) : (
             <span className="inline-flex">
-              <Chip tone={c.tone}>{c.text}</Chip>
+              <Chip tone={c.tone} icon={c.icon ? ICON[c.icon] : undefined}>
+                {said(c)}
+              </Chip>
             </span>
           )}
         </Tooltip>

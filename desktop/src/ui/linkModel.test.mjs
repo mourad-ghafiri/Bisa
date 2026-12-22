@@ -182,3 +182,10 @@ test("an address is part of its path's token: the range covers it, the line and 
   const [dir] = findLinks("look in src/ first");
   assert.deepEqual([dir.raw, dir.path], ["src/", "src/"]);
 });
+
+test("a tag written as text is not a path: a closing tag and a self-closing one, bare between their brackets", () => {
+  assert.deepEqual(paths("close it with </div> and </script>, break with <br/> or <my-tag/>"), []);
+  assert.deepEqual(paths("see <src/a.rs>, </usr/local/bin>, </a.rs> and <docs/guide/>"), ["src/a.rs", "/usr/local/bin", "/a.rs", "docs/guide/"], "a path in angle brackets is still a path");
+  assert.deepEqual(paths("x /div> y and </div here and <br/ there"), ["/div", "/div", "br/"], "half a tag is read as before");
+  assert.equal(linkifyHtml("<p>before <code>&lt;/body&gt;</code> after</p>"), "<p>before <code>&lt;/body&gt;</code> after</p>", "inline code naming a tag gains no anchor");
+});

@@ -53,6 +53,7 @@ export function BoardColumnView({
   return (
     <section
       aria-label={COLUMN_LABEL[column]}
+      data-column={column}
       // A quiet well with no edge of its own: the cards in it are the raised, bordered things.
       className={cn("flex min-h-0 flex-col rounded-card bg-surface-2/60", folded ? "w-10 shrink-0" : "w-72 shrink-0")}
     >
@@ -111,7 +112,13 @@ export function BoardColumnView({
           >
             {children}
           </SortableList>
-          {rows.length === 0 && <p className="px-1 py-6 text-center text-2xs text-text-dim">{t("board-board-column-view-nothing-here-drop-card-move-one")}</p>}
+          {/* An empty column says what it is for — the meaning a tooltip on its heading kept from the keyboard — then how a card gets here. */}
+          {rows.length === 0 && (
+            <p className="px-1 py-6 text-center text-2xs text-text-dim">
+              <span className="block font-medium">{COLUMN_HINT[column]}</span>
+              {t("board-board-column-view-drop-card-move-one")}
+            </p>
+          )}
         </DropZone>
       )}
     </section>

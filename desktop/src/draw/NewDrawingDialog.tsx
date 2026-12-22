@@ -1,10 +1,11 @@
 /**
  * *New drawing* (19 — Drawings): one dialog instead of a menu of rows. A
- * gallery of the templates — each a tile with a preview drawn from its own
- * skeleton, its name and a line on when to reach for it — a title the
- * template proposes and a hand may change, and, only when the tab offers
- * several places, *Where* the drawing is filed (the place you stand on
- * first). *Create* makes it and opens it; Enter in the title does the same.
+ * title the template proposes and a hand may change — selected as the
+ * dialog opens — and, only when the tab offers several places, *Where* the
+ * drawing is filed (the place you stand on first); under them a gallery of
+ * the templates, each a tile with a preview drawn from its own skeleton, its
+ * name and a line on when to reach for it. *Create* makes it and opens it;
+ * Enter in the title does the same.
  * The rules are `newDrawingModel.mjs`'s; the words are the catalog's.
  */
 
@@ -51,6 +52,14 @@ export function NewDrawingDialog({
     const first = firstTarget(targetsNow.current);
     setWhere(first ? targetKey(first.scope) : "");
   }, [open, untitled]);
+  // The proposed name is selected as the dialog opens: typing replaces it, Enter keeps it. After the paint that carries the name back.
+  useEffect(() => {
+    if (!open) return;
+    const frame = requestAnimationFrame(() => {
+      titleBox.current?.select();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [open]);
 
   const pick = (id: string) => {
     const previous = defaultTitle(templateOf(template), untitled);
@@ -83,21 +92,8 @@ export function NewDrawingDialog({
         </>
       }
     >
-      <div role="radiogroup" aria-label={t("draw-new-template")} className="grid gap-3 sm:grid-cols-3 lg:grid-cols-4">
-        {TEMPLATES.map((tpl) => (
-          <Tile
-            key={tpl.id}
-            role="radio"
-            active={tpl.id === template}
-            onSelect={() => pick(tpl.id)}
-            name={tpl.label}
-            blurb={tpl.blurb}
-            previewClass="block h-24 bg-surface-2 p-1.5"
-            preview={<TemplatePreview skeleton={tpl.skeleton} />}
-          />
-        ))}
-      </div>
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+      {/* The name and the place first: the dialog opens on the name, and at a small window the gallery under it scrolls, not the field the caret is in. */}
+      <div className="mb-4 grid gap-3 sm:grid-cols-2">
         <Field label={t("draw-new-name")} htmlFor="new-drawing-title">
           <TextInput
             id="new-drawing-title"
@@ -125,6 +121,20 @@ export function NewDrawingDialog({
             </Select>
           </Field>
         )}
+      </div>
+      <div role="radiogroup" aria-label={t("draw-new-template")} className="grid gap-3 sm:grid-cols-3 lg:grid-cols-4">
+        {TEMPLATES.map((tpl) => (
+          <Tile
+            key={tpl.id}
+            role="radio"
+            active={tpl.id === template}
+            onSelect={() => pick(tpl.id)}
+            name={tpl.label}
+            blurb={tpl.blurb}
+            previewClass="block h-24 bg-surface-2 p-1.5"
+            preview={<TemplatePreview skeleton={tpl.skeleton} />}
+          />
+        ))}
       </div>
     </Dialog>
   );

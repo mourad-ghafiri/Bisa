@@ -18,7 +18,7 @@
 import { useEffect, useState } from "react";
 import type { Step } from "../../../types";
 import { Button, Chip, Field, ICON, Labelled, TextArea, TextInput } from "../../../ui";
-import { TEMPLATE_HINT } from "../stepKinds.mjs";
+import { TEMPLATE_MARK } from "../stepKinds.mjs";
 import { BranchName } from "./BranchName";
 import { addOption, confidenceText, judgeWords, removeOption, setConfidence, setMeaning } from "./judgeStepModel.mjs";
 import { t } from "../../../i18n/l10n.mjs";
@@ -70,7 +70,7 @@ export function JudgeStepForm({ step, onChange, disabled }: { step: Judge; onCha
   const words = judgeWords(step);
   return (
     <div className="flex flex-col gap-3">
-      <Field label={t("workflow-judge-step-form-state")} hint={t("workflow-judge-step-form-rendered-text-when-step-entered-what", { TEMPLATE_HINT })}>
+      <Field label={t("workflow-judge-step-form-state")} hint={t("workflow-judge-step-form-rendered-text-when-step-entered-what", { mark: TEMPLATE_MARK })}>
         <TextArea
           className="font-mono"
           rows={2}

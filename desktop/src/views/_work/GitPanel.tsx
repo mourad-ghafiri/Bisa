@@ -66,6 +66,7 @@ import * as ops from "./gitOps";
 import type { GitFailure, GitPending } from "./gitPanelModel.mjs";
 import { refreshGitFiles, useGitFiles } from "./gitFilesStore";
 import { patchSession, setMessage, useGitDraft, useGitSession } from "./gitPanelStore";
+import { columnPrimary } from "./syncModel.mjs";
 import type { DirRow, FileRow } from "./gitTreeModel.mjs";
 import { changesTreeRows, fileId, foldableIds, gitFolderMenu, nextCursor, toggledFold } from "./gitTreeModel.mjs";
 import { emptyWords, filterCounts, filterGitFiles } from "./changesFilterModel.mjs";
@@ -377,16 +378,17 @@ export function GitPanel({
 
       {/* One line: how much changed, and who signs the commit — the one place
           the author is said, with its door. */}
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-2xs text-text-dim">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-2xs text-text-dim">
         <span>{summary ?? tr("work-git-panel-nothing-changed")}</span>
         {whoWords && (
-          <>
-            <span aria-hidden>·</span>
+          // Who, and the door that changes it, are one unit: the door never wraps away from the identity it changes.
+          // No dot between the two facts — the gap parts them, and a dot was left hanging at the line's end whenever the unit wrapped.
+          <span className="flex min-w-0 max-w-full items-center gap-1">
             <span className="min-w-0 truncate">{whoWords}</span>
             {onOpenAbout && (
-              <Button size="sm" variant="ghost" className="h-5 px-1 text-2xs" onClick={() => onOpenAbout("checkout")}>{tr("work-git-panel-change")}</Button>
+              <Button size="sm" variant="ghost" className="h-5 shrink-0 px-1 text-2xs" onClick={() => onOpenAbout("checkout")}>{tr("work-git-panel-change")}</Button>
             )}
-          </>
+          </span>
         )}
       </div>
       {nobody && (
@@ -503,7 +505,7 @@ export function GitPanel({
             </span>
           </Tooltip>
           <KeyHint combo="Mod+Enter" />
-          <Button size="sm" variant="primary" disabled={blocked !== null || busy !== null} onClick={record}>
+          <Button size="sm" variant={columnPrimary(status, session.pullBanner) === "commit" ? "primary" : "default"} disabled={blocked !== null || busy !== null} onClick={record}>
             {busy === "commit" ? tr("work-git-panel-committing-2") : busy === "amend" ? tr("work-git-panel-amending-2") : amend ? VERB.amend : VERB.commit}
           </Button>
         </div>

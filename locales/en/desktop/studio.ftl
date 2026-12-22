@@ -1,13 +1,13 @@
 ### Bisa — the desktop: studio (`desktop/src/views/_studio`).
 
 studio-address-tray-address-agent = Address an agent
-studio-address-tray-address-agent-2 = address an agent
+studio-address-tray-address-agent-2 = Address an agent
 studio-address-tray-addressed-agents-see-every-message-send = Addressed agents see every message you send here until you remove them. A roster does not do this.
 studio-address-tray-everyone-here-mentioned-every-message-send = Everyone here is mentioned on every message you send, until you remove them.
 studio-address-tray-no-agent-address-here = No agent to address here
 studio-address-tray-search-name-role-tag = Search by name, role or tag…
-studio-address-tray-send-anyway-unaddressed-message-reaches-default = Send it anyway — an unaddressed message reaches the default agent, and it routes.
-studio-address-tray-they-will-see = they will see this
+studio-address-tray-send-anyway-unaddressed-message-reaches-default = Send it anyway — a message that names nobody reaches the default agent, which answers or hands it to the agent that should.
+studio-address-tray-they-will-see = They will see this
 studio-address-tray-will-see = { $agent } will see this
 studio-address-tray-writing = { $agent } is writing
 studio-ask-card-answer = Answer
@@ -33,10 +33,10 @@ studio-changed-files-by = by { $who }
 studio-changed-files-review = Review
 studio-changed-files-undo-all-body = Each file goes back to how it was before it was changed in this conversation.
 studio-chat-agent = agent
-studio-chat-dot-working = working
-studio-chat-dot-writing = writing
+studio-chat-dot-working = Working
+studio-chat-dot-writing = Writing
 studio-chat-ask-peer = { $file } — ask a peer for it
-studio-chat-asking = asking…
+studio-chat-asking = Asking…
 studio-chat-clipboard-refused = The clipboard refused.
 studio-chat-copy = Copy
 studio-chat-could-not-react = Could not add the reaction.
@@ -53,7 +53,7 @@ studio-chat-no-messages-yet = No messages yet
 studio-chat-not-sent-yet = Not sent yet. It goes on its own when a relay answers.
 studio-chat-react = React { $e }
 studio-chat-replied = { $name } replied
-studio-chat-replying-to = replying to { $name }: { $words }
+studio-chat-replying-to = Replying to { $name }: { $words }
 studio-chat-reply = Reply
 studio-chat-request = Request
 studio-chat-restore = Restore
@@ -66,10 +66,9 @@ studio-chat-more-for = More for { $name }’s message
 studio-chat-react-to = React to { $name }’s message
 studio-chat-retract-title = Retract this message?
 studio-chat-retracted-message = { $name } retracted a message
-studio-chat-running = running { $working }
+studio-chat-running = Running { $working }
 studio-chat-runs = { $agent } runs on { $harness } · { $models }
 studio-chat-say-something-address-agent-below-will = Say something. Address an agent below and it will answer here.
-studio-chat-say-something-message-addresses-nobody-reaches = Say something — a message that addresses nobody reaches the General Agent, and it routes.
 studio-chat-say-something-where-work-gets-talked = Say something — this is where the work gets talked about.
 studio-chat-scope-attach-message = Attach to the message
 studio-chat-scope-attached-annotations-write-message-beside-page = Attached { $count } annotations — write the message beside the page.
@@ -117,16 +116,27 @@ studio-conversation-mode-picker-conversation-mode = Conversation mode — { $mod
 studio-conversation-mode-plan = Plan
 studio-conversation-mode-plan-needs-harness-tool-commands-guard = Plan needs a harness the Tool & Commands Guard can stop — this one runs unguarded, so a wake into plan would be refused.
 studio-conversation-mode-refine = Refine
-studio-conversation-rows-agent-writing-here = an agent is writing here
+studio-conversation-rows-agent-writing-here = An agent is writing here
 studio-conversation-rows-archive = Archive
-studio-conversation-rows-archived = · archived
+studio-conversation-rows-archived = · Archived
 studio-conversation-rows-archived-reads-message-will-not-go = Archived — it reads, and a message will not go into it.
 studio-conversation-rows-back-among-live-conversations = Back among the live conversations.
 studio-conversation-rows-cancel = Cancel
 studio-conversation-rows-conversation-actions = Conversation actions
 studio-conversation-rows-conversations = Conversations
+studio-conversations-message-count = { $n ->
+    [one] { $n } message
+   *[other] { $n } messages
+}
 studio-conversation-rows-dark-mode-settings-screen = Dark mode for the settings screen
-studio-conversation-rows-delete = Delete
+studio-conversation-rows-delete = Delete…
+studio-conversation-rows-delete-body = { $count ->
+    [0] The conversation is gone for good. Nothing was said in it.
+    [one] The conversation and its one message are gone for good. An agent writing in it is stopped first.
+   *[other] The conversation and its { $count } messages are gone for good. An agent writing in it is stopped first.
+}
+studio-conversation-rows-delete-confirm = Delete
+studio-conversation-rows-delete-title = Delete “{ $title }”?
 studio-conversation-rows-deleted-messages = Deleted, with its messages.
 studio-conversation-rows-main-tree = main tree
 studio-conversation-rows-name = Name…
@@ -139,10 +149,11 @@ studio-conversation-rows-save = Save
 studio-conversation-rows-saving = Saving…
 studio-conversation-rows-start-one-message-agent-about-what = Start one: a message to an agent about what you are working on is saved here, and you can come back to it.
 studio-conversation-rows-take-back-out = Take it back out
-studio-conversation-thread-agent-writing = an agent is writing
 studio-conversation-thread-ask-another-agent = Ask { $reaches }, or @ another agent…
 studio-conversation-thread-conversation-about-agent-answers-here-remembers = This conversation is about { $names }. An agent answers here and remembers it: the conversation is its memory.
-studio-conversation-thread-conversation-archived-take-back-out-continue = This conversation is archived — take it back out to continue it
+studio-conversation-thread-conversation-archived-take-back-out-continue = This conversation is archived: it can be read, and takes no message until it is taken back out.
+studio-conversation-thread-archived = Archived
+studio-unread-room-draft-kept = What you typed here is kept. Send it when the node is back.
 studio-conversation-thread-nobody-has-spoken-here-yet = Nobody has spoken here yet
 studio-conversation-thread-open = Open { $words }
 studio-conversation-thread-open-ide = Open in the IDE
@@ -169,6 +180,11 @@ studio-inbox-gate-approved = { $gate } approved
 studio-inbox-gate-declined = { $gate } declined
 studio-inbox-gate-step = { $gate }: step { $step }
 studio-inbox-gate-subject = { $gate }: { $subject }
+studio-inbox-gate-asks = { $verb }: { $question }
+studio-inbox-hint-approval = Approve lets the run go on. Decline fails this step. A decision cannot be changed once sent.
+studio-inbox-hint-amendment = Approve changes the steps that have not run yet. Decline drops the amendment. A decision cannot be changed once sent.
+studio-inbox-hint-release = The step runs on once released. A release cannot be taken back.
+studio-inbox-hint-decision = A decision cannot be changed once sent.
 studio-inbox-goal = Goal
 studio-inbox-goals = Goals
 studio-inbox-kept = Kept
@@ -208,12 +224,14 @@ studio-message-verbs-retract = Retract
 studio-needs-action-adopt-workflow = Adopt this workflow?
 studio-needs-action-allow = Allow { $guard }?
 studio-needs-action-allow-2 = Allow { $permission }?
-studio-needs-action-approval-step = approval step { $s }
+studio-needs-action-approval-step = approval: step { $s }
 studio-needs-action-approve-amendment = Approve this amendment?
 studio-needs-action-gate = { $gate_kind } gate
 studio-needs-action-question = question
-studio-needs-action-reconstructed-from-durable-record-process-asked = Reconstructed from the durable record — the process that asked has since exited.
-studio-needs-action-release-step = release step { $s }
+studio-needs-action-from-step = step { $step }
+studio-needs-action-asked = asked
+studio-needs-action-reconstructed-from-durable-record-process-asked = Read back from the run's record — the process that asked has since exited.
+studio-needs-action-release-step = release: step { $s }
 studio-needs-action-waiting-since-previous-session = waiting since a previous session
 ## The conversation surface (13): the one bar, list, empty state and act every owner paints (`views/_studio/conversationSurfaceModel.mjs`).
 studio-conversation-surface-checkout = this checkout
@@ -359,6 +377,15 @@ studio-conversation-thread-unaddressed-message-reaches = A message that names no
 
 ## A thread put back where it was being read: the door down to its newest message (`Chat.tsx`).
 studio-chat-jump-newest = Jump to newest
+studio-chat-jump-new = { $count ->
+        [one] 1 new message
+       *[other] { $count } new messages
+    }
+studio-chat-messages = Messages
+studio-chat-actions-on = Actions on { $name }’s message
+studio-chat-arrived = { $name } said: { $words }
+studio-chat-arrived-wordless = { $name } posted.
+studio-chat-not-sent-kept = { $why } What you wrote is still in the box.
 
 ## The Adopt card: what the design starts on, in the node's words (`ProposalCard.tsx`).
 studio-proposal-card-starts-on = It { $starts }.
@@ -367,7 +394,7 @@ studio-proposal-card-starts-on = It { $starts }.
 studio-proposal-card-adopt-listen = Adopt and listen
 
 ## The address tray — the add chip once somebody is addressed (`views/_studio/AddressTray.tsx`) — words moved out of the markup.
-studio-address-tray-agent = agent
+studio-address-tray-agent = Agent
 
 ## A proposed workflow's step — the branches that leave it (`views/_studio/proposalModel.mjs`) — words moved out of the model.
 studio-proposal-branches = branches: { $branches }

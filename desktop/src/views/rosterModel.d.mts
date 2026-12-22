@@ -1,11 +1,22 @@
 import type { AgentDef, Assignee, AttachmentRef, SessionRow, TeamDef } from "../types";
 
 export declare const CORE_AGENT_IDS: readonly string[];
+export declare function noHarnessInstalled(installed: ReadonlySet<string> | null): boolean;
+export declare function harnessMissing(installed: ReadonlySet<string> | null, harness: string): boolean;
+export declare function rosterBar(at: { ready: boolean; offline: unknown; others: number }): { acts: boolean; listed: boolean };
 export declare function respondsTo(agent: Pick<AgentDef, "respond"> | null | undefined): string;
 /** Where a session's ask is answered — the Inbox row it lives under — or `null` when nothing waits on you. */
 export declare function answerOf(
   session: Pick<SessionRow, "state" | "goal" | "conversation" | "workstream"> | null | undefined,
 ): { item: string | null } | null;
+/** How many sessions are going — the *Running* tab's count. */
+export declare function runningCount(sessions: readonly Pick<SessionRow, "state">[] | null | undefined): number;
+/** The state of the loudest of an agent's sessions at work or waiting on a person; `null` at rest. */
+export declare function agentActivity(sessions: readonly Pick<SessionRow, "agent" | "state" | "since">[] | null | undefined, agent: string): SessionRow["state"] | null;
+/** What an agent is for in one line: its description, else its prompt's first line, else `fallback`. */
+export declare function agentPurpose(agent: Pick<AgentDef, "description" | "system_prompt"> | null | undefined, fallback?: string): string;
+/** Where focus goes when the open record changes: the pane's heading on a pick, the card when the pane closed under focus. */
+export declare function paneFocus(was: string | null | undefined, now: string | null | undefined, lost: boolean): "pane" | "card" | null;
 /** Whether the detail column sits under the roster (the narrow layout) rather than beside it. */
 export declare function detailStacked(roster: { right: number } | null | undefined, detail: { left: number } | null | undefined): boolean;
 export declare const isImplicitMember: (m: Assignee) => boolean;
@@ -18,6 +29,10 @@ export declare function memberFace(
   people: { nameOf: (pubkey: string) => string; photoOf: (pubkey: string) => AttachmentRef | null },
 ): { label: string; avatarId: string; photo: AttachmentRef | null };
 
+/** What assigning a team does, for the roster in hand: a team with no person on it says who its gates wait on. */
+export declare function teamEffectLine(members: readonly Assignee[] | null | undefined): string;
+/** Where a member row leads — an agent's page — or `null` when there is nowhere to go. */
+export declare function memberDoor(option: { key: string; kind: string; known: boolean } | null | undefined): { name: "agent"; id: string } | null;
 /** Whether a team may be addressed and assigned — false once it is stood down. */
 export declare function teamTakesWork(team: Pick<TeamDef, "enabled"> | null | undefined): boolean;
 /** The line under a team in a picker: its roster, or that it was stood down. */

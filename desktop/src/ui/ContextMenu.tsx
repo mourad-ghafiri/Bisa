@@ -19,7 +19,7 @@ import { cn } from "./cn";
 import { keyLabel } from "./KeyHint";
 import type { MenuItem } from "./Menu";
 import { useOpenSurface } from "./openSurfaces";
-import { MENU_ITEM, MENU_ITEM_TONE, POPOVER_SURFACE } from "./surfaces";
+import { MENU_FIT, MENU_ITEM, MENU_ITEM_TONE, POPOVER_SURFACE } from "./surfaces";
 import { useChosenOnClose } from "./useChosenOnClose";
 
 export function ContextMenu({
@@ -66,7 +66,7 @@ export function ContextMenu({
           data-pane
           aria-label={label ?? t("ui-context-menu-actions")}
           collisionPadding={8}
-          className={cn(POPOVER_SURFACE, "min-w-44 py-1")}
+          className={cn(POPOVER_SURFACE, MENU_FIT.context, "min-w-44 py-1")}
           onCloseAutoFocus={chosen.onCloseAutoFocus}
         >
           {items.map((item, i) => (

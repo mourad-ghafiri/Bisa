@@ -58,7 +58,8 @@ test("the hosts share the selection, coalesce a typed burst, land undo where the
   assert.ok(between(screen, "const change = (next: NewWorkflowBody | ((body: NewWorkflowBody) => NewWorkflowBody), token: string | null = null) => {", "};").includes("toast.error(readOnlyReason(true, { runningIn: running })?.reason"), "a frozen designer says why instead of dropping the edit");
   assert.ok(screen.includes("data-scroll-keep={propertiesScrollName(selected)}") && screen.includes("onRenamed={(from, to) => moveKeptScroll(place, propertiesScrollName(stepSelection(from)), propertiesScrollName(stepSelection(to)))}"), "each page keeps its scroll, and a rename moves it");
   assert.ok(screen.includes("<ResizeHandle side=\"left\" size={fit.right ?? panelWidth}"), "the handle drags from the width drawn now");
-  assert.ok(screen.includes("why={{ runningIn: running }}"), "the designer hands its one reason in");
+  assert.ok(screen.includes("why={{ runningIn: running, saidAbove: frozen && !theirs }}"), "the designer hands its one reason in — and that its own band already says it, so the panel does not say it twice");
+  assert.ok(screen.includes("{frozen && !theirs && ("), "the band stands exactly while the panel is told it does");
   const tab = src("views/_workflow/GoalWorkflowTab.tsx");
   const insp = src("views/_workflow/Inspector.tsx");
   // Undo and redo are functional updates in both hosts: a key landing while a save settles never puts a stale session back.
@@ -98,6 +99,26 @@ test("the hosts share the selection, coalesce a typed burst, land undo where the
   assert.ok(tab.includes("{ selection: selected, at: Date.now(), token })") && tab.includes("const landed = draft?.landed ?? null;") && tab.includes("if (landed != null) select(landed as Selection);"), "the draft's history is stamped and undo lands, from the drawing it left");
   assert.ok(tab.includes("why={why}") && tab.includes("runFinished: !!activeRun && !runLive") && tab.includes("onOpenDesigner={workflow && workflow.origin.origin !== \"goal\" ? () => navigate({ name: \"workflow\", id: workflow.id }) : undefined}"), "every read-only state has its reason, a library workflow its door to the designer");
   assert.ok(tab.includes("const kept = storedSelection(sel);") && tab.includes("setTransient(kept === null ? sel : null);"), "a step is the memory's; a flow or a box is the tab's for the moment");
+});
+
+test("a fit never magnifies: the canvas opens and refits within one set of bounds, a step drawn at most at its own size", () => {
+  const canvas = src("ui/FlowCanvas.tsx");
+  // A lone Start was fitted at 2× — a 440px card, its name larger than the page's title — and three steps at 1.7×.
+  assert.ok(canvas.includes("const FIT = { padding: 0.2, maxZoom: 1 } as const;"), "one set of bounds");
+  assert.ok(canvas.includes("fitViewOptions={FIT}") && canvas.includes("flow.fitView({ ...FIT, duration: 200 })"), "the opening fit and every refit use it");
+  assert.ok(canvas.includes("minZoom={0.25}") && canvas.includes("maxZoom={2}"), "the person's own zoom keeps its range");
+});
+
+test("a canvas opens where its steps can be read: whole when that is readable, else on the step a run stands on, and Fit stays the whole picture", () => {
+  const canvas = src("ui/FlowCanvas.tsx");
+  const designer = src("views/_workflow/Designer.tsx");
+  // Nine steps opened at 0.40–0.49 of their size — names at 6px — because the opening was the whole picture whatever its scale.
+  assert.ok(canvas.includes('import { openingView } from "./flowFitModel.mjs";') && canvas.includes("const view = openingView({"), "where it opens is the model's");
+  assert.ok(canvas.includes("if (view.whole) void flow.fitView({ ...FIT, duration: 200 });") && canvas.includes("else void flow.setViewport({ x: view.x, y: view.y, zoom: view.zoom }, { duration: 200 });"), "the library's own fit when the whole can be read, the model's place when it cannot");
+  assert.ok(canvas.includes("const measured = useNodesInitialized();") && canvas.includes("if (opened.current || !measured) return;"), "once, from measured sizes");
+  assert.ok(canvas.includes("const opened = useRef(opening !== null || nodes.length === 0);"), "a remembered place stays, and an empty canvas has nothing to open on");
+  assert.ok(canvas.includes("if (fitKey === answeredFit.current) return;"), "Fit and Tidy are the person's ask: the whole picture, only when the key moves");
+  assert.ok(designer.includes("openOn={openingStep(run)}"), "a run's canvas opens on the step it stands on or failed at");
 });
 
 test("every blur-commit field lands its draft on the way out, lists are keyed by place, groups are Labelled, icon buttons are named", () => {

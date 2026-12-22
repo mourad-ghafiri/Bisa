@@ -53,18 +53,18 @@ test("a row's word is the letter of the side it is shown for, and a file's two s
   assert.equal(kindWord(null, "staged"), "changed");
 });
 
-test("a row wears one chip per side it has — staged in the accent, unstaged quiet, untracked quiet, a conflict a warning — each the door to its patch", () => {
+test("a row wears one chip per side it has — staged filled, unstaged and untracked outlined, a conflict in danger — each the door to its patch", () => {
   const strip = (chips) => chips.map((c) => [c.id, c.side, c.word, c.tone]);
   assert.deepEqual(strip(standingChips({ index: "A", worktree: "M", staged: true, unstaged: true })), [
-    ["staged", "staged", "added", "accent"],
+    ["staged", "staged", "added", "neutral"],
     ["unstaged", "unstaged", "modified", "quiet"],
   ]);
-  assert.deepEqual(strip(standingChips({ index: "M", worktree: ".", staged: true, unstaged: false })), [["staged", "staged", "modified", "accent"]]);
+  assert.deepEqual(strip(standingChips({ index: "M", worktree: ".", staged: true, unstaged: false })), [["staged", "staged", "modified", "neutral"]]);
   assert.deepEqual(strip(standingChips({ index: ".", worktree: "D", staged: false, unstaged: true })), [["unstaged", "unstaged", "deleted", "quiet"]]);
   assert.deepEqual(strip(standingChips({ index: "?", worktree: "?", untracked: true, unstaged: true })), [["untracked", "unstaged", "untracked", "quiet"]], "an untracked file's patch is the working-tree side");
-  assert.deepEqual(strip(standingChips({ index: "U", worktree: "U", conflicted: true })), [["conflicted", "unstaged", "conflict", "warn"]]);
+  assert.deepEqual(strip(standingChips({ index: "U", worktree: "U", conflicted: true })), [["conflicted", "unstaged", "conflict", "danger"]]);
   assert.deepEqual(standingChips(null), []);
-  assert.deepEqual(STANDING_TONE, { staged: "accent", unstaged: "quiet", untracked: "quiet", conflicted: "warn" });
+  assert.deepEqual(STANDING_TONE, { staged: "neutral", unstaged: "quiet", untracked: "quiet", conflicted: "danger" }, "the index is a place, not a summons; a conflict is danger wherever it is said");
   for (const chip of standingChips({ index: "A", worktree: "M", staged: true, unstaged: true })) {
     assert.equal(chip.hint, standingHint(chip.id, chip.word));
     assert.ok(chip.hint.includes(chip.word), "the tooltip repeats the word it explains");

@@ -14,7 +14,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { BUDGET, README_SLIDESHOW, WEB_SHOT, imageSize, paletteOffences, parseFragment, slideshowFrames } from "./websiteModel.mjs";
+import { BUDGET, README_SLIDESHOW, WEB_SHOT, imageSize, pageColours, paletteOffences, parseFragment, slideshowFrames } from "./websiteModel.mjs";
 import { composite, contrast } from "../../desktop/src/theme/contrast.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -317,4 +317,158 @@ test("none of the words the project does not say", () => {
     assert.ok(!/\b\d[\d,]* tests\b/.test(body), `${name}: no test count on a public page`);
     for (const m of body.matchAll(/\bsandboxed\b/gi)) assert.equal(body.slice(m.index, m.index + 15).toLowerCase(), "sandboxed frame", `${name}: only an addon's frame is called sandboxed`);
   }
+});
+
+test("a reading page's contents name every section of the page, in the page's order, and the page says where you are", () => {
+  for (const path of ["/download/", "/features/", "/security/"]) {
+    const { html } = page(path);
+    const nav = /<nav class="toc" aria-labelledby="toc-title">([\s\S]*?)<\/nav>/.exec(html)?.[1];
+    assert.ok(nav, `${path}: its contents`);
+    assert.match(nav, /<p class="toc-title" id="toc-title">On this page<\/p>/, `${path}: the contents say what they are`);
+    const linked = [...nav.matchAll(/<a href="#([a-z-]+)">([^<]+)<\/a>/g)].map((m) => m[1]);
+    const sections = [...html.matchAll(/<section\b[^>]*\bid="([^"]+)"/g)].map((m) => m[1]);
+    assert.deepEqual(linked, sections, `${path}: every section linked, in order`);
+    assert.ok(html.indexOf('<nav class="toc"') > html.indexOf('<div class="wrap page-body">'), `${path}: the contents stand in the page's body, where they can follow the reader`);
+  }
+  // The header marks the page with a mark of its own, never the hover's ground; on its own page Download steps back.
+  const css = read("website/assets/site.css");
+  assert.ok(!/\.nav a:hover,\s*\.nav a\[aria-current="page"\]/.test(css), "the current page and a hover are drawn apart");
+  assert.match(css, /\.nav a\[aria-current="page"\],\n\.menu nav a\[aria-current="page"\] \{[^}]*text-decoration: underline;/);
+  assert.match(css, /\.bar > \.button\[aria-current="page"\] \{/);
+  assert.match(read("website/assets/site.js"), /setAttribute\("aria-current", "location"\)/, "the contents mark the section being read");
+});
+
+test("the hundred scenarios are folded by group, counted, and filtered with a count that is said", () => {
+  const { html } = page("/features/");
+  const block = /<div class="asks"[\s\S]*?<\/div>\n<p class="fine">/.exec(html)[0];
+  const groups = [...block.matchAll(/<details class="more-list ask-group"><summary><span>([^<]+)<\/span><span class="count">(\d+)<\/span><\/summary><ul>([\s\S]*?)<\/ul><\/details>/g)];
+  assert.ok(groups.length >= 8, "the scenarios stand in their groups");
+  let total = 0;
+  for (const [, name, count, rows] of groups) {
+    const n = rows.split('<li class="ask ').length - 1;
+    assert.equal(Number(count), n, `${name}: its count is its rows`);
+    total += n;
+  }
+  assert.equal(total, 100);
+  const chips = [...block.matchAll(/<button type="button" data-filter="([a-z-]+)" aria-pressed="(true|false)">([^<]+) <span class="count">(\d+)<\/span><\/button>/g)].map((m) => [m[1], Number(m[4])]);
+  assert.deepEqual(chips.map((c) => c[0]), ["all", "runs", "with-you", "custom"]);
+  assert.equal(chips[0][1], 100);
+  assert.equal(chips.slice(1).reduce((sum, c) => sum + c[1], 0), 100, "the three needs add up to the hundred");
+  for (const [filter, n] of chips.slice(1)) assert.equal(block.split(`<li class="ask t-${filter}"`).length - 1, n, `${filter}: the chip's count is its rows`);
+  assert.match(block, /<div class="asks-filter" role="group" aria-label="[^"]+" hidden>/, "the filter is the script's: hidden until it runs");
+  assert.match(block, /<p class="asks-shown" role="status" hidden><\/p>/, "what a filter shows is said, politely");
+  // What a page hides stays hidden, whatever display a rule gives it.
+  assert.match(read("website/assets/site.css"), /\[hidden\] \{\n  display: none !important;\n\}/);
+});
+
+test("Harnesses: the words are defined before the table, every row leads to its section, and the guard is said in three words", () => {
+  const { html } = page("/harnesses/");
+  assert.ok(html.indexOf('<dl class="terms">') > 0 && html.indexOf('<dl class="terms">') < html.indexOf('<table class="reach">'), "the legend stands above the table");
+  for (const term of ["Judged", "Observed", "Not seen", "Conversations only"]) assert.ok(html.includes(`<dt>${term}</dt>`), `${term} is defined`);
+  const body = /<table class="reach">[\s\S]*?<tbody>([\s\S]*?)<\/tbody>/.exec(html)[1];
+  const rows = [...body.matchAll(/<tr><th scope="row"><a href="#([a-z0-9-]+)">([^<]+)<\/a><\/th><td>([\s\S]*?)<\/td>/g)];
+  assert.equal(rows.length, body.split("<tr>").length - 1, "every row's name is a link");
+  const sections = [...html.matchAll(/<section id="([a-z0-9-]+)" aria-labelledby/g)].map((m) => m[1]);
+  for (const [, id, name, guard] of rows) {
+    assert.ok(sections.includes(id), `${name} leads to a section of the page`);
+    assert.match(guard, /^<strong>(Judged|Observed)<\/strong>/, `${name}: the guard's cell opens with its state`);
+  }
+  // One order: a harness's section comes where its row does.
+  const order = [...new Set(rows.map((r) => r[1]))];
+  assert.deepEqual(sections, order);
+  for (const p of PAGES) assert.ok(!/\bunguarded\b|\bvetoe?[ds]?\b|\bguarded harness\b/i.test(text(p.html)), `${p.path}: the guard's reach is said as judged, observed or not seen`);
+  assert.match(page("/security/").html, /href="\.\.\/harnesses\/"/, "Security's table points at this one");
+  assert.match(html, /href="\.\.\/security\/#reach"/, "and this one at Security's");
+});
+
+test("the download page installs first, verifies from the security policy's own section, and ends on its door", () => {
+  const { html } = page("/download/");
+  const sections = [...html.matchAll(/<section id="([a-z-]+)"/g)].map((m) => m[1]);
+  assert.equal(sections[0], "install");
+  assert.ok(html.includes(`${REPO}/blob/main/SECURITY.md#verifying-a-download`), "the two commands are one click away");
+  assert.ok(read("SECURITY.md").includes("\n## Verifying a download\n"), "and the heading the link names is there");
+  const end = html.split('<section class="end-cta"')[1];
+  assert.ok(end && end.includes(`href="${REPO}/releases/latest"`), "the closing block carries the download");
+  assert.ok(!/without a word/.test(text(html)) && !/without a word/.test(read("docs/guide/getting-started.md").split("## First run")[0]), "macOS asks once on the first open: the page and the guide do not say otherwise");
+  // The lost page's pet is drawn with no script, and the page offers the places a lost link most often meant.
+  assert.match(read("website/assets/site.css"), /\.pet-lost \{[^}]*background-image: url\("moonrice\.webp"\);/);
+  for (const to of ["docs", "CHANGELOG.md", "releases"]) assert.ok(page("/404.html").html.includes(`${REPO}/${to === "docs" ? "tree/main/docs" : to === "releases" ? "releases" : "blob/main/CHANGELOG.md"}`), `the lost page leads to ${to}`);
+});
+
+test("home: the questions are drawn open, the box's cards lead to their sections, and two stops share a row", () => {
+  const { html } = page("/");
+  const faq = html.split('<div class="faq">')[1].split("</div>")[0];
+  assert.equal(faq.split("<details open>").length - 1, faq.split("<details").length - 1, "every answer is open");
+  assert.match(faq, /<summary>What does decentralized mean here\?<\/summary>/, "the word in the slogan is explained once");
+  const features = ids(page("/features/").html);
+  const cards = [...html.split('<div class="box-grid">')[1].matchAll(/<h3><a class="arrow" href="\.\/features\/(?:#([a-z-]+))?">/g)].map((m) => m[1]);
+  assert.ok(cards.length >= 8, "the cards are links");
+  for (const id of cards.filter(Boolean)) assert.ok(features.includes(id), `a card leads to #${id}, a section of Features`);
+  assert.equal(html.split('<div class="tour-pair">').length - 1, 2, "Pulse with Channels, Direct messages with Settings");
+  assert.ok(!/class="button ghost"/.test(PAGES.map((p) => p.html).join("")), "one rank of second action: the secondary button");
+});
+
+test("a screenshot on a reading page carries its own sentence, and a link that leaves the site is marked", () => {
+  const { html } = page("/features/");
+  const figures = [...html.matchAll(/<figure class="shot" id="shot-[a-z-]+"><a class="shot-open" href="[^"]+"><img [^>]*alt="([^"]*)"[^>]*><span class="sr-only"> \(opens the screenshot at full size\)<\/span><\/a>(?:<figcaption aria-hidden="true">([^<]*)<\/figcaption>)?<\/figure>/g)];
+  assert.equal(figures.length, html.split('<figure class="shot"').length - 1, "every screenshot's link says, after its description, that it opens the picture");
+  assert.ok(figures.length >= 10);
+  for (const [, alt, caption] of figures) assert.equal(caption, alt, "the caption is the picture's description, said once to a screen reader");
+  assert.ok(!/<figcaption aria-hidden/.test(page("/").html), "the tour's pictures stand beside their own words");
+  const css = read("website/assets/site.css");
+  assert.match(css, /a\[href\^="http"\]::after \{/);
+  for (const p of PAGES.filter((x) => x.path !== "/404.html")) {
+    for (const [, href] of p.html.matchAll(/<a\b[^>]*\shref="([^"]+)"/g)) assert.ok(/^(https:\/\/|\.\.?\/|#|mailto:)/.test(href), `${p.path}: ${href} is the site's own address, or a full one the mark can see`);
+  }
+});
+
+test("a table is named, reachable by keyboard where it scrolls, headed row by row, and never answers with a bare dash", () => {
+  let tables = 0;
+  for (const p of PAGES) {
+    for (const [block, label] of p.html.matchAll(/<div class="table-wrap" role="region" aria-labelledby="([a-z-]+)" tabindex="0">[\s\S]*?<\/table>/g)) {
+      tables += 1;
+      assert.ok(ids(p.html).includes(label), `${p.path}: the table's box is named by #${label}`);
+      assert.ok(new RegExp(`<caption id="${label}">|<table[^>]* aria-labelledby="${label}"`).test(block), `${p.path}: and the table by the same words`);
+      const rows = block.split("<tbody>")[1].split("<tr>").slice(1);
+      assert.ok(rows.length > 0);
+      for (const row of rows) assert.ok(row.startsWith('<th scope="row">'), `${p.path}: a row begins with its header — ${row.slice(0, 60)}`);
+    }
+    assert.equal(p.html.split('<div class="table-wrap"').length - 1, [...p.html.matchAll(/<div class="table-wrap" role="region"/g)].length, `${p.path}: no table's box is left unnamed`);
+    assert.ok(!/<td>\s*[—–-]\s*<\/td>/.test(p.html), `${p.path}: a cell says its "none" in a word`);
+  }
+  assert.equal(tables, 4);
+  const js = read("website/assets/site.js");
+  assert.match(js, /scrollWidth > wrap\.clientWidth\) wrap\.tabIndex = 0;\s*else wrap\.removeAttribute\("tabindex"\)/, "with the script, the box is a Tab stop only while it scrolls");
+  const css = read("website/assets/site.css");
+  assert.match(css, /@media \(max-width: 640px\) \{\n  th,\n  td \{\n    padding: 10px 12px;\n  \}\n\n  td code,\n  th code \{\n    white-space: normal;\n    overflow-wrap: anywhere;/, "on a phone a setting's key breaks rather than push a column out");
+});
+
+test("the small screen's menu says where you are, and the browser's bar wears the page's own colour", () => {
+  for (const [path, word] of [["/features/", "Features"], ["/harnesses/", "Harnesses"], ["/security/", "Security"], ["/download/", "Download"]]) {
+    const menu = /<details class="menu">[\s\S]*?<\/details>/.exec(page(path).html)[0];
+    const current = [...menu.matchAll(/<a href="[^"]*" aria-current="page">([^<]+)<\/a>/g)].map((m) => m[1]);
+    assert.deepEqual(current, [word], `${path}: the menu marks ${word}`);
+  }
+  assert.ok(!/<details class="menu">[\s\S]*?aria-current[\s\S]*?<\/details>/.test(page("/").html), "home is no entry of the menu");
+  const colours = pageColours(read("website/assets/site.css"));
+  for (const p of PAGES) {
+    assert.ok(p.html.includes(`<meta name="theme-color" media="(prefers-color-scheme: light)" content="${colours.light}">`), `${p.path}: the light bar`);
+    assert.ok(p.html.includes(`<meta name="theme-color" media="(prefers-color-scheme: dark)" content="${colours.dark}">`), `${p.path}: the dark bar`);
+  }
+  const css = read("website/assets/site.css");
+  assert.match(css, /\.brand,\n  \.bar > \.button\.small \{\n    min-height: 44px;\n  \}\n\n  \.menu summary \{\n    width: 44px;\n    height: 44px;/, "the bar's controls are a thumb's size on a small screen");
+  assert.match(css, /@media \(forced-colors: active\) \{[\s\S]*\.menu summary span::after,[\s\S]*background: CanvasText;/, "the menu's bars survive forced colours");
+});
+
+test("a long page gives a way back to its contents from every section, shown only where they are not beside the text", () => {
+  for (const path of ["/download/", "/features/", "/security/"]) {
+    const { html } = page(path);
+    const sections = [...html.matchAll(/<section\b[^>]*\bid="([^"]+)"[^>]*>([\s\S]*?)<\/section>/g)];
+    assert.ok(sections.length >= 8);
+    for (const [, id, inner] of sections) assert.ok(inner.trimEnd().endsWith('<p class="to-contents"><a href="#toc-title">Back to contents</a></p>'), `${path}#${id} ends on the way back`);
+  }
+  for (const path of ["/", "/harnesses/"]) assert.ok(!page(path).html.includes("to-contents"), `${path}: a page with no contents has no way back to them`);
+  const css = read("website/assets/site.css");
+  assert.match(css, /@media \(min-width: 1100px\) \{\n  \.to-contents \{\n    display: none;/);
+  assert.match(css, /@media \(max-width: 1099\.98px\) \{\n  \.toc a \{\n    padding-block: 11px;/, "above the text, a row of the contents is a thumb's size");
 });

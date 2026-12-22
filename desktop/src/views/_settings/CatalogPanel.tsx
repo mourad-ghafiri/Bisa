@@ -55,9 +55,11 @@ import {
   ErrorNote,
   ICON,
   NO_TAG_FILTER,
+  Note,
   Pending,
   TagChips,
   TagFilterBar,
+  SegmentedControl,
   TextInput,
   cn,
   useToast,
@@ -67,11 +69,14 @@ import {
 import { attempt, useAsync } from "../_work/useAsync";
 import { pendingRows } from "./loadModel.mjs";
 import { rowAction, updateOutcome } from "./catalogUpdateModel.mjs";
+import { catalogList, homeOf, planParts, planWord } from "./catalogListModel.mjs";
 import { t } from "../../i18n/l10n.mjs";
 import { rich } from "../../i18n/rich";
 
 /** The six kinds, in the order a workspace is usually built up. */
 const CATALOG_KINDS: readonly CatalogKind[] = ["agent", "skill", "team", "channel", "connector", "workflow"];
+/** The kinds the first-run introduction is about — who works here. It stood over the workflows' and the connectors' catalogs too. */
+const STAFF_KINDS: readonly CatalogKind[] = ["agent", "team"];
 
 /** The kind's plural, in words — *agents*, *skills* — for a search field. */
 const plural = (kind: CatalogKind): string => t("settings-catalog-panel-kind-plural", { kind });
@@ -279,10 +284,10 @@ function PlanLine({ plan }: { plan: InstallPlan }) {
   );
 }
 
-function PlanList({ plan }: { plan: InstallPlan }) {
+function PlanList({ plan, owner }: { plan: InstallPlan; owner: CatalogEntry }) {
   return (
     <ul className="mt-2 flex flex-col gap-1 border-t border-hairline pt-2">
-      {plan.entries.map((e) => (
+      {planParts(plan).map((e) => (
         <li
           key={`${e.kind}/${e.slug}`}
           className="flex flex-wrap items-center gap-1.5 rounded-control bg-surface-2/50 px-2 py-1"
@@ -292,7 +297,7 @@ function PlanList({ plan }: { plan: InstallPlan }) {
           <span className="truncate text-2xs font-medium">{e.name}</span>
           <code className="truncate font-mono text-2xs text-text-dim">{e.slug}</code>
           <span className="ml-auto shrink-0 text-2xs text-text-dim">
-            {e.installed ? t("settings-catalog-panel-already-here") : t("settings-catalog-panel-will-created")}
+            {planWord(owner, e)}
           </span>
         </li>
       ))}
@@ -319,6 +324,8 @@ function CatalogRow({
 }) {
   const brings = plan.entries.length > 1;
   const action = rowAction(e);
+  // What is installed lives somewhere: its row is the way there.
+  const home = e.installed ? homeOf(e.kind, e.slug) : null;
   return (
     <Card>
       <div className="flex flex-wrap items-center gap-2">
@@ -351,15 +358,18 @@ function CatalogRow({
         <TagChips tags={e.tags} max={4} />
         <span className="ml-auto flex shrink-0 items-center gap-1.5">
           {action === "install" ? (
-            <Button size="sm" disabled={busy} onClick={onInstall}>
+            <Button size="sm" disabled={busy} aria-label={t("settings-catalog-panel-install-named", { name: e.name })} onClick={onInstall}>
               {busy ? t("settings-catalog-panel-installing") : t("settings-catalog-panel-install")}
             </Button>
           ) : (
-            <Chip
-              tone="ok"
-              icon={ICON.ok}
-              title={t("settings-catalog-panel-object-already-answers-id-here-may")}
-            >{t("settings-catalog-panel-installed")}</Chip>
+            // A fact about the row, not news: the quiet chip with its glyph. A green one on every row was the
+            // loudest thing in a list whose act is Install.
+            <Chip tone="quiet" icon={ICON.check} title={t("settings-catalog-panel-object-already-answers-id-here-may")}>{t("settings-catalog-panel-installed")}</Chip>
+          )}
+          {home && (
+            <Button size="sm" variant="ghost" aria-label={t("settings-catalog-panel-open-named", { name: e.name })} onClick={() => navigate(home.route, home.search ?? undefined)}>
+              {t("settings-catalog-panel-open")}
+            </Button>
           )}
           {/* A copy that no longer says what the catalog says offers the one
               act that changes an installed copy — a ghost, since it lives in
@@ -381,8 +391,9 @@ function CatalogRow({
       <p className="mt-1 max-w-measure text-2xs leading-relaxed text-text-dim">{e.description}</p>
       {/* A connector says how it signs in and what it offers before it is installed — what decides whether it is the one wanted. */}
       {catalogConnectorLine(e.connector) && <p className="mt-1 text-2xs text-text-dim">{catalogConnectorLine(e.connector)}</p>}
-      <PlanLine plan={plan} />
-      {expanded && <PlanList plan={plan} />}
+      {/* What an install brings is said before one; once installed, the opened list says what is here. */}
+      {!e.installed && <PlanLine plan={plan} />}
+      {expanded && <PlanList plan={plan} owner={e} />}
     </Card>
   );
 }
@@ -468,11 +479,13 @@ function InstallReport({
  */
 function FirstRun({ entries }: { entries: CatalogEntry[] }) {
   return (
-    // An introduction asks nothing of you: the card's own edge, never the accent's.
-    <Card>
-      <p className="text-xs font-medium">{t("settings-catalog-panel-nobody-works-here-yet")}</p>
-      <p className="mt-1 max-w-measure text-2xs leading-relaxed text-text-dim">{t("settings-catalog-panel-workspace-holds-one-agent-nothing-else", { catalog: summarize(entries) })}</p>
-    </Card>
+    // An introduction asks nothing of you: the kit's neutral note, never a card boxed among the rows.
+    <Note>
+      <span className="block max-w-measure">
+        <strong className="block font-medium">{t("settings-catalog-panel-nobody-works-here-yet")}</strong>
+        {t("settings-catalog-panel-workspace-holds-one-agent-nothing-else", { catalog: summarize(entries) })}
+      </span>
+    </Note>
   );
 }
 
@@ -492,16 +505,20 @@ export default function CatalogPanel({ kind }: { kind: CatalogKind }) {
   // The rows an install or an update is out for — a mark a row, never one slot for the list.
   const [busy, setBusy] = useState<string[]>([]);
   const [report, setReport] = useState<{ entry: CatalogEntry; installed: Installed } | null>(null);
+  // Every entry, or only what is not installed yet — the count beside the search could say it and not show it.
+  const [show, setShow] = useState<"all" | "free">("all");
 
   const ofKind = useMemo(() => entries.filter((e) => e.kind === kind), [entries, kind]);
 
   // The two controls compose, and the facets are built from the whole kind
   // rather than from what the search left, so a selected tag cannot vanish
   // from under you as you type.
-  const shown = useMemo(
+  const matched = useMemo(
     () => filterByTagsAndWords(ofKind, tagFilter, query, (e) => e.tags, (e) => [e.name, e.slug, e.description]),
     [ofKind, query, tagFilter],
   );
+  const list = catalogList(matched, show);
+  const shown = list.rows;
 
   const install = async (entry: CatalogEntry) => {
     const row = `${entry.kind}/${entry.slug}`;
@@ -574,7 +591,9 @@ export default function CatalogPanel({ kind }: { kind: CatalogKind }) {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-3">
+        {/* One lead: what the kind is, then the rule of this place. The blurb stood between the search and its tags. */}
         <p className="max-w-measure text-2xs leading-relaxed text-text-dim">
+          {KIND_BLURB[kind]}{" "}
           <strong className="font-medium text-text">{t("settings-catalog-panel-nothing-here-exists-workspace-until-install")}</strong>{" "}
           {t("settings-catalog-panel-install-brings-what-entry-needs")}
         </p>
@@ -584,20 +603,37 @@ export default function CatalogPanel({ kind }: { kind: CatalogKind }) {
             value={query}
             placeholder={t("settings-catalog-panel-search", { kind: plural(kind) })}
             aria-label={t("settings-catalog-panel-search-2", { kind: plural(kind) })}
-            className="h-7 max-w-64 py-0"
+            className="h-7 min-w-32 max-w-64 flex-1 py-0"
             onChange={(ev) => setQuery(ev.target.value)}
           />
-          <span className="tnum text-2xs text-text-dim">
-            {t("settings-catalog-panel-shown-of-not-installed", { shown: shown.length, all: ofKind.length, free: ofKind.filter((e) => !e.installed).length })}
+          <SegmentedControl
+            size="sm"
+            label={t("settings-catalog-panel-show-label")}
+            value={show}
+            onChange={setShow}
+            options={[
+              { id: "all", label: t("settings-catalog-panel-show-all") },
+              { id: "free", label: t("settings-catalog-panel-show-free", { free: list.free }) },
+            ]}
+          />
+          <span className="tnum text-2xs text-text-dim" aria-live="polite">
+            {t("settings-catalog-panel-shown-of-not-installed", { shown: shown.length, all: ofKind.length })}
           </span>
           <Button size="sm" variant="ghost" className="ml-auto" onClick={reload}>{t("settings-catalog-panel-refresh")}</Button>
         </div>
+
+        <TagFilterBar
+          items={ofKind}
+          tagsOf={tagsOfEntry}
+          value={tagFilter}
+          onChange={setTagFilter}
+        />
       </div>
 
       <div className="flex flex-col gap-3">
         {error && <ErrorNote error={error} retry={reload} />}
 
-        {nothingInstalled && <FirstRun entries={entries} />}
+        {nothingInstalled && STAFF_KINDS.includes(kind) && <FirstRun entries={entries} />}
 
         {report && (
           <InstallReport
@@ -606,15 +642,6 @@ export default function CatalogPanel({ kind }: { kind: CatalogKind }) {
             onDismiss={() => setReport(null)}
           />
         )}
-
-        <p className="max-w-measure text-2xs leading-relaxed text-text-dim">{KIND_BLURB[kind]}</p>
-
-        <TagFilterBar
-          items={ofKind}
-          tagsOf={tagsOfEntry}
-          value={tagFilter}
-          onChange={setTagFilter}
-        />
 
         {shown.length === 0 ? (
           <EmptyState
@@ -626,6 +653,7 @@ export default function CatalogPanel({ kind }: { kind: CatalogKind }) {
                 onClick={() => {
                   setQuery("");
                   setTagFilter(NO_TAG_FILTER);
+                  setShow("all");
                 }}
               >{t("settings-catalog-panel-clear-filters")}</Button>
             }

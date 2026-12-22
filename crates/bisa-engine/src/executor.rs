@@ -2118,6 +2118,7 @@ impl InFlight {
     /// Reserve synchronously — a second launch in the window must skip it.
     pub(crate) fn reserve(inner: &Arc<Inner>, item: WorkItemId, home: Home) -> Self {
         inner.inflight.insert(item, InFlightMark::new(home));
+        inner.executing.insert(item);
         Self {
             inner: Arc::clone(inner),
             item,
@@ -2132,7 +2133,29 @@ impl Drop for InFlight {
         // executing now, never the engine's whole history.
         self.inner.inflight.remove(&self.item);
         self.inner.active_items.remove(&self.item);
+        self.inner.executing.remove(&self.item);
     }
+}
+
+/// How often a wait for an executor's end looks again.
+const OVER_POLL: Duration = Duration::from_millis(20);
+
+/// Wait until the item's executor task is over — its session ended **and**
+/// its teardown done, the patch of a copy captured — or `deadline` passes.
+/// Answers whether it is over.
+///
+/// A session's end is not the executor's: the capture comes after it, and a
+/// run that ended on the item's result takes its copies away in a task of
+/// its own. That task waits here, so the tree is still there to be read.
+pub(crate) async fn await_over(inner: &Inner, item: WorkItemId, deadline: Duration) -> bool {
+    let until = tokio::time::Instant::now() + deadline;
+    while inner.executing.contains(&item) {
+        if tokio::time::Instant::now() >= until {
+            return false;
+        }
+        tokio::time::sleep(OVER_POLL).await;
+    }
+    true
 }
 
 /// Hand one step's work item to the executor: preflight, reserve, spawn.
@@ -2312,6 +2335,155 @@ mod in_flight {
         });
         assert!(task.await.is_err(), "the task panicked");
         assert!(!inner.inflight.contains_key(&item), "the mark went with it");
+        engine.shutdown().await;
+    }
+
+    /// An engine with nothing to run, a goal, and a plain project's copy:
+    /// opened for an item an executor has reserved, or — `reserved` off —
+    /// by a person, for no item at all.
+    async fn a_copy(
+        dir: &tempfile::TempDir,
+        stop_deadline_ms: u64,
+        reserved: bool,
+    ) -> (
+        crate::Engine,
+        bisa_core::GoalId,
+        Workstream,
+        PathBuf,
+        Option<InFlight>,
+    ) {
+        let ws = bisa_store::Workspace::open_with_keystore(
+            dir.path(),
+            Box::new(bisa_store::MemoryKeyStore::default()),
+        )
+        .unwrap();
+        let engine = crate::Engine::start(
+            ws,
+            bisa_harness::HarnessCatalog::new(),
+            crate::EngineConfig {
+                design_enabled: false,
+                events_enabled: false,
+                stop_deadline_ms,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        let inner = Arc::clone(engine.inner());
+        let goal = engine
+            .submit_goal(crate::ops::SubmitRequest::captured(
+                "a page in a plain folder",
+            ))
+            .unwrap()
+            .id;
+        let project = inner
+            .ws
+            .create_project(bisa_store::NewProject::managed("plain").unwrap())
+            .unwrap();
+        inner.ws.attach(goal, project.id).unwrap();
+        let item =
+            reserved.then(|| WorkItemId::from_ulid(ulid::Ulid::from_datetime(SystemTime::now())));
+        let reservation = item.map(|item| InFlight::reserve(&inner, item, Home::Goal { goal }));
+        let place = projects::open_workstream_for(
+            &inner,
+            &project,
+            projects::WorkstreamRequest {
+                goal: Some(goal),
+                work_item: item,
+                label: "a page".into(),
+                agent: None,
+                source: Default::default(),
+                base: None,
+            },
+        )
+        .await
+        .unwrap();
+        assert!(matches!(place.workstream.kind, WorkstreamKind::Copy));
+        std::fs::write(place.cwd.join("index.html"), "<p>written</p>").unwrap();
+        (engine, goal, place.workstream, place.cwd, reservation)
+    }
+
+    /// Whether the copy's record is closed and its tree gone.
+    fn gone(engine: &crate::Engine, copy: &Workstream, tree: &std::path::Path) -> bool {
+        let closed = engine
+            .inner()
+            .ws
+            .get_workstream(copy.id)
+            .is_ok_and(|w| w.state.is_terminal());
+        closed && !tree.exists()
+    }
+
+    /// The patch is captured by the item's executor **after** its session
+    /// ended, and a run whose last result is already in ends without
+    /// waiting for that. The tree used to go in between — by which of two
+    /// tasks ran first — and with it the only copy of what the agent wrote.
+    /// It waits for the executor now, even one whose item was cancelled
+    /// (its mark gone, its task still winding down).
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_copy_stays_until_the_executor_that_worked_in_it_is_over() {
+        let dir = tempfile::tempdir().unwrap();
+        let (engine, goal, copy, tree, reservation) = a_copy(&dir, 20_000, true).await;
+        let inner = Arc::clone(engine.inner());
+        // The item's reason to run went — a cancel takes the mark at once.
+        inner.inflight.remove(&copy.work_item.unwrap());
+
+        crate::effects::release_goal_workstreams(&inner, goal);
+        tokio::time::sleep(Duration::from_millis(400)).await;
+        assert!(
+            tree.join("index.html").exists() && !gone(&engine, &copy, &tree),
+            "the executor is not over: the tree it has yet to read stays"
+        );
+
+        drop(reservation);
+        let until = tokio::time::Instant::now() + Duration::from_secs(10);
+        while !gone(&engine, &copy, &tree) {
+            assert!(
+                tokio::time::Instant::now() < until,
+                "the executor is over: the copy goes with its run"
+            );
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        engine.shutdown().await;
+    }
+
+    /// An executor that never ends does not keep a tree for good: the wait
+    /// is the stop's own deadline, and the copy goes when it passes.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_copy_goes_at_the_deadline_when_its_executor_never_ends() {
+        let dir = tempfile::tempdir().unwrap();
+        let (engine, goal, copy, tree, reservation) = a_copy(&dir, 200, true).await;
+        let inner = Arc::clone(engine.inner());
+        inner.inflight.remove(&copy.work_item.unwrap());
+
+        crate::effects::release_goal_workstreams(&inner, goal);
+        let until = tokio::time::Instant::now() + Duration::from_secs(10);
+        while !gone(&engine, &copy, &tree) {
+            assert!(
+                tokio::time::Instant::now() < until,
+                "the deadline passed: the copy goes"
+            );
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        drop(reservation);
+        engine.shutdown().await;
+    }
+
+    /// A copy a person opened under a goal is nobody's item: there is no
+    /// executor to wait for, and it goes with its goal's workstreams at once.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_copy_that_is_no_items_goes_without_a_wait() {
+        let dir = tempfile::tempdir().unwrap();
+        let (engine, goal, copy, tree, reservation) = a_copy(&dir, 20_000, false).await;
+        assert!(reservation.is_none() && copy.work_item.is_none());
+
+        crate::effects::release_goal_workstreams(engine.inner(), goal);
+        let until = tokio::time::Instant::now() + Duration::from_secs(10);
+        while !gone(&engine, &copy, &tree) {
+            assert!(
+                tokio::time::Instant::now() < until,
+                "nothing to wait for: the copy goes"
+            );
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
         engine.shutdown().await;
     }
 }

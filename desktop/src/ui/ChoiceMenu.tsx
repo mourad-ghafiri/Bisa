@@ -24,7 +24,7 @@ import { FOCUS_RING } from "./rings";
 import { ICON } from "./icons";
 import type { LucideIcon } from "./icons";
 import type { Mark } from "./harnessMarks";
-import { MENU_ITEM, MENU_ITEM_TONE, POPOVER_SURFACE } from "./surfaces";
+import { MENU_FIT, MENU_ITEM, MENU_ITEM_TONE, POPOVER_SURFACE } from "./surfaces";
 
 export interface MenuChoice<T extends string> {
   id: T;
@@ -66,7 +66,7 @@ export function ChoiceMenu<T extends string>({
         {trigger}
       </M.Trigger>
       <M.Portal>
-        <M.Content data-pane align={align} sideOffset={4} collisionPadding={8} className={cn(POPOVER_SURFACE, "min-w-56 py-1")}>
+        <M.Content data-pane align={align} sideOffset={4} collisionPadding={8} className={cn(POPOVER_SURFACE, MENU_FIT.dropdown, "min-w-56 py-1")}>
           <M.RadioGroup value={value} onValueChange={(next) => onChange(next as T)}>
             {choices.map((c) => (
               <Fragment key={c.id}>

@@ -7,8 +7,8 @@
 <meta name="description" content="How Bisa keeps your machine yours: local-first, keys you hold, messages sealed for each recipient, secrets redacted, commands judged — and where it stops.">
 <link rel="canonical" href="https://bisa.dev/security/">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#eef3f9">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#141a21">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#edf3f9">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0d1419">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Bisa">
 <meta property="og:locale" content="en_US">
@@ -49,7 +49,7 @@
       <nav aria-label="Site, on a small screen">
         <a href="../features/">Features</a>
         <a href="../harnesses/">Harnesses</a>
-        <a href="../security/">Security</a>
+        <a href="../security/" aria-current="page">Security</a>
         <a href="../download/">Download</a>
         <a href="https://github.com/mourad-ghafiri/Bisa/tree/main/docs">Docs</a>
         <a href="https://github.com/mourad-ghafiri/Bisa">GitHub</a>
@@ -62,14 +62,16 @@
 <section class="page-head">
   <div class="wrap">
     <h1>Security</h1>
-    <p class="lede">Bisa runs on your machine, under your account, with keys you hold. Its protections are on from the first run and stay out of the way of the work. They are best effort, not a sandbox — and this page says exactly where they stop.</p>
-    <nav class="toc" aria-label="On this page">
-      <a href="#local">Local-first</a><a href="#outbound">What leaves your machine</a><a href="#identity">Keys and identity</a><a href="#encryption">Encryption</a><a href="#guards">The three guards</a><a href="#reach">Which harness is guarded</a><a href="#gates">Gates</a><a href="#recovery">Nothing unrecoverable</a><a href="#limits">Where it stops</a><a href="#report">Report a vulnerability</a>
-    </nav>
+    <p class="lede">Bisa runs on your machine, under your account, with keys you hold. Its protections are on from the first run and stay out of the way of the work. They are best effort, not a sandbox, and this page says <a href="#limits">exactly where they stop</a>.</p>
   </div>
 </section>
 
-<div class="wrap prose">
+<div class="wrap page-body">
+<nav class="toc" aria-labelledby="toc-title">
+<p class="toc-title" id="toc-title">On this page</p>
+<ul><li><a href="#local">Local-first</a></li><li><a href="#outbound">What leaves your machine</a></li><li><a href="#identity">Keys and identity</a></li><li><a href="#encryption">Encryption</a></li><li><a href="#guards">The three guards</a></li><li><a href="#reach">What the guard reaches</a></li><li><a href="#limits">Where it stops</a></li><li><a href="#gates">Gates</a></li><li><a href="#recovery">Nothing unrecoverable</a></li><li><a href="#report">Report a vulnerability</a></li></ul>
+</nav>
+<div class="prose">
   <section id="local" aria-labelledby="local-h">
     <h2 id="local-h">Local-first</h2>
     <ul class="ticks">
@@ -78,89 +80,114 @@
       <li>Bisa never writes into a folder it did not create, installs nothing and signs in to nothing for you: where something is missing, it shows the official line to copy.</li>
       <li>The diagnostic log stays on your machine.</li>
     </ul>
-  </section>
+<p class="to-contents"><a href="#toc-title">Back to contents</a></p>
+</section>
 
   <section id="outbound" aria-labelledby="outbound-h">
     <h2 id="outbound-h">What leaves your machine, and what turns it off</h2>
-    <p>No Bisa server, no analytics. Bisa contacts only services you already use or switch on:</p>
-    <div class="table-wrap">
-      <table>
+    <p>No Bisa server, no analytics. Bisa contacts only services you already use or switch on. The last column names what turns each one off: where it is a setting, its key is given, and every key is in the app's Settings and in <a href="https://github.com/mourad-ghafiri/Bisa/blob/main/docs/reference/settings-keys.md">the reference of settings keys</a>.</p>
+    <div class="table-wrap" role="region" aria-labelledby="outbound-h" tabindex="0">
+      <table aria-labelledby="outbound-h">
         <thead><tr><th scope="col">Contacted</th><th scope="col">When</th><th scope="col">Off</th></tr></thead>
         <tbody>
-          <tr><td>Your harness's model provider</td><td>whenever the harness works — by the harness, not by Bisa; secrets the redactor recognises are placeholders by then</td><td>the harness's own settings</td></tr>
-          <tr><td>Your harness's usage source</td><td>when the footer or Settings asks what an account has left</td><td><code>harness.usage.reads</code></td></tr>
-          <tr><td>The public-IP echo and two public resolvers</td><td>when the desktop reads this machine's network for its footer word</td><td><code>network.public_ip_url</code> empty stops the echo</td></tr>
-          <tr><td>Nostr relays</td><td>only once you turn sync on</td><td><code>sync.enabled</code> — off by default</td></tr>
-          <tr><td>Your code host</td><td>when you push, open or read a pull request — each push through the publish gate</td><td>the project's publish policy</td></tr>
-          <tr><td>A connector's platform</td><td>when a workflow you started calls it, with an account you added</td><td><code>security.net.deny_hosts</code> refuses a host whatever a connector declares</td></tr>
-          <tr><td>Jev, or a calibrated model's endpoint</td><td>only when you choose it to judge</td><td><code>decisions.provider</code></td></tr>
-          <tr><td>An addon's declared hosts</td><td>through the platform's broker, only with the grant you gave</td><td>the addon's grants</td></tr>
-          <tr><td>Pages in the embedded browser</td><td>what you or an agent opens</td><td>—</td></tr>
+          <tr><th scope="row">Your harness's model provider</th><td>whenever the harness works: by the harness, not by Bisa; secrets the redactor recognises are placeholders by then</td><td>the harness's own settings</td></tr>
+          <tr><th scope="row">Your harness's usage source</th><td>when the app's footer, the status line along the bottom of the window, or Settings asks what an account has left</td><td>usage reads, off: <code>harness.<wbr>usage.<wbr>reads</code></td></tr>
+          <tr><th scope="row">The public-IP echo and two public resolvers</th><td>when the desktop reads this machine's network for the footer's network read-out</td><td>the public IP service, left empty, stops the echo: <code>network.<wbr>public_<wbr>ip_<wbr>url</code></td></tr>
+          <tr><th scope="row">Nostr relays</th><td>only once you turn sync on</td><td>sync over relays, off by default: <code>sync.<wbr>enabled</code></td></tr>
+          <tr><th scope="row">Your code host</th><td>when you push, open or read a pull request; each push goes through the publish gate</td><td>the project's publish policy</td></tr>
+          <tr><th scope="row">A connector's platform</th><td>when a workflow you started calls it, with an account you added</td><td>a list of hosts refused whatever a connector declares: <code>security.<wbr>net.<wbr>deny_<wbr>hosts</code></td></tr>
+          <tr><th scope="row">Jev, or a calibrated model's endpoint</th><td>only when you choose it to judge</td><td>who decides: <code>decisions.<wbr>provider</code></td></tr>
+          <tr><th scope="row">An addon's declared hosts</th><td>through the platform's broker, only with the grant you gave</td><td>the addon's grants</td></tr>
+          <tr><th scope="row">GitHub, for the latest release</th><td>only when you open <em>You › Update</em>, never on its own; nothing of yours is in the request</td><td>no setting: it happens only when you ask</td></tr>
+          <tr><th scope="row">Pages in the embedded browser</th><td>what you or an agent opens</td><td>no setting</td></tr>
         </tbody>
       </table>
     </div>
-    <p>Inbound, a public hook answers only once <code>events.public_hooks</code> is on — and the node listens on this machine alone unless started to allow more.</p>
-  </section>
+    <p>Inbound, a public hook answers only once public hooks are on (<code>events.<wbr>public_<wbr>hooks</code>), and the node listens on this machine alone unless started to allow more.</p>
+<p class="to-contents"><a href="#toc-title">Back to contents</a></p>
+</section>
 
   <section id="identity" aria-labelledby="identity-h">
     <h2 id="identity-h">Keys and identity</h2>
     <ul class="ticks">
-      <li>A Nostr keypair minted on first run is your identity — your <code>npub</code>. It lives in an owner-only file, or in the OS keyring if you choose it.</li>
+      <li>A Nostr keypair minted on first run is your identity, your <code>npub</code>. It lives in an owner-only file, or in the OS keyring if you choose it.</li>
       <li>Every agent has its own keypair, attested by yours, so its work is signed as itself; your key signs only what you did.</li>
-      <li>The control plane takes a bearer token of 32 random bytes in an owner-only file. It is never exported into a terminal or handed to a harness.</li>
+      <li>The node's own API, the one the window and the command line drive it through, takes a bearer token of 32 random bytes in an owner-only file. It is never exported into a terminal or handed to a harness.</li>
     </ul>
-  </section>
+<p class="to-contents"><a href="#toc-title">Back to contents</a></p>
+</section>
 
   <section id="encryption" aria-labelledby="encryption-h">
     <h2 id="encryption-h">Encryption, end to end between nodes</h2>
-    <p>Collaboration is optional. When it is on, every fact that leaves your node is <strong>sealed for one recipient</strong> with NIP-44 and <strong>gift-wrapped</strong> with NIP-59, for each person who may read it — there is no shared key.</p>
+    <p>Collaboration is optional. When it is on, every fact that leaves your node is <strong>sealed for one recipient</strong> with NIP-44 and <strong>gift-wrapped</strong> with NIP-59, for each person who may read it: there is no shared key.</p>
     <ul class="ticks">
       <li>A relay sees a sealed envelope: ciphertext, a recipient key, when it arrived and its size. Never what the fact is, who wrote it or what it says.</li>
-      <li>Unwrapping checks that the author inside is the sender of the seal, and the inner signature is verified again before anything is admitted — by role.</li>
+      <li>Unwrapping checks that the author inside is the sender of the seal, and the inner signature is verified again before anything is admitted, by role.</li>
       <li>Direct messages are encrypted pairwise to the people in them. An agent's private memory is encrypted to you, under a blinded tag.</li>
       <li>In a hosted workspace the host's node is an end: it opens what it receives and seals it again for each member who may read it.</li>
       <li>Removing someone stops what they receive from then on; what already reached them cannot be un-sent.</li>
       <li>Notes, workstreams, keys, MCP configurations, connector accounts and hook secrets never travel at all.</li>
     </ul>
-  </section>
+<p class="to-contents"><a href="#toc-title">Back to contents</a></p>
+</section>
 
   <section id="guards" aria-labelledby="guards-h">
     <h2 id="guards-h">The three guards</h2>
     <h3>The Redactor</h3>
     <p>A key, a token or a value the rules recognise never reaches an agent, a harness or a remote, and never sits raw in a journal, a message or a commit an agent wrote. It travels as a placeholder the agent can still use — <code>«secret:github_token:7f3a2c»</code> — restored only where a command is about to run on this machine. It recognises private keys and the token shapes of the common clouds, code hosts and model providers, credentials in URLs and secret-looking assignments, and the values of environment variables whose names say they are secrets.</p>
     <h3>The Tool &amp; Commands Guard</h3>
-    <p>Every command, path and tool a guarded harness is about to run is judged first by ordered rules — <em>allow</em>, <em>deny</em>, <em>ask</em>, <em>classify</em> — the built-in refusals first, then the workspace's, then this machine's. Built in: recursive deletes, privilege escalation, a download piped into a shell, forced pushes, hard resets, history rewrites, and credential paths such as <code>~/.ssh</code>, <code>~/.aws</code> and <code>.env</code> files. A call above its step's ceiling is put to a person; an answer is remembered for the goal.</p>
+    <p>Every command, path and tool a harness asks to run is judged first by ordered rules (<em>allow</em>, <em>deny</em>, <em>ask</em>, <em>classify</em>): the built-in refusals first, then the workspace's, then this machine's. Built in: recursive deletes, privilege escalation, a download piped into a shell, forced pushes, hard resets, history rewrites, and credential paths such as <code>~/.ssh</code>, <code>~/.aws</code> and <code>.env</code> files. A call above its step's ceiling is put to a person; an answer is remembered for the goal.</p>
     <h3>The Classifier</h3>
-    <p>A model reads the <em>redacted</em> call and answers one line: <code>SAFE</code>, or <code>HARMFUL</code> and why. Anything else is no verdict, which goes to you. It never allows what the rules did not. It also reads what comes from outside — a public hook's body, a connector's item, a page an agent reads, a message from another node — and only a sure <em>safe</em> passes on its own.</p>
-  </section>
+    <p>A model reads the <em>redacted</em> call and answers one line: <code>SAFE</code>, or <code>HARMFUL</code> and why. Anything else is no verdict, which goes to you. It never allows what the rules did not. It also reads what comes from outside (a public hook's body, a connector's item, a page an agent reads, a message from another node), and only a sure <em>safe</em> passes on its own.</p>
+<p class="to-contents"><a href="#toc-title">Back to contents</a></p>
+</section>
 
   <section id="reach" aria-labelledby="reach-h">
-    <h2 id="reach-h">Which harness is guarded</h2>
-    <p>Only a harness that asks before a tool runs, and obeys a refusal, can be guarded. The honest table:</p>
-    <div class="table-wrap">
-      <table>
+    <h2 id="reach-h">What the guard reaches, harness by harness</h2>
+    <p>Only a harness that asks before a tool runs, and obeys a refusal, can be judged. Each harness is in one of three states: <strong>judged</strong>, the guard answers before the call runs; <strong>observed</strong>, the harness runs under its own sandbox and prompt, and what it did is reported and redacted with no way to refuse it; <strong>not seen</strong>, a plain terminal where nothing is reported. The honest table:</p>
+    <div class="table-wrap" role="region" aria-labelledby="reach-h" tabindex="0">
+      <table class="states" aria-labelledby="reach-h">
         <thead><tr><th scope="col">Harness</th><th scope="col">The guard's reach</th></tr></thead>
         <tbody>
-          <tr><td>Claude Code, driven by Bisa or in a terminal</td><td>judged before it runs; placeholders restored</td></tr>
-          <tr><td>Any ACP agent — GitHub Copilot CLI, Grok Build and Gemini CLI among them — driven by Bisa</td><td>judged before it runs</td></tr>
-          <tr><td>Muse Code, driven by Bisa</td><td>judged before it runs</td></tr>
-          <tr><td>GitHub Copilot CLI in a terminal</td><td>judged before it runs</td></tr>
-          <tr><td>Grok Build, Gemini CLI or Muse Code in a terminal</td><td>not seen — a plain terminal</td></tr>
-          <tr><td>Codex CLI, pi, Oh My Pi, OpenCode, a custom harness, an A2A agent</td><td>observed: under the harness's own sandbox and prompt, reported and redacted, not vetoed</td></tr>
+          <tr><th scope="row">Claude Code, driven by Bisa or in a terminal</th><td><strong>Judged</strong> before it runs; placeholders restored</td></tr>
+          <tr><th scope="row">Any agent that speaks the Agent Client Protocol (ACP), GitHub Copilot CLI, Grok Build and Gemini CLI among them, driven by Bisa</th><td><strong>Judged</strong> before it runs</td></tr>
+          <tr><th scope="row">Muse Code, driven by Bisa</th><td><strong>Judged</strong> before it runs</td></tr>
+          <tr><th scope="row">GitHub Copilot CLI in a terminal</th><td><strong>Judged</strong> before it runs</td></tr>
+          <tr><th scope="row">Grok Build, Gemini CLI or Muse Code in a terminal</th><td><strong>Not seen</strong>: a plain terminal</td></tr>
+          <tr><th scope="row">Codex CLI, pi, Oh My Pi, OpenCode, a custom harness, an agent reached over the Agent2Agent protocol (A2A)</th><td><strong>Observed</strong>: under the harness's own sandbox and prompt, reported and redacted</td></tr>
         </tbody>
       </table>
     </div>
-  </section>
+    <p>The same reach, with what else Bisa does with each harness: <a class="arrow" href="../harnesses/">Harness by harness</a></p>
+<p class="to-contents"><a href="#toc-title">Back to contents</a></p>
+</section>
+
+  <section id="limits" aria-labelledby="limits-h">
+    <h2 id="limits-h">Where it stops</h2>
+    <ul class="ticks muted">
+      <li><strong>Best effort, not a sandbox.</strong> An observed harness runs under its own sandbox; a shell in a terminal can go anywhere your account can; Full Disk Access, which the app recommends for productivity, widens what anything running can reach.</li>
+      <li>Workstreams are separate checkouts, not containers.</li>
+      <li>The redactor does not reach a file an agent reads with its own tools, what you type into your own terminal, a harness's transcript on disk, or the bytes of an image.</li>
+      <li>A harness's own web tools, and the Model Context Protocol (MCP) servers you install, bring text in that the Classifier does not read.</li>
+      <li>The A2A endpoint takes no token: on this machine, any local process can submit to it.</li>
+      <li>Grok Build, Gemini CLI and Muse Code are not seen in a terminal tab (<a href="#reach">what the guard reaches</a>).</li>
+      <li>In a hosted workspace the host's node opens what it receives before sealing it again for each member (<a href="#encryption">encryption</a>).</li>
+      <li>What already reached a member you remove cannot be un-sent (<a href="#encryption">encryption</a>).</li>
+    </ul>
+    <p><a class="arrow" href="https://github.com/mourad-ghafiri/Bisa/blob/main/docs/architecture/11-security.md">The security architecture, in full</a></p>
+<p class="to-contents"><a href="#toc-title">Back to contents</a></p>
+</section>
 
   <section id="gates" aria-labelledby="gates-h">
     <h2 id="gates-h">Gates</h2>
     <ul class="ticks">
-      <li><strong>Approval</strong> — a step that waits for a person's signed yes.</li>
-      <li><strong>Escalation</strong> — a question or a call above a step's ceiling, put to a person.</li>
-      <li><strong>Publish</strong> — a push or a pull request, where work leaves your machine: per project, <em>manual</em>, <em>gated</em> or <em>auto</em>.</li>
+      <li><strong>Approval:</strong> a step that waits for a person's signed yes.</li>
+      <li><strong>Escalation:</strong> a question or a call above a step's ceiling, put to a person.</li>
+      <li><strong>Publish:</strong> a push or a pull request, where work leaves your machine: per project, <em>manual</em>, <em>gated</em> or <em>auto</em>.</li>
       <li>You choose who may decide: only you, you and the admins, every member, or a list. An agent proposes; a person adopts. A judgement never signs a gate.</li>
     </ul>
-  </section>
+<p class="to-contents"><a href="#toc-title">Back to contents</a></p>
+</section>
 
   <section id="recovery" aria-labelledby="recovery-h">
     <h2 id="recovery-h">Nothing unrecoverable</h2>
@@ -169,24 +196,15 @@
       <li>Saves are compare-and-swap: a file changed under you opens a three-way merge, never a lost edit.</li>
       <li>Nothing is deleted while something points at it, and the refusal names what is holding it. A project's folder goes to the Trash only when you ask, and never one you adopted.</li>
     </ul>
-  </section>
-
-  <section id="limits" aria-labelledby="limits-h">
-    <h2 id="limits-h">Where it stops</h2>
-    <ul class="ticks muted">
-      <li><strong>Best effort, not a sandbox.</strong> An observed harness runs under its own sandbox; a shell in a terminal can go anywhere your account can; Full Disk Access, which the app recommends for productivity, widens what anything running can reach.</li>
-      <li>Workstreams are separate checkouts, not containers.</li>
-      <li>The redactor does not reach a file an agent reads with its own tools, what you type into your own terminal, a harness's transcript on disk, or the bytes of an image.</li>
-      <li>A harness's own web tools, and MCP servers you install, are outside the content screen.</li>
-      <li>The A2A endpoint takes no token: on this machine, any local process can submit to it.</li>
-    </ul>
-    <p><a class="arrow" href="https://github.com/mourad-ghafiri/Bisa/blob/main/docs/architecture/11-security.md">The security architecture, in full</a></p>
-  </section>
+<p class="to-contents"><a href="#toc-title">Back to contents</a></p>
+</section>
 
   <section id="report" aria-labelledby="report-h">
     <h2 id="report-h">Report a vulnerability</h2>
-    <p>Please report privately, through GitHub's vulnerability reporting on the repository — never in a public issue. The <a href="https://github.com/mourad-ghafiri/Bisa/blob/main/SECURITY.md">security policy</a> says what to include and what to expect. A release is a signed, notarized disk image with its SHA-256: <a href="../download/#verify">verify a download</a>.</p>
-  </section>
+    <p>Please report privately, through GitHub's vulnerability reporting on the repository, never in a public issue. The <a href="https://github.com/mourad-ghafiri/Bisa/blob/main/SECURITY.md">security policy</a> says what to include and what to expect. A release is a signed, notarized disk image with its SHA-256: <a href="../download/#verify">how to verify a download</a>.</p>
+<p class="to-contents"><a href="#toc-title">Back to contents</a></p>
+</section>
+</div>
 </div>
 
 <section class="end-cta" aria-labelledby="end-title">
@@ -194,6 +212,7 @@
     <h2 id="end-title">Your machine, your keys</h2>
     <p>A signed, notarized disk image for macOS 11 or later, with its SHA-256. No account to make.</p>
     <a class="button primary" href="../download/">Download for macOS</a>
+    <p class="fine">Or read on: <a class="arrow" href="../harnesses/">Harness by harness</a> · <a class="arrow" href="../features/">Every feature</a></p>
   </div>
 </section>
 </main>

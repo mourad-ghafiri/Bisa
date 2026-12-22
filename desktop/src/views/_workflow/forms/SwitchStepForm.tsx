@@ -8,7 +8,7 @@
 
 import type { Step } from "../../../types";
 import { Button, Chip, Field, ICON, Labelled, TextInput } from "../../../ui";
-import { TEMPLATE_HINT } from "../stepKinds.mjs";
+import { TEMPLATE_MARK } from "../stepKinds.mjs";
 import { freshBranch } from "../workflowGraph.mjs";
 import { BranchName } from "./BranchName";
 import { t } from "../../../i18n/l10n.mjs";
@@ -20,7 +20,7 @@ export function SwitchStepForm({ step, onChange, disabled }: { step: Switch; onC
   const set = (patch: Partial<Switch>) => onChange({ ...step, ...patch });
   return (
     <div className="flex flex-col gap-3">
-      <Field label={t("workflow-switch-step-form-words")} hint={t("workflow-switch-step-form-rendered-text-when-step-entered-compared", { TEMPLATE_HINT })}>
+      <Field label={t("workflow-switch-step-form-words")} hint={t("workflow-switch-step-form-rendered-text-when-step-entered-compared", { mark: TEMPLATE_MARK })}>
         <TextInput className="font-mono" value={step.on} /* for the machine */ placeholder="{steps.triage.output.severity}" disabled={disabled} onChange={(e) => set({ on: e.target.value })} />
       </Field>
       <Labelled label={t("workflow-switch-step-form-cases")} hint={t("workflow-switch-step-form-first-case-whose-value-text-names")}>

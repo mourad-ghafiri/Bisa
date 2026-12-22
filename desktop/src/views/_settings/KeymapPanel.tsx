@@ -4,31 +4,21 @@
  * table per scope with a filter over labels, ids and chords; record a new
  * chord on a row — a bare `Enter`, `F2` or `Delete` included — and a chord
  * another command already holds in that scope is refused by name, never
- * stored twice.
+ * stored twice: the refusal is said under the row and the recording goes on,
+ * until a free chord, Esc or Cancel. The words are `keymapPanelModel.mjs`'s.
  */
 
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { api } from "../../api";
-import { Button, ErrorNote, Field, KeyHint, Pending, Select, TextInput, failureText, useToast } from "../../ui";
-import { isMac } from "../../ui/KeyHint";
+import { Button, ConfirmDialog, ErrorNote, Field, KeyHint, Pending, Select, TextInput, ToneLine, failureText, useToast } from "../../ui";
+import { isMac, keyLabel } from "../../ui/KeyHint";
 import { PRESETS, WHENS, bindingsIn, chordFromEvent, conflictFor, filterBindings, resolveKeymap } from "../../shell/keymapModel.mjs";
-import type { Binding, Keymap, When } from "../../shell/keymapModel.mjs";
+import type { Binding, Keymap } from "../../shell/keymapModel.mjs";
+import { presetName, rowDoors, scopeWords } from "./keymapPanelModel.mjs";
 import { reloadKeymap } from "../../shell/shortcuts";
 import { useAsync } from "../_work/useAsync";
 import { pendingRows, phase } from "./loadModel.mjs";
 import { t } from "../../i18n/l10n.mjs";
-
-/** What each scope means, beside its table. */
-const WHEN_BLURB: Record<When, string> = {
-  global: t("settings-keymap-panel-everywhere"),
-  workbench: t("settings-keymap-panel-project-workstream-goal-open-ide"),
-  tabs: t("settings-keymap-panel-while-ide-s-tab-strip-screen"),
-  files: t("settings-keymap-panel-files-tree-focused-narrowest-scope-wins"),
-  editor: t("settings-keymap-panel-editor-focused"),
-  document: t("settings-keymap-panel-editor-rendered-document-focused-find-document"),
-  terminal: t("settings-keymap-panel-terminal-focused-chords-shell-could-mean"),
-  browser: t("settings-keymap-panel-browser-tab-s-body-focused-ide"),
-};
 
 export function KeymapPanel() {
   const toast = useToast();
@@ -38,7 +28,19 @@ export function KeymapPanel() {
   const overrides = (get("keymap.overrides") as Record<string, string> | undefined) ?? {};
   const [keymap, setKeymap] = useState<Keymap>(() => resolveKeymap(preset, overrides, isMac));
   const [recording, setRecording] = useState<string | null>(null);
+  // The chord just pressed that another command holds: said under the row, while the recording goes on.
+  const [clash, setClash] = useState<{ chord: string; other: string } | null>(null);
+  const startRecording = (id: string) => {
+    setClash(null);
+    setRecording(id);
+  };
+  const stopRecording = () => {
+    setClash(null);
+    setRecording(null);
+  };
   const [busy, setBusy] = useState(false);
+  // Every chord a person recorded, gone in one press: asked first.
+  const [clearing, setClearing] = useState(false);
   const [filter, setFilter] = useState("");
   // `settings.data` is the one fact: `preset` and `overrides` are read out of
   // it each render, and `overrides` is a fresh object while the setting is
@@ -66,18 +68,18 @@ export function KeymapPanel() {
       e.preventDefault();
       e.stopPropagation();
       if (e.key === "Escape") {
-        setRecording(null);
+        stopRecording();
         return;
       }
       const chord = chordFromEvent(e, isMac);
       if (!chord) return;
       const other = conflictFor(keymap, recording, chord);
       if (other) {
-        toast.error(t("settings-keymap-panel-already-means-there-unbind-first-pick", { chord, other: keymap.bindings.find((b) => b.id === other)?.label ?? other }));
-        setRecording(null);
+        // Kept recording: the next chord pressed may be free, and a toast that ended it cost a second Record.
+        setClash({ chord, other: keymap.bindings.find((b) => b.id === other)?.label ?? other });
         return;
       }
-      setRecording(null);
+      stopRecording();
       void save({ "keymap.overrides": { ...overrides, [recording]: chord } }, t("settings-keymap-panel-now-means", { chord, recording: keymap.bindings.find((b) => b.id === recording)?.label ?? recording }));
     };
     window.addEventListener("keydown", onKey, true);
@@ -92,16 +94,21 @@ export function KeymapPanel() {
     void save({ "keymap.overrides": next }, t("settings-keymap-panel-back-preset", { b: b.label }));
   };
 
-  const row = (b: Binding) => (
-    <tr key={b.id} className="border-t border-hairline">
-      <td className="py-1.5 text-text">
+  const row = (b: Binding) => {
+    const doors = rowDoors(b, recording);
+    return (
+    <Fragment key={b.id}>
+    <tr className="border-t border-hairline align-baseline">
+      <td className="py-1.5 pr-3 text-text">
         {b.label}
-        {b.note && <span className="ml-1 text-text-dim">({b.note})</span>}
         <span className="ml-2 font-mono text-text-dim">{b.id}</span>
+        {/* A command's note is a sentence of its own, under its name — between the name and the id it pushed the id four lines down. */}
+        {b.note && <span className="mt-0.5 block max-w-measure text-text-dim">{b.note}</span>}
       </td>
-      <td className="py-1.5">
-        {recording === b.id ? (
-          <span className="text-accent-ink">{t("settings-keymap-panel-press-new-chord-esc-cancels")}</span>
+      <td className="py-1.5 pr-3">
+        {doors.cancel ? (
+          // As short as a chord, and never wrapping: the chord column keeps its place while a row records.
+          <span className="whitespace-nowrap text-accent-ink">{t("settings-keymap-panel-press-new-chord-esc-cancels")}</span>
         ) : b.chord ? (
           <span className="inline-flex items-center gap-1">
             <KeyHint combo={b.chord} />
@@ -112,20 +119,33 @@ export function KeymapPanel() {
         )}
       </td>
       <td className="py-1.5 text-right">
-        {!b.always && (
+        {doors.fixed ? (
+          <span className="text-text-dim">{t("settings-keymap-panel-fixed")}</span>
+        ) : (
           <span className="inline-flex gap-1">
-            <Button size="sm" variant="ghost" disabled={busy || recording !== null} onClick={() => setRecording(b.id)}>{t("settings-keymap-panel-record")}</Button>
-            {b.chord && (
+            {doors.cancel && <Button size="sm" variant="ghost" onClick={stopRecording}>{t("settings-connectors-panel-cancel")}</Button>}
+            {doors.record && <Button size="sm" variant="ghost" disabled={busy} onClick={() => startRecording(b.id)}>{t("settings-keymap-panel-record")}</Button>}
+            {doors.unbind && (
               <Button size="sm" variant="ghost" disabled={busy} onClick={() => unbind(b)}>{t("settings-keymap-panel-unbind")}</Button>
             )}
-            {b.source === "override" && (
+            {doors.reset && (
               <Button size="sm" variant="ghost" disabled={busy} onClick={() => reset(b)}>{t("settings-appearance-panel-reset")}</Button>
             )}
           </span>
         )}
       </td>
     </tr>
-  );
+    {/* The chord just pressed is another command's: said under the row, the table's whole width, while the row goes on recording. */}
+    {doors.cancel && clash && (
+      <tr>
+        <td colSpan={3} className="pb-2">
+          <ToneLine tone="danger" role="alert">{t("settings-keymap-panel-already-means-there-unbind-first-pick", { chord: keyLabel(clash.chord), other: clash.other })}</ToneLine>
+        </td>
+      </tr>
+    )}
+    </Fragment>
+    );
+  };
 
   const groups = WHENS.map((when) => ({ when, rows: filterBindings(bindingsIn(keymap, when), filter) })).filter((g) => g.rows.length > 0);
 
@@ -139,36 +159,38 @@ export function KeymapPanel() {
     <section className="mb-4 rounded-card border border-border bg-surface p-3 shadow-sm">
       <div className="flex flex-wrap items-end gap-3">
         <Field label={t("settings-keymap-panel-preset")} hint={t("settings-keymap-panel-default-keeps-what-app-has-always")}>
-          <Select value={preset} onChange={(e) => void save({ "keymap.preset": e.target.value }, t("settings-keymap-panel-preset-2", { target: e.target.value }))}>
+          <Select className="max-w-56" value={preset} onChange={(e) => void save({ "keymap.preset": e.target.value }, t("settings-keymap-panel-preset-2", { target: presetName(e.target.value) }))}>
             {PRESETS.map((p) => (
               <option key={p} value={p}>
-                {p}
+                {presetName(p)}
               </option>
             ))}
           </Select>
         </Field>
         <Field label={t("settings-keymap-panel-find-command")} hint={t("settings-keymap-panel-what-does-id-chord")}>
-          <TextInput value={filter} onChange={(e) => setFilter(e.target.value)} placeholder={t("settings-keymap-panel-rename-close-tab-mod-shift-f")} aria-label={t("settings-keymap-panel-filter-keymap")} />
+          <TextInput className="w-72" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder={t("settings-keymap-panel-rename-close-tab-mod-shift-f")} aria-label={t("settings-keymap-panel-filter-keymap")} />
         </Field>
         {Object.keys(overrides).length > 0 && (
-          <Button size="sm" variant="ghost" disabled={busy} onClick={() => void save({ "keymap.overrides": {} }, t("settings-keymap-panel-overrides-cleared"))}>{t("settings-keymap-panel-clear-all-overrides")}</Button>
+          <Button size="sm" variant="ghost" disabled={busy} onClick={() => setClearing(true)}>{t("settings-keymap-panel-clear-all-overrides")}</Button>
         )}
       </div>
       <p className="mt-2 max-w-measure text-2xs leading-relaxed text-text-dim">{t("settings-keymap-panel-chord-needs-modifier-except-enter-space")}</p>
       {keymap.warnings.length > 0 && (
-        <ul className="mt-2 text-2xs text-warn">
+        <ul className="mt-2 flex flex-col gap-1">
           {keymap.warnings.map((w) => (
-            <li key={w}>{w}</li>
+            <li key={w}><ToneLine as="span" tone="warn">{w}</ToneLine></li>
           ))}
         </ul>
       )}
       {groups.length === 0 && <p className="mt-3 text-2xs text-text-dim">{t("settings-keymap-panel-command-matches", { filter })}</p>}
-      {groups.map((g) => (
+      {groups.map((g) => {
+        const words = scopeWords(g.when);
+        return (
         <div key={g.when} className="mt-5">
           {/* An `h3`: the panel's title is the `h2`, and a level skipped is a heading a screen reader's outline cannot place. */}
           <h3 className="text-xs font-semibold text-text">
-            <span className="font-mono">{g.when}</span>
-            <span className="ml-2 text-2xs font-normal text-text-dim">{WHEN_BLURB[g.when]}</span>
+            {words.name}
+            <span className="ml-2 text-2xs font-normal text-text-dim">{words.blurb}</span>
           </h3>
           <table className="mt-1 w-full text-2xs">
             <thead>
@@ -181,7 +203,17 @@ export function KeymapPanel() {
             <tbody>{g.rows.map(row)}</tbody>
           </table>
         </div>
-      ))}
+        );
+      })}
+      <ConfirmDialog
+        open={clearing}
+        onClose={() => setClearing(false)}
+        title={t("settings-keymap-panel-clear-overrides-title")}
+        danger
+        confirmLabel={t("settings-keymap-panel-clear-overrides")}
+        body={t("settings-keymap-panel-clear-overrides-body", { n: Object.keys(overrides).length })}
+        onConfirm={() => void save({ "keymap.overrides": {} }, t("settings-keymap-panel-overrides-cleared"))}
+      />
     </section>
   );
 }

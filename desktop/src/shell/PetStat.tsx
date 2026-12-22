@@ -7,7 +7,8 @@
  * hide, and nothing else about the pet was within reach from where the pet
  * is. The trigger is the popover's own `<button>` (`asChild`), pressed while
  * a pet shows — one control, never a button nested in another; the tooltip
- * hangs on a plain wrapper around it.
+ * hangs on a plain wrapper around it and stands down while the popover is
+ * open, so it never draws over a door of the panel it opened.
  */
 
 import { useState } from "react";
@@ -21,7 +22,7 @@ export function PetStat() {
   const { active, pets } = usePet();
   const title = titleWords(active, pets);
   return (
-    <Tooltip label={title}>
+    <Tooltip label={title} active={!open}>
       <span className="inline-flex shrink-0">
         <Popover
           asChild

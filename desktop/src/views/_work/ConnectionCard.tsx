@@ -106,8 +106,9 @@ export function ConnectionCard({ wid, draft }: { wid: string; draft: ProjectSett
           {c.cautions.map((caution) => {
             const meta = cautionMeta(caution.id, c.code_host ?? null);
             return (
-              <li key={caution.id} className={`flex flex-wrap items-start gap-2 rounded-control border px-2 py-1 text-2xs ${meta.tone === "danger" ? "border-danger/40 bg-danger/10 text-danger" : "border-warn/40 bg-warn/10 text-warn"}`}>
-                <ICON.warn size={12} aria-hidden className="mt-0.5 shrink-0" />
+              // The role's own wash under the plain edge; a caution's words are text ink and the warn colour its glyph's (warn ink on its wash is under 4.5:1).
+              <li key={caution.id} className={`flex flex-wrap items-start gap-2 rounded-control border border-border px-2 py-1 text-2xs ${meta.tone === "danger" ? "bg-danger-soft text-danger" : "bg-warn-soft text-text"}`}>
+                <ICON.warn size={12} aria-hidden className={meta.tone === "danger" ? "mt-0.5 shrink-0" : "mt-0.5 shrink-0 text-warn"} />
                 <span className="min-w-0 flex-1">{caution.sentence}</span>
                 {meta.tab && <SettingsLink tab={meta.tab}>{t("work-connection-card-fix-settings")}</SettingsLink>}
               </li>

@@ -23,7 +23,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "../../api";
 import { useResolvedSettingsRead, useSettingsRegistry } from "../../shell/settingsStore";
 import type { ResolvedSetting, SettingDef, SettingScope } from "../../types";
-import { Button, Card, ErrorNote, Field, ICON, Pending, Select, Tooltip, copyText, useToast } from "../../ui";
+import { Button, Card, ErrorNote, Field, ICON, Marked, Pending, Select, ToneLine, Tooltip, copyText, useToast } from "../../ui";
 import { attempt } from "../_work/useAsync";
 import { pendingRows, phase } from "./loadModel.mjs";
 import { OriginBadge } from "./OriginBadge";
@@ -97,11 +97,11 @@ function Row({ def, resolved, onChanged }: { def: SettingDef; resolved: Resolved
         {isBool ? (
           <SettingControl def={def} value={resolved.value} onChange={(v) => void write(v)} disabled={false} />
         ) : (
-          <Field label={def.label} hint={def.help || undefined}>
+          <Field label={def.label} hint={def.help ? <Marked text={def.help} /> : undefined}>
             <SettingControl def={def} value={resolved.value} onChange={(v) => void write(v)} disabled={false} />
           </Field>
         )}
-        {isBool && def.help && <p className="mt-1 max-w-measure text-2xs leading-relaxed text-text-dim">{def.help}</p>}
+        {isBool && def.help && <p className="mt-1 max-w-measure text-2xs leading-relaxed text-text-dim"><Marked text={def.help} /></p>}
         {def.scopes.includes("project") && <p className="mt-1 text-2xs text-text-dim">{t("settings-registry-panel-project-may-set-own-under-about")}</p>}
       </div>
       <div className="flex shrink-0 flex-col items-end gap-1.5">
@@ -122,7 +122,7 @@ function Row({ def, resolved, onChanged }: { def: SettingDef; resolved: Resolved
         ) : (
           <span className="text-2xs text-text-dim">{setAtWords(target)}</span>
         )}
-        {shadow !== null && <span className="max-w-48 text-right text-2xs text-warn">{shadow}</span>}
+        {shadow !== null && <ToneLine as="span" tone="warn" className="max-w-48">{shadow}</ToneLine>}
         {mayReset(resolved.origin, target) && (
           <Button size="sm" variant="ghost" disabled={resetting} onClick={() => void reset()}>{t("settings-appearance-panel-reset")}</Button>
         )}

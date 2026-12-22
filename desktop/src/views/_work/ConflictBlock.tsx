@@ -93,7 +93,8 @@ export function ConflictBlock({
       onMouseDown={onFocus}
       aria-label={t("work-conflict-block-words", { title, path })}
       aria-current={current ? "true" : undefined}
-      className={cn("flex flex-col gap-1.5 rounded-control border px-2.5 py-2 outline-none", current ? "border-accent/60 ring-1 ring-accent/30" : settled ? "border-border" : "border-warn/40", settled && "bg-surface")}
+      className={cn("flex flex-col gap-1.5 rounded-control border px-2.5 py-2 outline-none", // Still to settle is the chip's to say (*Settle*, warn): the edge is the plain one, settled or not — a column of amber boxes said nothing more.
+        current ? "border-accent/60 ring-1 ring-accent/30" : "border-border", settled && "bg-surface")}
     >
       <div className="flex flex-wrap items-center gap-2 text-2xs">
         <span className="font-semibold text-text">{title}</span>

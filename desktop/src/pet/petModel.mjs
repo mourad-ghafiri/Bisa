@@ -394,6 +394,27 @@ export function defaultPet(pets, last) {
 }
 
 /**
+ * Whether a tile's pet moves: the chosen one always, another while the
+ * pointer or the focus is on it. A gallery of pets all moving is a row
+ * nobody can read.
+ * @param {boolean} active @param {boolean} pointed hovered or focused
+ */
+export function tileMoves(active, pointed) {
+  return active || pointed;
+}
+
+/**
+ * How a tile stands to the pet on screen, as its name's message selects on
+ * it: the one showing, the one the switch brings, or neither.
+ * @param {boolean} active @param {boolean} [returning]
+ * @returns {"yes" | "next" | "no"}
+ */
+export function tileStanding(active, returning) {
+  if (active) return "yes";
+  return returning ? "next" : "no";
+}
+
+/**
  * What the pet is doing, in the catalog's words — the half of its label a
  * person reads it for: *waiting on you*, *working*, *something to review*.
  * @param {string} state one of `STATES`

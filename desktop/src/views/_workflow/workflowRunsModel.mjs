@@ -11,7 +11,7 @@
 
 import { t } from "../../i18n/l10n.mjs";
 import { runStanding } from "../_goal/goalPageModel.mjs";
-import { finishedWords } from "../_goal/progressModel.mjs";
+import { failureNote, finishedWords } from "../_goal/progressModel.mjs";
 import { runWords } from "../_goal/runControl.mjs";
 import { HOLDER_LABEL } from "../_goals/goalStripModel.mjs";
 import { readWords } from "../_settings/loadModel.mjs";
@@ -180,12 +180,15 @@ export function movesRunCount(event, workflow) {
 
 /**
  * What a run's page decides before it draws (`GET /runs/{rid}`): the
- * header's title, status words, holder, who started it and the revision it
- * froze; the verbs it admits; whether it finished and the steps live now —
- * the rows that stand open on arrival; the line under the rows once it
- * ended — a cancel's cause, or the outcome with the step it failed at and
- * why; and, for a goal's run, where the page hands it on: the goal's
- * Workflow tab, on this run. `null` while nothing is read.
+ * header's title, status words, the holder's word while somebody holds the
+ * run — one nobody holds has said how it ended in its status, and a second
+ * chip reading *finished* beside *failed* said two things — who started it
+ * and the revision it froze; the verbs it admits; whether it finished and
+ * the steps live now — the rows that stand open on arrival; a failure, as
+ * the note over the rows (`failureNote`: the step it failed at, and why);
+ * the quiet line under the rows of a run that ended otherwise — a cancel's
+ * cause, or its outcome; and, for a goal's run, where the page hands it on:
+ * the goal's Workflow tab, on this run. `null` while nothing is read.
  * @param {{run: object, summary: object, holder: string, needs_actions?: readonly object[]} | null | undefined} view
  */
 export function runPageFacts(view) {
@@ -194,16 +197,18 @@ export function runPageFacts(view) {
   const words = runWords(summary);
   const { finished } = runStanding(run);
   const goal = summary.goal ?? null;
+  const failure = finished ? failureNote(run) : null;
   return {
     title: runTitle(summary),
     words,
-    holder: HOLDER_LABEL[view.holder] ?? String(view.holder ?? ""),
+    holder: view.holder === "finished" ? null : HOLDER_LABEL[view.holder] ?? (String(view.holder ?? "") || null),
     startedBy: startedBy(summary),
     revision: t("workflow-goal-workflow-tab-rev", { revision: summary.revision }),
     verbs: runRowVerbs(summary),
     finished,
     live: currentSteps(run),
-    ended: !finished ? null : run.cancelled ? t("goal-progress-tab-run", { cancelled: words.word }) : finishedWords(run),
+    failure,
+    ended: !finished || failure ? null : run.cancelled ? t("goal-progress-tab-run", { cancelled: words.word }) : finishedWords(run),
     handsTo: goal ? { route: { name: "goal", id: goal }, search: { tab: "workflow", run: run.id } } : null,
   };
 }

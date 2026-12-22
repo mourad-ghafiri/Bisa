@@ -23,10 +23,11 @@
 
 import { useEffect, useState } from "react";
 import { ApiError, api, inDesktopShell, pickFolder } from "../../api";
-import { Button, Card, Pending, Section, Slider, Switch } from "../../ui";
+import { Button, Card, ConfirmDialog, Pending, Section, Slider, Switch } from "../../ui";
 import { PetTile } from "../../pet/PetTile";
+import type { PetDef } from "../../types";
 import { pendingRows } from "./loadModel.mjs";
-import { positionWords, sizeWords, switchWords } from "../../shell/petOverlayModel.mjs";
+import { positionWords, returningPet, sizeWords, switchWords } from "../../shell/petOverlayModel.mjs";
 import {
   petMoved,
   refreshPets,
@@ -42,12 +43,16 @@ import { rich } from "../../i18n/rich";
 
 export function PetPanel() {
   // The same list the companion and the footer read: one list, one answer.
-  const { active, dock, pets, size, loaded } = usePet();
+  const { active, dock, pets, size, loaded, lastActive } = usePet();
   const moved = petMoved(dock);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [removing, setRemoving] = useState<string | null>(null);
-  const words = switchWords(active);
+  // An imported pack is deleted from the machine: asked first, by its name.
+  const [asking, setAsking] = useState<PetDef | null>(null);
+  // With the pet away, the one the switch brings: named under the switch, marked among the tiles.
+  const returning = returningPet(active, pets, lastActive);
+  const words = switchWords(active, returning?.displayName);
 
   useEffect(() => {
     void refreshPets();
@@ -106,13 +111,13 @@ export function PetPanel() {
             <>
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {builtIn.map((pet) => (
-                  <PetTile key={pet.id} pet={pet} active={active === pet.id} onSelect={() => setActivePet(pet.id)} />
+                  <PetTile key={pet.id} pet={pet} active={active === pet.id} returning={returning?.id === pet.id} onSelect={() => setActivePet(pet.id)} />
                 ))}
                 {mine.map((pet) => (
                   <div key={pet.id} className="flex flex-col gap-1">
-                    <PetTile pet={pet} active={active === pet.id} onSelect={() => setActivePet(pet.id)} />
+                    <PetTile pet={pet} active={active === pet.id} returning={returning?.id === pet.id} onSelect={() => setActivePet(pet.id)} />
                     {/* Beside the tile, never inside it: a tile is one control. */}
-                    <Button size="sm" variant="ghost" className="self-start" disabled={removing !== null} onClick={() => void remove(pet.id)}>
+                    <Button size="sm" variant="ghost" className="self-start" disabled={removing !== null} onClick={() => setAsking(pet)}>
                       {removing === pet.id ? t("settings-pet-panel-removing") : t("settings-git-profiles-panel-remove-2")}
                     </Button>
                   </div>
@@ -169,6 +174,17 @@ export function PetPanel() {
           </Card>
         </Section>
       )}
+      <ConfirmDialog
+        open={asking !== null}
+        onClose={() => setAsking(null)}
+        title={asking ? t("settings-pet-panel-remove-pet-title", { name: asking.displayName }) : ""}
+        danger
+        confirmLabel={t("settings-pet-panel-remove-pet")}
+        body={t("settings-pet-panel-remove-pet-body")}
+        onConfirm={() => {
+          if (asking) void remove(asking.id);
+        }}
+      />
     </div>
   );
 }

@@ -301,7 +301,7 @@ test("the wiring: the router resolves before anything mounts, and every door is 
     assert.ok(/useGonePlace\((one\.)?missing, /.test(text) && text.includes(route), `${screen} leaves a place that is gone`);
   }
   for (const screen of ["views/Channels.tsx", "views/Messages.tsx"]) {
-    inOrder(read(screen), ["if (error && !channel) {", "<ErrorNote error={error} retry={reload} />", "if (loading && !channel) {"], `${screen} says a channel it could not read, and never draws it as a conversation`);
+    inOrder(read(screen), ["if (error && !channel) return <UnreadRoom scope={id} error={error} retry={reload} />;", "if (loading && !channel) {"], `${screen} says a channel it could not read (the node's absence in the frame's sentence, a kept draft said), and never draws it as a conversation`);
   }
   const gone = read("shell/useGonePlace.ts");
   inOrder(gone, ["const known = placeWasKnown(path);", "forgetPlaceMemory(path);", "if (!known) return;", "replace(indexRouteOf(route));"], "forgotten either way; left only by a person who had been there");

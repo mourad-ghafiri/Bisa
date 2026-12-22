@@ -175,3 +175,15 @@ function sameWords(a, b) {
   if (a === null || b === null) return a === b;
   return a.author === b.author && a.snippet === b.snippet && a.at === b.at;
 }
+
+/**
+ * What a channel list narrowed to nothing says: what narrowed it — the words
+ * typed, the tags picked, or both — never tags nobody picked.
+ * @param {string | null | undefined} query the words typed
+ * @param {number} tags how many tags are picked
+ */
+export function noMatchWords(query, tags) {
+  const words = String(query ?? "").trim();
+  if (tags > 0) return words ? t("screens-channels-no-match-words-tags", { words }) : t("screens-channels-no-match-tags");
+  return t("screens-channels-no-match-words", { words });
+}

@@ -6,6 +6,10 @@
  *
  * Remembered per `storeKey` when one is given (`collapsedStore`), so a thread
  * a person opened stays open across a refresh; local otherwise.
+ *
+ * `plain` shows the opened text as it was written — line breaks kept, nothing
+ * rendered — for text whose own marks are part of it (an agent's prompt: its
+ * `#`, `*` and `<tags>` are instructions, not formatting).
  */
 
 import { useState } from "react";
@@ -16,12 +20,12 @@ import { Tooltip } from "./Tooltip";
 import { useCollapsed } from "./collapsedStore";
 import { firstSentence, foldLabel, needsFold } from "./foldModel.mjs";
 
-function Fold({ text, className, open, toggle }: { text: string; className?: string; open: boolean; toggle: () => void }) {
+function Fold({ text, className, open, toggle, plain }: { text: string; className?: string; open: boolean; toggle: () => void; plain?: boolean }) {
   const foldable = needsFold(text);
   return (
     <div className={cn("flex min-w-0 items-start gap-1", className)}>
       {open && foldable ? (
-        <Markdown text={text} className="min-w-0 flex-1" />
+        plain ? <p className="min-w-0 flex-1 whitespace-pre-wrap break-words text-text">{text}</p> : <Markdown text={text} className="min-w-0 flex-1" />
       ) : (
         <span className="min-w-0 flex-1 text-text" title={foldable ? undefined : text}>
           {firstSentence(text)}
@@ -44,16 +48,16 @@ function Fold({ text, className, open, toggle }: { text: string; className?: str
   );
 }
 
-function StoredFold({ text, className, storeKey }: { text: string; className?: string; storeKey: string }) {
+function StoredFold({ text, className, storeKey, plain }: { text: string; className?: string; storeKey: string; plain?: boolean }) {
   const [collapsed, toggle] = useCollapsed(storeKey, true);
-  return <Fold text={text} className={className} open={!collapsed} toggle={toggle} />;
+  return <Fold text={text} className={className} open={!collapsed} toggle={toggle} plain={plain} />;
 }
 
-function LocalFold({ text, className }: { text: string; className?: string }) {
+function LocalFold({ text, className, plain }: { text: string; className?: string; plain?: boolean }) {
   const [open, setOpen] = useState(false);
-  return <Fold text={text} className={className} open={open} toggle={() => setOpen((o) => !o)} />;
+  return <Fold text={text} className={className} open={open} toggle={() => setOpen((o) => !o)} plain={plain} />;
 }
 
-export function FoldedText({ text, className, storeKey }: { text: string; className?: string; storeKey?: string }) {
-  return storeKey ? <StoredFold text={text} className={className} storeKey={storeKey} /> : <LocalFold text={text} className={className} />;
+export function FoldedText({ text, className, storeKey, plain }: { text: string; className?: string; storeKey?: string; plain?: boolean }) {
+  return storeKey ? <StoredFold text={text} className={className} storeKey={storeKey} plain={plain} /> : <LocalFold text={text} className={className} plain={plain} />;
 }

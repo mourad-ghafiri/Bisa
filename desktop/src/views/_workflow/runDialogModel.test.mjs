@@ -4,6 +4,7 @@
  * `npm test` from `desktop/`.
  */
 import { strict as assert } from "node:assert";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { BY_HAND, askedInputs, entryStart, firstEntry, payloadOf, runEntries, runRefusal, runRequest, sampleText } from "./runDialogModel.mjs";
@@ -81,12 +82,16 @@ test("what the dialog sends: the inputs by hand; the asked inputs, the start and
     body: { inputs: { audience: "support" }, start: "ticket", event: { body: "It broke" } },
   }, "an input the event fills is never sent from the form");
   // A required input left blank: a sentence under it, nothing sent.
-  assert.deepEqual(runRequest(both, BY_HAND, { body: "It broke", audience: "" }, ""), { kind: "refused", errors: { audience: "Required." }, payloadError: null });
-  assert.deepEqual(runRequest(both, "ticket", { audience: "" }, '{"body":"x"}'), { kind: "refused", errors: { audience: "Required." }, payloadError: null });
+  assert.deepEqual(runRequest(both, BY_HAND, { body: "It broke", audience: "" }, ""), { kind: "refused", errors: { audience: "Fill this in first." }, payloadError: null });
+  assert.deepEqual(runRequest(both, "ticket", { audience: "" }, '{"body":"x"}'), { kind: "refused", errors: { audience: "Fill this in first." }, payloadError: null });
   // A payload that is not JSON: said under the box, with what else is wrong.
   const bad = runRequest(both, "ticket", { audience: "" }, "{");
   assert.equal(bad.kind, "refused");
-  assert.deepEqual(bad.errors, { audience: "Required." });
+  assert.deepEqual(bad.errors, { audience: "Fill this in first." });
+  // A payload that is no JSON is the first thing wrong on the page: its field says so and takes the focus.
+  const dialog = readFileSync(new URL("./RunWorkflowDialog.tsx", import.meta.url), "utf8");
+  assert.ok(dialog.includes("error={payloadError ?? undefined}") && !dialog.includes('<p className="mt-1 text-2xs text-danger">{payloadError}</p>'), "the kit field's own error");
+  assert.ok(dialog.includes("if (payloadError !== null) payloadBox.current?.focus();") && dialog.includes("focusRefused={payloadError === null}"));
   assert.match(bad.payloadError, /^Not JSON: /);
   // An entry that is no way in sends nothing.
   assert.deepEqual(runRequest(workflow([onHook]), BY_HAND, { audience: "support" }, ""), { kind: "refused", errors: {}, payloadError: null }, "only events begin it: by hand is no entry");

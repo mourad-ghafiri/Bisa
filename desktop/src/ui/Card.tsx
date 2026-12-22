@@ -17,10 +17,17 @@ export function Card({
   children,
   className,
   onClick,
+  selected,
 }: {
   children: ReactNode;
   className?: string;
   onClick?: () => void;
+  /**
+   * The open card of a list — where you are, never something asking for you
+   * (The Neutral Here Rule): the `selected` ground and a firmer neutral edge.
+   * The edge alone, a shade off the unselected one, was the only sign.
+   */
+  selected?: boolean;
 }) {
   // Raised: the family's `shadow-raised` is what a card lifts by — a light
   // edge on glass, nothing on a matte family — so a card and the page it
@@ -28,6 +35,7 @@ export function Card({
   const cls = cn(
     "rounded-card border border-border bg-surface p-3 shadow-sm",
     onClick && "anim w-full cursor-pointer text-left hover:border-text-dim/30 hover:bg-surface-2",
+    selected && "border-text/50 bg-selected",
     className,
   );
   return onClick ? (
@@ -44,12 +52,16 @@ export function Section({
   action,
   children,
   className,
+  level = 2,
 }: {
   title?: ReactNode;
   action?: ReactNode;
   children: ReactNode;
   className?: string;
+  /** The heading's level: 3 for a section of a page whose own name is an `h2` — a sibling `h2` reads as another page. Same look. */
+  level?: 2 | 3;
 }) {
+  const Heading = level === 3 ? "h3" : "h2";
   return (
     <section className={className}>
       {(title || action) && (
@@ -57,7 +69,7 @@ export function Section({
           {/* Sentence case at full ink: a section's name is a heading, not a
               label shouted in capitals at the same grey as the meta under it. */}
           {typeof title === "string" ? (
-            <h2 className="text-sm font-semibold text-text">{title}</h2>
+            <Heading className="text-sm font-semibold text-text">{title}</Heading>
           ) : (
             title
           )}
@@ -134,7 +146,7 @@ export function ErrorNote({ error, retry }: { error: string; retry?: () => void 
         {error}
       </span>
       {retry && (
-        <button type="button" className="shrink-0 underline underline-offset-2" onClick={retry}>{t("ui-card-retry")}</button>
+        <button type="button" className="inline-flex min-h-6 shrink-0 items-center rounded-control px-1.5 underline underline-offset-2" onClick={retry}>{t("ui-card-retry")}</button>
       )}
     </div>
   );

@@ -71,7 +71,7 @@ export function ResolveCard({ wid, status, onOpenPath }: { wid: string; status: 
   const left = words.checklist.filter((r) => !r.settled).length;
   const done = words.checklist.length - left;
   return (
-    <div className="flex flex-col gap-2 rounded-control border border-warn/40 bg-warn-soft/40 px-2.5 py-2 text-2xs" role="region" aria-label={t("work-resolve-card-resolve-conflicts")}>
+    <div className="flex flex-col gap-2 rounded-control border border-border bg-warn-soft px-2.5 py-2 text-2xs" role="region" aria-label={t("work-resolve-card-resolve-conflicts")}>
       <div className="flex items-center gap-2">
         {working ? <WorkingDot title={`${session.busy}…`} /> : <ICON.merge size={13} aria-hidden className="shrink-0 text-warn" />}
         <span className="min-w-0 truncate font-semibold text-text">{words.title}</span>

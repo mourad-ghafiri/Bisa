@@ -59,6 +59,23 @@ export function doorMenu({ tabs, here, active, showing }) {
   return items;
 }
 
+/**
+ * What closing every tab asks first, or `null` when it need not ask: no tab,
+ * or one — which the menu closes by name, at once. With more than one, a tab
+ * the person cannot see, or one an agent is working in, would go on a single
+ * press: the ask counts them (The Irreversible Asks Rule — a closed tab's
+ * page and history do not come back).
+ * @param {{count: number, busy: number, headless: number}} facts every open tab, the ones an agent is browsing in, the ones kept out of sight
+ * @returns {{title: string, body: string, confirm: string} | null}
+ */
+export function closeAllAsk({ count, busy, headless }) {
+  if (count <= 1) return null;
+  const body = [tr("shell-browser-door-close-every-ask-body")];
+  if (busy > 0) body.push(tr("shell-browser-door-close-every-ask-busy", { busy }));
+  if (headless > 0) body.push(tr("shell-browser-door-close-every-ask-unseen", { headless }));
+  return { title: tr("shell-browser-door-close-every-ask-title", { count }), body: body.join(" "), confirm: tr("shell-browser-door-close-every-ask-confirm", { count }) };
+}
+
 /** The footer's word while an agent works. @param {number} n the tabs an agent is working in */
 export function busyWords(n) {
   return n === 1 ? tr("shell-browser-door-agent-browsing-1-tab") : tr("shell-browser-door-agent-browsing-tabs", { n });

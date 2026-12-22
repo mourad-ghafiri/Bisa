@@ -41,13 +41,18 @@ test("lightness steps and hue distances are read straight off the tokens", () =>
   assert.equal(deltaL("x", "oklch(0.5 0 0)"), 0);
 });
 
-test("an opaque colour composites to itself, and a translucent one lands between itself and its ground in linear light", () => {
+test("an opaque colour composites to itself, and a translucent one lands between itself and its ground as the page paints it — on the encoded values", () => {
   assert.equal(composite("oklch(0.5 0.1 200)", "oklch(1 0 0)"), "oklch(0.5 0.1 200)");
   assert.equal(composite("nope", "oklch(1 0 0)"), "nope");
   assert.equal(composite("oklch(0.5 0 0)", "nope"), "oklch(0.5 0 0)");
-  const half = composite("oklch(0 0 0 / 0.5)", "oklch(1 0 0)");
-  const lum = luminance(half);
-  assert.ok(Math.abs(lum - 0.5) < 0.01, `half black over white is mid-grey in linear light: ${lum}`);
+  // Six tenths of black over white is the pixel #666666 in every webview — four tenths of the way
+  // up the pixel's scale: the channels are mixed as the pixels hold them. In linear light it would
+  // be #a9a9a9, four tenths of the luminance — lighter than it is drawn.
+  const veiled = composite("oklch(0 0 0 / 0.6)", "oklch(1 0 0)");
+  assert.equal(toHex(veiled), "#666666", "six tenths of black over white");
+  const lum = luminance(veiled);
+  assert.ok(Math.abs(lum - 0.1329) < 0.001, `whose luminance is an eighth, not four tenths: ${lum}`);
+  assert.equal(toHex(composite("oklch(1 0 0 / 0.2)", "oklch(0 0 0)")), "#333333", "a fifth of white over black is a fifth of the way up");
   const onBlack = composite("oklch(0 0 0 / 0.5)", "oklch(0 0 0)");
   assert.equal(luminance(onBlack), 0, "black over black stays black");
   const nearlyThere = composite("oklch(0.9 0.02 240 / 0.9)", "oklch(0.2 0 0)");

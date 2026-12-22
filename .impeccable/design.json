@@ -179,7 +179,7 @@
       "bg": {
         "role": "neutral",
         "displayName": "Frosted Page",
-        "canonical": "oklch(0.965 0.006 235 / 0.86)",
+        "canonical": "oklch(0.965 0.006 235 / 0.92)",
         "tonalRamp": [
           "oklch(0.15 0.006 235)",
           "oklch(0.26 0.006 235)",
@@ -296,7 +296,7 @@
       "warn": {
         "role": "status",
         "displayName": "Warn",
-        "canonical": "oklch(0.56 0.13 90)",
+        "canonical": "oklch(0.47 0.13 90)",
         "tonalRamp": [
           "oklch(0.15 0.13 90)",
           "oklch(0.26 0.13 90)",
@@ -356,7 +356,7 @@
       "ok": {
         "role": "status",
         "displayName": "OK",
-        "canonical": "oklch(0.53 0.13 155)",
+        "canonical": "oklch(0.45 0.13 155)",
         "tonalRamp": [
           "oklch(0.15 0.13 155)",
           "oklch(0.26 0.13 155)",
@@ -461,7 +461,7 @@
     "typographyMeta": {
       "title": {
         "displayName": "Title",
-        "purpose": "The thing a detail is about (PageHeader): a goal, a team, a run."
+        "purpose": "The thing a detail is about (PageHeader): a goal, a team, a run. Its words keep a 16rem floor: in a narrow pane the actions drop to a row of their own under the title."
       },
       "bar-title": {
         "displayName": "Bar title",
@@ -648,12 +648,16 @@
       "selection": "color-mix(in oklch, var(--color-accent) 26%, transparent)",
       "caret": "var(--color-accent)",
       "find": "::highlight(bisa-find) color-mix(in oklch, var(--color-warn) 25%, transparent); current match 50% and underlined; text keeps var(--color-text). The terminal draws the same from the roles (findDecorations, terminal/xtermTheme.mjs).",
-      "segmentedTrack": "The SegmentedControl root wears the kit ring too: Radix's roving focus makes the track a tab stop."
+      "segmentedTrack": "The SegmentedControl root wears the kit ring too: Radix's roving focus makes the track a tab stop.",
+      "sliderThumb": "A Slider's keyboard focus is the ring on its thumb: the thumb's 2px edge goes clear and a solid 2px accent ring stands outside it (ui/Slider.tsx)."
     },
     "dockClearance": {
       "source": "desktop/src/ui/dockClearance.ts + styles.css [data-dock-clear] rule",
       "gap": "8px",
-      "variable": "--dock-clear-bottom"
+      "variable": "--dock-clear-bottom",
+      "keepOut": "The Notes and Draw docks' paint keeps off the chrome (top) and off the footer (bottom: its height, the chrome's token) with the 8px margin; the stored placement is never rewritten (ui/dockModel.mjs, useDockViewport's aboveFooter).",
+      "panels": "The Notes and Draw panels end above the docks' row: bottom calc(var(--spacing-chrome) + 64px) — the footer, 8px, a 48px dock, 8px (ui/Dock.tsx PANEL_ABOVE_DOCKS).",
+      "firstPlaces": "The notes dock, the drawings dock and the pet start on one row from the bottom-right corner, 12px apart (ui/firstPlacesModel.mjs); addon windows nobody placed stand side by side from their corner, clear of that row (addonWindowModel.firstPlaces), then in a row further in, and step in by a bar's height only when the viewport has no room for one; under about 1100px the Notes and Draw panels open at 420 and 540 (shell/floatingPanelModel.mjs)."
     },
     "themeDials": [
       "data-theme",
@@ -781,7 +785,7 @@
     "rules": [
       {
         "name": "The One Summons Rule",
-        "body": "The accent means your attention. It appears on primary buttons, waiting-on-you badges and the needs-you count, \"new\" markers, an \"on\" Switch and a checked Checkbox (a decided state the person set), live/working dots and running states (a run canvas's live flow and step rings included), banners that ask for a decision now, focus rings and the caret, drag-and-drop target feedback and links in running prose. Nothing else wears it. A find's matches are not a summons but a place you looked: they wear the warn role's wash — a quarter, the current match at half and underlined — in a rendering (`::highlight(bisa-find)`, `styles.css`) and in the terminal (`findDecorations`, `terminal/xtermTheme.mjs`) alike. Unread is news, not a summons: unread counts are neutral, and Inbox's source-tab counts are `quiet`. The sides of a conflict are neutral and told apart by glyph; tag names are neutral.",
+        "body": "The accent means your attention. It appears on primary buttons, waiting-on-you badges and the needs-you count, \"new\" markers, an \"on\" Switch and a checked Checkbox (a decided state the person set), live/working dots and running states (a run canvas's live flow and step rings included), banners that ask for a decision now, focus rings and the caret, drag-and-drop target feedback and links in running prose. Nothing else wears it. A find's matches are not a summons but a place you looked: they wear the warn role's wash — a quarter, the current match at half and underlined — in a rendering (`::highlight(bisa-find)`, `styles.css`) and in the terminal (`findDecorations`, `terminal/xtermTheme.mjs`) alike. Unread is news, not a summons: unread counts are neutral, and Inbox's source-tab counts are `quiet`. The sides of a conflict are neutral and told apart by glyph; tag names are neutral. A meter's share measures and summons nobody: `ui/Meter.tsx` has no accent tone — `quiet` by default, a status colour where a limit is a state. Inside an editor's text the colour is the language's: a keyword, a type and a tag wear the accent's inks (`ui/editorTheme.mjs`) as every editor colours them, and none is a summons, because code is not the interface speaking.",
         "section": "colors"
       },
       {
@@ -806,7 +810,7 @@
       },
       {
         "name": "The Words Stay Solid Rule",
-        "body": "On Glass, `bg`, `surface`, `surface-2` and `border` carry alpha; text, the accent and status colours never do, and every contrast bar is measured over the composite on both white and black. A band that stays put while words scroll under it lays two sheets of its own role — a thread's sticky day divider is `bg` over `bg` (`ui/DayDivider.tsx`), the Your-move band `surface` over `bg` — so the words never ghost through its rule; two sheets reach the sheet floor on every family (`theme/themes.test.mjs`), and a band is never a pane, since a frost on every divider in a long thread would stack a blur per day.",
+        "body": "On Glass, `bg`, `surface`, `surface-2` and `border` carry alpha; text, the accent and status colours never do, and every contrast bar is measured over the composite on both white and black — mixed as a webview paints it, on the encoded sRGB values and not in linear light (`theme/contrast.mjs`), so the bar is held against the colour that is drawn. A band that stays put while words scroll under it lays two sheets of its own role — a thread's sticky day divider is `bg` over `bg` (`ui/DayDivider.tsx`), the Your-move band `surface` over `bg` — so the words never ghost through its rule; two sheets reach the sheet floor on every family (`theme/themes.test.mjs`), and a band is never a pane, since a frost on every divider in a long thread would stack a blur per day. A state is said the same way: what is off, kept or put away steps its words to `text-dim` at full strength and may fade its marks — a bar, a chip, an icon — never the words (a kept usage report: `harnessUsageModel.usageInk`); and a status colour is laid on whole wherever it is drawn — the role's soft wash under the plain edge for a box, the solid colour for a small mark's edge — held for every source of the app by `scenarios/cautions.test.mjs`. The fade of a disabled control is the control's own (Buttons, Inputs).",
         "section": "colors"
       },
       {
@@ -841,7 +845,7 @@
       },
       {
         "name": "The Irreversible Asks Rule",
-        "body": "What cannot be taken back is asked first, in a danger `ConfirmDialog` with one solid danger confirm that names what will go. What can be undone, or an untouched draft, goes at once.",
+        "body": "What cannot be taken back is asked first, in a danger `ConfirmDialog` with one solid danger confirm that names what will go. What can be undone, or an untouched draft, goes at once. The question is never opened for an act the desktop already knows will be refused: the verb stands disabled with its reason instead (a connector that still holds accounts, `deleteHeldBy`). An answer to an ask — approving or declining a gate — is not asked a second time: the ask is the question. An act that replaces what a person typed keeps the way back, and so asks nothing: a note's *Take theirs* leaves the typed text behind *Restore my version*.",
         "section": "components"
       },
       {

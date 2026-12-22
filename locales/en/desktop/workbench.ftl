@@ -25,6 +25,20 @@ workbench-annotation-page = { $what } of the page at { $url }
 workbench-annotation-rows-annotated-elements = Annotated elements
 workbench-annotation-rows-drop-annotation = Drop this annotation
 workbench-annotation-rows-drop-annotation-2 = Drop annotation { $i }
+workbench-annotation-rows-kept-change = Notes stay with this page until Bisa quits. To change one, turn the wand on and click its element again.
+workbench-annotation-rows-wait-in-ide = { $count ->
+        [one] 1 annotation waits for this page in the Project IDE.
+       *[other] { $count } annotations wait for this page in the Project IDE.
+    }
+workbench-annotation-tray-cleared = { $count ->
+        [one] Cleared 1 annotation.
+       *[other] Cleared { $count } annotations.
+    }
+workbench-capture-tray-cleared = { $count ->
+        [one] Cleared 1 capture.
+       *[other] Cleared { $count } captures.
+    }
+workbench-tray-clear-undo = Undo
 workbench-annotation-rows-point-element-page-say-what-should = Point at an element of the page and say what should change. Each one becomes a numbered badge here and a chip for the agent.
 workbench-annotation-words = { $what } in { $name }
 workbench-artifact-document-loading = loading…
@@ -70,7 +84,7 @@ workbench-center-documents-split-right-active-document-moves-into = Split right 
 workbench-center-documents-terminal = Terminal
 workbench-center-documents-unpin-can-closed-again = Unpin — it can be closed again
 workbench-center-documents-unpin-tab = Unpin this tab
-workbench-center-landing-add-project-get-started = Add a project to get started
+workbench-center-landing-add-project-get-started = No project yet
 workbench-center-landing-bisa-mark = The Bisa mark
 workbench-center-landing-new-project = New project
 workbench-center-landing-new-terminal = New terminal
@@ -106,15 +120,15 @@ workbench-conversation-pane-sent-new-conversation = Sent to { $agentName } in a 
 workbench-conversation-pane-waiting = { $waiting } waiting on you
 workbench-conversation-pane-working = { $working } working
 workbench-device-doc-app-running-device-terminal-strip = The app is running on this device — its terminal is in the strip
-workbench-device-doc-attach-screen-agent-panel = Attach the screen to the Agent panel
-workbench-device-doc-attached-screen-write-message-agent-panel = Attached the screen — write the message in the Agent panel.
+workbench-device-doc-attach-screen-agent-panel = Attach a screenshot to the Agent panel
+workbench-device-doc-attached-screen-write-message-agent-panel = Attached a screenshot. Write the message in the Agent panel.
 workbench-device-doc-boot-device-first = Boot the device first
 workbench-device-doc-boot-device-mark-screen = Boot the device to mark its screen
 workbench-device-doc-bring-simulator-window-forward-touch-app = Bring the Simulator window forward — touch the app there
-workbench-device-doc-capture-screen = Capture the screen
+workbench-device-doc-capture-screen = Take a screenshot
 workbench-device-doc-capturing-screen = capturing the screen…
-workbench-device-doc-copied-screen = Copied the screen
-workbench-device-doc-copy-screen = Copy the screen
+workbench-device-doc-copied-screen = Copied a screenshot.
+workbench-device-doc-copy-screen = Copy a screenshot
 workbench-device-doc-device = Device
 workbench-device-doc-device-not-here = This device is not here
 workbench-device-doc-device-stopped-answering = The device stopped answering.
@@ -126,6 +140,10 @@ workbench-device-doc-hot-restart = Hot restart
 workbench-device-doc-hot-restart-r-run-terminal = Hot restart — R to the run terminal
 workbench-device-doc-look-again = Look again
 workbench-device-doc-mark-screen-agent = Mark the screen for an agent
+workbench-device-doc-mark-screen-agent-waiting = { $count ->
+        [one] Mark the screen for an agent, 1 capture waiting
+       *[other] Mark the screen for an agent, { $count } captures waiting
+    }
 workbench-device-doc-mark-spot-screen-agent = Mark a spot on the screen for an agent
 workbench-device-doc-reload = Reload
 workbench-device-doc-restart = Restart
@@ -134,7 +152,7 @@ workbench-device-doc-run-app-device = Run the app on this device
 workbench-device-doc-run-app-device-terminal = Run the app on this device, in a terminal
 workbench-device-doc-run-device-first = Run on this device first
 workbench-device-doc-running-app = running the app
-workbench-device-doc-save-screen = Save the screen…
+workbench-device-doc-save-screen = Save a screenshot as…
 workbench-device-doc-saved = Saved to { $path }
 workbench-device-doc-screen = The screen of { $label }
 workbench-device-doc-screen-2 = the screen
@@ -150,6 +168,7 @@ workbench-device-mirror-boot-simulator-see-screen-here-run = Boot the simulator 
 workbench-device-mirror-device-shut-down = the device is shut down
 workbench-device-mirror-device-stopped-answering-boot-again-check = the device stopped answering — boot it again, or check the setup
 workbench-device-mirror-offline = { $device } is offline
+workbench-device-mirror-picture-touch-own-window = This is a picture of the screen. Touch the app in the device's own window.
 workbench-device-mirror-plug-unlock-trust-computer-mirror-follows = Plug it in, unlock it and trust this computer; the mirror follows once adb sees it.
 workbench-device-mirror-shut-down = { $device } is shut down
 workbench-device-mirror-start = Start
@@ -187,15 +206,13 @@ workbench-editor-agent-asked = Asked { $agentName }.
 workbench-editor-agent-asked-edit-change-waits-conversation-keep = Asked { $agentName } to edit — the change waits in the conversation, to keep or undo.
 workbench-editor-agent-edit-directly-file-do-not-commit = { $lead }Edit { $target } directly in the file. Do not commit or push — I will keep or undo the change in this conversation.
 workbench-editor-agent-tell-me-about = Tell me about { $target }.
-workbench-editor-doc-annotate-page-agent = Annotate the page for an agent
-workbench-editor-doc-annotations = { $annotations } annotations
 workbench-editor-doc-back = Back
 workbench-editor-doc-blame = Blame
 workbench-editor-doc-change = Change { $i } of { $hunks }
 workbench-editor-doc-changed-disk = changed on disk
 workbench-editor-doc-changed-disk-since-read = Changed on disk since you read it.
 workbench-editor-doc-copy-path = Copy the path
-workbench-editor-doc-diff-head = HEAD
+workbench-editor-doc-diff-head = Diff with HEAD
 workbench-editor-doc-diff-head-title = Your text against HEAD, unsaved changes included
 workbench-editor-doc-head-binary = HEAD's side of this file is not text, so there is nothing to diff
 workbench-editor-doc-head-new = Not in HEAD — every line is yours
@@ -375,6 +392,16 @@ workbench-project-rail-new-workstream-3 = New workstream on { $name }…
 workbench-project-rail-new-workstream-open-project-first = New workstream (open a project first)
 workbench-project-rail-no-projects-yet = No projects yet
 workbench-project-rail-nothing-matches-filter = Nothing matches the filter
+workbench-project-rail-empty-goals = No goal has made a project yet
+workbench-project-rail-empty-goals-hint = Projects made from a goal are listed here, under the goal that made them.
+workbench-project-rail-empty-workflows = No workflow step has made a project yet
+workbench-project-rail-empty-workflows-hint = Projects an agent made running a workflow's step are listed here, under that workflow.
+workbench-project-rail-empty-workspace = No project of your own yet
+workbench-project-rail-empty-workspace-hint = Projects you add or import with no goal in hand are listed here.
+workbench-project-rail-open-goals = Open Goals
+workbench-project-rail-open-workflows = Open Workflows
+workbench-project-rail-waiting-node = Waiting for the node…
+workbench-project-rail-not-read-beside = Not read. The reason is beside this list.
 workbench-project-rail-other-projects = Other projects
 workbench-project-rail-photo-removed = Photo removed.
 workbench-project-rail-photo-set = Photo set.
@@ -413,6 +440,11 @@ workbench-rail-agent-row-terminate-harness = Terminate this harness
 workbench-rail-badges-opening-pull-request = opening the pull request…
 workbench-rail-badges-pull-request-open-checks-review-merge = pull request #{ $number } open — checks, review and merge in hand
 workbench-rail-badges-show = Show
+workbench-rail-badges-fixing = fixing
+workbench-rail-badges-hide = Hide
+workbench-rail-badges-merging = merging…
+workbench-rail-badges-pushing = pushing…
+workbench-rail-badges-reviewing = reviewing
 workbench-rail-badges-words = { $agent } is { $verb }
 workbench-rail-badges-working-branch = working on the branch
 workbench-rail-drag-moved = Moved to { $group }.
@@ -571,7 +603,10 @@ workbench-right-panel-connection-could-not-be-read = The connection could not be
 workbench-right-panel-connection-unread = connection unread
 workbench-workbench-chrome-hide = Hide
 workbench-workbench-chrome-project-rail = the project rail
+workbench-workbench-chrome-project-rail-name = Project rail
 workbench-workbench-chrome-right-panel = the right panel
+workbench-workbench-chrome-right-panel-name = Right panel
+workbench-center-documents-split-takes-three = A split takes three documents: the one shown moves across and two stay. Open another to split.
 workbench-workbench-chrome-switch-mode = Switch to { $next } Mode
 workbench-workbench-commit = Commit { $sha }
 workbench-workbench-device = Device { $tab }
@@ -744,7 +779,7 @@ workbench-rail-agent-row-sub-agents = { $n ->
     [one] 1 sub-agent
    *[other] { $n } sub-agents
   }
-workbench-servers-open-browser-tab-type-url = Open a browser tab — type a URL
+workbench-servers-open-browser-tab-type-url = Open a browser tab: type an address
 workbench-servers-open-in-browser-tab = Open { $what } in a browser tab
 workbench-servers-open-port-process = Open :{ $port } · { $process }
 workbench-servers-port-shell-harness-opened = http://localhost:{ $port }/ — a port a shell or a harness here opened
@@ -878,9 +913,9 @@ workbench-device-doc-off-hint = Turn it on in Settings › Capabilities › Mobi
 workbench-device-doc-list-not-read = The devices could not be listed: { $why }
 workbench-device-doc-could-not-type = The key could not be sent to the run terminal.
 workbench-device-doc-could-not-capture = The screen could not be captured.
-workbench-device-doc-could-not-copy = The screen could not be copied.
-workbench-device-doc-could-not-save = The screen could not be saved.
-workbench-device-doc-could-not-attach = The screen could not be attached.
+workbench-device-doc-could-not-copy = The screenshot could not be copied.
+workbench-device-doc-could-not-save = The screenshot could not be saved.
+workbench-device-doc-could-not-attach = The screenshot could not be attached.
 workbench-device-doc-clipboard-refused = The clipboard refused the picture.
 workbench-device-doc-run-starting = The run is starting — its terminal takes keys in a moment
 workbench-device-doc-mark-whole-screen = Mark the whole screen

@@ -136,7 +136,7 @@ test("a run's rows stand as they were left, through a tab switch and a restart",
   assert.equal(second.read(placeOf({ name: "run", id: "01OTHER" }), "steps:opened"), undefined);
   const rows = read("views/_goal/RunSteps.tsx");
   assert.ok(rows.includes('useViewState<ReadonlySet<string>>(place, "steps:opened", NOTHING_SAID, parseOpened, wordsOf)'), "the rows are the screen's memory, under the place the caller names");
-  assert.ok(rows.includes("rowOpen(said, r.id, live)") && rows.includes("rowPressed(prev, r.id, live)"), "how a row stands is the model's to say");
+  assert.ok(rows.includes("rowOpen(said, r.id, open)") && rows.includes("rowPressed(prev, r.id, open)") && rows.includes("const open = standsOpen(r, wasLive, failedStep, result);"), "how a row stands — on its own, and after a person's word — is the model's to say");
   assert.ok(read("views/_goal/ProgressTab.tsx").includes('place={run ? placeOf({ name: "run", id: run.id }) : placeOf({ name: "goal", id: goal.id })}'), "the goal page keeps them under the run's place");
   assert.ok(read("views/WorkflowRun.tsx").includes("place={place}"), "and the run's own page under the same one");
 });
@@ -201,7 +201,8 @@ test("a designer drawn from what the window kept stands on the node's own answer
   assert.ok(screen.includes('useAsync((s) => api.workflow(id, s), [id], { keep: workflowRead })') && screen.includes('const workflowRead = readKey("workflow", id);'), "the last answer is drawn at once");
   inOrder(between(screen, 'const openedOn = useRef<"kept" | "read" | null>(null);', "}, [data, id, at]);"), ['openedOn.current = at === null ? "kept" : "read";', "openWithMine(data.workflow, data.problems, takeParkedDesign(id))", "caughtUp(s, data.workflow, data.problems)"], "opened once, and caught up once when it was opened on a kept answer");
   inOrder(screen, ["if (missing) forgetRead(workflowRead);", 'useGonePlace(missing, { name: "workflow", id });'], "a workflow that is gone is left for the library");
-  assert.ok(screen.includes("if (!session || !body || missing) {"), "and never drawn from what was kept of it");
+  // Gone is decided before anything kept is drawn: its own page, with the way back; a read that failed keeps the note and Retry.
+  inOrder(screen, ["if (missing) {", 't("screens-workflow-designer-not-here")', "if (!session || !body) {", "const base: Workflow = session.base;"], "and never drawn from what was kept of it");
   assert.ok(screen.includes('data-scroll-keep="palette"') && screen.includes("data-scroll-keep={propertiesScrollName(selected)}"), "the palette and each step's properties keep their scroll");
   assert.ok(!between(screen, "<WorkflowAgentPane", "/>").includes("scroll"), "the Agent pane is left to itself");
   const run = read("views/WorkflowRun.tsx");

@@ -9,7 +9,7 @@ import { strict as assert } from "node:assert";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { ACTIONS, HOSTS, KEYS, REMEMBERED_REASON, SCALARS, actionWords, appliesWords, blankGuardRule, blankRedactRule, classifierFieldsFor, detectorWords, envDetectorWords, guardRuleProblem, harnessGuardWords, judgeWords, matcherWords, moveRule, offWords, problemLines, readinessLine, redactRuleProblem, ruleWords, slugOf, toggleBuiltin, verdictWords, draftOf, withDraft, withoutDraft, rowKey, keepRowKey } from "./securityRules.mjs";
+import { ACTIONS, HOSTS, KEYS, REMEMBERED_REASON, SCALARS, builtinOffWord, builtinsLine, actionWords, appliesWords, blankGuardRule, blankRedactRule, classifierFieldsFor, detectorWords, envDetectorWords, guardRuleProblem, harnessGuardWords, judgeWords, matcherWords, moveRule, offWords, problemLines, readinessLine, redactRuleProblem, ruleDetail, slugOf, toggleBuiltin, verdictWords, draftOf, withDraft, withoutDraft, rowKey, keepRowKey } from "./securityRules.mjs";
 
 test("the keys are the registry's twenty-one, and each panel shows its own scalars", () => {
   const all = [
@@ -85,9 +85,9 @@ test("a rule says where it applies: the platform's agents, a terminal's harnesse
   assert.equal(appliesWords({ applies_to: "elsewhere" }), "", "a host the model does not know has no words");
   // A built-in that steers an agent to the platform's own tools wears the third phrase; one that protects the machine does not.
   const steering = { action: "deny", matcher: { kind: "command", regex: "--headless" }, applies_to: "platform" };
-  assert.equal(ruleWords(steering), "refused — the agent hears why · the platform's agents only · commands matching --headless", "the scope before the pattern, which is what a row truncates");
+  assert.equal(ruleDetail(steering), "the platform's agents only · commands matching --headless", "the scope before the pattern");
   const protecting = { action: "deny", matcher: { kind: "path", glob: "~/.ssh/**" } };
-  assert.equal(ruleWords(protecting), "refused — the agent hears why · paths matching ~/.ssh/**");
+  assert.equal(ruleDetail(protecting), "paths matching ~/.ssh/**", "the verdict is the row's chip, never a prefix of the pattern");
 });
 
 test("rules move one place and stay put at the ends; built-ins toggle by id", () => {
@@ -110,6 +110,7 @@ test("verdicts, actions, matchers and detectors read as phrases", () => {
   assert.deepEqual(verdictWords("fallthrough"), { tone: "quiet", text: "no rule applies" });
   assert.equal(actionWords("ask"), "put to you in the Inbox");
   assert.equal(actionWords("allow"), "runs without asking");
+  assert.equal(actionWords("deny"), "refused — the agent hears why");
   assert.equal(actionWords("classify"), "the classifier reads it first");
   assert.equal(actionWords("elsewhere"), "elsewhere", "an action the model does not know is said as it is");
   assert.equal(actionWords(undefined), "");
@@ -158,7 +159,8 @@ test("a decision names its judge, and a remembered answer says so", () => {
 test("the readiness line says ready, why not, or off — and never guesses before the status arrives", () => {
   assert.equal(readinessLine(null).tone, "quiet");
   const ready = readinessLine({ classifier: { enabled: true, agent: "general-agent", deadline_secs: 20 }, classifier_ready: true });
-  assert.deepEqual(ready, { tone: "ok", text: "general-agent answers within 20s — ready." });
+  assert.deepEqual(ready, { tone: "ok", word: "Ready", text: "general-agent answers within 20s — ready." });
+  assert.equal(readinessLine(null).word, null, "nothing is known yet: no chip");
   const missing = readinessLine({
     classifier: { enabled: true, agent: "reviewer", deadline_secs: 20 },
     classifier_ready: false,
@@ -166,7 +168,10 @@ test("the readiness line says ready, why not, or off — and never guesses befor
   });
   assert.equal(missing.tone, "warn");
   assert.match(missing.text, /missing or disabled — a classify rule asks you instead/);
-  assert.match(readinessLine({ classifier: { enabled: false, agent: "x", deadline_secs: 5 }, classifier_ready: true }).text, /^Off/);
+  assert.equal(missing.word, "Not ready");
+  const off = readinessLine({ classifier: { enabled: false, agent: "x", deadline_secs: 5 }, classifier_ready: true });
+  assert.match(off.text, /^Off/);
+  assert.equal(off.word, "Off");
   assert.deepEqual(
     problemLines([{ feature: "guard", rule: "g", reason: "bad glob" }, { feature: "redactor", rule: "r", reason: "bad regex" }], "redactor"),
     ["r: bad regex"],
@@ -216,3 +221,48 @@ test("a rule row keeps its key while its label, id and place move — the box be
   assert.ok(!panel.includes('label=""'), "every switch has a name");
 });
 
+
+test("a built-in protection switched off is said: the list counts what is off, the row says where, and the scope is picked before the first switch", () => {
+  const on = (id) => ({ id, label: id, enabled: true });
+  const offRule = (id) => ({ id, label: id, enabled: false });
+  // The count above the list — nothing off is said too, so the line is always there to change.
+  assert.deepEqual(builtinsLine([on("a"), on("b"), { id: "c", label: "c" }]), { off: 0, text: "3 built-in rules, all on." });
+  assert.deepEqual(builtinsLine([on("a"), offRule("b"), offRule("c")]), { off: 2, text: "3 built-in rules, 2 switched off." });
+  assert.deepEqual(builtinsLine([offRule("a")]), { off: 1, text: "1 built-in rule, 1 switched off." });
+  assert.deepEqual(builtinsLine([]), { off: 0, text: "0 built-in rules, all on." });
+  // The row's own word: where the rule is off — the list being edited, or the other scope's.
+  assert.equal(builtinOffWord(on("a"), ["a"], "workspace"), null, "a rule that is on says nothing");
+  assert.equal(builtinOffWord({ id: "a", label: "a" }, [], "workspace"), null, "no word on the wire is on");
+  assert.equal(builtinOffWord(offRule("a"), ["a"], "workspace"), "off for the workspace");
+  assert.equal(builtinOffWord(offRule("a"), ["a"], "machine"), "off on this machine");
+  assert.equal(builtinOffWord(offRule("a"), [], "workspace"), "off on this machine", "off, and not by this list: the other scope's");
+  assert.equal(builtinOffWord(offRule("a"), [], "machine"), "off for the workspace");
+
+  const panels = readFileSync(new URL("./SecurityPanels.tsx", import.meta.url), "utf8");
+  for (const panel of ["export function RedactorPanel()", "export function GuardPanel()"]) {
+    const body = panels.slice(panels.indexOf(panel));
+    assert.ok(body.indexOf("<ScopePicker scope={scope} onChange={setScope} />") < body.indexOf("<Builtins"), `${panel}: the scope is picked above the first switch it decides`);
+  }
+  const list = panels.slice(panels.indexOf("function Builtins<"), panels.indexOf("// ---", panels.indexOf("function Builtins<")));
+  assert.ok(list.includes("const line = builtinsLine(rules);") && list.includes("{line.text}"), "the list says how many are off");
+  assert.ok(list.includes("const offWord = builtinOffWord(r, off, scope);") && list.includes("{offWord && <Chip tone=\"quiet\">{offWord}</Chip>}"), "an off row keeps its word, so the exceptions can be found again");
+  assert.ok(list.includes("<SavedNote at={flipped === r.id ? savedAt : null} />"), "a flip that landed says so on its own row");
+});
+
+test("a rule's verdict is a short word of its own, one per action, so a row can say it in a chip that is never cut", async () => {
+  const { verdictOf } = await import("./securityRules.mjs");
+  assert.deepEqual(ACTIONS.map((a) => verdictOf(a)), [
+    { key: "allow", word: "runs" },
+    { key: "deny", word: "refused" },
+    { key: "ask", word: "asks you" },
+    { key: "classify", word: "classifier first" },
+  ]);
+  assert.equal(verdictOf("later"), null, "an action the model does not know wears no chip");
+  assert.equal(verdictOf(undefined), null);
+  const panels = readFileSync(new URL("./SecurityPanels.tsx", import.meta.url), "utf8");
+  assert.match(panels, /verdict=\{\(r\) => verdictOf\(r\.action\)\}/, "the Guard's built-ins hand their verdict to the row");
+  assert.match(panels, /<Chip tone="neutral" icon=\{VERDICT_ICON\[mark\.key\]\}>\{mark\.word\}<\/Chip>/);
+  assert.doesNotMatch(panels.slice(panels.indexOf("const VERDICT_ICON"), panels.indexOf("} as const;", panels.indexOf("const VERDICT_ICON"))), /ICON\.(?:close|danger)\b/, "no cross on a chip: it reads as remove");
+  assert.doesNotMatch(panels, /truncate font-mono text-2xs text-text-dim" title=\{words\(r\)\}/, "the pattern is no longer a tail cut to one line with a native title");
+  assert.match(panels, /hint=\{detail \? <span className="font-mono \[overflow-wrap:anywhere\]">\{detail\}<\/span> : undefined\}/, "the pattern stands whole under the rule's name, tied to its switch");
+});

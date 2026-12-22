@@ -213,6 +213,16 @@ async fn a_person_says_who_they_are_for_themselves_alone_and_a_face_is_kept_only
     let carols = row(&c_id);
     assert_eq!(carols.label.as_deref(), Some("Carol"));
     assert_eq!(carols.photo, None, "what Bob says is said of Bob alone");
+    // Carol's node lacks the face the directory now names for Bob: it asks
+    // the host for those bytes, and holds what the host answers. Waited
+    // for — the ask is a word of its own, after the directory's.
+    {
+        let (faces, sha, face) = (Arc::clone(&carol.faces), photo.sha256.clone(), face.clone());
+        wait_for("Carol's node to hold Bob's face", move || {
+            faces.bytes(&sha).as_deref() == Some(face.as_slice())
+        })
+        .await;
+    }
 
     // --- bytes that are not the face their reference names ---
     let other = a_png(700, 5);

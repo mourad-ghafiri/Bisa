@@ -18,7 +18,7 @@ const checkout = (over = {}) => {
 const ids = (items) => items.map((i) => i.id);
 
 test("the main click opens the newest server, else the newest port, else a blank tab", () => {
-  assert.deepEqual(browserMenu(checkout()).main, { url: null, hint: "Open a browser tab — type a URL" });
+  assert.deepEqual(browserMenu(checkout()).main, { url: null, hint: "Open a browser tab: type an address" });
   assert.equal(browserMenu(checkout({ ports: [{ port: 3000, process: "node" }] })).main.url, "http://localhost:3000/");
   const m = browserMenu(checkout({ servers: [server("s1", "", 4173)], ports: [{ port: 3000, process: "node" }] }));
   assert.equal(m.main.url, "http://127.0.0.1:4173/", "a server the IDE hosts comes before a port it only observed");

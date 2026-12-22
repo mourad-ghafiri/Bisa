@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { HELD, chromeOf, loadWords, wandWords } from "./browserChromeModel.mjs";
+import { HELD, chromeOf, failedWords, loadWords, wandName, wandWords } from "./browserChromeModel.mjs";
 
 const facts = (over = {}) => ({ blank: false, loading: false, canBack: true, canForward: false, inIde: true, atWorkbenchHome: true, annotatable: true, ...over });
 
@@ -38,10 +38,27 @@ test("the wand is held on a page nobody may edit, with the reason given or an ar
   const artifact = chromeOf(facts({ annotatable: false }));
   assert.deepEqual(artifact.wand, { enabled: false, why: HELD.artifact });
   assert.equal(chromeOf(facts({ annotatable: false, whyNot: "Open a checkout first" })).wand.why, "Open a checkout first");
-  assert.match(wandWords(artifact.wand, false), /nobody's to edit/);
-  assert.match(wandWords({ enabled: true, why: null }, false), /hover an element/);
-  assert.match(wandWords({ enabled: true, why: null }, true), /annotations stay/);
+  // Held, the wand says its reason alone (the kit's `disabledReason`): the tip is for the free wand only.
+  assert.match(artifact.wand.why, /nobody's to edit/);
+  assert.match(wandWords(false), /hover an element/);
+  assert.match(wandWords(true), /annotations stay/);
   assert.ok(chromeOf(facts({ inIde: false })).openInIde, "the pane offers the tab's home in the IDE");
   assert.ok(!chromeOf(facts({ inIde: false, atWorkbenchHome: false })).openInIde, "the workspace's tab has no home to open");
   assert.ok(!chromeOf(facts({ inIde: true })).openInIde, "already there");
+});
+
+test("the wand's name carries how many annotations wait, in words a screen reader hears: none said for none, one, many", () => {
+  assert.equal(wandName(0), "Annotate the page for an agent");
+  assert.equal(wandName(1), "Annotate the page for an agent, 1 annotation waiting");
+  assert.equal(wandName(3), "Annotate the page for an agent, 3 annotations waiting");
+  assert.equal(wandName(undefined), "Annotate the page for an agent", "no count read yet is none");
+});
+
+test("each act of the bar that fails says its own sentence: a page that did not open is never a screenshot that could not be taken", () => {
+  const said = ["open", "outside", "back", "forward", "reload", "stop", "shot"].map((act) => failedWords(act));
+  assert.equal(new Set(said).size, said.length, "seven acts, seven sentences");
+  assert.equal(failedWords("shot"), "The screenshot could not be taken.");
+  assert.equal(failedWords("open"), "The page could not be opened.");
+  assert.match(failedWords("outside"), /machine's/);
+  for (const words of said) assert.match(words, /\.$/, "a whole sentence");
 });

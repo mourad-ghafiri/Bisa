@@ -272,6 +272,8 @@ export function ModelPlanEditor({
                           size="sm"
                           variant="ghost"
                           disabled={disabled}
+                          // One per model row: each says which, the visible word first.
+                          aria-label={on ? tr("work-model-plan-editor-disable-named", { model: m.model }) : tr("work-model-plan-editor-enable-named", { model: m.model })}
                           onClick={() => onChange(patchModel(plan, i, { enabled: !on }))}
                         >
                           {on ? tr("work-model-plan-editor-disable") : tr("work-model-plan-editor-enable")}
@@ -282,6 +284,7 @@ export function ModelPlanEditor({
                       size="sm"
                       variant="ghost"
                       disabled={disabled}
+                      aria-label={tr("work-model-plan-editor-remove-named", { model: m.model })}
                       onClick={() => onChange(removeModel(plan, i))}
                     >
                       <ICON.delete size={12} aria-hidden />{tr("work-model-plan-editor-remove")}</Button>

@@ -52,6 +52,8 @@
 @import "./theme/motion.css";
 /* The designer canvas: xyflow's `--xy-*` variables answered from the roles. */
 @import "./theme/flow.css";
+/* The drawing canvas: the library's selected state answered from the roles. */
+@import "./theme/draw.css";
 
 html,
 body,
@@ -173,6 +175,40 @@ code {
 }
 
 /*
+ * A tab stands its strip's whole height and the strip clips what would not
+ * fit (`ui/Tabs.tsx`): the ring two pixels outside the tab would be cut at
+ * its top, its bottom and the first tab's left. The same ring, drawn inside.
+ */
+[data-strip-tab]:focus-visible {
+  outline-offset: -2px;
+}
+
+/*
+ * An addon's window clips at its rounded edge, and its grip, its close and
+ * its corner stand against that edge (`addons/AddonWindow.tsx`): the ring two
+ * pixels outside them was cut on two sides. The same ring, drawn inside.
+ */
+[data-addon-chrome]:focus-visible {
+  outline-offset: -2px;
+}
+
+/*
+ * A floating panel (Notes, Drawings) holds the focus itself when nothing in
+ * it is marked to (`shell/floatingPanelFocus.ts`). It stands at the window's
+ * edge, and fills the content column when maximized: the ring two pixels
+ * outside it was cut by the window. The same ring, drawn inside, on the
+ * panel's own corners.
+ */
+[data-float-panel]:focus-visible {
+  outline-offset: -2px;
+  border-radius: var(--radius-card);
+}
+
+[data-float-panel][data-maximized]:focus-visible {
+  border-radius: 0;
+}
+
+/*
  * A field you type in is always focus-visible, so the keyboard ring above
  * would sit two pixels outside its own accent border — a thick double frame
  * around every input. A field says "focused" with its border turning accent
@@ -240,11 +276,15 @@ select:focus-visible,
 .group[data-selected] .row-actions {
   opacity: 1;
 }
+/* A menu or a popover is drawn outside its row, so the pointer leaves the row to reach it: the verbs stay while a panel of theirs is open, and no panel hangs from a bar that faded. */
+.row-actions:has([data-state="open"]) {
+  opacity: 1;
+}
 /*
  * A hover verb that takes no room at rest (the rail's eye, `RailActions`): the
  * row's name keeps that width until the row shows its verbs, so a verb added
  * to a row never shortens a name nobody is pointing at. Its width is the
- * rail's square (`w-5`); the negative margin takes back the cluster's gap.
+ * rail's square (`w-6`, a 24 px target); the negative margin takes back the cluster's gap.
  * It stays in the tab order — focus opens it as it shows the others — and
  * its width is not animated: a name is never re-cut in motion.
  */
@@ -256,7 +296,7 @@ select:focus-visible,
 .group:hover .row-actions .row-action-late,
 .group:focus-within .row-actions .row-action-late,
 .group[data-selected] .row-actions .row-action-late {
-  width: 1.25rem;
+  width: 1.5rem;
   margin-inline-end: 0;
 }
 

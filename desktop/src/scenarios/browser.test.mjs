@@ -43,9 +43,9 @@ test("both hosts draw the one bar with the wand on it, over a body the browser c
   assert.ok(hook.includes('driveBrowserView(key, inspectMessage("off"))') && hook.includes("driveBrowserView(key, marksMessage([]))"), "off the IDE the page's wand and badges are taken back");
   assert.ok(read("shell/BrowserPane.tsx").includes("wand={a.offered ? {"), "the pane draws the wand only where annotating is offered");
   const bar = read("shell/BrowserBar.tsx");
-  assert.ok(bar.includes("{wand && ("), "a bar with no wand draws none");
+  assert.ok(bar.includes("{wand && <AnnotateWand "), "a bar with no wand draws none");
   assert.ok(bar.includes("data-browser-bar") && bar.includes("BROWSER_COMMAND"), "the bar answers the chords");
-  for (const verb of ['label={t("shell-browser-bar-back")}', 'label={t("shell-browser-bar-forward")}', 'aria-label={t("shell-browser-bar-address")}', 'aria-label={t("shell-browser-bar-annotate-page-agent")}']) {
+  for (const verb of ['label={t("shell-browser-bar-back")}', 'label={t("shell-browser-bar-forward")}', 'aria-label={t("shell-browser-bar-address")}']) {
     assert.ok(bar.includes(verb), `the bar has ${verb}`);
   }
   assert.ok(!bar.includes("chrome.back &&") && !bar.includes("chrome.forward &&"), "back and forward are never absent, only held");
@@ -346,4 +346,38 @@ test("the page's floating overlays are never under a tab: each says its box, the
     assert.ok(shell.includes(piece), `browser.rs: ${piece}`);
   }
   assert.ok(!shell.includes("new_copy_by_"), "no CGPath boolean operation: they are macOS 13 and the app runs from 11");
+});
+
+test("the page bar and its trays say why, to every reader: held reasons on the kit's button, one wand, each failure its own sentence, a tab born loading that settles, a Clear that can be undone", () => {
+  const bar = read("shell/BrowserBar.tsx");
+  // A held button stays reachable and says its reason alone: the kit's way, never a tip glued from a name and a reason on a span nobody can focus.
+  assert.ok(bar.includes("disabledReason={verb.why ?? undefined}") && bar.includes("<Tooltip label={label} active={verb.enabled}>"), "the bar's buttons are held the kit's way");
+  assert.ok(!bar.includes("${label} — ${verb.why}") && !bar.includes('<span className="inline-flex">'), "no tip glued from a name and a reason");
+  // Each act says its own sentence when it fails, and none fails to the log alone.
+  for (const act of ["open", "outside", "back", "forward", "reload", "stop", "shot"]) assert.ok(bar.includes(`failed("${act}")`), `${act} says its own failure`);
+  assert.ok(!bar.includes("log.warn("), "no act of the bar fails in silence");
+  // One wand for a page, wherever it is annotated: pressed by the kit, the count in its name and at its corner.
+  const wand = read("shell/AnnotateWand.tsx");
+  assert.ok(bar.includes("<AnnotateWand ") && read("views/_workbench/EditorDoc.tsx").includes("<AnnotateWand "), "the page tab's bar and the rendered file's draw the one wand");
+  assert.ok(wand.includes("aria-pressed={inspecting}") && wand.includes("aria-label={wandName(count)}") && wand.includes("disabledReason={held ?? undefined}"), "pressed, named with its count, held with its reason");
+  assert.ok(wand.includes("<span aria-hidden") && !wand.includes("bg-selected"), "the number is for the eye; the pressed ground is the kit's");
+  const device = read("views/_workbench/DeviceDoc.tsx");
+  assert.ok(device.includes("<WandCount n={capture.draft.captures.length} />") && device.includes("aria-label={markWandName(capture.draft.captures.length)}"), "the device wand wears the same count and says it");
+  // Where a page is served from is a tip the keyboard reaches and words a screen reader hears, never a title alone.
+  assert.ok(!bar.includes("title={") && bar.includes('<span className="sr-only">{t("shell-browser-bar-served-by-node-from"'), "no fact of the bar is carried by a title alone");
+  // A tab born on an address is loading from its first moment: the same grace settles it if the page never comes.
+  const store = read("shell/useBrowsers.ts");
+  assert.ok(store.includes("if (born?.loading) settleLater(born.key, born.url);"), "a tab born loading arms the grace a typed address arms");
+  // Closing every tab asks once it would take more than one.
+  const door = read("shell/BrowserDoor.tsx");
+  assert.ok(door.includes("if (ask) setAsking(true);") && door.includes("<ConfirmDialog") && door.includes("danger"), "more than one tab: a danger ask that counts them");
+  // A tray's Clear goes at once and can be undone; its rows' × is a 24px target.
+  const clear = read("views/_workbench/useTrayClear.ts");
+  assert.ok(clear.includes("action: { label: TRAY_UNDO, onClick: () => onDraft(kept) }"), "the toast carries the way back");
+  for (const tray of ["views/_workbench/AnnotationTray.tsx", "views/_workbench/CaptureTray.tsx", "views/_workbench/PaneAnnotationTray.tsx"]) assert.ok(read(tray).includes("useTrayClear("), `${tray} clears through the one hook`);
+  const rows = read("views/_workbench/AnnotationRows.tsx");
+  assert.ok(rows.includes("inline-flex h-6 w-6 shrink-0 items-center justify-center") && read("views/_workbench/CaptureTray.tsx").includes("className={DROP_BUTTON}"), "both trays' × is 24px");
+  assert.ok(rows.includes("{KEPT_NOTE}") && rows.includes("line-clamp-3") && !rows.includes("title={"), "the rows say how long notes are kept, and a long note wraps rather than hiding in a title");
+  // Send is the tray's primary once there is something to send.
+  assert.ok(read("views/_workbench/ContextTray.tsx").includes('variant={count > 0 ? "primary" : "default"}'), "an empty tray asks for nothing yet");
 });

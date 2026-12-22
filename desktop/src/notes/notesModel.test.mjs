@@ -370,9 +370,11 @@ test("the editor parks a draft with its hash, saves a restored one only once typ
   assert.ok(park.includes("if (conflict || s.abandoned || !s.typed) return;"), "a restored draft is not saved until typed into");
   const save = editor.slice(editor.indexOf("const save = useCallback(async (): Promise<boolean> => {"), editor.indexOf("/** Save now and say whether the note is clean afterwards"));
   assert.ok(save.includes("s.conflicted = false;"), "a landed save settles a conflict flagged meanwhile — saving never stops for good in silence");
-  assert.ok(editor.includes('if (outcome === "taken") setRestorable(s.confirmed.body);'), "a rewrite taken keeps the way back");
+  assert.ok(editor.includes('if (outcome === "taken") setRestorable({ body: s.confirmed.body, why: "rewrite" });'), "a rewrite taken keeps the way back");
   assert.ok(editor.includes("(note.hash === s.hash && note.title === s.confirmed.title)"), "a title that moved alone is heard");
-  for (const key of ["notes-note-editor-take-theirs", "notes-note-editor-keep-mine", "notes-note-editor-restore-my-version", "notes-note-editor-agent-rewrote-note", "notes-note-editor-draft-from-before"]) assert.ok(editor.includes(`t("${key}")`), key);
+  for (const key of ["notes-note-editor-take-theirs", "notes-note-editor-keep-mine", "notes-note-editor-restore-my-version", "notes-note-editor-draft-from-before"]) assert.ok(editor.includes(`t("${key}")`), key);
+  // Which way back it is — an agent's rewrite, or a version the person took — is the model's sentence (`restorableWords`).
+  assert.ok(editor.includes("{restorableWords(restorable.why)}"), "the row over a text that can be restored says how the note came to hold another's words");
   assert.ok(!editor.includes("put-theirs-above-mine"), "the merge that repeated saved text is gone");
   const overlay = readFileSync(new URL("./NoteOverlay.tsx", import.meta.url), "utf8");
   assert.ok(overlay.includes("landedNotes(notes, savedSince.current)"), "a read lands under the saves that landed while it was out");
@@ -420,13 +422,27 @@ test("the autosave delay cannot be set low enough to fire between words", () => 
   assert.ok(Number.isInteger(clampSaveDelay(700.6)));
 });
 
-test("the footer says one word, the heaviest first — conflict, error, saving, unsaved, saved — and a keystroke parks a draft only when it differs from what was saved", async () => {
-  const { draftAction, noteStatusWords } = await import("./notesModel.mjs");
-  assert.equal(noteStatusWords({ conflict: "An agent wrote to this note while you were editing.", error: "x", saving: true, dirty: true }), "An agent wrote to this note while you were editing.");
-  assert.equal(noteStatusWords({ error: "could not save", saving: true, dirty: true }), "could not save");
+test("the header says a word or two, the heaviest first — conflict, saving, not saved, unsaved, saved — and a keystroke parks a draft only when it differs from what was saved", async () => {
+  const { draftAction, noteSaveHeldWords, noteStatusTone, noteStatusWords } = await import("./notesModel.mjs");
+  // A word, never the sentence: the sentence took the title to nothing in a 560 px header, and is the banner's.
+  assert.equal(noteStatusWords({ conflict: "An agent wrote to this note while you were editing.", error: "x", saving: true, dirty: true }), "Conflict");
+  assert.equal(noteStatusWords({ error: "the node refused it", dirty: true }), "Not saved");
+  assert.equal(noteStatusWords({ error: "the node refused it", saving: true, dirty: true }), "Saving…");
   assert.equal(noteStatusWords({ saving: true, dirty: true }), "Saving…");
   assert.equal(noteStatusWords({ dirty: true }), "Unsaved");
+  assert.equal(noteStatusWords({ error: "The note could not be deleted." }), "Saved", "a failure that left nothing unsaved is the banner's alone");
   assert.equal(noteStatusWords({}), "Saved");
+  assert.equal(noteStatusTone({ conflict: "c" }), "danger");
+  assert.equal(noteStatusTone({ error: "e", dirty: true }), "danger");
+  assert.equal(noteStatusTone({ error: "e" }), "dim");
+  assert.equal(noteStatusTone({ dirty: true }), "dim");
+  // A Save that cannot be pressed says why.
+  assert.equal(noteSaveHeldWords({ dirty: true }), null);
+  assert.equal(noteSaveHeldWords({ error: "e", dirty: true }), null);
+  assert.equal(noteSaveHeldWords({}), "Nothing to save: the note is as it was saved.");
+  assert.equal(noteSaveHeldWords({ saving: true, dirty: true }), "A save is under way.");
+  assert.equal(noteSaveHeldWords({ conflict: "c", dirty: true }), "Choose a version first: saving is paused.");
+  assert.equal(noteSaveHeldWords({ gone: "g" }), "Nothing more is saved to this note.");
   assert.equal(draftAction("same", "same"), "forget");
   assert.equal(draftAction("same ", "same"), "park", "a trailing space is a draft");
   assert.equal(draftAction("", "was"), "park", "an emptied body is a draft too — the person meant it");
@@ -578,4 +594,32 @@ test("the wiring: the editor asks the model what to send, what is clean and whic
   assert.ok(overlay.includes("isNotesChord("), "the chord is the model's");
   assert.ok(overlay.includes("missingVerdict("), "an open note the list lost is asked after, not dropped");
   assert.ok(overlay.includes("rereadDue("), "a read dropped under a same-second save is asked for again");
+});
+
+test("taking theirs keeps what was typed to go back to, and says which way back it is", async () => {
+  const { keptOnTake, restorableWords } = await import("./notesModel.mjs");
+  // One click replaced the buffer and forgot its draft, with no question and no way back.
+  assert.equal(keptOnTake("what I typed", "what the agent wrote"), "what I typed");
+  assert.equal(keptOnTake("the same text", "the same text"), null, "nothing was lost, so nothing is offered");
+  assert.equal(restorableWords("rewrite"), "An agent rewrote this note.");
+  assert.equal(restorableWords("taken"), "Their version is in the note now. Yours is kept until you type or leave.");
+  const { readFileSync } = await import("node:fs");
+  const editor = readFileSync(new URL("./NoteEditor.tsx", import.meta.url), "utf8");
+  const take = editor.slice(editor.indexOf("const takeTheirs = async () => {"), editor.indexOf("const keepMine = () => {"));
+  assert.ok(take.includes("const mine = s.body;") && take.includes("keptOnTake(mine, current.body)"), "what was typed is kept before the buffer is replaced");
+});
+
+test("a note just made opens where it can be typed into", async () => {
+  const { openingView } = await import("./notesModel.mjs");
+  assert.equal(openingView("read", true), "write", "nothing to read yet");
+  assert.equal(openingView("split", true), "split");
+  assert.equal(openingView("write", true), "write");
+  assert.equal(openingView("read", false), "read", "any other note opens as the preference says");
+  const { readFileSync } = await import("node:fs");
+  const editor = readFileSync(new URL("./NoteEditor.tsx", import.meta.url), "utf8");
+  assert.ok(editor.includes("if (fresh) area.current?.focus();"), "the caret is in the body: to jot cost the dock, New, a menu, then a click");
+  const overlay = readFileSync(new URL("./NoteOverlay.tsx", import.meta.url), "utf8");
+  assert.ok(overlay.includes("fresh={fresh === current.id}"), "the list says which note it just made");
+  // A note that could not be made: Retry makes it, where it used to read the list again.
+  assert.ok(overlay.includes("retry={() => void (failedScope ? create(failedScope) : load())}"), "Retry does what failed");
 });

@@ -58,7 +58,7 @@ import { useViewScroll } from "../shell/useViewScroll";
 import { placeOf } from "../shell/viewMemoryStore";
 import { chordFor } from "../shell/keymapModel.mjs";
 import type { ListenerView, NewWorkflowBody, Problem, Workflow } from "../types";
-import { Button, Chip, ConfirmDialog, ErrorNote, ICON, IconRail, MoreMenu, PageHeader, ResizeHandle, SkeletonRows, cn, useStoredSize, useToast, type MenuItem } from "../ui";
+import { Button, Chip, ConfirmDialog, EmptyState, ErrorNote, ICON, IconRail, MoreMenu, PageHeader, ResizeHandle, SkeletonRows, Tooltip, chordLabel, cn, useStoredSize, useToast, type MenuItem } from "../ui";
 import { railAnchor } from "../ui/iconRailModel.mjs";
 import { attempt, useAsync } from "./_work/useAsync";
 import { readKey } from "./_work/keptReadsModel.mjs";
@@ -77,7 +77,7 @@ import { useWorkflowVerbs } from "./_workflow/WorkflowCard";
 import { HeldSignals } from "./_workflow/HeldSignals";
 import { ListeningSwitch } from "./_workflow/ListeningSwitch";
 import { movesListeningOf } from "./_workflow/listeningModel.mjs";
-import { liveGoals } from "./_workflow/workflowVerbs.mjs";
+import { liveGoals, runBlocked } from "./_workflow/workflowVerbs.mjs";
 import { movesRunCount } from "./_workflow/workflowRunsModel.mjs";
 import { ConnectorIndexProvider } from "./_workflow/connectorIndex";
 import { Designer } from "./_workflow/Designer";
@@ -85,7 +85,7 @@ import { Inspector } from "./_workflow/Inspector";
 import { Palette } from "./_workflow/Palette";
 import { canRedoEdit, canUndoEdit, caughtUp, definitionBody, dirty, edit, keepMine, landedSelection, openWithMine, parked, present, putBody, redoEdit, remoteLoaded, rowBehind, statusLine, takeTheirs, undoEdit, type Session, remoteAction } from "./_workflow/designerSession.mjs";
 import { parkDesign, takeParkedDesign } from "./_workflow/parkedDesignsStore";
-import { addStep } from "./_workflow/workflowGraph.mjs";
+import { addStep, onlyItsStart } from "./_workflow/workflowGraph.mjs";
 import { fitColumns } from "./_workbench/ideColumnsModel.mjs";
 import { useAutosave } from "./_workflow/useAutosave";
 import { useDesignerSettings } from "./_workflow/useDesignerSettings";
@@ -327,6 +327,19 @@ export default function WorkflowDesigner({ id }: { id: string }) {
       return next.history === s.history ? s : next;
     });
   };
+  // The header's problem count is the door to the list: nothing picked, Properties shown, and the list — the page's first section while there is any — in view.
+  const [problemsAsked, setProblemsAsked] = useState(0);
+  const showProblems = () => {
+    setSelected(null);
+    showDesignerPane("properties");
+    setProblemsAsked((n) => n + 1);
+  };
+  useEffect(() => {
+    if (problemsAsked === 0) return;
+    // After the page is drawn and its kept scroll put back.
+    const frame = requestAnimationFrame(() => propertiesRoot.current?.querySelector("[data-problems]")?.scrollIntoView({ block: "nearest" }));
+    return () => cancelAnimationFrame(frame);
+  }, [problemsAsked]);
   // Where the last undo or redo landed (`landedSelection`), read from the session it left.
   const landed = session ? landedSelection(session) : null;
   useEffect(() => {
@@ -365,8 +378,8 @@ export default function WorkflowDesigner({ id }: { id: string }) {
       // save in flight is the one being waited for, so the item says so by
       // being disabled rather than doing nothing.
       { label: t("screens-workflow-designer-save-now"), icon: ICON.ok, onSelect: () => void auto.flush(), disabled: !isDirty || saving || session?.status === "conflict" },
-      // On and Off are the header's switch here (`ListeningSwitch`), never a second door in the menu.
-      ...runVerbs.items.filter((item) => item.verb !== "turn_on" && item.verb !== "turn_off").map((item, i) => (i === 0 ? { ...item, separatorBefore: true } : item)),
+      // Run…, On and Off are on the header here — the button and the switch (`ListeningSwitch`) — never a second door in the menu.
+      ...runVerbs.items.filter((item) => item.verb !== "run" && item.verb !== "turn_on" && item.verb !== "turn_off").map((item, i) => (i === 0 ? { ...item, separatorBefore: true } : item)),
       // The conversations about this workflow, with the Workflow Agent or
       // anyone: the Agent pane, opened on its list.
       {
@@ -399,8 +412,24 @@ export default function WorkflowDesigner({ id }: { id: string }) {
       </div>
     );
   }
-  // Gone, however much of it the window had kept: the note, never a designer on nothing.
-  if (!session || !body || missing) {
+  // Gone, however much of it the window had kept: said in the catalog's words with the way back, never a designer on nothing.
+  if (missing) {
+    return (
+      <EmptyState
+        icon={ICON.workflow}
+        title={t("screens-workflow-designer-not-here")}
+        hint={t("screens-workflow-designer-not-here-hint")}
+        action={
+          <Button size="sm" onClick={() => navigate({ name: "workflows" })}>
+            <ICON.back size={12} aria-hidden />
+            {t("screens-workflow-designer-back-to-workflows")}
+          </Button>
+        }
+      />
+    );
+  }
+  // A read that failed: the node's sentence and Retry.
+  if (!session || !body) {
     return (
       <div className="p-6">
         <ErrorNote error={error ?? t("screens-goal-detail-not-found")} retry={reload} />
@@ -418,10 +447,14 @@ export default function WorkflowDesigner({ id }: { id: string }) {
       id: tab.id,
       icon: ICON[tab.icon as keyof typeof ICON] as typeof ICON.workflow,
       label: tab.label,
-      tooltip: chord ? `${tab.label} · ${chord}` : tab.label,
+      tooltip: chordLabel(tab.label, chord),
       showing: tab.showing,
     };
   });
+  // Run… on the surface, whatever the panel shows: the row's own verb — the stored workflow is what runs — or why it is not offered.
+  const runDoor = runVerbs.items.find((item) => item.verb === "run");
+  // A new workflow is only its Start: the canvas says the next act.
+  const firstStep = !frozen && onlyItsStart(body);
 
   const screen = (
     <div className="flex h-full min-h-0 flex-col" data-designer-screen>
@@ -435,9 +468,14 @@ export default function WorkflowDesigner({ id }: { id: string }) {
           <>
             {/* What a person acts on first: whether it can run, and whether the last edit is saved. */}
             {problems.length > 0 ? (
-              <Chip tone="danger" icon={ICON.warn}>
-                {t("workflow-workflow-card-problem-s", { problems: problems.length })}
-              </Chip>
+              // The count is the door to the list.
+              <Tooltip label={t("screens-workflow-designer-show-problems")}>
+                <button type="button" className="rounded-full" data-problems-door onClick={showProblems}>
+                  <Chip tone="danger" icon={ICON.warn}>
+                    {t("workflow-workflow-card-problem-s", { problems: problems.length })}
+                  </Chip>
+                </button>
+              </Tooltip>
             ) : (
               <Chip tone="ok" icon={ICON.ok}>{t("screens-workflow-designer-runs")}</Chip>
             )}
@@ -467,6 +505,12 @@ export default function WorkflowDesigner({ id }: { id: string }) {
             {/* What its events hold for a person to read, while it listens. */}
             {data && <HeldSignals host={{ workflow: id }} listening={Boolean(data.listening)} onChanged={heard.reload} />}
             {data && <ListeningSwitch row={data} listeners={listeners} onChanged={reload} />}
+            {data && (
+              <Button size="sm" disabled={!runDoor} disabledReason={runBlocked(data) ?? undefined} onClick={runDoor?.onSelect} data-run-door>
+                <ICON.run size={12} aria-hidden />
+                {runVerbs.verbs.run?.label ?? t("workflow-workflow-verbs-run")}
+              </Button>
+            )}
             <MoreMenu label={t("screens-workflow-designer-workflow-actions")} items={menu} className="h-7 w-7" />
           </>
         }
@@ -518,6 +562,7 @@ export default function WorkflowDesigner({ id }: { id: string }) {
             <Palette
               compact={paletteCompact}
               disabled={frozen}
+              disabledReason={readOnlyReason(frozen, { runningIn: running })?.reason}
               onAdd={(kind) => {
                 const { wf, id: added } = addStep(body, kind);
                 change(wf);
@@ -529,7 +574,7 @@ export default function WorkflowDesigner({ id }: { id: string }) {
           </aside>
         </div>
 
-        <div className="min-w-0 flex-1">
+        <div className="relative min-w-0 flex-1">
           <Designer
             value={body}
             problems={problems}
@@ -548,8 +593,22 @@ export default function WorkflowDesigner({ id }: { id: string }) {
             startViewport={memory.viewport}
             onViewport={(v) => rememberCanvasViewport(id, v)}
           />
+          {firstStep && (
+            // One quiet line while the flow is only its Start, clear of the canvas's own tools, with the door to the agent that can draft the rest.
+            <div className="pointer-events-none absolute inset-x-0 bottom-4 z-10 flex justify-center px-14" data-first-step>
+              <p className="pointer-events-auto flex max-w-[26rem] flex-wrap items-center gap-x-2 gap-y-1.5 rounded-control border border-border bg-surface px-3 py-2 text-xs text-text-dim shadow-sm">
+                <span className="min-w-0 flex-[1_1_14rem]">{t("screens-workflow-designer-first-step")}</span>
+                <Button size="sm" onClick={() => showDesignerPane("agent")}>
+                  <ICON.agent size={12} aria-hidden />
+                  {t("screens-workflow-designer-ask-agent")}
+                </Button>
+              </p>
+            </div>
+          )}
         </div>
 
+        {/* The rail is drawn last and read first: the tabs come before the panel they switch, in the tab order and to assistive technology. */}
+        <IconRail className="order-last" label={t("workflow-designer-panel-rail")} items={tabs} anchor={railAnchor(PANES, { open: panel.open, tab: pane })} onPress={pressDesignerPane} />
         {/* The column, when open: Properties, Agent or Runs. The rail stays either way. */}
         {panel.open && (
           <>
@@ -557,7 +616,7 @@ export default function WorkflowDesigner({ id }: { id: string }) {
             <ResizeHandle side="left" size={fit.right ?? panelWidth} min={PANEL_MIN} max={PANEL_MAX} defaultSize={PANEL_DEFAULT} onSize={setPanelWidth} label={t("workflow-designer-panel-resize")} />
             <aside className="flex min-h-0 shrink-0 flex-col border-l border-border" style={{ width: fit.right ?? panelWidth }} role="tabpanel" aria-label={tabs.find((tab) => tab.id === pane)?.label}>
               {pane === "agent" ? (
-                <WorkflowAgentPane workflow={base} />
+                <WorkflowAgentPane workflow={base} frozen={frozen} />
               ) : pane === "runs" && data ? (
                 <WorkflowRunsPane row={data} onChanged={reload} />
               ) : (
@@ -574,7 +633,7 @@ export default function WorkflowDesigner({ id }: { id: string }) {
                       readOnly={frozen}
                       host={{ workflow: id }}
                       listeners={listeners}
-                      why={{ runningIn: running }}
+                      why={{ runningIn: running, saidAbove: frozen && !theirs }}
                       onRenamed={(from, to) => moveKeptScroll(place, propertiesScrollName(stepSelection(from)), propertiesScrollName(stepSelection(to)))}
                     />
                   </div>
@@ -583,7 +642,6 @@ export default function WorkflowDesigner({ id }: { id: string }) {
             </aside>
           </>
         )}
-        <IconRail label={t("workflow-designer-panel-rail")} items={tabs} anchor={railAnchor(PANES, { open: panel.open, tab: pane })} onPress={pressDesignerPane} />
       </div>
 
       {retiring && (

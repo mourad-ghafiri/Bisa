@@ -39,7 +39,7 @@ import { agentRowMenuSpec, workstreamMenuSpec } from "./railMenuModel.mjs";
 import { entryTarget, resumesHere } from "../../shell/launchMenuModel.mjs";
 import { terminalTabMenu } from "./tabMenuModel.mjs";
 import { useWorkspace } from "../../shell/useWorkspaceData";
-import { listUnread } from "../../shell/workspaceLoadModel.mjs";
+import { listUnread, unreadWords } from "../../shell/workspaceLoadModel.mjs";
 import {
   Button,
   ConfirmDialog,
@@ -83,7 +83,7 @@ import { closeWorkstream } from "../_work/closeWorkstream";
 import { terminationConsent, terminationCounts } from "../_work/closeWorkstreamModel.mjs";
 import { renameBody, renamedWords } from "../_work/workstreamCardModel.mjs";
 import { showRightPanel } from "./rightPanelStore";
-import { RAIL_ARCHIVED_KEY, RAIL_TAB_KEY, RAIL_TABS, RAIL_TAB_FOLD, RAIL_TAB_ICON, RAIL_TAB_LABEL, collapseKey, currentProjectOf, railTabOf, groupNames, importLanding, newWorkstreamOffer, railCounts, railRows, revealPlan, revealsLate, rowIndexOfProject, rowIndexOfWorkstream, tabOf, treeRowsOf } from "./projectRailModel.mjs";
+import { RAIL_ARCHIVED_KEY, RAIL_TAB_KEY, RAIL_TABS, RAIL_TAB_FOLD, RAIL_TAB_ICON, RAIL_TAB_LABEL, collapseKey, currentProjectOf, railTabOf, groupNames, importLanding, newWorkstreamOffer, railCounts, railEmpty, railRows, railUnreadWords, revealPlan, revealsLate, rowIndexOfProject, rowIndexOfWorkstream, tabOf, treeRowsOf } from "./projectRailModel.mjs";
 import { stepOf } from "../_work/projectOriginModel.mjs";
 import type { RailRow, RailTab, RailTreeRow } from "./projectRailModel.mjs";
 import { useBus } from "../../bus";
@@ -138,6 +138,8 @@ function useRailFolds(): { isFolded: (key: string) => boolean; toggleFold: (key:
 
 export function ProjectRail({ current }: { current: { scope: string; id: string } | null }) {
   const ws = useWorkspace();
+  /** Why the projects are unknown, when they could not be read: the node's absence in the frame's one sentence, else this list's own. */
+  const unread = unreadWords(ws.degraded, ws.offline, "projects", tr("workbench-project-rail-could-not-read"));
   const toast = useToast();
   const sessions = useSessions();
   const { sessions: terminals, launched } = useTerminals();
@@ -252,6 +254,7 @@ export function ProjectRail({ current }: { current: { scope: string; id: string 
   // The rows as the tree draws them: ids unique across kinds, open/closed
   // from the folds.
   const treeRows = useMemo(() => treeRowsOf(rows, isFolded), [rows, isFolded]);
+  const empty = railEmpty({ total: ws.projects.length, filter, tab });
 
   // Drag-to-reorder, through the kit's tree (`ui/tree`): the tree projects
   // where a row would land and `railDragModel` decides what that means —
@@ -880,28 +883,30 @@ export function ProjectRail({ current }: { current: { scope: string; id: string 
         empty={
           // A read that failed is not an empty list: *No projects yet* would be
           // a false word while the node is away or the projects read failed.
-          listUnread(ws.degraded, ws.offline, "projects") ? (
-            <div className="p-3">
-              <ErrorNote error={tr("workbench-project-rail-could-not-read")} retry={ws.refresh} />
-            </div>
-          ) : ws.projects.length === 0 ? (
-            <EmptyState
-              icon={ICON.project}
-              title={tr("workbench-project-rail-no-projects-yet")}
-              hint={tr("workbench-project-rail-import-folder-clone-repository-start")}
-              action={
-                // The landing's own door, its words and its dialog: the centre beside
-                // it wears the one primary, so this one stays default.
-                <Button size="sm" onClick={() => setNewProject(true)}>
-                  <ICON.add size={12} aria-hidden />{tr("workbench-center-landing-new-project")}</Button>
-              }
-            />
+          unread !== null ? (
+            // With no root open the centre beside the rail says why and wears the one Retry
+            // (`ProjectsHome`): said here again, the place stated one failure twice.
+            current === null ? (
+              <p className="p-3 text-2xs text-text-dim">{railUnreadWords(ws.offline)}</p>
+            ) : (
+              <div className="p-3">
+                <ErrorNote error={unread} retry={ws.refresh} />
+              </div>
+            )
           ) : (
+            // Which empty it is, is the model's (`railEmpty`): no project at all — the title alone,
+            // the centre wears the door; a filter that matches nothing — its door clears it; a tab
+            // that holds none — what it holds, and the door to where its projects are born.
             <EmptyState
-              icon={ICON.search}
-              title={tr("workbench-project-rail-nothing-matches-filter")}
+              icon={empty.kind === "filter" ? ICON.search : empty.kind === "none" ? ICON.project : ICON[RAIL_TAB_ICON[tab]]}
+              title={empty.title}
+              hint={empty.hint ?? undefined}
               action={
-                <Button size="sm" variant="ghost" onClick={() => setFilter("")}>{tr("workbench-project-rail-clear-filter")}</Button>
+                empty.kind === "filter" ? (
+                  <Button size="sm" variant="ghost" onClick={() => setFilter("")}>{tr("workbench-project-rail-clear-filter")}</Button>
+                ) : empty.door ? (
+                  <Button size="sm" variant="ghost" onClick={() => navigate({ name: empty.door!.to })}>{empty.door.label}</Button>
+                ) : null
               }
             />
           )

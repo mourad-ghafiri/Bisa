@@ -30,6 +30,7 @@
 
 import type { ReactNode } from "react";
 import { ICON, cn } from "../../ui";
+import { statusWord } from "./prLifecycleModel.mjs";
 import type { LifecycleStep } from "./prLifecycleModel.mjs";
 import { ReasonLine } from "./ReasonLine";
 import { t } from "../../i18n/l10n.mjs";
@@ -39,7 +40,7 @@ function Mark({ status }: { status: LifecycleStep["status"] }) {
   switch (status) {
     case "done":
       return (
-        <span aria-hidden className={cn(base, "border-ok/60 bg-ok/15 text-ok")}>
+        <span aria-hidden className={cn(base, "border-ok bg-ok-soft text-ok")}>
           <ICON.check size={10} />
         </span>
       );
@@ -51,18 +52,19 @@ function Mark({ status }: { status: LifecycleStep["status"] }) {
       );
     case "waiting":
       return (
-        <span aria-hidden className={cn(base, "border-accent/60")}>
-          <span className="h-1.5 w-1.5 rounded-full border border-accent opacity-70 motion-safe:animate-pulse" />
+        <span aria-hidden className={cn(base, "border-accent")}>
+          <span className="h-1.5 w-1.5 rounded-full border border-accent motion-safe:animate-pulse" />
         </span>
       );
     case "blocked":
       return (
-        <span aria-hidden className={cn(base, "border-danger/60 bg-danger-soft text-danger")}>
+        <span aria-hidden className={cn(base, "border-danger bg-danger-soft text-danger")}>
           <ICON.warn size={10} />
         </span>
       );
     default:
-      return <span aria-hidden className={cn(base, "border-border")} />;
+      // The dim-text edge: a ring on the hairline's ink was 1.4:1 and read as nothing.
+      return <span aria-hidden className={cn(base, "border-text-dim")} />;
   }
 }
 
@@ -110,11 +112,15 @@ export function LifecycleStepper({
                 <span className="flex h-6 items-center">
                   <Mark status={s.status} />
                 </span>
-                {!last && <span aria-hidden className={cn("w-px flex-1", s.status === "done" ? "bg-ok/40" : "bg-border")} />}
+                {!last && <span aria-hidden className={cn("w-px flex-1", s.status === "done" ? "bg-ok" : "bg-border")} />}
               </span>
               <div className={cn("flex min-w-0 flex-1 flex-col pl-2", !last && "pb-1")}>
                 <div className={cn("flex min-h-6 items-center gap-2 text-2xs", s.status === "todo" && "text-text-dim")} aria-current={now ? "step" : undefined}>
-                  <span className={cn("shrink-0", now && "font-medium text-text", s.status === "blocked" && "text-danger")}>{s.label}</span>
+                  <span className={cn("shrink-0", now && "font-medium text-text", s.status === "blocked" && "text-danger")}>
+                    {s.label}
+                    {/* The mark is a picture: its word is said for whoever cannot see it (the step in hand is already `aria-current`). */}
+                    {!(now && s.status === "current") && <span className="sr-only"> {t("work-lifecycle-stepper-status", { status: statusWord(s.status) })}</span>}
+                  </span>
                   {s.note && !now && (
                     <span className={cn("min-w-0 truncate", noteTone === "danger" ? "text-danger" : noteTone === "warn" ? "text-warn" : "text-text-dim")} title={s.note}>
                       {t("work-lifecycle-stepper-dot-note", { note: s.note })}

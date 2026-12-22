@@ -148,6 +148,20 @@ export function checkAllReport({ queued, unread, failed }) {
 }
 
 /**
+ * What *Check all* leaves on the page once it is done: how many accounts
+ * answered as connected and how many did not. The toast names the ones that
+ * did not and is gone in a moment, and a clean pass said nothing at all — a
+ * button pressed with no visible end. Null when nothing was asked.
+ * @param {{queued: number, failed: number}} tally
+ * @returns {{tone: "ok" | "warn", text: string} | null}
+ */
+export function checkAllKept({ queued, failed }) {
+  if (queued <= 0) return null;
+  if (failed <= 0) return { tone: "ok", text: t("settings-connectors-check-all-kept-clean", { queued }) };
+  return { tone: "warn", text: t("settings-connectors-check-all-kept-some", { answered: queued - failed, queued, failed }) };
+}
+
+/**
  * What the *Check all* button reads: its name, that it is reading which
  * accounts there are, or how far through them it is. A row's own check is
  * not this button's business and never relabels it.

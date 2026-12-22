@@ -113,6 +113,32 @@ export function listUnread(degraded, offline, name) {
   return (degraded ?? []).some((d) => typeof d === "string" && d.startsWith(prefix));
 }
 
+/**
+ * The node's absence in one sentence, the same wherever a screen says it —
+ * the footer's read-out, a list that could not be read, the profile's tip.
+ * One fact said five ways read as five problems.
+ */
+export function nodeAwayWords() {
+  return t("shell-node-stat-node-unreachable");
+}
+
+/**
+ * What a screen says of one of the workspace's lists it could not read
+ * (`listUnread`), or `null` when it was read. With the node away it is the
+ * frame's one sentence (`nodeAwayWords`) — the cause is known, so nobody is
+ * sent to the log for it; with the node answering and this one read failed
+ * it is the screen's `own` sentence, which may point at the log.
+ * @param {readonly string[] | null | undefined} degraded the reads that did not answer
+ * @param {string | null | undefined} offline the node's absence, when it is away
+ * @param {string} name a read's name (`LOAD_NAMES`)
+ * @param {string} own the screen's sentence for its own list
+ * @returns {string | null}
+ */
+export function unreadWords(degraded, offline, name, own) {
+  if (!listUnread(degraded, offline, name)) return null;
+  return offline ? nodeAwayWords() : own;
+}
+
 /** The one sentence a failed read leaves: an error's message, else its text. */
 function messageOf(reason) {
   if (reason instanceof Error) return reason.message;
@@ -188,7 +214,7 @@ export function offlineWords(reason) {
  * While the node is away and the shell is saying what its node is doing —
  * booting, phase by phase, or why it is not running and when it tries
  * again (`nodeBootModel.bootLine`) — that line is the one shown: it is the
- * true account, where *waiting for the node…* is only the wait.
+ * true account, where *Waiting for the node…* is only the wait.
  * @param {string | null} loadSaid what the last load left: its offline line, or `null`
  * @param {"connecting" | "open" | "closed" | "lagged"} conn the bus's word
  * @param {string | null} reason why the shell has no node, when it said

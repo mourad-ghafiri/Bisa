@@ -19,6 +19,7 @@ export declare function sortChannels<T extends RoomLike>(entries: readonly T[] |
 /** The direct channel that moved last first. */
 export declare function sortDms<T extends RoomLike>(entries: readonly T[] | null | undefined): T[];
 /** The channels a search and a tag filter leave: name, topic and tags searched. */
+export declare function noMatchWords(query: string | null | undefined, tags: number): string;
 export declare function filterChannels<T extends RoomLike>(entries: readonly T[] | null | undefined, query: string | null | undefined, tags: TagFilterState): T[];
 export declare function dmOthers(channel: { audience?: Audience } | null | undefined, me: string): string[];
 /** The others' names, joined; *Just you* when alone. */

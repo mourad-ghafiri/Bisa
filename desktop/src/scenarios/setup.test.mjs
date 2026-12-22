@@ -13,7 +13,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { CHECK_IDS, RECHECK_MS, UNREAD, afterRead, bannerWords, checkWords, commandsFor, doorLabel, doorTarget, fixBody, gateMode, movesReadiness, offeredFixes, platformOf, progressWords, recheckMs } from "../shell/setupModel.mjs";
+import { CHECK_IDS, RECHECK_MS, UNREAD, afterRead, bannerWords, checkWords, commandsFor, doorLabel, doorTarget, fixBody, gateMode, gatePrimary, gateRows, movesReadiness, offeredFixes, platformOf, progressWords, recheckMs } from "../shell/setupModel.mjs";
 
 test("the gate stands over every screen in its own boundary, and only Settings and Agents stay usable beneath it", () => {
   const src = (name) => readFileSync(new URL(name, import.meta.url), "utf8");
@@ -28,17 +28,67 @@ test("the gate stands over every screen in its own boundary, and only Settings a
   assert.ok(hook.includes("useReloadOnReconnect(check)"), "and when the node comes back after it was away");
   assert.ok(hook.includes("afterRead(was, { ok: true, readiness })") && hook.includes("afterRead(was, { ok: false, error:"), "what a read leaves the gate knowing is the model's");
   assert.ok(hook.includes('log.warn("setup", "the checks could not be read"'), "a read that failed is said in the log, never swallowed");
-  assert.ok(gate.includes("copyText(") && gate.includes("openExternal(hint.url)"), "the official line is copied, the page opened — nothing run");
-  assert.ok(!gate.includes("<a ") && !gate.includes("href="), "a URL is a button through openExternal, never a link");
+  // How a thing is installed is one component, the gate's and Settings › Harnesses' alike (`shell/InstallHint.tsx`).
+  const install = src("../shell/InstallHint.tsx");
+  assert.ok(gate.includes("<InstallHint hint={check.hint} platform={platform} />"), "a card shows how its thing is installed");
+  assert.ok(install.includes("commandsFor(hint, platform)") && install.includes("copyText(") && install.includes("openExternal(hint.url)"), "the official line is copied, the page opened — nothing run");
+  assert.ok(install.includes('rich("shell-setup-gate-then-check-landed"') && install.includes('rich("shell-setup-gate-sign"'), "with how to check it landed and how to sign in");
+  for (const text of [gate, install]) assert.ok(!text.includes("<a ") && !text.includes("href="), "a URL is a button through openExternal, never a link");
   assert.ok(gate.includes('api.setSettings("workspace", body.set)') && gate.includes("api.patchAgent(body.id, body.body)"), "a fix is one call");
   assert.ok(gate.includes("const fixes = offeredFixes(check);") && gate.includes("if (!body) return;"), "and a fix that is no call is no button");
-  assert.ok(gate.includes("navigate(door.route, door.search)") && gate.includes('navigate({ name: "pulse" })'), "doors and the way back");
+  assert.ok(gate.includes("navigate(door.route, door.search)") && gate.includes("navigate(setupHome(homeRoute()))"), "doors, and the way back to where the gate shows");
   assert.equal(gateMode({ ready: false, screen: "settings" }), "banner");
   assert.equal(gateMode({ ready: false, screen: "inbox" }), "modal");
   const panel = src("../views/_settings/HarnessesPanel.tsx");
-  assert.ok(panel.includes("commandsFor(h.install") && panel.includes("openExternal(h.install!.url)"), "Settings › Harnesses shows the same lines for a missing harness");
+  assert.ok(panel.includes("<InstallHint hint={h.install} platform={platformOf(") && !panel.includes("commandsFor("), "Settings › Harnesses shows the same lines for a missing harness — the same component, so the check and the sign-in lines come with them");
+  assert.ok(!panel.includes("opacity-70"), "and a harness not installed is not dimmed: its install lines are the thing to read there");
   assert.ok(src("../types.hand.ts").includes("install: import(\"./types.gen\").InstallHint | null"), "the row carries the hint");
   assert.ok(src("../api.ts").includes('get<Readiness>("/readiness", s)'), "the client reads the five checks");
+});
+
+test("the gate takes the keyboard when it opens, so Tab never walks the page behind it", () => {
+  const gate = readFileSync(new URL("../shell/SetupGate.tsx", import.meta.url), "utf8");
+  // An alert dialog hands its first focus to its Cancel, and the gate has none (nobody dismisses
+  // it): left alone, nothing inside it is focused and the keyboard stays in the page it covers.
+  assert.ok(/<A\.Content[^>]*\bref=\{panel\}[^>]*\btabIndex=\{-1\}/s.test(gate), "the panel can hold focus itself");
+  assert.ok(/onOpenAutoFocus=\{\(e\) => \{\s*e\.preventDefault\(\);\s*takeFocus\(panel\.current\);\s*\}\}/.test(gate), "opening hands the keyboard to the gate");
+  assert.ok(gate.includes('querySelector<HTMLButtonElement>("footer button:not(:disabled)")') && gate.includes("(again ?? panel)?.focus("), "to Check again, which writes nothing — or to the panel while a check is in flight");
+  assert.ok(gate.includes("onEscapeKeyDown={(e) => e.preventDefault()}"), "and Escape still does not close it");
+});
+
+test("the banner is a row of the frame under the top bar — never a box laid out below the window", () => {
+  const src = (name) => readFileSync(new URL(name, import.meta.url), "utf8");
+  const app = src("../App.tsx");
+  const at = (needle) => app.indexOf(needle);
+  // The frame fills the window and the body clips: a box mounted after the frame is below the
+  // window's edge, where nobody sees it and its buttons still take Tab.
+  assert.ok(at("<TopChrome") !== -1 && at("<TopChrome") < at("<SetupGate screen={route.name} />"), "under the top bar");
+  assert.ok(at("<SetupGate screen={route.name} />") < at('<div className="flex min-h-0 flex-1">'), "above the columns, which give it its height");
+  assert.ok(at('<div className="flex min-h-0 flex-1">') < at("<StatusBar conn={conn} />"), "inside the frame");
+  const gate = src("../shell/SetupGate.tsx");
+  assert.ok(gate.includes('<div role="status" className="flex shrink-0 '), "a row the screen beneath never squeezes");
+  assert.ok(gate.includes("border-border bg-warn-soft") && !/\b(?:warn|danger|ok)(?:-soft)?\/\d/.test(gate), "the kit's warn roles: a status colour carries no alpha");
+});
+
+test("the dialog is what to do next: one card per thing that can be done, a line for the rest, one primary", () => {
+  const gate = readFileSync(new URL("../shell/SetupGate.tsx", import.meta.url), "utf8");
+  assert.ok(gate.includes("gateRows(readiness).map((row) =>") && gate.includes('row.draw === "card" ?'), "the model says which check is a card and which a line");
+  assert.ok(gate.includes("const primary = gatePrimary(readiness);"), "and which one control is the primary");
+  assert.ok(gate.includes('variant={primary.kind === "check" ? "primary" : "default"}') && gate.includes('first={primary.kind === "fix" && primary.check === row.check.id}'), "Check again, or the next card's first fix — never both");
+  const body = gate.indexOf("<div className={`${BODY} ");
+  const foot = gate.indexOf("<footer className={`${FOOTER} ");
+  assert.ok(body !== -1 && body < gate.indexOf("<A.Description asChild>") && gate.indexOf("<A.Description asChild>") < foot, "what the gate is scrolls with the checks, so it never takes the room they need");
+  assert.ok(gate.indexOf("{rereadWords()}") > foot, "the foot says when it reads again and what stays open");
+  assert.ok(!gate.slice(gate.indexOf("<header"), gate.indexOf("</header>")).includes("<Button"), "the head holds no control: the one action is in the foot");
+
+  // A machine with git and nothing else: one install, drawn as one card.
+  const bare = answer(["ready", "missing", "unready", "unready", "unready"], false);
+  assert.deepEqual(gateRows(bare).map((r) => `${r.draw}:${r.words.word}`), ["line:ready", "card:not installed", "line:after a harness", "line:after a harness", "line:after a harness"]);
+  assert.deepEqual(gatePrimary(bare), { kind: "check" });
+  // The harness is in: each agent's check is a card with the fix the node vouches for, the first one the primary.
+  const found = answer(["ready", "ready", "unready", "unready", "ready"], true);
+  assert.deepEqual(gateRows(found).map((r) => r.draw), ["line", "line", "card", "card", "line"]);
+  assert.deepEqual(gatePrimary(found), { kind: "fix", check: "decision_making_agent" });
 });
 
 /** What `GET /readiness` answers, check by check. */
@@ -87,7 +137,7 @@ test("a first launch on a machine with nothing installed: unknown blocks nothing
   const door = doorTarget(harness.door);
   assert.deepEqual(door, { route: { name: "settings" }, search: { tab: "harnesses" } });
   assert.equal(gateMode({ ready: gate.readiness.ready, screen: door.route.name }), "banner");
-  assert.equal(bannerWords(gate.readiness), "— 0 of 5 ready. Finish here, or go back to the setup.");
+  assert.equal(bannerWords(gate.readiness), "0 of 5 ready. Finish here, or go back to setup.");
 
   // git and Claude Code are installed; the tick reads again, and the fixes appear.
   gate = afterRead(gate, { ok: true, readiness: answer(["ready", "ready", "unready", "unready", "unready"], true) });

@@ -9,6 +9,7 @@
 
 import { t } from "../i18n/l10n.mjs";
 import { PERMISSIONS, frameOf, mediaGrant, networkHosts, permissionWord } from "./addonBridgeModel.mjs";
+import { boxHeight } from "./addonWindowModel.mjs";
 
 /** The read-out's tooltip and the popover's title line: how many windows show, of every addon installed. */
 export function titleWords(showing, total, read = { loaded: true, failed: false }) {
@@ -274,12 +275,19 @@ export function huntStatus(name, mode) {
 }
 
 /**
- * A window's slot for its first opening — its place among every installed
- * addon by id, which does not move when another window shows or hides.
+ * What the windows' first places are worked out from
+ * (`addonWindowModel.firstPlaces`): every running addon that has a window —
+ * put away or not, so a window that shows or hides moves nobody — with the
+ * corner, the width and the whole box's height its manifest opens it at. A
+ * scene has no window.
  */
-export function slotOf(addons, id) {
-  const ids = addons.map((a) => a.id).sort();
-  return Math.max(0, ids.indexOf(id));
+export function windowFacts(addons) {
+  return addons
+    .filter((addon) => addon.active && !isScene(addon))
+    .map((addon) => {
+      const w = manifestWindow(addon.manifest);
+      return { id: addon.id, dock: w.default_dock, width: w.width, height: boxHeight(w.height, w.frame) };
+    });
 }
 
 /** The manifest's window as it stands: the wire may leave the object out when every field is its default. */

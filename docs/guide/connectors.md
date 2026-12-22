@@ -135,7 +135,7 @@ steps kept, a credential moved to the field a changed scheme reads — so a fix 
 reaches you without a reinstall, and `ConnectorsChanged` says so in the feed.
 
 **In the desktop a built-in wears its platform's mark** wherever it is named — its card in
-Settings › Connectors and in Library › Connectors, the title of its account dialog, the picker of
+Settings › Connectors and in Catalog › Connectors, the title of its account dialog, the picker of
 a `connector` step, and that step itself on the canvas, in the Properties panel and in a goal's
 progress — so a workflow that calls GitHub, then Zapier, then Camunda reads at a glance. The
 glyphs are [Simple Icons](https://simpleicons.org)' (CC0, credited in `NOTICES.md`), each in its

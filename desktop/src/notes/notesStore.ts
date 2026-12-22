@@ -31,6 +31,7 @@ import { forgetPref, jsonPref, readPref, switchWord, webStorage, writePref } fro
 import { viewState } from "../shell/viewMemoryStore";
 import { idValue, textValue } from "../shell/viewValuesModel.mjs";
 import { placementFrom, samePlacement, type Placement } from "../ui/Dock";
+import { FIRST_PLACES } from "../ui/firstPlacesModel.mjs";
 import {
   SAVE_DEFAULT_MS,
   clampSaveDelay,
@@ -55,8 +56,8 @@ const PLACE = "notes";
 const ACTIVE = "active";
 const QUERY = "query";
 
-/** Where the dock starts before anyone has dragged it: 24 in from the bottom-right corner. */
-const DEFAULT_DOCK: Placement = { h: "right", x: 24, v: "bottom", y: 24 };
+/** Where the dock starts before anyone has dragged it: 24 in from the bottom-right corner — painted above the footer, which the clamp keeps it off (`useDockViewport`'s `aboveFooter`). */
+const DEFAULT_DOCK: Placement = FIRST_PLACES.notes;
 
 /**
  * The overlay's window state, and the preferences that shape it.

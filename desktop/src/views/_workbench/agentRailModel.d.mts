@@ -37,3 +37,10 @@ export interface PaneSummary {
   stoppable: RailRow | null;
 }
 export declare function addressee(agents: readonly AgentDef[], defaultId: string | null | undefined, generalId: string, originKind?: string): AgentDef | null;
+/** Who a message that names nobody reaches in a channel; null where no one agent takes it (a named audience answers for itself). */
+export declare function channelAddressee(
+  channel: { kind?: string; audience?: { audience?: string; principals?: readonly string[] } | null } | null | undefined,
+  agents: readonly AgentDef[],
+  defaultId: string | null | undefined,
+  generalId: string,
+): AgentDef | null;

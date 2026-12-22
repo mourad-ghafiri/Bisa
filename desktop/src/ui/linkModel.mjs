@@ -74,6 +74,19 @@ function boundaryAfter(text, i) {
   return /[\s)`"'>\]},;:.!?]/.test(text[i]);
 }
 
+/**
+ * A tag written as text is not a path: `</div>` and `<br/>` are one bare
+ * name between their brackets, with the slash a tag puts there. A path in
+ * angle brackets — `<src/a.rs>`, `</usr/local/bin>`, `</a.rs>` — carries a
+ * second slash or a dot, which a tag's name never does.
+ */
+const TAG_NAME = /^[A-Za-z][A-Za-z0-9-]*$/;
+function isTagAsText(text, start, end, raw) {
+  if (text[start - 1] !== "<" || text[end] !== ">") return false;
+  if (raw.startsWith("/")) return TAG_NAME.test(raw.slice(1));
+  return raw.endsWith("/") && TAG_NAME.test(raw.slice(0, -1));
+}
+
 /** A bare `src` or `README` is a word; a path needs a slash or a known extension, and a letter somewhere. */
 function looksLikePath(path) {
   if (!/[A-Za-z]/.test(path)) return false;
@@ -117,6 +130,7 @@ export function findLinks(text) {
     const start = m.index;
     const end = start + raw.length;
     if (end <= start || covered(start, end) || !boundaryBefore(text, start) || !boundaryAfter(text, end)) continue;
+    if (isTagAsText(text, start, end, raw)) continue;
     const { path, line, col } = parseAddress(raw);
     if (!looksLikePath(path)) continue;
     take(start, end);

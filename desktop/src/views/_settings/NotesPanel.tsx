@@ -16,7 +16,7 @@
  * nowhere to go.
  */
 
-import { Button, Card, Section, SegmentedControl, Slider, Switch } from "../../ui";
+import { Button, Card, Section, SegmentedControl, Slider, Switch, keyLabel } from "../../ui";
 import {
   NOTE_VIEWS,
   SAVE_MAX_MS,
@@ -59,7 +59,7 @@ export function NotesPanel() {
               label={t("settings-notes-panel-show-floating-dock")}
               // Said plainly, because a switch that removed the only way into
               // a feature would be a trap rather than a setting.
-              hint={t("settings-notes-panel-button-corner-alt-n-still-opens")}
+              hint={t("settings-notes-panel-button-corner-alt-n-still-opens", { chord: keyLabel("Alt+N") })}
             />
             <Switch
               checked={countBadge}

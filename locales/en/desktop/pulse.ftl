@@ -19,10 +19,26 @@ pulse-pulse-notes-questions-decisions-progress-results-runs = Notes, questions, 
 pulse-pulse-nothing-has-happened-yet = Nothing has happened yet
 pulse-pulse-projects = Projects
 pulse-pulse-projects-made-edited-workstreams-opened-committed = Projects made and edited, workstreams opened, committed and closed.
-pulse-pulse-row-hide-detail = Hide detail
-pulse-pulse-row-show-detail = Show detail
+pulse-pulse-row-hide-detail = Hide detail: { $what }
+pulse-pulse-row-show-detail = Show detail: { $what }
+# The opened detail's first field: the moment, whole.
+pulse-pulse-row-when = When
+# Where a name would stand, for a row about a thing the node no longer holds.
+pulse-pulse-deleted-goal = A deleted goal
+pulse-pulse-deleted-workflow = A deleted workflow
+pulse-pulse-deleted-project = A deleted project
+# The line under the rows that landed since the person last looked at this feed.
+pulse-pulse-new-above = New above this line
+# Under the last row of a long feed read to its first.
+pulse-pulse-begins-here = This is where the Pulse begins.
+# The status line after Refresh: a read that changed nothing on the screen still says it ran.
+pulse-pulse-refreshed = The Pulse was read again: { $n ->
+    [0] nothing new.
+    [one] { $n } new row.
+   *[other] { $n } new rows.
+ }
 pulse-pulse-settings-git-setup-paused-resumed = Settings, the git setup, paused and resumed.
 pulse-pulse-workflow-agent-s-standing-proposals-edits = The Workflow Agent's standing, proposals and edits.
 pulse-pulse-workflows = Workflows
 pulse-pulse-workspace = Workspace
-pulse-pulse-workspace-has-not-changed-shape-yet = The workspace has not changed shape yet
+pulse-pulse-workspace-has-not-changed-shape-yet = Nothing about the workspace itself has changed yet

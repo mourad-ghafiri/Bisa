@@ -12,11 +12,14 @@ import {
   KIND_LABEL,
   chipsOf,
   currentStepOf,
-  finishedTone,
+  endingOf,
+  holderChip,
   matchesFilters,
   parseFilters,
   serializeFilters,
   sortByActivity,
+  stripTabStop,
+  waitsOnYou,
   workflowFacets, failureWords } from "./goalStripModel.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -155,10 +158,33 @@ test("filters round trip through the URL", () => {
   });
 });
 
-test("a failed outcome turns the finished tone to danger", () => {
-  assert.equal(finishedTone({ outcome: "failed" }), "danger");
-  assert.equal(finishedTone({ outcome: "done" }), "ok");
-  assert.equal(finishedTone(undefined), "ok");
+test("a goal nobody holds says how it ended — closed, failed or finished — and a failure is never worded as finished", () => {
+  assert.equal(endingOf({ outcome: "done" }), "finished");
+  assert.equal(endingOf({ outcome: "failed" }), "failed");
+  assert.equal(endingOf(undefined), "finished");
+  assert.equal(endingOf({ outcome: "failed" }, true), "closed", "a person's close is the goal's last word, whatever its run came to");
+  assert.deepEqual(holderChip("finished", { outcome: "failed" }), { label: "failed", tone: "danger", failed: true });
+  assert.deepEqual(holderChip("finished", { outcome: "done" }), { label: "finished", tone: "ok", failed: false });
+  assert.deepEqual(holderChip("finished", { outcome: "done" }, true), { label: "closed", tone: "text-dim", failed: false });
+  assert.deepEqual(holderChip("finished", undefined), { label: "finished", tone: "ok", failed: false });
+  assert.deepEqual(holderChip("you", { outcome: "failed" }, true), { label: "your move", tone: "accent", failed: false }, "a goal somebody holds reads by its holder");
+  assert.deepEqual(holderChip("somebody", undefined), { label: "somebody", tone: "text-dim", failed: false }, "a word this build does not know is shown as it came, quietly");
+  for (const chip of [holderChip("finished", { outcome: "failed" }), holderChip("finished", {}), holderChip("finished", {}, true)]) assert.ok(isRole(chip.tone), `${chip.tone} is a theme role`);
+});
+
+test("the badge draws the model's word, and a failure wears a glyph: the difference is never the colour alone", () => {
+  const view = (name) => readFileSync(join(HERE, name), "utf8");
+  const badge = view("HolderBadge.tsx");
+  assert.ok(badge.includes("const chip = holderChip(holder, strip, closed, mode);"), "one reading of the four facts");
+  assert.ok(badge.includes("icon={chip.failed ? ICON.danger : undefined}"), "the danger glyph beside the word");
+  assert.ok(!badge.includes("HOLDER_LABEL[holder]") && !badge.includes("finishedTone"), "no second rule beside the model's");
+  // Every place a goal's badge is drawn says whether the goal is closed.
+  assert.ok(view("GoalCard.tsx").includes('<HolderBadge holder={row.holder} strip={row.strip} closed={row.status === "closed"} mode={row.mode} />'));
+  const pill = view("CurrentStepPill.tsx");
+  assert.equal(pill.split('<HolderBadge holder={row.holder} strip={row.strip} closed={row.status === "closed"} mode={row.mode} />').length - 1, 2, "alone and beside the step's pill");
+  assert.ok(view("../_goal/GoalHeader.tsx").includes("<HolderBadge holder={holder} strip={strip} closed={!!goal.closed} mode={goal.mode} />"));
+  assert.ok(view("../Inbox.tsx").includes('<HolderBadge holder={g.holder} strip={g.strip} closed={g.status === "closed"} mode={g.mode} />'));
+  assert.ok(view("../../shell/Omnibox.tsx").includes('<HolderBadge holder={i.holder} strip={i.strip} closed={i.status === "closed"} mode={i.mode} />'));
 });
 
 test("a failed strip says where and why on the row, and nothing while nothing failed", () => {
@@ -169,6 +195,62 @@ test("a failed strip says where and why on the row, and nothing while nothing fa
   assert.equal(failureWords({ outcome: "failed", failure: { step: "review", name: "", error: null } }), "Failed at review", "the id when the step has no name, no dash without an error");
   assert.equal(failureWords({ outcome: "done" }), null);
   assert.equal(failureWords(undefined), null);
+});
+
+test("a strip chip says its kind and its state in words, wears the accent when the step is the person's, and marks what failed or never ran", () => {
+  const strip = {
+    steps: [
+      { id: "a", name: "Build", kind: "agent", state: { state: "done" } },
+      { id: "b", name: "Is it paid?", kind: "human", state: { state: "waiting" } },
+      { id: "c", name: "Sign off", kind: "approval", state: { state: "waiting" } },
+      { id: "d", name: "Hold", kind: "wait", state: { state: "waiting" } },
+      { id: "e", name: "Ship", kind: "agent", state: { state: "failed" } },
+      { id: "f", name: "Tell", kind: "notify", state: { state: "cancelled" } },
+      { id: "g", name: "Skip me", kind: "check", state: { state: "skipped" } },
+      { id: "h", name: "Later", kind: "agent", state: { state: "pending" } },
+      { id: "i", name: "", kind: "agent", state: { state: "running" } },
+      { id: "j", name: "New", kind: "a-newer-kind", state: { state: "a-newer-state" } },
+    ],
+    current: ["b", "c", "d", "i"],
+  };
+  const chips = chipsOf(strip);
+  // The name a chip is read by: what it is called, what kind of step it is, where it stands — in the catalog's words, never the wire's.
+  assert.deepEqual(chips.map((c) => c.label), [
+    "Build: agent step, done",
+    "Is it paid?: question, waiting on you",
+    "Sign off: approval, waiting on you",
+    "Hold: wait, waiting",
+    "Ship: agent step, failed",
+    "Tell: notification, cancelled",
+    "Skip me: check, skipped",
+    "Later: agent step, pending",
+    "i: agent step, running",
+    "New: a-newer-kind, a-newer-state",
+  ]);
+  // A question or an approval that waits is the person's: the accent, as the canvas paints it (The Waiting-On-You Rule). A wait is the world's until the page says otherwise.
+  assert.deepEqual(chips.map((c) => c.role), ["ok", "accent", "accent", "warn", "danger", "text-dim", "text-dim", "text-dim", "accent", "text-dim"]);
+  assert.deepEqual(chips.map((c) => c.yours), [false, true, true, false, false, false, false, false, false, false]);
+  // What failed and what never ran are told by a mark too, never by hue alone: pending, cancelled and skipped were painted alike.
+  assert.deepEqual(chips.map((c) => c.mark), [null, null, null, null, "failed", "off", "off", null, null, null]);
+  for (const c of chips) assert.ok(isRole(c.role), `${c.role} is a theme role`);
+});
+
+test("the strip's one Tab stop is where the run stands, and the list counts what waits on the person", () => {
+  const chip = (id, current) => ({ id, current });
+  assert.equal(stripTabStop([chip("a", false), chip("b", true), chip("c", true)]), 1, "the first live step");
+  assert.equal(stripTabStop([chip("a", false), chip("b", false)]), 0, "nothing live: the first chip");
+  assert.equal(stripTabStop([]), 0);
+  assert.equal(waitsOnYou([{ holder: "you" }, { holder: "agents" }, { holder: "you" }, { holder: "design" }]), 2);
+  assert.equal(waitsOnYou([]), 0);
+  assert.equal(waitsOnYou(undefined), 0);
+});
+
+test("a draft nobody designs is the person's to design, and says so", () => {
+  assert.deepEqual(holderChip("design", undefined, false, "manual"), { label: "yours to design", tone: "text-dim", failed: false });
+  assert.deepEqual(holderChip("design", undefined, false, "auto"), { label: "being designed", tone: "text-dim", failed: false });
+  assert.deepEqual(holderChip("design", undefined, false, "guided"), { label: "being designed", tone: "text-dim", failed: false });
+  assert.deepEqual(holderChip("design", undefined), { label: "being designed", tone: "text-dim", failed: false }, "a row that names no mode is in the core's default, which designs");
+  assert.deepEqual(holderChip("you", undefined, false, "manual"), { label: "your move", tone: "accent", failed: false }, "only the design's holder reads by the mode");
 });
 
 test("All is a real segment id, not a holder, and reads as no filter", () => {

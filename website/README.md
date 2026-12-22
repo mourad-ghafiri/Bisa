@@ -18,17 +18,44 @@ just website-check    # the site's tests and the check that it is what its sourc
 | `index.html`, `features/`, `harnesses/`, `security/`, `download/`, `404.html` | the pages — **built, never edited by hand** |
 | `robots.txt`, `sitemap.xml`, `site.webmanifest`, `favicon.*`, `apple-touch-icon.png` | built too; the icons are copied from `logo/` and the desktop's icon set |
 | `assets/site.css` | the look: the desktop's Glass tokens, light and dark following the system |
-| `assets/site.js` | the few behaviours — the opening's slideshow, the tour's rail, shown once the reader is past the opening, the reading line, the asks' filter, the small screen's menu, Moonrice — **built** from `scripts/website/site.src.js` and `railModel.mjs` into one plain script; every page reads whole without it |
+| `assets/site.js` | the few behaviours — the opening's slideshow, the tour's rail, shown once the reader is past the opening, the reading line, a reading page's contents marking the section being read, the scenarios' filter and its counts, the small screen's menu, Moonrice — **built** from `scripts/website/site.src.js` and `railModel.mjs` into one plain script; every page reads whole without it |
 | `assets/social-card.png` | the picture a shared link shows, rendered by `just website-card` |
 | `screenshots/` | the app's screenshots, which you add — see below |
 
 The sources are in `scripts/website/`: a fragment per page under `pages/` (its title, description
 and address at its head), the shared `partials/`, the worked example under `examples/`, and
-`build.mjs`, which assembles them. A fragment says `{{count:templates}}`, `{{kinds}}`,
+`build.mjs`, which assembles them. A fragment says `{{count:templates}}`, `{{harness:codex}}`,
 `{{figure:inbox}}` and the like, and the build fills each from the repository itself — the
 catalog's counts and names, the designer's step kinds and their words, a harness's own name, the
 hundred asks of the scenarios guide, the minimum macOS — so the site cannot drift from the
 platform: a word the build cannot answer stops it, in a sentence.
+
+A reading page (Features, Security, Download) names its **contents** in its facts — `contents`, a
+list of groups, each with its links as `[section id, words]` and, if it wants one, a `group` name —
+and places them with `{{contents}}`. The build checks them against the page: every `<section id>`
+linked, in the page's order, so a section added, moved or renamed stops the build until the contents
+say so. From a wide window they stand beside the text and stay in view; the script marks the section
+being read. `"captions": true` in a page's facts writes each screenshot's own sentence under it —
+the manifest's `alt`, hidden from a screen reader that has just heard it. A link to a heading of a
+repository file (`{{link:verify}}`) is refused when the file no longer has that heading. Under
+each section of such a page the build writes a way *Back to contents* (`withWaysBack`), shown below
+1100px, where the contents are a long way above. The browser's `theme-color` is the page's own
+colour in each scheme, read from the stylesheet's `--page` (`{{theme:light}}`, `{{theme:dark}}`),
+so the two cannot drift.
+
+A table is a named region (`role="region"`, labelled by its caption or its section's heading) that
+scrolls sideways on a narrow screen, with a shade at the edge it runs off; the script makes it a
+Tab stop only while it has something to scroll. Its first cells are row headers, and no cell is a
+bare dash: what is absent is said in words. A setting's key (`{{setting:key}}`) may break after a
+dot or an underscore, never mid-word.
+
+A link that leaves the site is marked by the stylesheet, from its address alone (`a[href^="http"]`):
+the site's own links are written relative, so nothing has to be tagged. The hundred scenarios on
+Features are folded by group, each with its count; the filter, which is the script's and is hidden
+until it runs, hides the groups with no match, opens the others, and says how many of the hundred
+show. On the home page, *Pulse* with *Channels* and *Direct messages* with *Settings* share a row
+from a wide window (`.tour-pair`); the tour's order is unchanged, and the rail reads the two of a row
+together (`7–8 of 12`).
 
 ## Screenshots
 

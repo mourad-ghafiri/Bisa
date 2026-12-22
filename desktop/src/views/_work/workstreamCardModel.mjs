@@ -8,6 +8,7 @@
  * means the same thing everywhere.
  */
 
+import { IN_PROGRESS_LABEL } from "./syncModel.mjs";
 import { t } from "../../i18n/l10n.mjs";
 
 /**
@@ -78,29 +79,44 @@ export function stateLabel(state) {
 
 const STATE_TONE = Object.freeze({
   open: "quiet",
-  dirty: "warn",
-  committed: "warn",
+  // Everyday states are facts: warn is kept for a caution (a missing checkout, an operation left half done).
+  dirty: "neutral",
+  committed: "neutral",
   pushed: "ok",
-  pr_open: "accent",
+  // A pull request open is where the branch stands, not a call: the accent is for what waits on the person.
+  pr_open: "neutral",
   merged: "ok",
   closed: "quiet",
 });
 
-const IN_PROGRESS_WORD = Object.freeze({
-  rebase: "rebase",
-  merge: "merge",
-  cherry_pick: "cherry-pick",
-  revert: "revert",
-});
+
+/** The glyph a tone never stands without: colour alone is not a signal anyone can rely on. */
+const TONE_ICON = Object.freeze({ warn: "warn", danger: "warn", ok: "check" });
+
+/**
+ * How a fact is drawn. A count with no tone of its own (`+3`, `M 2`, *not
+ * pushed*) is dim words (`plain`), so the chips left in the row are the ones
+ * that say something: the state, the pull request — a door out, with the
+ * link's glyph — and whatever carries a tone, with that tone's glyph.
+ */
+function drawn(chip) {
+  const plain = !chip.href && (chip.tone === "quiet" || (chip.tone === "neutral" && chip.id !== "state"));
+  const icon = chip.href ? "link" : TONE_ICON[chip.tone];
+  return icon ? { ...chip, plain, icon } : { ...chip, plain };
+}
 
 /**
  * The chips, in order. `href` marks a chip that opens something (the pull
  * request on the code host).
  * @param {import("../../types").Workstream} w
  * @param {import("../../types").WorkstreamStatus | null | undefined} s
- * @returns {{id: string, text: string, tone: string, title: string, href?: string}[]}
+ * @returns {import("./workstreamCardModel.d.mts").CardChip[]}
  */
 export function cardChips(w, s) {
+  return facts(w, s).map(drawn);
+}
+
+function facts(w, s) {
   const out = [];
   const state = w?.state?.state ?? s?.state?.state;
   if (state && state !== "open") {
@@ -115,7 +131,7 @@ export function cardChips(w, s) {
   // it through the merge, so a merged branch still says where it landed.
   const pr = s?.pr ?? (w?.state?.state === "pr_open" || w?.state?.state === "merged" ? { number: w.state.number, url: w.state.url } : null);
   if (pr) {
-    out.push({ id: "pr", text: `#${pr.number}`, tone: "accent", title: t("work-git-words-pull-request-code-host"), href: pr.url });
+    out.push({ id: "pr", text: `#${pr.number}`, tone: "neutral", title: t("work-git-words-pull-request-code-host"), href: pr.url });
   }
   if (!s) return out;
   if (!s.exists) {
@@ -129,7 +145,7 @@ export function cardChips(w, s) {
   if (s.in_progress) {
     out.push({
       id: "in_progress",
-      text: t("work-workstream-card-progress", { in_progress: IN_PROGRESS_WORD[s.in_progress] ?? s.in_progress }),
+      text: t("work-workstream-card-progress", { in_progress: IN_PROGRESS_LABEL[s.in_progress] ?? s.in_progress }),
       tone: "warn",
       title: t("work-workstream-card-git-has-left-operation-half-done"),
     });
@@ -147,11 +163,11 @@ export function cardChips(w, s) {
   } else if (s.branch) {
     out.push({ id: "no_upstream", text: t("work-workstream-card-not-pushed"), tone: "quiet", title: t("work-workstream-card-no-upstream-branch-yet") });
   }
-  if (s.staged > 0) out.push({ id: "staged", text: `S ${s.staged}`, tone: "warn", title: t("work-git-words-staged", { staged: s.staged }) });
-  if (s.unstaged > 0) out.push({ id: "modified", text: `M ${s.unstaged}`, tone: "warn", title: t("work-workstream-card-modified-not-staged", { unstaged: s.unstaged }) });
+  if (s.staged > 0) out.push({ id: "staged", text: `S ${s.staged}`, tone: "neutral", title: t("work-git-words-staged", { staged: s.staged }) });
+  if (s.unstaged > 0) out.push({ id: "modified", text: `M ${s.unstaged}`, tone: "neutral", title: t("work-workstream-card-modified-not-staged", { unstaged: s.unstaged }) });
   if (s.untracked > 0) out.push({ id: "untracked", text: `? ${s.untracked}`, tone: "quiet", title: t("work-changes-toolbar-untracked", { untracked: s.untracked }) });
   if (s.conflicted > 0) {
-    out.push({ id: "conflicts", text: t("work-git-words-conflict-conflicts", { conflicted: s.conflicted }), tone: "warn", title: t("work-workstream-card-unmerged-paths-settle-them-git-tab") });
+    out.push({ id: "conflicts", text: t("work-git-words-conflict-conflicts", { conflicted: s.conflicted }), tone: "danger", title: t("work-workstream-card-unmerged-paths-settle-them-git-tab") });
   }
   return out;
 }

@@ -37,6 +37,11 @@ export interface CloseForm {
   replacedBy?: string | null;
 }
 type GoalLike = { id: string; title?: string | null; statement?: string; status?: string; archived?: unknown };
+/** The goal that took a closed goal's place, by its words; `null` when none did or the page has no row for it. */
+export declare function supersededBy(
+  goal: { closed?: { reason?: string; by?: string } | null } | null | undefined,
+  goals: readonly { id: string; title?: string | null; statement?: string }[] | null | undefined,
+): string | null;
 export declare function replacements(goals: readonly GoalLike[] | null | undefined, goal: string): { id: string; label: string }[];
 /** The body of `POST /goals/{id}/close`: a rationale, or the goal that replaces this one — never both. */
 export declare function closeBody(form: CloseForm | null | undefined, goal: string): import("../../types").CloseGoalBody;

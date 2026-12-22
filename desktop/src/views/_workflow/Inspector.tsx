@@ -24,9 +24,9 @@
  * the id and the host moves what it kept of the scroll (`onRenamed`).
  */
 
-import { Fragment, useMemo } from "react";
+import { Fragment, useMemo, type ReactNode } from "react";
 import type { Answer, InputDef, ListenerView, NewWorkflowBody, Problem, Step, Workflow, WorkflowRun } from "../../types";
-import { Button, Chip, Field, ICON, Labelled, Note, RelativeTime, SectionHeader, StepStateChip, Switch, TAG_VOCABULARY, TagInput, TextArea, TextInput, useCollapsed } from "../../ui";
+import { Button, Chip, Field, ICON, Labelled, Note, ReadOnlyScope, RelativeTime, SectionHeader, StepStateChip, Switch, TAG_VOCABULARY, TagInput, TextArea, TextInput, useCollapsed } from "../../ui";
 
 /** One array for the life of the module: a literal per render is a new identity to memoise on. */
 const TAG_SUGGESTIONS: string[] = [...TAG_VOCABULARY];
@@ -61,8 +61,7 @@ import { StepRecordBody } from "./StepRecordBody";
 import { TEMPLATE_HINT, branchesOf } from "./stepKinds.mjs";
 import { removeFlow, removeStep, renameInput, renameStepIfPresent, replaceStep, replaceStepIfPresent, upstreamOf, type Definition } from "./workflowGraph.mjs";
 import { layout, withPositions } from "./workflowLayout.mjs";
-import { HOLDER_LABEL } from "../_goals/goalStripModel.mjs";
-import { durationSuffix } from "../_goal/progressModel.mjs";
+import { durationSuffix, holderBeside } from "../_goal/progressModel.mjs";
 import { t } from "../../i18n/l10n.mjs";
 
 /** The fold's name in the collapsed store: *Flow and failure* stays as the person left it, from step to step and across visits. */
@@ -138,8 +137,33 @@ function ReadOnlyNote({ readOnly, onEdit, onOpenDesigner }: { readOnly: ReadOnly
   return <Note door={readOnly.door && open ? { label: readOnly.door.label, onClick: open } : null}>{readOnly.reason}</Note>;
 }
 
-/** The ghost door back to the workflow's own view, at the head of a step's, a flow's or a many's page. */
-function BackToWorkflow({ onSelect }: { onSelect: (selection: Selection) => void }) {
+/**
+ * One page of the inspector — the workflow's, a step's, a flow's, a pick of
+ * several — in the pane's gutter. A page that cannot be edited is a
+ * read-only scope: its text values are read, not disabled.
+ */
+function Page({ frozen = false, children }: { frozen?: boolean; children: ReactNode }) {
+  return (
+    <ReadOnlyScope on={frozen}>
+      <div className="@container flex flex-col gap-5 px-4 py-3">{children}</div>
+    </ReadOnlyScope>
+  );
+}
+
+/**
+ * The ghost door at the head of a step's, a flow's or a many's page: back to
+ * the workflow's own view — or, where the pane shows a pick and nothing else
+ * (`closes`: a run's page), the pane's close, said as that.
+ */
+function BackToWorkflow({ onSelect, closes }: { onSelect: (selection: Selection) => void; closes: boolean }) {
+  if (closes) {
+    return (
+      <Button size="sm" variant="ghost" className="-ml-2 self-start" onClick={() => onSelect(null)}>
+        <ICON.close size={12} aria-hidden />
+        {t("ui-dialog-close")}
+      </Button>
+    );
+  }
   return (
     <Button size="sm" variant="ghost" className="-ml-2 self-start" aria-label={t("workflow-inspector-back-workflow")} onClick={() => onSelect(null)}>
       <ICON.back size={12} aria-hidden />
@@ -161,6 +185,7 @@ export function Inspector<D extends NewWorkflowBody | Workflow>({
   listeners = [],
   why = null,
   run = null,
+  closes = false,
   onEdit,
   onOpenDesigner,
   onRenamed,
@@ -193,6 +218,8 @@ export function Inspector<D extends NewWorkflowBody | Workflow>({
   why?: ReadOnlyWhy | null;
   /** The run shown, for a step's facts under *This run*. */
   run?: WorkflowRun | null;
+  /** The pane shows a pick and nothing else — a run's page: the door at a page's head closes it, and says so. */
+  closes?: boolean;
   /** The read-only note's door to the goal's editor. */
   onEdit?: () => void;
   /** The read-only note's door to the library's designer. */
@@ -231,7 +258,12 @@ export function Inspector<D extends NewWorkflowBody | Workflow>({
     const section = (name: StepView["sections"][number]) => {
       switch (name) {
         case "run":
-          return <RunSection key="run" view={view} run={run} onChanged={onChanged} onOpenItem={onOpenItem} onDecide={onDecide} />;
+          // What a run asks of the person — an answer, a release — is an act, not the design: never read-only with the page.
+          return (
+            <ReadOnlyScope key="run" on={false}>
+              <RunSection view={view} run={run} onChanged={onChanged} onOpenItem={onOpenItem} onDecide={onDecide} />
+            </ReadOnlyScope>
+          );
         case "identity":
           return (
             <section key="identity" className="flex flex-col gap-2">
@@ -258,11 +290,18 @@ export function Inspector<D extends NewWorkflowBody | Workflow>({
               )}
             </section>
           );
+        case "placeholders":
+          // Once a page: each template field's hint only says it takes them.
+          return (
+            <p key="placeholders" className="max-w-measure text-2xs leading-relaxed text-text-dim">
+              {TEMPLATE_HINT}
+            </p>
+          );
         case "problems":
           return (
             <section key="problems" className="flex flex-col gap-2">
               <SectionHeader flush title={t("workflow-inspector-problems")} count={view.problems.count} />
-              <ProblemsList problems={view.problems.list} />
+              <ProblemsList rows={view.problems.rows} />
             </section>
           );
         case "danger":
@@ -285,10 +324,10 @@ export function Inspector<D extends NewWorkflowBody | Workflow>({
       }
     };
     return (
-      <div className="@container flex flex-col gap-5 px-4 py-3">
+      <Page frozen={frozen}>
         {/* One key for the whole page: another step is another page, the same step keeps every form mounted while it is typed in. */}
         <Fragment key={step.id}>
-          <BackToWorkflow onSelect={onSelect} />
+          <BackToWorkflow onSelect={onSelect} closes={closes} />
           <div className="-mt-3 flex items-center gap-2">
             <StepGlyph kind={step.kind} connector={connectorOf(step)} />
             <h3 className="min-w-0 flex-1 truncate text-sm font-semibold">{view.title}</h3>
@@ -301,7 +340,7 @@ export function Inspector<D extends NewWorkflowBody | Workflow>({
           {view.stepStarted && <Note>{t("workflow-inspector-step-has-started")}</Note>}
           {view.sections.map(section)}
         </Fragment>
-      </div>
+      </Page>
     );
   }
 
@@ -310,9 +349,9 @@ export function Inspector<D extends NewWorkflowBody | Workflow>({
     const { flow, frozen } = view;
     const from = flow.from;
     return (
-      <div className="@container flex flex-col gap-5 px-4 py-3">
+      <Page frozen={frozen}>
         <Fragment key={edgeIdOf(ref)}>
-          <BackToWorkflow onSelect={onSelect} />
+          <BackToWorkflow onSelect={onSelect} closes={closes} />
           <div className="-mt-3 flex items-center gap-2">
             <ICON.forward size={14} aria-hidden className="shrink-0 text-text-dim" />
             <h3 className="min-w-0 flex-1 truncate text-sm font-semibold">{view.title}</h3>
@@ -365,14 +404,14 @@ export function Inspector<D extends NewWorkflowBody | Workflow>({
             </div>
           )}
         </Fragment>
-      </div>
+      </Page>
     );
   }
 
   if (view.kind === "many") {
     return (
-      <div className="@container flex flex-col gap-5 px-4 py-3">
-        <BackToWorkflow onSelect={onSelect} />
+      <Page>
+        <BackToWorkflow onSelect={onSelect} closes={closes} />
         <div className="-mt-3 flex items-center gap-2">
           <ICON.list size={14} aria-hidden className="shrink-0 text-text-dim" />
           <h3 className="min-w-0 flex-1 truncate text-sm font-semibold">{view.title}</h3>
@@ -387,57 +426,77 @@ export function Inspector<D extends NewWorkflowBody | Workflow>({
             ))}
           </ul>
         )}
-      </div>
+      </Page>
     );
   }
 
+  // The page's sections, stacked in the model's order: Problems first while anything stops the workflow running, last once it can.
+  const block = (name: (typeof view.sections)[number]) => {
+    switch (name) {
+      case "identity":
+        return (
+          <section key="identity" className="flex flex-col gap-2">
+            <SectionHeader flush title={t("workflow-inspector-section-identity")} />
+            <div className="flex flex-col gap-3">
+              <Field label={t("workflow-inspector-name")}>
+                <TextInput value={value.name} disabled={readOnly} onChange={(e) => commit({ ...value, name: e.target.value }, "workflow")} />
+              </Field>
+              <Field label={t("workflow-inspector-description")} hint={t("workflow-inspector-one-sentence-what")}>
+                <TextArea rows={3} value={value.description ?? ""} disabled={readOnly} onChange={(e) => commit({ ...value, description: e.target.value }, "workflow")} />
+              </Field>
+              <Labelled label={t("workflow-inspector-tags")} hint={t("workflow-inspector-how-files-library")}>
+                <TagInput value={tags} disabled={readOnly} onChange={(next) => commit({ ...value, tags: next })} suggestions={TAG_SUGGESTIONS} />
+              </Labelled>
+            </div>
+          </section>
+        );
+      case "runs":
+        return (
+          <section key="runs" className="flex flex-col gap-2">
+            <SectionHeader flush title={t("workflow-inspector-section-runs")} />
+            <Switch
+              checked={Boolean(value.decision_making)}
+              disabled={readOnly}
+              onChange={(decision_making) => commit({ ...value, decision_making })}
+              label={t("workflow-inspector-let-decision-making-agent-decide-runs-workflow")}
+            />
+          </section>
+        );
+      case "inputs":
+        return (
+          <section key="inputs" className="flex flex-col gap-2">
+            {/* The header is the group's caption; the hint reads under the editor, as a field's does. */}
+            <SectionHeader flush title={t("workflow-inspector-inputs")} />
+            <InputDefsEditor
+              inputs={value.inputs ?? []}
+              disabled={readOnly}
+              onChange={(inputs) => commit({ ...value, inputs }, "inputs")}
+              onRename={(from, to) => commit(renameInput(value, from, to))}
+            />
+            <p className="max-w-measure text-2xs leading-relaxed text-text-dim">{t("workflow-inspector-what-run-started-steps-read-them", { TEMPLATE_HINT })}</p>
+          </section>
+        );
+      case "problems":
+        return (
+          <section key="problems" data-problems className="flex flex-col gap-2">
+            <SectionHeader flush title={t("workflow-inspector-problems")} count={view.problems.count} />
+            <ProblemsList rows={view.problems.rows} unreadable={view.problems.unreadable} onSelect={(id) => onSelect(stepSelection(id))} />
+          </section>
+        );
+      default:
+        return null;
+    }
+  };
   return (
-    <div className="@container flex flex-col gap-5 px-4 py-3">
+    <Page frozen={view.frozen}>
       <div className="flex items-center gap-2">
         <ICON.workflow size={14} aria-hidden className="shrink-0 text-text-dim" />
         <h3 className="shrink-0 text-sm font-semibold">{view.title}</h3>
         <span className="min-w-0 truncate text-2xs text-text-dim">{view.subtitle}</span>
       </div>
       {view.readOnly && <ReadOnlyNote readOnly={view.readOnly} onEdit={onEdit} onOpenDesigner={onOpenDesigner} />}
-      <section className="flex flex-col gap-2">
-        <SectionHeader flush title={t("workflow-inspector-section-identity")} />
-        <div className="flex flex-col gap-3">
-          <Field label={t("workflow-inspector-name")}>
-            <TextInput value={value.name} disabled={readOnly} onChange={(e) => commit({ ...value, name: e.target.value }, "workflow")} />
-          </Field>
-          <Field label={t("workflow-inspector-description")} hint={t("workflow-inspector-one-sentence-what")}>
-            <TextArea rows={2} value={value.description ?? ""} disabled={readOnly} onChange={(e) => commit({ ...value, description: e.target.value }, "workflow")} />
-          </Field>
-          <Labelled label={t("workflow-inspector-tags")} hint={t("workflow-inspector-how-files-library")}>
-            <TagInput value={tags} disabled={readOnly} onChange={(next) => commit({ ...value, tags: next })} suggestions={TAG_SUGGESTIONS} />
-          </Labelled>
-        </div>
-      </section>
-      <section className="flex flex-col gap-2">
-        <SectionHeader flush title={t("workflow-inspector-section-runs")} />
-        <Switch
-          checked={Boolean(value.decision_making)}
-          disabled={readOnly}
-          onChange={(decision_making) => commit({ ...value, decision_making })}
-          label={t("workflow-inspector-let-decision-making-agent-decide-runs-workflow")}
-        />
-      </section>
-      <section className="flex flex-col gap-2">
-        {/* The header is the group's caption; the hint reads under the editor, as a field's does. */}
-        <SectionHeader flush title={t("workflow-inspector-inputs")} />
-        <InputDefsEditor
-          inputs={value.inputs ?? []}
-          disabled={readOnly}
-          onChange={(inputs) => commit({ ...value, inputs }, "inputs")}
-          onRename={(from, to) => commit(renameInput(value, from, to))}
-        />
-        <p className="max-w-measure text-2xs leading-relaxed text-text-dim">{t("workflow-inspector-what-run-started-steps-read-them", { TEMPLATE_HINT })}</p>
-      </section>
-      <section className="flex flex-col gap-2">
-        <SectionHeader flush title={t("workflow-inspector-problems")} count={view.problems.count} />
-        <ProblemsList problems={view.problems.list} unreadable={view.problems.unreadable} onSelect={(id) => onSelect(stepSelection(id))} />
-      </section>
-    </div>
+      {view.sections.map(block)}
+    </Page>
   );
 }
 
@@ -471,10 +530,10 @@ function RunSection({
   const row = facts.row;
   return (
     <section className="flex flex-col gap-2">
-      <SectionHeader flush title={t("workflow-inspector-section-run")} trailing={row ? <StepStateChip state={row.state as Parameters<typeof StepStateChip>[0]["state"]} /> : undefined} />
-      {row && (row.holder || row.startedAt !== null) && (
+      <SectionHeader flush title={t("workflow-inspector-section-run")} trailing={row ? <StepStateChip state={row.state as Parameters<typeof StepStateChip>[0]["state"]} yours={row.holder === "you"} /> : undefined} />
+      {row && (holderBeside(row) !== null || row.startedAt !== null) && (
         <p className="flex flex-wrap items-center gap-x-2 text-2xs text-text-dim">
-          {row.holder && <span className="first-letter:uppercase">{HOLDER_LABEL[row.holder as keyof typeof HOLDER_LABEL]}</span>}
+          {holderBeside(row) !== null && <span className="first-letter:uppercase">{holderBeside(row)}</span>}
           {row.startedAt !== null && (
             <span className="tnum">
               <RelativeTime at={row.startedAt} />

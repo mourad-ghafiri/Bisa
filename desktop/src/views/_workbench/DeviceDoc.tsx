@@ -23,6 +23,7 @@ import { useEffect, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent, ReactNode } from "react";
 import { api } from "../../api";
 import { navigate } from "../../router";
+import { WandCount } from "../../shell/AnnotateWand";
 import { refreshDevices, useDevices } from "../../shell/devicesStore";
 import type { DeviceVerb } from "../../shell/devicesStore";
 import { attachDeviceShot, copyDeviceShot, saveDeviceShot, takeDeviceShot } from "../../shell/deviceShots";
@@ -42,7 +43,7 @@ import { CaptureNoteBox, CaptureTray } from "./CaptureTray";
 import { ERROR_MS, NO_PICTURES, bootDoorWords, drawnRect, frameArrived, markCss, markFromDrag, mirrorCadence, mirrorStatus, pictureSources, shownPicture } from "./deviceMirrorModel.mjs";
 import type { MirrorBox, MirrorPictures } from "./deviceMirrorModel.mjs";
 import { busyWord, deviceForTab, deviceStanding, deviceTitle, isUp, problemLine } from "./devicesModel.mjs";
-import { modeOf } from "./captureModel.mjs";
+import { markWandName, modeOf } from "./captureModel.mjs";
 import type { Mark } from "./captureModel.mjs";
 import { useDeviceCapture } from "./useDeviceCapture";
 import { t } from "../../i18n/l10n.mjs";
@@ -141,13 +142,16 @@ export function DeviceDoc({
     if (capture.begin(m) === "pending") waitForNote();
   };
 
-  const camera: MenuItem[] = [
-    { label: t("workbench-device-doc-copy-screen"), icon: ICON.copy, onSelect: () => shot("copy"), disabled: !up || shooting },
-    { label: t("workbench-device-doc-save-screen"), icon: ICON.save, onSelect: () => shot("save"), disabled: !up || shooting },
-    { label: t("workbench-device-doc-attach-screen-agent-panel"), icon: ICON.attach, onSelect: () => shot("attach"), disabled: !up || shooting },
-  ];
   // Why each of the bar's buttons is held, or `null` while it can be pressed.
   const down = up ? null : t("workbench-device-doc-boot-device-first");
+  // The camera's rows are held with their reason on the row's second line: a held row takes no pointer, so the line is where it is read.
+  const cameraHeld = down ?? (shooting ? t("workbench-device-doc-capturing-screen") : null);
+  const cameraRow = (label: string, icon: MenuItem["icon"], what: "copy" | "save" | "attach"): MenuItem => ({ label, icon, onSelect: () => shot(what), disabled: cameraHeld !== null, hint: cameraHeld ?? undefined });
+  const camera: MenuItem[] = [
+    cameraRow(t("workbench-device-doc-copy-screen"), ICON.copy, "copy"),
+    cameraRow(t("workbench-device-doc-save-screen"), ICON.save, "save"),
+    cameraRow(t("workbench-device-doc-attach-screen-agent-panel"), ICON.attach, "attach"),
+  ];
   const runHeld = run ? t("workbench-device-doc-app-running-device-terminal-strip") : (down ?? (under ? busyWord(under) : null));
   // The run's terminal takes a key once the shell has opened it: until then a press would go nowhere.
   const keysHeld = !run ? t("workbench-device-doc-run-device-first") : run.terminalId === null ? t("workbench-device-doc-run-starting") : null;
@@ -194,12 +198,15 @@ export function DeviceDoc({
             and gives way first: the OS is left out of a narrow bar, then the
             name is shortened, and where the device stands is the last to go.
             The whole of it is the title's. */}
-        <span className="mr-1 flex min-w-0 flex-1 basis-24 items-center gap-1.5 text-text" title={device ? deviceTitle(device) : deviceId}>
-          <ICON.simulator size={12} aria-hidden className="shrink-0 text-text-dim" />
-          <span className="min-w-[6ch] shrink-[999] truncate">{label}</span>
-          {device?.os && <span className="hidden shrink-0 text-text-dim @lg:inline">· {device.os}</span>}
-          {device && <span className="truncate text-text-dim">· {deviceStanding(device, { running: run !== null, busy: under })}</span>}
-        </span>
+        <Tooltip label={device ? deviceTitle(device) : deviceId}>
+          {/* The title takes the focus, so the whole of it — the OS a narrow bar leaves out — is a tip the keyboard reaches too. */}
+          <span tabIndex={0} className="mr-1 flex min-w-0 flex-1 basis-24 items-center gap-1.5 rounded-control text-text">
+            <ICON.simulator size={12} aria-hidden className="shrink-0 text-text-dim" />
+            <span className="min-w-[6ch] shrink-[999] truncate">{label}</span>
+            {device?.os && <span className="hidden shrink-0 text-text-dim @lg:inline">· {device.os}</span>}
+            {device && <span className="truncate text-text-dim">· {deviceStanding(device, { running: run !== null, busy: under })}</span>}
+          </span>
+        </Tooltip>
         <BarButton hint={t("workbench-device-doc-run-app-device-terminal")} held={runHeld} onClick={runApp} aria-label={t("workbench-device-doc-run-app-device")}>
           <ICON.play size={12} aria-hidden /><span className={BAR_WORD}>{t("workbench-device-doc-run")}</span></BarButton>
         <BarButton hint={t("workbench-device-doc-hot-reload-r-run-terminal")} held={keysHeld} onClick={() => write("r")} aria-label={t("workbench-device-doc-hot-reload")}>
@@ -224,14 +231,15 @@ export function DeviceDoc({
         <BarButton
           hint={capture.inspecting ? t("workbench-device-doc-stop-marking-screen") : t("workbench-device-doc-mark-spot-screen-agent")}
           held={up ? null : t("workbench-device-doc-boot-device-mark-screen")}
-          className={cn(capture.inspecting && "bg-selected text-text")}
+          className="relative"
           onClick={() => capture.setInspecting(!capture.inspecting)}
-          aria-label={t("workbench-device-doc-mark-screen-agent")}
+          // The captures waiting are in the name for a screen reader and at the corner for the eye — the page wand's dress (`WandCount`).
+          aria-label={markWandName(capture.draft.captures.length)}
           aria-pressed={capture.inspecting}
           data-device-wand
         >
           <ICON.annotate size={12} aria-hidden />
-          {capture.draft.captures.length > 0 && <span className="tnum">{capture.draft.captures.length}</span>}
+          <WandCount n={capture.draft.captures.length} />
         </BarButton>
       </div>
       <div className="relative min-h-0 flex-1 bg-surface-2">
@@ -302,13 +310,10 @@ const BAR_WORD = "sr-only @2xl:not-sr-only";
 
 function BarButton({ hint, held, children, ...rest }: ButtonProps & { hint: string; held: string | null }) {
   return (
-    <Tooltip label={held ?? hint}>
-      <span tabIndex={held ? 0 : -1} className="inline-flex shrink-0 rounded-control">
-        <Button size="sm" variant="ghost" {...rest} disabled={held !== null}>
-          {children}
-        </Button>
-        {held && <span className="sr-only">{held}</span>}
-      </span>
+    <Tooltip label={hint} active={held === null}>
+      <Button size="sm" variant="ghost" {...rest} disabled={held !== null} disabledReason={held ?? undefined}>
+        {children}
+      </Button>
     </Tooltip>
   );
 }
@@ -337,6 +342,9 @@ function BootDoor({ device, busy, onBoot }: { device: MobileDevice; busy: Device
     />
   );
 }
+
+/** How long the mirror says a press on it went nowhere: long enough to read, gone before it is in the way. */
+const TOUCHED_MS = 5000;
 
 /** A capture's number, on the mirror. */
 function Badge({ n, className }: { n: number; className?: string }) {
@@ -391,8 +399,17 @@ function DeviceMirror({
   const timer = useRef<number | null>(null);
   const imgs = useRef<[HTMLImageElement | null, HTMLImageElement | null]>([null, null]);
   const cadence = mirrorCadence({ up: true, awake, errors });
+  // A press on the live picture does nothing on the device — the mirror only
+  // watches — so for a moment the strip says that, and where the app is touched.
+  const [touched, setTouched] = useState(false);
+  const touchTimer = useRef<number | null>(null);
+  const touch = () => {
+    setTouched(true);
+    if (touchTimer.current !== null) window.clearTimeout(touchTimer.current);
+    touchTimer.current = window.setTimeout(() => setTouched(false), TOUCHED_MS);
+  };
   // With no capture yet, the tray under the mirror is saying how to mark.
-  const status = mirrorStatus({ cadence, taking, inspecting, pending: pending !== null, hinted: marks.length === 0 });
+  const status = mirrorStatus({ cadence, taking, inspecting, pending: pending !== null, hinted: marks.length === 0, touched });
   // The frame last asked for. It is the same one while the mirror pauses, so
   // a pause changes no picture's address and fetches nothing.
   const asked = seq > 0 ? api.mobileDevelopmentFrameUrl(deviceId, seq) : null;
@@ -420,6 +437,7 @@ function DeviceMirror({
   useEffect(
     () => () => {
       if (timer.current !== null) window.clearTimeout(timer.current);
+      if (touchTimer.current !== null) window.clearTimeout(touchTimer.current);
     },
     [],
   );
@@ -492,7 +510,8 @@ function DeviceMirror({
 
   return (
     <div className="relative flex h-full w-full flex-col">
-      <div className="relative min-h-0 flex-1">
+      {/* With the wand off a press here is a touch that goes nowhere: it is answered in words (`touch`). With it on, the layer above takes the press as a mark. */}
+      <div className="relative min-h-0 flex-1" onPointerDown={inspecting ? undefined : touch}>
         {/* Two pictures, swapped (`pictureSources`): the one on screen is the
             last frame that arrived, and the next loads in the other, out of
             sight — a frame that fails takes nothing off the screen. */}

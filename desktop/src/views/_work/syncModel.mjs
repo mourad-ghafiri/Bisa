@@ -34,10 +34,18 @@ export function pullChoice(setting) {
 
 /** The words for an operation git has left half-done. */
 export const IN_PROGRESS_LABEL = Object.freeze({
-  rebase: "rebase",
-  merge: "merge",
-  cherry_pick: "cherry-pick",
-  revert: "revert",
+  rebase: t("work-sync-model-op-rebase"),
+  merge: t("work-sync-model-op-merge"),
+  cherry_pick: t("work-sync-model-op-cherry-pick"),
+  revert: t("work-sync-model-op-revert"),
+});
+
+/** What the bar's own work is called while it runs — the working dot's words, never the wire's. */
+export const BUSY_WORD = Object.freeze({
+  fetch: t("work-sync-model-busy-fetch"),
+  pull: t("work-sync-model-busy-pull"),
+  push: t("work-sync-model-busy-push"),
+  push_lease: t("work-sync-model-busy-push-lease"),
 });
 
 /**
@@ -158,6 +166,25 @@ export function syncMenu(state, defaultMode, defaultBranch = null) {
     danger: true,
   });
   return items;
+}
+
+/**
+ * The Git column's one primary — a screen with two has not decided: what
+ * the checkout asks for first. A conflict to resolve, then a refused pull to
+ * answer, then what is staged to commit, then what is ahead (or a branch
+ * never published) to push. `null` when nothing asks: every button is then
+ * the default.
+ * @param {import("../../types").GitStatusInfo | null | undefined} status
+ * @param {{kind: string} | null | undefined} banner the pull's banner, while one stands
+ * @returns {"resolve" | "pull" | "commit" | "push" | null}
+ */
+export function columnPrimary(status, banner) {
+  if ((status?.conflicted ?? 0) > 0 || banner?.kind === "conflict") return "resolve";
+  if (banner?.kind === "not_fast_forward") return "pull";
+  if ((status?.staged ?? 0) > 0) return "commit";
+  const state = syncState(status);
+  if (state.kind === "no_upstream" || (state.kind === "ready" && state.ahead > 0)) return "push";
+  return null;
 }
 
 export function syncControls(state) {

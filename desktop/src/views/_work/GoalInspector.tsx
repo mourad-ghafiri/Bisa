@@ -39,8 +39,10 @@ import {
   EmptyState,
   ErrorNote,
   FileTreeView,
+  FoldedText,
   ICON,
   Markdown,
+  Meter,
   SectionHeader,
   SkeletonRows,
   TAG_VOCABULARY,
@@ -60,7 +62,7 @@ import { AssigneePicker, AssigneeTag, AssigneeTags, useAssigneeOptions } from ".
 import { DocumentsCard } from "./DocumentsCard";
 import { ProjectDot, projectIsGit } from "./ProjectDetail";
 import { madeByGoal, stepOf } from "./projectOriginModel.mjs";
-import { cardRereads, ceilingWords, designLine, isRunning, originChips, panelOf, panelTabs, panelsFor, projectsFirst, projectsWords, runCardWords, spendWords, workstreamWord, type Panel } from "./goalInspectorModel.mjs";
+import { cardRereads, ceilingWords, designLine, isRunning, listedOnly, originChips, panelOf, panelTabs, panelsFor, projectsFirst, projectsWords, runCardWords, spendWords, workstreamWord, type Panel } from "./goalInspectorModel.mjs";
 import { publishPropertiesSlot } from "../_goal/propertiesSlot";
 import { headline } from "./workItemRowModel.mjs";
 import { stateLabel as workstreamStateLabel } from "./workstreamCardModel.mjs";
@@ -307,10 +309,8 @@ function RunCard({ view }: { view: GoalView }) {
           <span className="min-w-0 flex-1 truncate font-medium">{run.workflow.name}</span>
           <span className="tnum text-text-dim">{percent(pct / 100)}</span>
         </p>
-        {/* Progress is a fact, not a summons: the kit Meter's quiet fill. */}
-        <div className="mt-1 h-1 overflow-hidden rounded-full bg-border/70">
-          <div className="h-full bg-text-dim" style={{ width: `${pct}%` }} />
-        </div>
+        {/* Progress is a fact, not a summons: the kit Meter's quiet fill — and the danger one on a run that failed, so a failed bar is not a done one. */}
+        <Meter percent={pct} tone={run.outcome === "failed" ? "danger" : "quiet"} width="w-full" className="mt-1 block" />
         <p className="mt-1 text-2xs text-text-dim">{runCardWords(run, runs)}</p>
       </button>
       <StepChipStrip strip={view.strip} onOpenStep={(st) => setSearch({ tab: "workflow", step: st })} />
@@ -459,6 +459,8 @@ export function GoalInspector({
   // two history entries for one place.
   const setPanel = (p: Panel) => setParam(p === "details" ? null : p);
   const { goal, run, work_items, spent, guidance } = view;
+  // Listed, without the doors that change them: while a run goes, and on a closed goal.
+  const fixed = listedOnly(goal, frozen);
   const mode = modeOf(goal);
   // One scrollport shows four panels: each is kept under its own name, and
   // put back when it is the one shown.
@@ -511,7 +513,7 @@ export function GoalInspector({
 
             <ProjectsCard goal={goal.id} onSeeAll={() => setPanel("projects")} />
 
-            <DocumentsCard goal={goal.id} readOnly={frozen} onOpenFiles={() => setPanel("files")} />
+            <DocumentsCard goal={goal.id} readOnly={fixed} onOpenFiles={() => setPanel("files")} />
 
             <section>
               <SectionHeader flush title={t("work-goal-inspector-spend")} />
@@ -521,8 +523,9 @@ export function GoalInspector({
 
             <section>
               <SectionHeader flush title={t("work-goal-inspector-assignees")} />
-              <p className="mb-1.5 text-2xs text-text-dim">{t("work-goal-inspector-names-agent-every-step")}</p>
-              {frozen ? (
+              {/* Its first sentence says what the list is for; the rest is one press away. */}
+              <FoldedText plain text={t("work-goal-inspector-names-agent-every-step")} className="mb-1.5 text-2xs text-text-dim" />
+              {fixed ? (
                 <AssigneeTags value={(goal.assignees ?? []).map(assigneeWire)} />
               ) : (
                 <AssigneePicker

@@ -33,6 +33,14 @@
  * window instead of the thing you grabbed, and its height is the theme's
  * (`--spacing-chrome`), not a number to keep a second copy of here.
  *
+ * `bottom` is the other keep-out, for a dock that is told of one: the
+ * footer's height. The Notes and Draw docks started 24px from the window's
+ * bottom edge, on the footer and over its toggles — more of them the larger
+ * the text — so their paint is clamped above it, with the margin between.
+ * It is paint like the rest of the clamp: the placement stays measured from
+ * the window's edge and is never rewritten. A dock that names no footer (the
+ * pet, an addon's window) keeps the window's own margin.
+ *
  * `size` is the square case; `sizeX`/`sizeY` override it per axis, because
  * **not every dock is square**: a pet is taller than it is wide, and clamping
  * its height against its width let the bottom of it hang off the screen.
@@ -43,15 +51,15 @@ const EDGES_V = new Set(["top", "bottom"]);
 
 /** The extents a viewport gives, with the square fallback applied. */
 function extents(viewport) {
-  const { width, height, size = 40, sizeX = size, sizeY = size, top, margin = 8 } = viewport;
-  return { width, height, sizeX, sizeY, top, margin };
+  const { width, height, size = 40, sizeX = size, sizeY = size, top, margin = 8, bottom = 0 } = viewport;
+  return { width, height, sizeX, sizeY, top, margin, bottom };
 }
 
-/** The box, kept inside the window and under the chrome. */
+/** The box, kept inside the window, under the chrome and above the footer it was told of. */
 function clampBox(box, viewport) {
-  const { width, height, sizeX, sizeY, top, margin } = extents(viewport);
+  const { width, height, sizeX, sizeY, top, margin, bottom } = extents(viewport);
   const maxLeft = Math.max(margin, width - sizeX - margin);
-  const maxTop = Math.max(top, height - sizeY - margin);
+  const maxTop = Math.max(top, height - sizeY - margin - bottom);
   return {
     left: Math.round(Math.min(Math.max(box.left, margin), maxLeft)),
     top: Math.round(Math.min(Math.max(box.top, top), maxTop)),
@@ -63,7 +71,7 @@ function clampBox(box, viewport) {
  * Never store what this returns: the placement is the fact, the box is its
  * projection into the window of the moment.
  * @param {{h: "left" | "right", x: number, v: "top" | "bottom", y: number}} placement
- * @param {{width: number, height: number, size?: number, sizeX?: number, sizeY?: number, top: number, margin?: number}} viewport
+ * @param {{width: number, height: number, size?: number, sizeX?: number, sizeY?: number, top: number, margin?: number, bottom?: number}} viewport
  * @returns {{left: number, top: number}}
  */
 export function dockBox(placement, viewport) {
@@ -81,7 +89,7 @@ export function dockBox(placement, viewport) {
  * The placement of a box — clamped first, then anchored to the nearer edge on
  * each axis. A tie anchors right and bottom, the corner the defaults live in.
  * @param {{left: number, top: number}} box
- * @param {{width: number, height: number, size?: number, sizeX?: number, sizeY?: number, top: number, margin?: number}} viewport
+ * @param {{width: number, height: number, size?: number, sizeX?: number, sizeY?: number, top: number, margin?: number, bottom?: number}} viewport
  * @returns {{h: "left" | "right", x: number, v: "top" | "bottom", y: number}}
  */
 export function placementOf(box, viewport) {

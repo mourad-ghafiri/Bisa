@@ -9,7 +9,7 @@ import { test } from "node:test";
 
 import { readFileSync } from "node:fs";
 
-import { INPUT_KINDS, accountChoices, accountFieldNote, idProblem, idProblemWords, initialValues, inputHint, inputKindWords, nextInputName, optionsFrom, optionsText, toRequest, validateInputs } from "./workflowForm.mjs";
+import { INPUT_KINDS, accountChoices, accountFieldNote, firstRefused, idProblem, idProblemWords, initialValues, inputHint, inputKindWords, nextInputName, optionsFrom, optionsText, toRequest, validateInputs } from "./workflowForm.mjs";
 
 const inputs = [
   { name: "who", label: "Who", kind: "text", required: true },
@@ -27,7 +27,10 @@ test("initial values are the defaults, else the kind's empty", () => {
 
 test("a required input left blank is the one error a blank produces", () => {
   const errors = validateInputs(inputs, initialValues(inputs));
-  assert.deepEqual(errors, { who: "Required." });
+  assert.deepEqual(errors, { who: "Fill this in first." });
+  // What is wrong says what to do about it — typed or picked — and is never the hint's own word said twice.
+  const blank = { who: "", n: "", ok: false, env: "", owner: "", proj: "" };
+  assert.deepEqual(validateInputs(inputs.map((i) => ({ ...i, required: true })), blank), { who: "Fill this in first.", n: "Fill this in first.", env: "Pick one first.", owner: "Pick one first.", proj: "Pick one first." });
 });
 
 test("each kind refuses what it cannot hold", () => {
@@ -78,7 +81,7 @@ test("an account is one of the connector's accounts by its id, and travels as th
   const who = [{ name: "who", label: "Account", kind: "account", connector: "slack", required: true }];
   assert.deepEqual(validateInputs(who, { who: "01ARZ3NDEKTSV4RRFFQ69G5FAV" }), {});
   assert.deepEqual(validateInputs(who, { who: "work" }), { who: "One of the connector's accounts." });
-  assert.deepEqual(validateInputs(who, { who: "" }), { who: "Required." });
+  assert.deepEqual(validateInputs(who, { who: "" }), { who: "Pick one first." });
   assert.deepEqual(validateInputs([{ ...who[0], required: false }], { who: "" }), {}, "left blank, the connector's default account is the node's to choose");
   assert.deepEqual(toRequest(who, { who: " 01ARZ3NDEKTSV4RRFFQ69G5FAV " }), { who: "01ARZ3NDEKTSV4RRFFQ69G5FAV" });
   assert.deepEqual(initialValues(who), { who: "" });
@@ -99,21 +102,39 @@ test("an account input offers this machine's accounts of its connector, the defa
   for (const none of [null, undefined, []]) assert.deepEqual(accountChoices(none), []);
 });
 
-test("the line under a field says whether it must be given, what picking a project does, and what is wrong — in that order", () => {
-  assert.equal(inputHint({ kind: "text", required: true }, undefined, "goal"), "Required.");
-  assert.equal(inputHint({ kind: "text" }, undefined, "goal"), "Optional.");
-  assert.equal(inputHint({ kind: "number", required: true }, "A number.", "workspace"), "Required. A number.");
+test("the line under a field says whether it must be given and what picking a project does — what is wrong is the field's error, not a word of the hint", () => {
+  assert.equal(inputHint({ kind: "text", required: true }, "goal"), "Required.");
+  assert.equal(inputHint({ kind: "text" }, "goal"), "Optional.");
+  assert.equal(inputHint({ kind: "number", required: true }, "workspace"), "Required.");
   // A project given to a goal's work is attached to the goal by the start; a run in the workspace attaches nothing.
-  assert.equal(inputHint({ kind: "project", required: true }, undefined, "goal"), "Required. Picking one attaches it to the goal when the run starts: you say where the work is done.");
-  assert.equal(inputHint({ kind: "project" }, undefined, "workspace"), "Optional. The steps that read it work there. A run in the workspace attaches nothing.");
-  assert.equal(inputHint({ kind: "project", required: true }, "A project id.", "goal"), "Required. Picking one attaches it to the goal when the run starts: you say where the work is done. A project id.");
-  assert.equal(inputHint({ kind: "project", required: true }, "Required.", "workspace").endsWith("attaches nothing. Required."), true, "what is wrong is the last word");
+  assert.equal(inputHint({ kind: "project", required: true }, "goal"), "Required. Picking one attaches it to the goal when the run starts: you say where the work is done.");
+  assert.equal(inputHint({ kind: "project" }, "workspace"), "Optional. The steps that read it work there. A run in the workspace attaches nothing.");
+  assert.equal(inputHint(undefined, "goal"), "Optional.");
+});
+
+test("a refused form names the first field that is wrong, in the order the fields are drawn", () => {
+  assert.equal(firstRefused(inputs, { proj: "A project id.", n: "A number." }), "n");
+  assert.equal(firstRefused(inputs, { who: "Fill this in first." }), "who");
+  assert.equal(firstRefused(inputs, {}), null);
+  assert.equal(firstRefused(inputs, { gone: "x" }), null, "an error for no field of the form moves nothing");
+  for (const none of [null, undefined]) {
+    assert.equal(firstRefused(none, { who: "x" }), null);
+    assert.equal(firstRefused(inputs, none), null);
+  }
 });
 
 test("the form is paint: the hint, the accounts and the home are the model's, and every dialog says whom its run is for", () => {
   const read = (name) => readFileSync(new URL(name, import.meta.url), "utf8");
   const form = read("./InputsForm.tsx");
-  assert.ok(form.includes("inputHint(i, errors[i.name], home)") && form.includes("accountChoices(detail.data?.accounts)"));
+  assert.ok(form.includes("const hint = inputHint(def, home);") && form.includes("accountChoices(detail.data?.accounts)"));
+  // A refusal is said where the value was typed — the kit field's own error, in the danger ink and announced —
+  // and the first field refused takes the focus; what must be given says so to a screen reader too.
+  assert.ok(form.includes("error={errors[i.name]}") && form.split("error={error}").length - 1 === 7, "every kind of field carries its error");
+  assert.ok(form.includes("firstRefused(defs.current, errors)") && form.includes("field.querySelector<HTMLElement>(FOCUSABLE)?.focus();"), "the first refused field is focused");
+  assert.ok(form.split("aria-required={required}").length - 1 >= 5, "required is said to assistive technology, not by the hint alone");
+  assert.ok(form.includes("<Labelled") , "the assignee picker is a group, not one control under a label");
+  const kit = read("../../ui/Field.tsx");
+  assert.ok(kit.includes('role="alert"') && /export function Checkbox\(\{[^}]*\berror\b/.test(kit), "a checkbox says what is wrong with it as a field does");
   assert.ok(!form.includes('"Required."') && !/\? "[A-Z][a-z]+\."/.test(form), "no sentence is written in the component");
   assert.ok(form.includes('case "account":'), "an account has its own field: no id is typed by hand");
   assert.ok(form.includes("ws.projects.map("), "a project input offers every project of the workspace");

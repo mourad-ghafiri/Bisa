@@ -37,6 +37,12 @@ export interface Filters {
 
 export interface StepChip extends StripStepLike {
   current: boolean;
+  /** The step waits on the person: it wears the accent. */
+  yours: boolean;
+  /** The theme role the chip wears. */
+  role: string;
+  /** What tells the state without the hue: a failure, or a step that never ran. */
+  mark: "failed" | "off" | null;
   label: string;
 }
 
@@ -46,10 +52,17 @@ export declare const HOLDER_LABEL: Record<HolderWord, string>;
 export declare const HOLDER_FILTER_LABEL: Record<HolderWord, string>;
 export declare const HOLDER_TONE: Record<HolderWord, string>;
 export declare const KIND_LABEL: Record<string, string>;
-export declare function finishedTone(strip: StripLike | null | undefined): "ok" | "danger";
+/** How a goal nobody holds any more ended: closed by a person, else by its run's outcome. */
+export declare function endingOf(strip: StripLike | null | undefined, closed?: boolean): "closed" | "failed" | "finished";
+/** A holder's chip: its word, its theme role, and whether it wears the failure glyph. */
+export declare function holderChip(holder: string, strip: StripLike | null | undefined, closed?: boolean, mode?: string | null): { label: string; tone: string; failed: boolean };
 /** Where a failed strip failed, in a sentence for the row — `null` while nothing failed. */
 export declare function failureWords(strip: { failure?: { step: string; name: string; error?: string | null } | null } | null | undefined): string | null;
 export declare function chipsOf(strip: StripLike | null | undefined): StepChip[];
+/** The chip the strip's one Tab stop rests on: the first live step, else the first. */
+export declare function stripTabStop(chips: readonly { current: boolean }[] | null | undefined): number;
+/** How many of the rows wait on the person. */
+export declare function waitsOnYou(rows: readonly { holder: string }[] | null | undefined): number;
 export declare function currentStepOf(
   strip: StripLike | null | undefined,
 ): (StripStepLike & { more: number }) | null;

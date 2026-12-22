@@ -35,6 +35,8 @@ export interface Viewport {
   top: number;
   /** Gap kept from every other edge. Default 8. */
   margin?: number;
+  /** The footer's height, for a dock painted above it. Default 0: the window's own margin. */
+  bottom?: number;
 }
 
 export declare function dockBox(placement: Placement, viewport: Viewport): Box;

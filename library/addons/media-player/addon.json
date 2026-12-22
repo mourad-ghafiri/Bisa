@@ -1,7 +1,7 @@
 {
   "id": "media-player",
   "name": "Media player",
-  "description": "Plays audio and video from a file, a link or YouTube — a live spectrogram for sound, YouTube's own player for its videos, and the last twenty sources one pick away.",
+  "description": "Plays audio and video from a file, a link or YouTube: a live spectrogram for sound, YouTube's own player for its videos, and the last twenty sources one pick away.",
   "version": "1.0.0",
   "author": "Bisa",
   "homepage": "https://bisa.dev",

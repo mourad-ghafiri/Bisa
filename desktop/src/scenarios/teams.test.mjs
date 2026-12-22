@@ -11,7 +11,9 @@
  */
 
 import { strict as assert } from "node:assert";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { t } from "../i18n/l10n.mjs";
 import { asksDelete, definitionRemoved, shownTeam, storedMembers, teamMoved, withoutMember, KIND_TEAM } from "../views/rosterModel.mjs";
 import { heldFor, holding } from "../views/_work/heldAnswerModel.mjs";
 
@@ -71,4 +73,41 @@ test("a team removed elsewhere while its delete dialog stood open: the dialog go
   assert.equal(asksDelete(asked, null), false, "no record in hand: no dialog");
   // The next team picked is not asked to be deleted by a yes left behind.
   assert.equal(asksDelete(asked, { id: "ops" }), false);
+});
+
+const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+
+test("a team's page after the mediums: its placeholder promises only what the page shows, its members are doors, and its line about gates is true of the team in hand", () => {
+  const teams = read("../views/Teams.tsx");
+  // The page shows no goals of its own (`screenBar.test.mjs` holds that decision), so nothing says it will.
+  assert.doesNotMatch(t("screens-teams-who-what-carrying-how-files-show", { TEAM_EFFECT: "" }), /carrying/i);
+  // A member that is an agent leads to that agent; its line says what it is for, and only a person or a team wears a kind.
+  assert.ok(teams.includes("const door = memberDoor(o);"));
+  assert.ok(teams.includes('{o.kind !== "agent" && ('));
+  assert.ok(read("../views/_work/AssigneePicker.tsx").includes("sub: agentOptionLine(a, agentPurpose(a, `${harnessLabels[a.harness] ?? a.harness} · ${planSummary(a.models)}`)),"));
+  // "Its people can approve the gates" is not said beside "0 people".
+  assert.ok(teams.includes("{teamEffectLine(stored)}"));
+  // Members are added where they are removed: a door at the section's head, and none beside the empty state's own.
+  assert.ok(teams.includes('action={stored.length > 0 ? ('));
+  assert.ok(teams.includes('{tr("screens-teams-add-member")}'));
+  // The open card and the pane, as on Agents: the kit's selected card, said to a screen reader; focus follows the pick.
+  assert.ok(teams.includes("<Card selected={selected}>"));
+  assert.ok(teams.includes('aria-current={selected ? "true" : undefined}'));
+  assert.ok(!teams.includes("border-text/35"));
+  assert.ok(teams.includes("const move = paneFocus(was, selectedId, document.activeElement === document.body);"));
+  assert.ok(teams.includes('<h2 ref={heading} tabIndex={-1} className="truncate rounded-control text-lg font-semibold tracking-tight">{current.name}</h2>'));
+  assert.ok(teams.includes('<div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-1">\n            {/* Takes focus when its card is picked'), "the name is whole before its chips");
+  // Edit team wears its glyph, as Edit definition does.
+  assert.ok(teams.includes('<ICON.edit size={12} aria-hidden />\n            {tr("screens-teams-edit-team")}'));
+});
+
+test("the team dialog asks in the order a team is made: its name, what it is for, who is on it — then how it files and its picture", () => {
+  const teams = read("../views/Teams.tsx");
+  const dialog = teams.slice(teams.indexOf("<Field label={tr(\"screens-channels-name\")}"), teams.indexOf("{/* Asked over the dialog"));
+  const order = ['tr("screens-channels-name")', 'tr("screens-teams-purpose")', 'tr("screens-teams-members")', 'tr("screens-channels-tags")', 'tr("screens-teams-photo")'].map((label) => dialog.indexOf(label));
+  assert.ok(order.every((at) => at >= 0), "every field is still there");
+  assert.deepEqual([...order].sort((a, b) => a - b), order);
+  // An example reads as an example, never as a value already typed beside a held Create.
+  assert.equal(t("screens-teams-delivery"), "e.g. Delivery");
+  assert.match(t("screens-teams-ships-product-surface-builds-reviews-signs"), /^e\.g\. /);
 });

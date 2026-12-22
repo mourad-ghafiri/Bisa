@@ -14,6 +14,7 @@
  */
 
 import { t as tr } from "../i18n/l10n.mjs";
+import { saveHeld, saveState, saveStateTone } from "../shell/documentSaveModel.mjs";
 import { NOTE_TABS, NOTE_TAB_LABEL, noteTab, noteTargets, ownerGone, routeTarget, scopeOfRow, scopeWords, tabAdmits, tabKind, tabQuery } from "../notes/notesModel.mjs";
 
 /** The tabs, in the order the strip draws them; *All* is first and the default. */
@@ -159,13 +160,35 @@ export function copyTitle(title, suffix) {
   return [...base.trim()].slice(0, room).join("").trimEnd() + suffix;
 }
 
-/** What the header's status says, in one word or none. */
-export function drawStatusWords({ conflict, error, saving, dirty }) {
-  if (conflict) return conflict;
-  if (error) return error;
-  if (saving) return tr("draw-status-saving");
-  if (dirty) return tr("draw-status-unsaved");
-  return "";
+/** The editor's facts as the one save state (`shell/documentSaveModel.mjs`). */
+function stateOf(s) {
+  return saveState({ gone: Boolean(s.gone), conflict: Boolean(s.conflict), error: Boolean(s.error), saving: s.saving, dirty: s.dirty });
+}
+
+/** A word or two for each state the header says; a drawing that is gone says so in a row of its own. */
+const STATE_WORDS = {
+  gone: () => "",
+  conflict: () => tr("draw-status-conflict"),
+  saving: () => tr("draw-status-saving"),
+  failed: () => tr("draw-status-not-saved"),
+  unsaved: () => tr("draw-status-unsaved"),
+  saved: () => tr("draw-status-saved"),
+};
+
+/** What the header's status says, in a word or two: the sentence is the banner's. */
+export function drawStatusWords(s) {
+  return STATE_WORDS[stateOf(s)]();
+}
+
+/** The ink the header's word is in: danger for a conflict and a failed save, the dim ink otherwise. */
+export function drawStatusTone(s) {
+  return saveStateTone(stateOf(s));
+}
+
+/** Why a drawing's Save cannot be pressed, as a sentence for the button to say — or null when a press would write something. */
+export function drawSaveHeldWords(s) {
+  const why = saveHeld(stateOf(s));
+  return why === null ? null : tr("draw-editor-save-held", { why });
 }
 
 /**

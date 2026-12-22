@@ -36,7 +36,7 @@ import { useCallback, useMemo, useSyncExternalStore } from "react";
 import { applySearchPatch, href, indexRouteOf, parse, section, splitHash, WORKBENCH_SCOPES } from "./routeModel.mjs";
 import type { Route, RouteName, SearchPatch, WorkbenchScope } from "./routeModel.mjs";
 import { homeRoute } from "./shell/navOrderStore";
-import { land, launchPlace } from "./shell/placeMemoryStore";
+import { land, launchPlace, wouldLand } from "./shell/placeMemoryStore";
 
 // The facts — which hash is which screen, and back — are `routeModel.mjs`'s,
 // tested under `node --test`; this file holds the window and the hooks.
@@ -56,6 +56,41 @@ function stamped(): boolean {
 let current = "";
 let installed = false;
 const subscribers = new Set<() => void>();
+
+/**
+ * A screen's question before the address leaves it. Handed where the move
+ * goes and the move itself: `true` lets it through; `false` parks it — the
+ * screen asks, and runs `proceed` if the person says go.
+ */
+export type LeaveGuard = (next: string, proceed: () => void) => boolean;
+let leaveGuard: LeaveGuard | null = null;
+
+/**
+ * Put every move of the address behind `guard` — the ones the router writes
+ * and the ones the window makes (a link, Back, Forward) — until the function
+ * this returns is called. One guard at a time: the screen on show. For work
+ * a move would drop in silence (Settings' explicit-save forms).
+ */
+export function guardLeaving(guard: LeaveGuard): () => void {
+  leaveGuard = guard;
+  return () => {
+    if (leaveGuard === guard) leaveGuard = null;
+  };
+}
+
+/** Whether the guard parked a move to `next`. A move that goes nowhere asks nobody. */
+function parked(next: string, proceed: () => void): boolean {
+  return next !== current && leaveGuard !== null && !leaveGuard(next, proceed);
+}
+
+/**
+ * A move the router makes itself, asked of the guard first — against where
+ * `hash` would land, before the place memory hears of it — then run, now or
+ * when the screen that parked it says go.
+ */
+function asking(hash: string, exact: boolean, run: () => void): void {
+  if (!parked(wouldLand(hash, exact), run)) run();
+}
 
 /** The window's URL with `hash` for its fragment. */
 function urlOf(hash: string): string {
@@ -77,6 +112,15 @@ function stand(hash: string): void {
 function resolveWindow(): void {
   const given = window.location.hash;
   const exact = stamped();
+  if (parked(wouldLand(given, exact), () => write(land(given, exact), "push"))) {
+    // The window has already moved, and the screen has not: the address it stands on is put back.
+    // An entry Back or Forward reached stays where it is in the history, with the screen's own
+    // after it; an entry a link has just made is stepped back off — the event that follows finds
+    // the router standing where the window now is, and changes nothing.
+    if (exact) window.history.pushState(STAMP, "", urlOf(current));
+    else window.history.back();
+    return;
+  }
   const landed = land(given, exact);
   if (landed !== given || !exact) window.history.replaceState(STAMP, "", urlOf(landed));
   stand(landed);
@@ -124,8 +168,10 @@ export function address(): string {
  */
 export function navigateTo(hash: string): void {
   installRouter();
-  const next = land(hash, false);
-  if (next !== current) write(next, "push");
+  asking(hash, false, () => {
+    const next = land(hash, false);
+    if (next !== current) write(next, "push");
+  });
 }
 
 export function navigate(route: Route, search?: SearchPatch): void {
@@ -135,7 +181,8 @@ export function navigate(route: Route, search?: SearchPatch): void {
 /** Replace without a history entry (redirects, canonicalization). */
 export function replace(route: Route, search?: SearchPatch): void {
   installRouter();
-  write(land(href(route, search), false), "replace");
+  const hash = href(route, search);
+  asking(hash, false, () => write(land(hash, false), "replace"));
 }
 
 /**
@@ -148,7 +195,7 @@ export function setSearch(patch: SearchPatch, opts?: { replace?: boolean }): voi
   const { path, query } = splitHash(current);
   const next = `#${path}${applySearchPatch(query, patch)}`;
   if (next === current) return;
-  write(land(next, true), opts?.replace ? "replace" : "push");
+  asking(next, true, () => write(land(next, true), opts?.replace ? "replace" : "push"));
 }
 
 export function back(): void {

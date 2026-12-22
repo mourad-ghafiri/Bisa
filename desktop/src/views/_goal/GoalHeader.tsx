@@ -97,7 +97,7 @@ export function GoalHeader({
   onChanged?: () => void;
 }) {
   const { goal, strip, holder } = view;
-  const count = progressCount(strip);
+  const count = progressCount(strip, !!goal.closed);
   // The goal by its words — the title, else the sentence captured — never by
   // its id; a long sentence folds to two lines, whole in the tooltip.
   const words = headerWords(goal);
@@ -107,10 +107,10 @@ export function GoalHeader({
         className="items-start px-4 pt-3 pb-3"
         back={{ label: t("goal-goal-header-back-to-goals"), onClick: () => navigate({ name: "goals" }) }}
         title={<span className="line-clamp-2 whitespace-normal" title={words.title}>{words.title}</span>}
-        subtitle={words.subtitle ? <span className="line-clamp-2">{words.subtitle}</span> : undefined}
+        subtitle={words.subtitle ? <span className="line-clamp-2" title={words.subtitle}>{words.subtitle}</span> : undefined}
         meta={
           <>
-            <HolderBadge holder={holder} strip={strip} />
+            <HolderBadge holder={holder} strip={strip} closed={!!goal.closed} mode={goal.mode} />
             {goal.archived && (
               <Chip icon={ICON.archive} title={t("goal-goal-header-put-away-hidden-from-goals-list")}>{t("goal-goal-header-archived")}</Chip>
             )}

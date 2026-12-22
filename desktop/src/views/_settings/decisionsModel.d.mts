@@ -60,7 +60,13 @@ export declare function maySaveKey(box: KeyBox | null | undefined, provider: str
 export declare function mayClearKey(status: Pick<DeciderStatus, "key_stored"> | null | undefined): boolean;
 export declare function movesStatus(payload: { type?: string; keys?: readonly string[] } | null | undefined): boolean;
 export declare function movesJudgements(payload: { type?: string } | null | undefined): boolean;
-export declare function readyLine(status: DeciderStatus | null | undefined): { tone: Tone; text: string };
+/** A readiness as a chip's word (none while nothing is known) and the sentence beside it. */
+export interface ReadyLineWords {
+  tone: Tone;
+  word: string | null;
+  text: string;
+}
+export declare function readyLine(status: DeciderStatus | null | undefined): ReadyLineWords;
 export declare function calibratedNote(status: DeciderStatus | null | undefined): string | null;
 
 export interface TryOption {
@@ -78,4 +84,6 @@ export declare function tryProblem(form: TryForm): string | null;
 export declare function tryRequest(form: TryForm): DecisionRequest;
 export declare function answerLines(response: DecisionResponse | null | undefined): string[];
 export declare function judgementLine(record: JudgementRecord, now?: number): string;
+export declare function coreChip(status: DeciderStatus | null | undefined): { tone: ReadyLineWords["tone"]; word: string } | null;
+/** What the card says beside its chip: who answers while on, why it cannot be asked while off, why it could not be read — `""` when the chip says it all, and while nothing is known. */
 export declare function coreLine(status: DeciderStatus | null | undefined, error?: string | null): string;

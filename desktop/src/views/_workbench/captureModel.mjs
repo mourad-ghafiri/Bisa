@@ -110,6 +110,15 @@ export function markWords(mark) {
   return t("workbench-capture-mark-at", { x: mark.x, y: mark.y, width: mark.width, height: mark.height });
 }
 
+/**
+ * The device wand's name, as a screen reader hears it: the act, and how many
+ * captures wait when any do — the number drawn on the button is for the eye.
+ * @param {number} count the captures waiting in the tray
+ */
+export function markWandName(count) {
+  return count > 0 ? t("workbench-device-doc-mark-screen-agent-waiting", { count }) : t("workbench-device-doc-mark-screen-agent");
+}
+
 /** A capture's line in the tray: its number, where, what. @param {number} n @param {Capture} c */
 export function captureLabel(n, c) {
   return t("workbench-capture-label", { n, where: markWords(c.mark), note: c.note });

@@ -58,14 +58,15 @@ test("side columns give way before the work: the Details pane leaves the screen 
   const tab = read("views/_workflow/GoalWorkflowTab.tsx");
   assert.ok(tab.includes("fitColumns({ total: rowWidth, fixed: 0, rail: PALETTE_WIDTH, railMin: PALETTE_WIDTH, railOpen: draft !== null, right: 0, rightMin: 0, rightOpen: false })") && tab.includes("compact={paletteCompact}") && !tab.includes("<ResizeHandle"), "a goal's Workflow tab fits its palette the same way, and draws no column of its own — its inspector is the Details pane's");
   const palette = read("views/_workflow/Palette.tsx");
-  assert.ok(palette.includes('aria-label={compact ? k.label : undefined}') && palette.includes("workflow-palette-named-drag-onto-canvas"), "a folded kind keeps its name for the ear and the tooltip");
+  // The tip's words are the model's now (`stepKinds.paletteTip`, which leads with the name when folded — its own test holds the sentence).
+  assert.ok(palette.includes('aria-label={compact ? k.label : undefined}') && palette.includes("paletteTip(k, { compact,") && read("views/_workflow/stepKinds.mjs").includes('t("workflow-palette-named-drag-onto-canvas", { label: kind.label, explain: kind.explain })'), "a folded kind keeps its name for the ear and the tooltip");
   const step = read("views/_goal/StepRow.tsx");
-  assert.ok(step.includes("grid-cols-[auto_minmax(0,1fr)_auto]") && step.includes("@md:grid-cols-[auto_minmax(0,1fr)_auto_auto_auto]") && read("views/_goal/RunSteps.tsx").includes('<ul className="@container'), "a narrow step list keeps the step's name");
+  assert.ok(step.includes("grid-cols-[auto_minmax(0,1fr)_auto]") && step.includes("@md:grid-cols-[auto_minmax(0,1fr)_auto_auto] @lg:grid-cols-[auto_minmax(0,1fr)_auto_auto_auto]") && read("views/_goal/RunSteps.tsx").includes('<ul className="@container'), "a narrow step list keeps the step's name");
 });
 
 test("what a screen repeats stays quiet: pending is words, a tag bar folds, an empty state's door is raised", () => {
   const chip = read("ui/Chip.tsx");
-  assert.ok(chip.includes('if (name === "pending") return <span className="text-2xs whitespace-nowrap text-text-dim">'), "a pending step is dim words, never a chip");
+  assert.ok(chip.includes('if (PLAIN_STATES.has(name)) return <span className="text-2xs whitespace-nowrap text-text-dim">'), "a pending step is dim words, never a chip — and so is one called off or passed over");
   const tags = read("ui/Tags.tsx");
   assert.ok(tags.includes("const FACETS_SHOWN = 6;") && tags.includes("facets.length > FACETS_SHOWN + 1") && tags.includes("value.selected.includes(tag)") && tags.includes('tr("ui-tags-more-suggestions", { count: hidden })'), "six tags, then N more from two hidden up; a tag that is on always shows");
   const empty = read("ui/EmptyState.tsx");
@@ -75,13 +76,24 @@ test("what a screen repeats stays quiet: pending is words, a tag bar folds, an e
 });
 
 test("Agents and Teams reach their catalog from the band, and a team's page offers no goal of its own", () => {
-  for (const [file, kind] of [["views/Agents.tsx", "catalog-agent"], ["views/Teams.tsx", "catalog-team"]]) {
+  // The Agents band's New agent is the primary while a roster is listed; on an empty one the empty state holds it (`rosterModel.rosterBar`).
+  for (const [file, kind, primary] of [["views/Agents.tsx", "catalog-agent", 'variant={bar.listed ? "primary" : "default"}'], ["views/Teams.tsx", "catalog-team", 'variant="primary"']]) {
     const src = read(file);
     const band = src.slice(src.indexOf("<ScreenBar"), src.indexOf("</ScreenBar>"));
     assert.ok(band.includes(`settingsSearch("${kind}")`) && band.includes("<ICON.catalog size={12} aria-hidden />"), `${file}: Catalog in the band, to its own kind`);
-    assert.ok(band.indexOf(`settingsSearch("${kind}")`) < band.lastIndexOf('variant="primary"'), `${file}: before the screen's one primary`);
+    assert.ok(band.indexOf(`settingsSearch("${kind}")`) < band.lastIndexOf(primary), `${file}: before the screen's one primary`);
   }
   const teams = read("views/Teams.tsx");
   assert.ok(!teams.includes("screens-teams-new-goal-team") && !teams.includes("screens-teams-carrying") && !teams.includes("onNewGoal"), "no New goal for this team, no Carrying section");
   assert.ok(!read("views/_work/NewGoalDialog.tsx").includes("setPendingTeam"), "and no team handed to the New goal dialog");
+});
+
+test("a menu taller than the window scrolls inside itself — the kit's three menus never lose their tail off the edge — and an item may be found by a name its label does not lead with", () => {
+  const surfaces = read("ui/surfaces.ts");
+  assert.ok(surfaces.includes("max-h-[var(--radix-dropdown-menu-content-available-height)] overflow-y-auto") && surfaces.includes("max-h-[var(--radix-context-menu-content-available-height)] overflow-y-auto"), "the room is the primitive's own word");
+  for (const [file, fit] of [["ui/Menu.tsx", "MENU_FIT.dropdown"], ["ui/ChoiceMenu.tsx", "MENU_FIT.dropdown"], ["ui/ContextMenu.tsx", "MENU_FIT.context"]]) {
+    assert.ok(read(file).includes(fit), `${file} fits the window`);
+  }
+  assert.ok(read("ui/Menu.tsx").includes("textValue={item.typeahead}"), "type-ahead reads the name an item gives it");
+  assert.ok(read("shell/DeviceLauncher.tsx").includes("typeahead: item.typeahead"), "the Devices menu hands each row its device's name");
 });

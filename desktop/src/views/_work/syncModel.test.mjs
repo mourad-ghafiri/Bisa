@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { IN_PROGRESS_LABEL, PULL_LABEL, PULL_MEANING, PULL_MODES, afterPull, forcePushRule, pullBannerWords, pullChoice, syncControls, syncLine, syncMenu, syncState } from "./syncModel.mjs";
+import { BUSY_WORD, IN_PROGRESS_LABEL, PULL_LABEL, PULL_MEANING, PULL_MODES, afterPull, forcePushRule, columnPrimary, pullBannerWords, pullChoice, syncControls, syncLine, syncMenu, syncState } from "./syncModel.mjs";
 import { t } from "../../i18n/l10n.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -48,6 +48,9 @@ test("every in-progress operation the vcs crate knows has a word", () => {
   const ops = [...body.matchAll(/^\s{4}([A-Z][A-Za-z]*),/gm)].map((x) => x[1].replace(/([a-z])([A-Z])/g, "$1_$2").toLowerCase());
   assert.ok(ops.length >= 4, `${ops}`);
   for (const op of ops) assert.ok(IN_PROGRESS_LABEL[op], `${op} has a label`);
+  assert.deepEqual(IN_PROGRESS_LABEL, { rebase: "rebase", merge: "merge", cherry_pick: "cherry-pick", revert: "revert" });
+  // The bar's own work, said as a person says it — never the wire's `push_lease`.
+  assert.deepEqual(BUSY_WORD, { fetch: "Fetching…", pull: "Pulling…", push: "Pushing…", push_lease: "Force pushing…" });
 });
 
 test("the state follows the status: no repository, no remote, no upstream, half-done, or ready", () => {
@@ -164,4 +167,18 @@ test("the line names no repository and a detached head, and says nothing for a s
   assert.equal(syncLine({ kind: "not_git" }), t("work-stash-not-repository"));
   assert.equal(syncLine({ kind: "detached" }), t("work-sync-head-detached-switch-branch-sync"));
   assert.equal(syncLine({ kind: "nonsense" }), "");
+});
+
+test("the Git column has one primary, by what the checkout asks first: a conflict, a refused pull, what is staged, what is ahead", () => {
+  const base = { exists: true, git: true, remote: "origin", branch: "work/x", upstream: "origin/work/x", ahead: 0, behind: 0, staged: 0, conflicted: 0, in_progress: null };
+  assert.equal(columnPrimary(base, null), null, "clean and level: nothing asks");
+  assert.equal(columnPrimary({ ...base, ahead: 2 }, null), "push");
+  assert.equal(columnPrimary({ ...base, upstream: null }, null), "push", "a branch never published");
+  assert.equal(columnPrimary({ ...base, ahead: 2, staged: 1 }, null), "commit", "what is staged comes before what is ahead");
+  assert.equal(columnPrimary({ ...base, ahead: 2, staged: 1 }, { kind: "not_fast_forward" }), "pull", "a refused pull asks now");
+  assert.equal(columnPrimary({ ...base, staged: 1, conflicted: 1 }, { kind: "not_fast_forward" }), "resolve");
+  assert.equal(columnPrimary({ ...base, staged: 1 }, { kind: "conflict", paths: ["a"] }), "resolve", "a pull that stopped on a conflict");
+  assert.equal(columnPrimary({ ...base, staged: 1 }, { kind: "moved" }), "commit", "a banner that only reports asks nothing");
+  assert.equal(columnPrimary({ ...base, remote: null, upstream: null }, null), null, "no remote: nothing to push to");
+  assert.equal(columnPrimary(null, null), null);
 });

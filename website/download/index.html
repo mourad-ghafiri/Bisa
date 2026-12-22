@@ -7,8 +7,8 @@
 <meta name="description" content="Download Bisa for macOS — a signed, notarized disk image for Apple Silicon and Intel with its SHA-256 — verify it, and start your first goal. Or build it from source.">
 <link rel="canonical" href="https://bisa.dev/download/">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#eef3f9">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#141a21">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#edf3f9">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0d1419">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Bisa">
 <meta property="og:locale" content="en_US">
@@ -50,7 +50,7 @@
         <a href="../features/">Features</a>
         <a href="../harnesses/">Harnesses</a>
         <a href="../security/">Security</a>
-        <a href="../download/">Download</a>
+        <a href="../download/" aria-current="page">Download</a>
         <a href="https://github.com/mourad-ghafiri/Bisa/tree/main/docs">Docs</a>
         <a href="https://github.com/mourad-ghafiri/Bisa">GitHub</a>
       </nav>
@@ -62,79 +62,113 @@
 <section class="page-head">
   <div class="wrap">
     <h1>Download Bisa</h1>
-    <p class="lede">Available for macOS 11 or later — one application for Apple Silicon and Intel Macs, signed with a Developer ID and notarized by Apple, so macOS opens it without a word. Linux and Windows are coming soon. Free and open source.</p>
+    <p class="lede">Available for macOS 11 or later: one application for Apple Silicon and Intel Macs, signed with a Developer ID and notarized by Apple. Free and open source, with no account to make. Linux and Windows are coming soon.</p>
     <div class="actions">
       <a class="button primary" href="https://github.com/mourad-ghafiri/Bisa/releases/latest">Download for macOS</a>
       <a class="button secondary" href="#build">Build from source</a>
     </div>
-    <nav class="toc" aria-label="On this page">
-      <a href="#need">What you need</a><a href="#verify">Verify the download</a><a href="#first-launch">First launch</a><a href="#first-goal">Your first goal</a><a href="#cli">The command line</a><a href="#build">Build from source</a><a href="#other">Linux and Windows</a><a href="#update">Updating</a><a href="#remove">Removing it</a>
-    </nav>
+    <p class="fine">The button opens the latest release on GitHub. Take <code>Bisa-&lt;version&gt;-macos-universal.dmg</code>; its SHA-256 is the file beside it, and the page shows the version and the size.</p>
   </div>
 </section>
 
-<div class="wrap prose">
-  <section id="need" aria-labelledby="need-h">
-    <h2 id="need-h">What you need</h2>
-    <ul class="ticks">
-      <li>A Mac on macOS 11 or later.</li>
-      <li>At least one coding harness, installed and signed in — Claude Code, Codex CLI, OpenCode, GitHub Copilot CLI, Grok Build, Gemini CLI, Muse Code or any ACP agent (<a href="../harnesses/">which does what</a>).</li>
-      <li><code>git</code> on your PATH, for projects.</li>
-    </ul>
-  </section>
+<div class="wrap page-body">
+<nav class="toc" aria-labelledby="toc-title">
+<p class="toc-title" id="toc-title">On this page</p>
+<div class="toc-group"><p class="toc-label" id="toc-g0">From download to a first goal</p><ul aria-labelledby="toc-g0"><li><a href="#install">Install</a></li><li><a href="#need">What you need</a></li><li><a href="#verify">Verify the download</a></li><li><a href="#first-launch">First launch</a></li><li><a href="#first-goal">Your first goal</a></li></ul></div>
+<div class="toc-group"><p class="toc-label" id="toc-g1">Reference</p><ul aria-labelledby="toc-g1"><li><a href="#cli">The command line</a></li><li><a href="#build">Build from source</a></li><li><a href="#other">Linux and Windows</a></li><li><a href="#update">Updating</a></li><li><a href="#remove">Removing it</a></li></ul></div>
+</nav>
 
-  <section id="verify" aria-labelledby="verify-h">
-    <h2 id="verify-h">Verify the download</h2>
-    <p>Each release on the <a href="https://github.com/mourad-ghafiri/Bisa/releases">Releases page</a> is two files: the disk image and its SHA-256. The checksum proves the bytes are the ones published; the image is signed with a Developer ID and carries Apple's notarization ticket inside. <a href="https://github.com/mourad-ghafiri/Bisa/blob/main/docs/guide/getting-started.md">The getting-started guide</a> shows how to check both.</p>
-    <p>Open the image and drag <strong>Bisa</strong> to <strong>Applications</strong>.</p>
-  </section>
+  <div class="prose">
+    <section id="install" aria-labelledby="install-h">
+      <h2 id="install-h">Install</h2>
+      <ol class="numbered">
+        <li>Get the disk image from <a href="https://github.com/mourad-ghafiri/Bisa/releases/latest">the latest release</a>.</li>
+        <li>Open it and drag <strong>Bisa</strong> to <strong>Applications</strong>.</li>
+        <li>Open Bisa. The first time, macOS asks whether you want to open an application downloaded from the internet. It is signed and notarized, so no warning stands in the way; then comes <a href="#first-launch">the first launch</a>.</li>
+      </ol>
+<p class="to-contents"><a href="#toc-title">Back to contents</a></p>
+</section>
 
-  <section id="first-launch" aria-labelledby="launch-h">
-    <h2 id="launch-h">First launch</h2>
-    <p>The app carries its own node: nothing else needs to be running. The first launch makes <code>~/.bisa</code> and your identity, then checks five things, each with a fix:</p>
-    <ol class="numbered">
-      <li><code>git</code> is on your PATH.</li>
-      <li>At least one harness is installed.</li>
-      <li>The General Agent runs on an installed harness, with a model.</li>
-      <li>The Workflow Agent does too.</li>
-      <li>The Decision-Making Agent is switched on and able to answer — one click chooses who judges.</li>
-    </ol>
-    <p>It installs nothing for you: where something is missing, it shows the official line to copy.</p>
-  </section>
+    <section id="need" aria-labelledby="need-h">
+      <h2 id="need-h">What you need</h2>
+      <ul class="ticks">
+        <li>A Mac on macOS 11 or later.</li>
+        <li>At least one coding harness, installed and signed in: Claude Code, Codex CLI, OpenCode, GitHub Copilot CLI, Grok Build, Gemini CLI, Muse Code or any agent that speaks the Agent Client Protocol, ACP (<a href="../harnesses/">which does what</a>).</li>
+        <li><code>git</code> on your PATH, for projects.</li>
+      </ul>
+<p class="to-contents"><a href="#toc-title">Back to contents</a></p>
+</section>
 
-  <section id="first-goal" aria-labelledby="goal-h">
-    <h2 id="goal-h">Your first goal</h2>
-    <p>Press <strong>New goal</strong> and say what you want in one sentence. Choose how it runs — <em>auto</em> (the default) designs, adopts and runs it; <em>guided</em> brings you the proposal to adopt; <em>manual</em> opens the designer. What needs you lands in the Inbox.</p>
-    <p>Or talk first: the General Agent and the Workflow Agent are in the <code>general</code> channel from the start.</p>
-  </section>
+    <section id="verify" aria-labelledby="verify-h">
+      <h2 id="verify-h">Verify the download</h2>
+      <p>Each release on the <a href="https://github.com/mourad-ghafiri/Bisa/releases">Releases page</a> is two files: the disk image and its SHA-256. The checksum proves the bytes are the ones published; the image is signed with a Developer ID and carries Apple's notarization ticket inside. <a href="https://github.com/mourad-ghafiri/Bisa/blob/main/SECURITY.md#verifying-a-download">The security policy</a> shows the two commands, and how to read the signer.</p>
+<p class="to-contents"><a href="#toc-title">Back to contents</a></p>
+</section>
 
-  <section id="cli" aria-labelledby="cli-h">
-    <h2 id="cli-h">The command line</h2>
-    <p>The app's node is also a command line, inside the application: what the window does, it can do too, and while the app is open it talks to the same node. <a href="https://github.com/mourad-ghafiri/Bisa/blob/main/docs/guide/getting-started.md">The getting-started guide</a> says how to reach it, and <a href="https://github.com/mourad-ghafiri/Bisa/blob/main/docs/reference/cli.md">the command line reference</a> lists everything it does.</p>
-  </section>
+    <section id="first-launch" aria-labelledby="launch-h">
+      <h2 id="launch-h">First launch</h2>
+      <p>The app carries its own node, the engine that does the work behind the window: nothing else needs to be running. The first launch makes <code>~/.bisa</code> and your identity, then checks five things, each with a fix:</p>
+      <ol class="numbered">
+        <li><code>git</code> is on your PATH.</li>
+        <li>At least one harness is installed.</li>
+        <li>The General Agent runs on an installed harness, with a model.</li>
+        <li>The Workflow Agent does too.</li>
+        <li>The Decision-Making Agent is switched on and able to answer: one click chooses the harness and model it judges with.</li>
+      </ol>
+      <p>These three are the platform's core agents: <a href="../features/#core-agents">what each one is for</a>. The app installs nothing for you: where something is missing, it shows the official line to copy.</p>
+<p class="to-contents"><a href="#toc-title">Back to contents</a></p>
+</section>
 
-  <section id="build" aria-labelledby="build-h">
-    <h2 id="build-h">Build from source</h2>
-    <p>You need Rust (stable), Node.js 20 or later with npm, and the Tauri CLI. Take the source from <a href="https://github.com/mourad-ghafiri/Bisa">the repository</a>: on a Mac, one script builds the application the first time and opens it every time after — <a href="https://github.com/mourad-ghafiri/Bisa/blob/main/docs/contributing/setup.md">the setup guide</a> walks through it.</p>
-    <p>It builds both halves for Apple Silicon and Intel in one bundle and signs it <em>ad hoc</em>: it opens on this Mac and on no other. A copy to give to someone is the signed release above.</p>
-  </section>
+    <section id="first-goal" aria-labelledby="goal-h">
+      <h2 id="goal-h">Your first goal</h2>
+      <p>Press <strong>New goal</strong> and say what you want in one sentence. Choose how it runs: <em>auto</em> (the default) designs, adopts and runs it; <em>guided</em> brings you the proposal to adopt; <em>manual</em> opens the designer. What needs you lands in the Inbox.</p>
+      <p>Or talk first: the General Agent and the Workflow Agent are in the <code>general</code> channel from the start.</p>
+<p class="to-contents"><a href="#toc-title">Back to contents</a></p>
+</section>
 
-  <section id="other" aria-labelledby="other-h">
-    <h2 id="other-h">Linux and Windows — coming soon</h2>
-    <p>Signed releases for Linux and Windows are coming soon. Today, the source builds the same two halves — the node and the desktop shell — into an AppImage and a <code>.deb</code>, or an installer, unsigned, as <a href="https://github.com/mourad-ghafiri/Bisa/blob/main/docs/contributing/setup.md">the setup guide</a> says. The menu bar icon, system notifications and the network read-out are macOS-only.</p>
-  </section>
+    <section id="cli" aria-labelledby="cli-h">
+      <h2 id="cli-h">The command line</h2>
+      <p>The app's node is also a command line, inside the application: what the window does, it can do too, and while the app is open it talks to the same node. <a href="https://github.com/mourad-ghafiri/Bisa/blob/main/docs/guide/getting-started.md">The getting-started guide</a> says how to reach it, and <a href="https://github.com/mourad-ghafiri/Bisa/blob/main/docs/reference/cli.md">the command line reference</a> lists everything it does.</p>
+<p class="to-contents"><a href="#toc-title">Back to contents</a></p>
+</section>
 
-  <section id="update" aria-labelledby="update-h">
-    <h2 id="update-h">Updating</h2>
-    <p>Download the next release and replace the app. <em>You › Update</em> in the app asks GitHub for the latest release when you open it and takes you to the download and to what changed; the app does not update itself. A new release opens the workspace the one before it wrote, as it is — only a new major may change that, and says so in what changed. Copy your workspace folder, <code>~/.bisa</code>, before the first launch of the new one all the same.</p>
-    <p>The <a href="https://github.com/mourad-ghafiri/Bisa/blob/main/CHANGELOG.md">changelog</a> says what changed in each release.</p>
-  </section>
+    <section id="build" aria-labelledby="build-h">
+      <h2 id="build-h">Build from source</h2>
+      <p>You need Rust (stable), Node.js 20 or later with npm, and the Tauri CLI. Take the source from <a href="https://github.com/mourad-ghafiri/Bisa">the repository</a>: on a Mac, one script builds the application the first time and opens it every time after. <a href="https://github.com/mourad-ghafiri/Bisa/blob/main/docs/guide/getting-started.md">The getting-started guide</a> walks through it.</p>
+      <p>On Linux and Windows, the same source builds the desktop shell into an AppImage and a <code>.deb</code>, or an installer, unsigned. The node is built beside it, not inside it, and the bundle finds it on your PATH: the same guide gives the recipe, where the bundle lands and where the node goes.</p>
+      <p>On a Mac the script builds both halves, the node and the desktop shell, for Apple Silicon and Intel in one bundle and signs it <em>ad hoc</em>: it opens on this Mac and on no other. A copy to give to someone is the signed release above.</p>
+<p class="to-contents"><a href="#toc-title">Back to contents</a></p>
+</section>
 
-  <section id="remove" aria-labelledby="remove-h">
-    <h2 id="remove-h">Removing it</h2>
-    <p>Move Bisa from Applications to the Trash. What it kept is yours, in three folders: <code>~/.bisa</code> (your workspace), and the window's state and fallback log under <code>~/Library/Application Support/dev.bisa.bisa</code> and <code>~/Library/Logs/dev.bisa.bisa</code>.</p>
-  </section>
+    <section id="other" aria-labelledby="other-h">
+      <h2 id="other-h">Linux and Windows: build today, signed releases soon</h2>
+      <p>Signed releases for Linux and Windows are coming soon. Until then, <a href="#build">build from source</a>: it is the same application. The menu bar icon, system notifications and the network read-out are macOS-only.</p>
+<p class="to-contents"><a href="#toc-title">Back to contents</a></p>
+</section>
+
+    <section id="update" aria-labelledby="update-h">
+      <h2 id="update-h">Updating</h2>
+      <p>Download the next release and replace the app. <em>You › Update</em> in the app asks GitHub for the latest release only when you open it, never on its own, and takes you to the download and to what changed; the app does not update itself. A new release opens the workspace the previous one wrote, unchanged; only a new major may change that, and its notes say so. Copy your workspace folder, <code>~/.bisa</code>, before the first launch of the new one all the same.</p>
+      <p>The <a href="https://github.com/mourad-ghafiri/Bisa/blob/main/CHANGELOG.md">changelog</a> says what changed in each release.</p>
+<p class="to-contents"><a href="#toc-title">Back to contents</a></p>
+</section>
+
+    <section id="remove" aria-labelledby="remove-h">
+      <h2 id="remove-h">Removing it</h2>
+      <p>Move Bisa from Applications to the Trash. What it kept is yours, in three folders: <code>~/.bisa</code> (your workspace), and the window's state and fallback log under <code>~/Library/Application Support/dev.bisa.bisa</code> and <code>~/Library/Logs/dev.bisa.bisa</code>.</p>
+<p class="to-contents"><a href="#toc-title">Back to contents</a></p>
+</section>
+  </div>
 </div>
+
+<section class="end-cta" aria-labelledby="end-title">
+  <div class="wrap">
+    <h2 id="end-title">Start your first goal</h2>
+    <p>Free and open source, for macOS 11 or later. No account to make.</p>
+    <a class="button primary" href="https://github.com/mourad-ghafiri/Bisa/releases/latest">Download for macOS</a>
+    <p class="fine">Opens the latest release on GitHub: take the disk image, and its SHA-256 beside it.</p>
+  </div>
+</section>
 </main>
 <footer class="site-footer">
   <div class="wrap footer-grid">

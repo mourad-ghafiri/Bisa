@@ -45,7 +45,7 @@
  * pins or panes, it only draws what it is handed.
  */
 
-import type { KeyboardEvent, ReactNode } from "react";
+import { useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { cn } from "./cn";
 import { ContextMenu } from "./ContextMenu";
 import { SortableList, type DragData, type SortableHandle } from "./dnd";
@@ -53,7 +53,7 @@ import { ICON, type LucideIcon } from "./icons";
 import type { Mark } from "./harnessMarks";
 import type { MenuItem } from "./Menu";
 import { FOCUS_RING } from "./rings";
-import { nextStripIndex, stripTabStop } from "./tabStripModel.mjs";
+import { nextStripIndex, revealShift, stripTabStop } from "./tabStripModel.mjs";
 import { t as tr } from "../i18n/l10n.mjs";
 
 /**
@@ -61,7 +61,8 @@ import { t as tr } from "../i18n/l10n.mjs";
  * that is not this file's button: a menu's trigger, which the menu renders as
  * a button of its own (`ui/triggers.ts`) around whatever it is handed.
  */
-export const STRIP_CONTROL = "anim shrink-0 rounded-control p-1 text-text-dim hover:bg-surface-2 hover:text-text";
+const STRIP_TONE = "anim shrink-0 rounded-control text-text-dim hover:bg-surface-2 hover:text-text";
+export const STRIP_CONTROL = `${STRIP_TONE} p-1`;
 
 /**
  * A control in a strip's trailing slot — pin, split, close pane, new shell:
@@ -73,6 +74,7 @@ export function StripControlButton({
   title,
   onClick,
   disabled = false,
+  disabledReason,
   active = false,
   children,
 }: {
@@ -80,20 +82,30 @@ export function StripControlButton({
   title?: string;
   onClick: () => void;
   disabled?: boolean;
+  /**
+   * Why the control is off, while it is. A disabled button takes no pointer
+   * and no focus, so its title is never seen: with a reason the control stays
+   * reachable (`aria-disabled`), does nothing, and says the reason.
+   */
+  disabledReason?: string;
   /** The control is on — a pinned tab's pin. */
   active?: boolean;
   children: ReactNode;
 }) {
+  const explained = disabled && Boolean(disabledReason);
   return (
     <button
       type="button"
       aria-label={label}
-      title={title ?? label}
-      disabled={disabled}
-      onClick={onClick}
-      className={cn(STRIP_CONTROL, "disabled:opacity-45", FOCUS_RING, active && "bg-selected text-text")}
+      title={explained ? disabledReason : (title ?? label)}
+      disabled={disabled && !explained}
+      aria-disabled={explained || undefined}
+      onClick={explained ? undefined : onClick}
+      // At least a 24 px square — a glyph's is exactly that, a worded control grows from it: two side by side are two targets, not one (the strip's pitch was 22).
+      className={cn(STRIP_TONE, "flex h-6 min-w-6 items-center justify-center disabled:opacity-45", explained && "cursor-default opacity-45 hover:bg-transparent hover:text-text-dim", FOCUS_RING, active && "bg-selected text-text")}
     >
       {children}
+      {explained && <span className="sr-only">{disabledReason}</span>}
     </button>
   );
 }
@@ -161,6 +173,20 @@ export function TabStrip({
   className?: string;
 }) {
   const stop = stripTabStop(tabs.map((t) => t.id), active);
+  // The active tab is shown whole. A tab opened or chosen from elsewhere — the tree, a chord, a restore — was
+  // otherwise left outside a strip that scrolls, or cut by the controls at its end. The scrollport's own distance:
+  // nothing above the strip moves with it.
+  const list = useRef<HTMLDivElement>(null);
+  const held = tabs.length;
+  useEffect(() => {
+    const port = list.current;
+    const tab = active === null ? null : port?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+    if (!port || !tab) return;
+    const box = port.getBoundingClientRect();
+    const at = tab.getBoundingClientRect();
+    const shift = revealShift({ start: at.left - box.left, end: at.right - box.left }, box.width);
+    if (shift !== 0) port.scrollLeft += shift;
+  }, [active, held]);
   const renderTab = (t: StripTab, handle: SortableHandle) => {
     const on = t.id === active;
     const closes = t.closeable !== false && onClose ? () => onClose(t.id) : null;
@@ -177,7 +203,7 @@ export function TabStrip({
         tabIndex={t.id === stop ? 0 : -1}
         aria-selected={on}
         aria-keyshortcuts={closes ? "Delete" : undefined}
-        title={t.title ?? t.label}
+        title={t.preview ? tr("ui-tab-strip-preview", { title: t.title ?? t.label }) : (t.title ?? t.label)}
         onClick={() => onSelect(t.id)}
         onDoubleClick={onDoubleClick ? () => onDoubleClick(t.id) : undefined}
         onAuxClick={(e) => {
@@ -214,6 +240,8 @@ export function TabStrip({
       >
         {Glyph && <Glyph size={11} aria-hidden className="shrink-0" />}
         <span className={cn("min-w-0 truncate", t.preview && "italic")}>{t.label}</span>
+        {/* Italics are a look: the word is said too, for whoever cannot see them. */}
+        {t.preview && <span className="sr-only">{tr("ui-tab-strip-preview-word")}</span>}
         {t.note && <span className={cn("shrink-0 text-2xs", t.noteTone === "danger" ? "text-danger" : "text-text-dim")}>{t.note}</span>}
         {/* Unsaved is a fact, not a summons: the dot takes the tab's own ink, never the accent. */}
         {t.dirty && (
@@ -233,7 +261,9 @@ export function TabStrip({
             }}
             // The kit's one reveal: `row-actions` fades in on hover *and* on
             // keyboard focus within the tab, so a keyboard user sees the ×.
-            className={cn("row-actions anim shrink-0 rounded px-0.5 hover:text-danger", t.dirty && "group-hover:inline")}
+            // A 20px square around the 11px glyph — the mark alone was about 15×11, and a miss
+            // selected the tab — whose margin takes back what the square adds, so no tab grows.
+            className="row-actions anim -mr-1 flex h-5 w-5 shrink-0 items-center justify-center rounded hover:text-danger"
           >
             <ICON.close size={11} />
           </span>
@@ -251,7 +281,7 @@ export function TabStrip({
 
   return (
     <div data-tab-strip className={cn("flex min-w-0 items-center gap-1", className)}>
-      <div role="tablist" aria-label={label} className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
+      <div ref={list} role="tablist" aria-label={label} className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
         {dragData && onReorder ? (
           <SortableList items={tabs} direction="horizontal" dragData={(t) => dragData(t.id)} onReorder={onReorder} onDropForeign={onDropForeign}>
             {renderTab}

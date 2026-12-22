@@ -495,12 +495,21 @@ const INSPECTOR_CORE = String.raw`  var INSPECT = "${INSPECTOR_MESSAGES.INSPECT}
     return el;
   }
   // A part's dress is a state: hover and focus swap the whole cssText, since
-  // nothing of ours is a stylesheet a selector could live in.
-  function hot(el, what, enter, leave) {
+  // nothing of ours is a stylesheet a selector could live in. Focus outranks
+  // hover — the ring stays while the keyboard is on the part, whatever the
+  // pointer does — and it is drawn only for a focus the keyboard gave, by the
+  // engine's own word; an engine with no such word draws it.
+  function byKeyboard(el) {
+    try { return typeof el.matches === "function" ? !!el.matches(":focus-visible") : true; } catch (_) { return true; }
+  }
+  function hot(el, what) {
     if (typeof el.addEventListener !== "function") return;
-    var state = what + ":" + (enter === "focus" ? "focus" : "hover");
-    el.addEventListener(enter, function () { el.style.cssText = STYLES[state] || STYLES[what] || ""; });
-    el.addEventListener(leave, function () { el.style.cssText = STYLES[what] || ""; });
+    var over = false, held = false;
+    function dress() { el.style.cssText = (held && STYLES[what + ":focus"]) || (over && STYLES[what + ":hover"]) || STYLES[what] || ""; }
+    el.addEventListener("mouseenter", function () { over = true; dress(); });
+    el.addEventListener("mouseleave", function () { over = false; dress(); });
+    el.addEventListener("focus", function () { held = byKeyboard(el); dress(); });
+    el.addEventListener("blur", function () { held = false; dress(); });
   }
   function repaint(el) {
     var what = el && typeof el.getAttribute === "function" ? el.getAttribute(ATTR) : null;
@@ -544,7 +553,7 @@ const INSPECTOR_CORE = String.raw`  var INSPECT = "${INSPECTOR_MESSAGES.INSPECT}
     close.setAttribute("type", "button");
     close.setAttribute("aria-label", WORDS.close);
     close.setAttribute("title", WORDS.close);
-    hot(close, "close", "mouseenter", "mouseleave");
+    hot(close, "close");
     head.appendChild(crumbsEl);
     head.appendChild(close);
     textEl = part("p", "box-text");
@@ -552,9 +561,11 @@ const INSPECTOR_CORE = String.raw`  var INSPECT = "${INSPECTOR_MESSAGES.INSPECT}
     input = part("input", "input");
     input.setAttribute(ACT, "input");
     input.setAttribute("type", "text");
+    // The field stops where a note does: nothing typed past it is cut in silence on the way out.
+    input.setAttribute("maxlength", String(MAX_NOTE));
     input.setAttribute("placeholder", WORDS.ask);
     input.setAttribute("aria-label", WORDS.ask);
-    hot(input, "input", "focus", "blur");
+    hot(input, "input");
     // The foot: how the keys answer, and the one button that adds the note.
     var foot = part("div", "box-foot");
     var hint = part("span", "box-hint");
@@ -563,7 +574,7 @@ const INSPECTOR_CORE = String.raw`  var INSPECT = "${INSPECTOR_MESSAGES.INSPECT}
     addBtn.setAttribute(ACT, "add");
     addBtn.setAttribute("type", "button");
     addBtn.textContent = WORDS.add;
-    hot(addBtn, "add", "mouseenter", "mouseleave");
+    hot(addBtn, "add");
     row.appendChild(input);
     foot.appendChild(hint);
     foot.appendChild(addBtn);
@@ -622,7 +633,7 @@ const INSPECTOR_CORE = String.raw`  var INSPECT = "${INSPECTOR_MESSAGES.INSPECT}
     for (i = 0; i < chain.length; i++) {
       if (i > 0) { var sep = part("span", "crumb-sep"); sep.textContent = "\u203a"; sep.setAttribute("aria-hidden", "true"); crumbsEl.appendChild(sep); }
       var crumb = part("button", "crumb");
-      hot(crumb, "crumb", "mouseenter", "mouseleave");
+      hot(crumb, "crumb");
       crumb.setAttribute(ACT, "crumb");
       crumb.setAttribute(SEL, chain[i].selector);
       crumb.setAttribute("type", "button");
@@ -811,7 +822,9 @@ const INSPECTOR_CORE = String.raw`  var INSPECT = "${INSPECTOR_MESSAGES.INSPECT}
   }
   function onKey(e) {
     if (held && own(e.target)) {
-      if (e.key === "Enter") { e.preventDefault(); e.stopImmediatePropagation(); submit(); }
+      // Enter adds the note from the field alone: on a button of the box it is that button's own press
+      // (its click follows, and act() answers it), never a note added behind Never mind.
+      if (e.key === "Enter") { e.stopImmediatePropagation(); if (e.target === input) { e.preventDefault(); submit(); } }
       else if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); closeBox(true); }
       else e.stopImmediatePropagation();
       return;

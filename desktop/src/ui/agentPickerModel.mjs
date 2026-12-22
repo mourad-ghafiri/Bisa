@@ -122,15 +122,29 @@ export function clampCursor(cursor, count) {
 }
 
 /**
+ * The keys that pick the row under the cursor, by what the list is. A
+ * **completion** — the composer's `@` — takes Tab as every completion does.
+ * A **list** a person walks — the agent picker, a field over rows with
+ * filters under it — keeps Tab for moving on: there a Tab that picked held
+ * the keyboard in the field for good (WCAG 2.1.1) and addressed an agent
+ * nobody chose, with a tick as the only sign.
+ */
+export const PICK_KEYS = Object.freeze({
+  completion: Object.freeze(["Enter", "Tab"]),
+  list: Object.freeze(["Enter"]),
+});
+
+/**
  * What a key press means at the cursor. `null` means "not ours" — the caller
  * must let the event through, or Enter would stop sending the message.
+ * `picks` names the keys that pick (`PICK_KEYS`); a completion's by default.
  *
  * The cursor clamps at both ends rather than wrapping. The omnibox is the one
  * fully accessible list in the app and it clamps; a wrapping list read aloud
  * jumps from "last of eleven" to "first of eleven" with no boundary spoken,
  * which is how a keyboard reader loses their place.
  */
-export function cursorAction(count, cursor, key) {
+export function cursorAction(count, cursor, key, picks = PICK_KEYS.completion) {
   if (key === "Escape") return { type: "dismiss" };
   if (count <= 0) return null;
   const at = clampCursor(cursor, count);
@@ -143,11 +157,8 @@ export function cursorAction(count, cursor, key) {
       return { type: "move", index: 0 };
     case "End":
       return { type: "move", index: count - 1 };
-    case "Enter":
-    case "Tab":
-      return { type: "pick", index: at };
     default:
-      return null;
+      return picks.includes(key) ? { type: "pick", index: at } : null;
   }
 }
 
@@ -165,4 +176,28 @@ export function toggleValue(value, id, max) {
   if (max === 1) return [id];
   if (max !== undefined && current.length >= max) return current;
   return [...current, id];
+}
+
+/**
+ * What a row's `aria-selected` says. In a list of picks — a roster, an
+ * address tray — it is the pick, whichever row the arrows are on: the cursor
+ * is the input's active descendant alone, so a screen reader hears
+ * "selected" on what is on the roster and nowhere else. A completion list
+ * (the composer's `@`) holds no pick and passes none: there the row the keys
+ * are on is the one a combobox's list calls selected.
+ * @param {boolean | undefined} picked whether the row is picked; `undefined` in a list that holds no pick
+ * @param {boolean | undefined} active whether the cursor is on the row
+ */
+export function rowSelected(picked, active) {
+  return picked === undefined ? Boolean(active) : picked;
+}
+
+/**
+ * Whether a list of picks takes several: one pick swaps (`toggleValue`), any
+ * other cap — or none — adds, and a list that adds says so to whoever cannot
+ * see the ticks.
+ * @param {number | undefined} max
+ */
+export function listTakesSeveral(max) {
+  return max !== 1;
 }

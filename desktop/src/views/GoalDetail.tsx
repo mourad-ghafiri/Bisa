@@ -37,13 +37,13 @@ import { useWorkspace } from "../shell/useWorkspaceData";
 import { placeOf } from "../shell/viewMemoryStore";
 import type { WorkItemSpec } from "../types";
 import { closeBody, closeWords, pageFacts, replacements, wantsReload, type CloseForm } from "./_goal/goalPageModel.mjs";
-import { Button, ConfirmDialog, Dialog, ErrorNote, Field, GOAL_STATUS_ICON, ICON, Select, SkeletonRows, Tabs, TextArea, useToast, type MenuItem } from "../ui";
+import { Button, ConfirmDialog, Dialog, EmptyState, ErrorNote, Field, GOAL_STATUS_ICON, ICON, Select, SkeletonRows, Tabs, TextArea, useToast, type MenuItem } from "../ui";
 import { GoalHeader } from "./_goal/GoalHeader";
 import { ProgressTab } from "./_goal/ProgressTab";
 import { YourMoveBand, scrollToYourMove } from "./_goal/YourMoveBand";
 import { adoptAction, bandActions } from "./_goal/proposalRouting.mjs";
 import { designInProgress } from "./_goal/designStatus.mjs";
-import { panelFrozen, queuedRuns, runVerbs, liveSessionsOf, spawnedOpen } from "./_goal/runControl.mjs";
+import { panelFrozen, queuedRuns, runVerbs, liveSessionsOf, spawnedOpen, startVariant } from "./_goal/runControl.mjs";
 import { RunVerbDialogs, type RunVerb } from "./_goal/RunVerbDialogs";
 import { DEFAULT_TAB, GOAL_TABS, GOAL_TAB_LABEL, tabOf } from "./_goal/goalTabs.mjs";
 import { GoalConversationPane } from "./_goal/GoalConversationPane";
@@ -149,6 +149,8 @@ export default function GoalDetail({ id }: { id: string }) {
         onClose={() => setConfirmClose(false)}
         title={tr("screens-goal-detail-close-goal")}
         confirmLabel={tr("screens-goal-detail-close")}
+        // A close is never taken back — it stops the live run, withdraws the queued ones and the goal is never resumed: the danger confirm.
+        danger
         body={
           <div className="flex flex-col gap-3">
             <p>{tr("screens-goal-detail-live-run-stopped-queued-runs-withdrawn")}</p>
@@ -217,6 +219,30 @@ export default function GoalDetail({ id }: { id: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
+  // A goal that is not there has no details: the pane a first visit opened closes with the answer.
+  useEffect(() => {
+    if (missing && aux.kind === "inspector") aux.close();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- on the node's answer, not on the pane's own moves
+  }, [missing]);
+
+  if (missing) {
+    return (
+      <>
+        <EmptyState
+          icon={ICON.goal}
+          title={tr("screens-goal-detail-not-here")}
+          hint={tr("screens-goal-detail-not-here-hint")}
+          action={
+            <Button size="sm" onClick={() => navigate({ name: "goals" })}>
+              <ICON.back size={12} aria-hidden />
+              {tr("goal-goal-header-back-to-goals")}
+            </Button>
+          }
+        />
+        {dialogs}
+      </>
+    );
+  }
   if (loading && !data) {
     return (
       <>
@@ -318,7 +344,8 @@ export default function GoalDetail({ id }: { id: string }) {
   const primary = verbs.start || verbs.stop ? (
     <>
       {verbs.start && (
-        <Button size="sm" variant="primary" onClick={() => setVerb("start")}>
+        // Solid while nothing of the goal runs; a start that would queue steps back — the page's ask is then whatever the live run waits on (`startVariant`).
+        <Button size="sm" variant={startVariant(verbs.start)} onClick={() => setVerb("start")}>
           {verbs.start.listen ? <ICON.signal size={12} aria-hidden /> : <ICON.run size={12} aria-hidden />}
           {verbs.start.label}
         </Button>
@@ -354,11 +381,15 @@ export default function GoalDetail({ id }: { id: string }) {
               actions={bandActions(guidance.open_questions)}
               adoptInputs={null}
               onResolved={refreshAll}
+              roomy={tab === "progress"}
             />
             {tab === "progress" && (
               <ProgressTab
                 view={data}
                 proposal={proposal}
+                asked={bandActions(guidance.open_questions)}
+                startOffered={!!verbs.start && !run}
+                onOpenFiles={() => setSearch({ aux: "inspector", auxId: null, insp: "files" })}
                 onEditPlan={() => setSearch({ tab: "workflow", edit: "1" })}
                 onChanged={refreshAll}
                 onOpenItem={openItem}

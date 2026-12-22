@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { CORE_AGENT_IDS, switchOf, busyRows, definitionMoved, definitionRemoved, mcpMoved, registryChanges, agentOptionLine, answerPlace, asksDelete, goneMemberName, rosterNotOffered, shownTeam, stillStopping, answerOf, detailStacked, isImplicitMember, memberFace, respondsTo, rosterLine, storedMembers, withoutMember, KIND_SKILL, KIND_TEAM, absentRecord, skillMoved, teamMoved, teamOptionLine, teamTakesWork } from "./rosterModel.mjs";
+import { agentActivity, agentPurpose, memberDoor, paneFocus, runningCount, teamEffectLine, CORE_AGENT_IDS, harnessMissing, noHarnessInstalled, rosterBar, switchOf, busyRows, definitionMoved, definitionRemoved, mcpMoved, registryChanges, agentOptionLine, answerPlace, asksDelete, goneMemberName, rosterNotOffered, shownTeam, stillStopping, answerOf, detailStacked, isImplicitMember, memberFace, respondsTo, rosterLine, storedMembers, withoutMember, KIND_SKILL, KIND_TEAM, absentRecord, skillMoved, teamMoved, teamOptionLine, teamTakesWork } from "./rosterModel.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -131,7 +131,8 @@ test("a roster picker never offers a core agent, and offers a disabled agent mar
   assert.equal(agentOptionLine(null, "x"), "x");
   // Every picker draws the line; the three roster pickers leave the core agents out.
   const read = (name) => readFileSync(new URL(name, import.meta.url), "utf8");
-  assert.ok(read("./_work/AssigneePicker.tsx").includes("sub: agentOptionLine(a, `${harnessLabels[a.harness] ?? a.harness} · ${planSummary(a.models)}`),"));
+  // What it is for is the line — a roster on one harness read as the same line twenty times; what it runs on stands in where nothing says.
+  assert.ok(read("./_work/AssigneePicker.tsx").includes("sub: agentOptionLine(a, agentPurpose(a, `${harnessLabels[a.harness] ?? a.harness} · ${planSummary(a.models)}`)),"));
   for (const picker of ["./Teams.tsx", "./_work/GoalInspector.tsx", "./_work/ProjectDetail.tsx"]) {
     assert.ok(read(picker).includes("exclude={notOffered}"), `${picker} leaves the core agents out`);
     assert.ok(read(picker).includes("rosterNotOffered("), picker);
@@ -298,9 +299,110 @@ test("the roster's words are people's: a harness by its name, a role by its word
   const picker = read("./_work/AssigneePicker.tsx");
   assert.ok(picker.includes("harnessLabels[a.harness] ?? a.harness") && picker.includes("roleLabel(m.role)"));
   const agents = read("./Agents.tsx");
-  assert.ok(agents.includes("<Chip>{harnessLabels[a.harness] ?? a.harness}</Chip>"));
+  assert.ok(agents.includes("const label = labels[harness] ?? harness;") && agents.includes("<HarnessChip harness={a.harness} />"), "one chip names the harness on the card and on the page");
   assert.ok(agents.includes('aria-label={t("screens-agents-abort-named", { who: words.title })}'));
   assert.ok(read("./_work/LibraryRefs.tsx").includes('aria-label={tr("screens-agents-detach-named", { name: e.name })}'));
   assert.ok(read("./Teams.tsx").includes('aria-label={tr("screens-teams-remove-named", { name: o.name })}'));
   assert.ok(!read("./_work/Origin.tsx").includes('CORE_AGENT_IDS.join(" and ")'), "the permanent agents are named, never spelled by id");
+});
+
+test("an agent that cannot run says so: one note when no harness is installed, a mark on the card when its own is missing — and nothing before the list is known", () => {
+  const some = new Set(["codex"]);
+  // Not known yet: nothing is marked — a note flashing on every open would invent a problem.
+  assert.equal(noHarnessInstalled(null), false);
+  assert.equal(harnessMissing(null, "codex"), false);
+  // None installed: the roster says it once, at its head; no card repeats it.
+  assert.equal(noHarnessInstalled(new Set()), true);
+  assert.equal(harnessMissing(new Set(), "codex"), false);
+  // Some installed: the cards on a missing one are marked, the rest are not.
+  assert.equal(noHarnessInstalled(some), false);
+  assert.equal(harnessMissing(some, "codex"), false);
+  assert.equal(harnessMissing(some, "grok"), true);
+  const agents = readFileSync(new URL("./Agents.tsx", import.meta.url), "utf8");
+  assert.ok(agents.includes('if (harnessMissing(installed, harness)) return <Chip tone="warn" icon={ICON.warn}>{t("studio-participants-not-installed", { harness: label })}</Chip>;'), "the card's chip is the mark, by the harness's name");
+  assert.ok(agents.includes("{noHarnessInstalled(installed) && (") && agents.includes('<Note tone="warn" door={{ label: t("shell-setup-open-settings-path", { path: settingsPath("harnesses") }), onClick: () => navigate({ name: "settings" }, settingsSearch("harnesses")) }}>'), "the note carries the door to where a harness is installed");
+  assert.ok(agents.includes('<Section level={3} title={t("screens-agents-model-plan")} action={<HarnessChip harness={a.harness} />}>'), "the agent's page says it too");
+});
+
+test("the Agents bar always carries the two acts that add an agent; the count and the primary wait for a roster", () => {
+  // Read, nobody but the core agents: the Catalog and New agent stand in the bar — the empty state's own doors
+  // sit under three cards and were below the fold of a 1024×768 window, in the state that needs them most.
+  assert.deepEqual(rosterBar({ ready: true, offline: null, others: 0 }), { acts: true, listed: false });
+  assert.deepEqual(rosterBar({ ready: true, offline: null, others: 3 }), { acts: true, listed: true });
+  // Not read yet, or the node away: nothing to add to.
+  assert.deepEqual(rosterBar({ ready: false, offline: null, others: 3 }), { acts: false, listed: false });
+  assert.deepEqual(rosterBar({ ready: true, offline: "Waiting for the node…", others: 3 }), { acts: false, listed: false });
+  const agents = readFileSync(new URL("./Agents.tsx", import.meta.url), "utf8");
+  assert.ok(agents.includes("const bar = rosterBar({ ready, offline, others: rest.length });"));
+  assert.ok(agents.includes('tab === "agents" && bar.acts ? ('), "the acts stand on an empty roster");
+  assert.ok(agents.includes('<Button size="sm" variant={bar.listed ? "primary" : "default"} onClick={() => setCreating(true)}>'), "one primary: the empty state holds it while it shows");
+});
+
+test("what is going is said where the roster is: a count on the tab, a state on the card of an agent at work", () => {
+  const rows = [
+    { agent: "developer", state: "running" },
+    { agent: "developer", state: { state: "waiting", on: { on: "permission", tool: "Bash", gate_id: "g" } } },
+    { agent: "reviewer", state: "idle" },
+    { agent: "reviewer", state: "done" },
+    { agent: null, state: "thinking" },
+  ];
+  // The tab counts what is alive — idle between turns included, as its own list does; what settled is history.
+  assert.equal(runningCount(rows), 4);
+  assert.equal(runningCount([]), 0);
+  assert.equal(runningCount(null), 0);
+  // A card wears the loudest thing its agent is doing — the session's own state, so the chip says what the
+  // Running tab says of it (the tool, what it waits on): a wait outranks work.
+  assert.equal(agentActivity(rows, "developer"), rows[1].state);
+  assert.equal(agentActivity([rows[0]], "developer"), "running");
+  // Idle between turns, or done, is not work: the card stays as it rests.
+  assert.equal(agentActivity(rows, "reviewer"), null);
+  assert.equal(agentActivity(rows, "architect"), null);
+  assert.equal(agentActivity(null, "developer"), null);
+});
+
+test("what an agent is for, in one line: its description, else its prompt's first line, else what it runs on", () => {
+  assert.equal(agentPurpose({ description: "  Reviews a change before it merges. ", system_prompt: "You are…" }, "claude-code · opus"), "Reviews a change before it merges.");
+  assert.equal(agentPurpose({ description: null, system_prompt: "You review code.\nBe exact." }, "claude-code · opus"), "You review code.");
+  assert.equal(agentPurpose({ description: "", system_prompt: "   " }, "claude-code · opus"), "claude-code · opus");
+  assert.equal(agentPurpose(null, "claude-code · opus"), "claude-code · opus");
+  assert.equal(agentPurpose({ description: null, system_prompt: "" }), "");
+});
+
+test("what assigning a team does is said for the team in hand: one with no person on it says who its gates wait on", () => {
+  const general = "Work goes to this team's agents; its people can approve the gates.";
+  // Nobody put on it yet, or a person among them: the relation as it is.
+  assert.equal(teamEffectLine([]), general);
+  assert.equal(teamEffectLine(null), general);
+  assert.equal(teamEffectLine([{ agent: "developer" }, { human: "npub1" }]), general);
+  // Agents only: "its people can approve the gates" stood beside "0 people". The owner decides a gate by
+  // default and an assignment only adds people to that (`gate_policy_allows_for`), so that is what is said.
+  const none = teamEffectLine([{ agent: "developer" }, { agent: "reviewer" }]);
+  assert.notEqual(none, general);
+  assert.match(none, /Work goes to this team's agents\./);
+  assert.match(none, /No person is on it/);
+  assert.match(none, /the owner/);
+});
+
+test("a member row is a door to its agent, and to nothing when there is nowhere to go", () => {
+  assert.deepEqual(memberDoor({ key: "agent:developer", kind: "agent", known: true }), { name: "agent", id: "developer" });
+  // Gone from the workspace: no page answers to it.
+  assert.equal(memberDoor({ key: "agent:gone", kind: "agent", known: false }), null);
+  // A person has no page of their own; a team inside a team is the anomaly the row already marks.
+  assert.equal(memberDoor({ key: "human:npub1", kind: "human", known: true }), null);
+  assert.equal(memberDoor({ key: "team:delivery", kind: "team", known: true }), null);
+  assert.equal(memberDoor(null), null);
+});
+
+test("focus follows a pick into the pane and comes back to the card when the pane closes under it", () => {
+  // A card opened: the pane's heading takes focus — eighty Tab stops lay between the card and its pane.
+  assert.equal(paneFocus(null, "developer", false), "pane");
+  assert.equal(paneFocus("developer", "reviewer", false), "pane");
+  // The pane closed and took focus with it (its Close was the focused thing): back to the card that opened it.
+  assert.equal(paneFocus("developer", null, true), "card");
+  assert.equal(paneFocus("developer", undefined, true), "card");
+  // Closed from somewhere that still holds focus — the card itself, the shell's Back: nothing is taken from it.
+  assert.equal(paneFocus("developer", null, false), null);
+  // Nothing moved: the place the screen opens on is not a pick.
+  assert.equal(paneFocus("developer", "developer", true), null);
+  assert.equal(paneFocus(undefined, null, true), null);
 });

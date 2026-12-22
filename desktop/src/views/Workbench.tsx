@@ -25,7 +25,7 @@
  * the active document is a place (`?doc=`), the set of open tabs is furniture.
  */
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
 import { api, droppedPaths, pickFiles, revealPath } from "../api";
 import { isFileDrop, pathsForDrop } from "./_workbench/dropModel.mjs";
 import { useEngineEvents } from "../bus";
@@ -80,11 +80,13 @@ import {
   useStoredSize,
   useToast,
   EmptyState,
+  cn,
   usePhotoThumb,
 } from "../ui";
 import { CommitDocument } from "./_work/CommitDocument";
 import { DiffView } from "./_work/DiffView";
 import { PatchDocument } from "./_work/PatchDocument";
+import { WorkstreamStatusChips } from "./_work/WorkstreamStatusChips";
 import { NewWorkstreamDoor } from "./_workbench/NewWorkstreamDoor";
 import { firstCaution, hasCautions } from "./_work/connectionModel.mjs";
 import { identityState } from "./_work/gitIdentityModel.mjs";
@@ -109,10 +111,11 @@ import { AgentModeCenter } from "./_workbench/AgentModeCenter";
 import { DEFAULT_MODE, DEFAULT_MODE_KEY, DOCUMENT_MODE, MODES, centreOf, type IdeMode } from "./_workbench/ideModeModel.mjs";
 import { setIdeMode, useIdeMode } from "./_workbench/ideModeStore";
 import { lastRoot, rememberLastRoot } from "./_workbench/lastRootStore";
+import { RootGone } from "./_workbench/RootGone";
 import { useRememberedPick } from "./_studio/conversationPickStore";
 import { BoardCenter } from "./_board/BoardCenter";
 import { BOARD_PLACE } from "./_workbench/idePlacesModel.mjs";
-import { gitBadge, workstreamsBadge } from "./_workbench/railBadgesModel.mjs";
+import { gitBadge, landingDoors, workstreamsBadge } from "./_workbench/railBadgesModel.mjs";
 import { useDiagnostics } from "./_workbench/diagnosticsStore";
 import { problemCounts, problemsBadge } from "./_workbench/problemsModel.mjs";
 import { identityMoved } from "./_work/gitIdentityModel.mjs";
@@ -129,7 +132,7 @@ import { useResolvedSettings } from "../shell/useResolvedSettings";
 import { ProjectRailToggle, RightPanelToggle } from "./_workbench/PanelDoors";
 import { setProjectRailFolded, useProjectRail } from "./_workbench/projectRailStore";
 import { fitColumns, fixedWidth } from "./_workbench/ideColumnsModel.mjs";
-import { listUnread } from "../shell/workspaceLoadModel.mjs";
+import { unreadWords } from "../shell/workspaceLoadModel.mjs";
 import { boardLabel } from "./_work/types";
 import { useAsync } from "./_work/useAsync";
 import {
@@ -289,10 +292,6 @@ export default function Workbench({ scope, id }: { scope: WorkbenchScope; id: st
       }),
     [key, setDoc],
   );
-  // Where you were, for `#/projects` to come back to.
-  useEffect(() => {
-    if (scope === "workstream") rememberLastRoot(id);
-  }, [scope, id]);
 
   const docs = useMemo(() => tabsFor(state, key), [state, key]);
   const dirty = useDirtyEditors();
@@ -331,13 +330,20 @@ export default function Workbench({ scope, id }: { scope: WorkbenchScope; id: st
    * The workstream this workbench is rooted at, with its project.
    * The primary's id is the project's, which is what `isPrimary` reads.
    */
-  const detail = useAsync(async (s) => (scope === "workstream" ? api.workstream(id, s) : null), [scope, id]);
+  const detail = useAsync(async (s) => (scope === "workstream" ? api.workstream(id, s) : null), [scope, id], { byId: true });
   // A checkout deleted while the app was closed, or by a hand no fact on the
-  // bus reached this window from, answers *not found*: the root is left as
+  // bus reached this window from, answers *not found* — as does an address
+  // whose id is no id at all: the root is left as
   // every detail screen leaves a place that is gone — for `#/projects`, whose
   // home is a live project's or the landing.
   const missing = scope === "workstream" && detail.missing;
   useGonePlace(missing, { name: "workbench", scope, id });
+  // Where you were, for `#/projects` to come back to — once the node has
+  // answered for it: an id nothing answers to never replaces the root you
+  // were last in, which is where its note's door leads.
+  useEffect(() => {
+    if (scope === "workstream" && !detail.loading && !missing) rememberLastRoot(id);
+  }, [scope, id, detail.loading, missing]);
   const project = detail.data?.workstream.project ?? null;
   const isPrimary = scope === "workstream" && project === id;
   /**
@@ -860,7 +866,8 @@ export default function Workbench({ scope, id }: { scope: WorkbenchScope; id: st
         ? isPrimary
           ? detail.data.project.name
           : (detail.data.workstream.name ?? detail.data.branch ?? tr("screens-workbench-workstream", { slice: id.slice(-6) }))
-        : `${SCOPE_NOUN[scope]} ${id.slice(-6)}`;
+        : // A goal's place goes by the goal's own name, which is loaded — an id's tail only until it is.
+          ((scope === "goal" ? goals.find((g) => g.id === id)?.label : null) ?? `${SCOPE_NOUN[scope]} ${id.slice(-6)}`);
   const exists = placement.data?.exists ?? false;
   const photo = detail.data?.project.photo;
   const photoThumb = usePhotoThumb(photo?.sha256 ?? null);
@@ -1041,6 +1048,17 @@ export default function Workbench({ scope, id }: { scope: WorkbenchScope; id: st
     settleOccupant(shown, key);
   }, [conversationCentre, right.tab, shown, key, pickedConversation]);
 
+  // A link somebody followed to a checkout that is not there: no root is
+  // drawn — no header, no landing verbs, no folder card — only the note that
+  // says so, with the rail beside it.
+  if (missing) {
+    return (
+      <RailBeside>
+        <RootGone id={id} />
+      </RailBeside>
+    );
+  }
+
   return (
     <div className="flex h-full min-h-0 flex-col" onDragOver={onFileDragOver} onDrop={onFileDrop}>
       {/* The root, what it is, and the things you do to it from anywhere. */}
@@ -1077,8 +1095,8 @@ export default function Workbench({ scope, id }: { scope: WorkbenchScope; id: st
         {scope === "workstream" && owner.data && (
           <Tooltip label={tr("screens-workbench-attached-more-open-goal", { owner: goals.find((g) => g.id === owner.data)?.label ?? tr("screens-workbench-goal"), attachedCount: attachedCount - 1, flag: (attachedCount > 1) ? "yes" : "no" })}>
             <a href={`#/goals/${owner.data}`} className="inline-flex min-w-0">
-              <Chip icon={ICON.goal} className="anim hover:bg-selected hover:text-text">
-                <span className="max-w-40 truncate">{goals.find((g) => g.id === owner.data)?.label ?? tr("screens-workbench-goal-chip")}</span>
+              <Chip icon={ICON.goal} className="anim min-w-0 max-w-full hover:bg-selected hover:text-text">
+                <span className="min-w-0 max-w-40 truncate">{goals.find((g) => g.id === owner.data)?.label ?? tr("screens-workbench-goal-chip")}</span>
               </Chip>
             </a>
           </Tooltip>
@@ -1229,9 +1247,26 @@ export default function Workbench({ scope, id }: { scope: WorkbenchScope; id: st
                   ? tr("screens-workbench-project-s-own-root-work-here")
                   : scope === "workstream"
                     ? tr("screens-workbench-workstream-own-checkout-own-branch-own")
-                    : null
+                    : scope === "goal"
+                      ? tr("screens-workbench-goal-own-folder")
+                      : null
               }
               path={placement.data?.path ?? null}
+              // The state, not only the definition: the chips the panel's header wears and the
+              // marks' sentences as doors, so what changed is one click from an empty centre.
+              state={
+                scope === "workstream" && (status || landingDoors(badges).length > 0) ? (
+                  <div className="flex max-w-full flex-col items-center gap-1" role="group" aria-label={tr("screens-workbench-landing-state")}>
+                    <WorkstreamStatusChips w={detail.data?.workstream ?? null} s={status} />
+                    {landingDoors(badges).map((door) => (
+                      <Button key={door.occupant} size="sm" variant="ghost" className={cn("max-w-full", door.tone === "danger" && "text-danger")} onClick={() => showRightPanel(door.occupant, key)}>
+                        <span className="min-w-0 truncate">{door.words}</span>
+                        <ICON.forward size={11} aria-hidden className="shrink-0" />
+                      </Button>
+                    ))}
+                  </div>
+                ) : null
+              }
               onOpenFile={openPlaces}
               onNewTerminal={exists ? () => openTerminalIn({ scope, id, label: rootLabel }) : null}
               onAgents={scope === "workstream" && project ? () => setIdeMode(key, "agent") : null}
@@ -1332,10 +1367,31 @@ function WorkstreamDiffDocument({ wid }: { wid: string }) {
  * else the first project's primary — and, with no project at all, the rail
  * and the way in.
  */
+/**
+ * The project rail with one thing beside it: the IDE's frame when no root
+ * is drawn — nobody chose one yet (`ProjectsHome`), or the one a link named
+ * answers to nothing (`RootGone`). The rail's `+` and its menus fire
+ * `NEW_WORKSTREAM` here as on the workbench.
+ */
+function RailBeside({ children }: { children: ReactNode }) {
+  const [railWidth, setRailWidth] = useStoredSize(RAIL_KEY, RAIL_DEFAULT);
+  return (
+    <div className="flex h-full min-h-0">
+      <aside className="flex min-h-0 shrink-0 flex-col border-r border-border" style={{ width: railWidth }} aria-label={tr("screens-workbench-projects")}>
+        <ProjectRail current={null} />
+      </aside>
+      <ResizeHandle side="right" size={railWidth} min={RAIL_MIN} max={RAIL_MAX} defaultSize={RAIL_DEFAULT} onSize={setRailWidth} label={tr("screens-workbench-resize-rail")} />
+      <div className="min-w-0 flex-1">{children}</div>
+      <NewWorkstreamDoor defaultPid={null} />
+    </div>
+  );
+}
+
 export function ProjectsHome() {
   const ws = useWorkspace();
+  /** Why the projects are unknown, when they could not be read: the node's absence in the frame's one sentence, else this list's own. */
+  const unread = unreadWords(ws.degraded, ws.offline, "projects", tr("screens-workbench-projects-could-not-read"));
   const [creating, setCreating] = useState(false);
-  const [railWidth, setRailWidth] = useStoredSize(RAIL_KEY, RAIL_DEFAULT);
   useEffect(() => {
     if (!ws.ready) return;
     const home = homeRoot(lastRoot(), ws.projects, ws.workstreams);
@@ -1343,25 +1399,17 @@ export function ProjectsHome() {
   }, [ws.ready, ws.projects, ws.workstreams]);
   if (!ws.ready) return <SkeletonRows rows={6} className="p-4" />;
   return (
-    <div className="flex h-full min-h-0">
-      <aside className="flex min-h-0 shrink-0 flex-col border-r border-border" style={{ width: railWidth }} aria-label={tr("screens-workbench-projects")}>
-        <ProjectRail current={null} />
-      </aside>
-      <ResizeHandle side="right" size={railWidth} min={RAIL_MIN} max={RAIL_MAX} defaultSize={RAIL_DEFAULT} onSize={setRailWidth} label={tr("screens-workbench-resize-rail")} />
-      <div className="min-w-0 flex-1">
-        {/* A read that failed is not an empty workspace: the landing's *Add a
-            project to get started* would be a false word while the node is
-            away or the projects read failed. */}
-        {listUnread(ws.degraded, ws.offline, "projects") ? (
-          <div className="p-6">
-            <ErrorNote error={tr("screens-workbench-projects-could-not-read")} retry={ws.refresh} />
-          </div>
-        ) : (
-          <EmptyIdeLanding onNewProject={() => setCreating(true)} />
-        )}
-      </div>
-      {/* The rail's `+` and menus fire `NEW_WORKSTREAM` here as on the workbench. */}
-      <NewWorkstreamDoor defaultPid={null} />
+    <RailBeside>
+      {/* A read that failed is not an empty workspace: the landing's *Add a
+          project to get started* would be a false word while the node is
+          away or the projects read failed. */}
+      {unread !== null ? (
+        <div className="p-6">
+          <ErrorNote error={unread} retry={ws.refresh} />
+        </div>
+      ) : (
+        <EmptyIdeLanding onNewProject={() => setCreating(true)} />
+      )}
       <NewProjectDialog
         open={creating}
         onClose={() => setCreating(false)}
@@ -1370,6 +1418,6 @@ export function ProjectsHome() {
           navigate({ name: "workbench", scope: "workstream", id: created.project.id });
         }}
       />
-    </div>
+    </RailBeside>
   );
 }

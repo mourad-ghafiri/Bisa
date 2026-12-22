@@ -53,7 +53,7 @@ test("Run… on the card starts a run in the workspace: no goal is asked, and th
   assert.deepEqual(runEntries(workflow).map((e) => e.id), [BY_HAND]);
   assert.equal(firstEntry(workflow), BY_HAND);
   assert.deepEqual(askedInputs(workflow, BY_HAND), { asked: ["audience"], mapped: 0 });
-  assert.deepEqual(runRequest(workflow, BY_HAND, { audience: "" }, ""), { kind: "refused", errors: { audience: "Required." }, payloadError: null }, "a required input left blank sends nothing");
+  assert.deepEqual(runRequest(workflow, BY_HAND, { audience: "" }, ""), { kind: "refused", errors: { audience: "Fill this in first." }, payloadError: null }, "a required input left blank sends nothing");
   assert.deepEqual(runRequest(workflow, BY_HAND, { audience: "the team" }, ""), { kind: "run", inputs: { audience: "the team" } }, "the inputs, and nothing about a goal");
 
   const dialog = src("../views/_workflow/RunWorkflowDialog.tsx");
@@ -231,11 +231,14 @@ test("the review sent it back until the draft's visits ran out: the spent step r
     ["send", "done", null],
   ]);
   const facts = runPageFacts({ run, summary: summary("r4", "done", 4, { finished_at: 90 }), holder: "finished", needs_actions: [] });
-  assert.deepEqual([facts.finished, facts.words.word, facts.live, facts.ended], [true, "done", [], "The run finished done."]);
+  assert.deepEqual([facts.finished, facts.words.word, facts.live, facts.ended], [true, "done", [], "The run finished."]);
   assert.deepEqual(facts.verbs, { stop: false, restart: true, open: true });
-  // Had it failed the run instead (`on_fail: fail`), the line under the rows names the step and why.
+  // Had it failed the run instead (`on_fail: fail`), the note over the rows names the step and why.
   const failed = runPageFacts({ run: { ...run, outcome: "failed" }, summary: summary("r4", "failed", 4, { finished_at: 90 }), holder: "finished", needs_actions: [] });
-  assert.equal(failed.ended, "The run failed at Draft — entered 3 times; max_visits is 3.");
+  assert.deepEqual([failed.failure, failed.ended, failed.holder], [{ head: "The run failed at Draft.", reason: "entered 3 times; max_visits is 3" }, null, null]);
+  const page = src("../views/WorkflowRun.tsx");
+  assert.ok(page.indexOf("{facts.failure && <RunFailedNote head={facts.failure.head} reason={facts.failure.reason} />}") < page.indexOf("<RunSteps") && page.includes("{facts.failure && <RunFailedNote"), "the failure is read before the rows");
+  assert.ok(page.includes("{facts.holder && <Chip>{facts.holder}</Chip>}"), "the holder's chip only while somebody holds the run");
 });
 
 test("the run's ask reaches the Inbox on its workflow's row, whose door is the run's page; its worker is named by its run", () => {

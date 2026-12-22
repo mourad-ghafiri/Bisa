@@ -18,6 +18,7 @@ export const ORIGIN: "origin";
 
 export function stripLine(status: RepoStatus, now?: number): string;
 export function commitBlockedReason(status: RepoStatus, message: string): string | null;
+export function commitStaysWords(status: RepoStatus): string | null;
 export function nobodyToCommit(status: RepoStatus): boolean;
 export function defaultMessage(now?: number, subject?: string): string;
 export function menuVerbs(status: RepoStatus, pulls?: boolean): MenuVerbs;

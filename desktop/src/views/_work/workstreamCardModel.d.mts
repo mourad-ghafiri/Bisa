@@ -3,9 +3,13 @@ import type { Workstream, WorkstreamStatus } from "../../types";
 export interface CardChip {
   id: string;
   text: string;
-  tone: "quiet" | "neutral" | "accent" | "warn" | "ok";
+  tone: "quiet" | "neutral" | "warn" | "danger" | "ok";
   title: string;
   href?: string;
+  /** Drawn as dim words, not a chip: a count with no tone of its own. */
+  plain: boolean;
+  /** The glyph beside the words: the link's for a door out, the tone's for a tone. */
+  icon?: "link" | "warn" | "check";
 }
 
 /** The title a workstream goes by — the one rule the panel, the rail, the Board and the footer read. */

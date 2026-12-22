@@ -473,6 +473,39 @@ export function railCounts({ projects = [] }) {
   return counts;
 }
 
+const TAB_EMPTY = Object.freeze({
+  workspace: { title: tr("workbench-project-rail-empty-workspace"), hint: tr("workbench-project-rail-empty-workspace-hint"), door: null },
+  goals: { title: tr("workbench-project-rail-empty-goals"), hint: tr("workbench-project-rail-empty-goals-hint"), door: Object.freeze({ label: tr("workbench-project-rail-open-goals"), to: "goals" }) },
+  workflows: { title: tr("workbench-project-rail-empty-workflows"), hint: tr("workbench-project-rail-empty-workflows-hint"), door: Object.freeze({ label: tr("workbench-project-rail-open-workflows"), to: "workflows" }) },
+});
+
+/**
+ * What the rail says when its list is empty. Three empties that are not
+ * one: no project in the workspace at all (`none` — the centre beside the
+ * rail says what a project is and wears the door, so the rail names the
+ * fact and no more); a filter that matches nothing (`filter` — its door
+ * clears the filter); and a tab that holds none while nothing is filtered
+ * (`tab` — what the tab holds, and the door to the place its projects are
+ * born in). An empty filter matches everything, so it is never the reason.
+ * @param {{total: number, filter: string, tab: "workspace" | "goals" | "workflows"}} input `total`: the workspace's projects, every tab
+ * @returns {{kind: "none" | "filter" | "tab", title: string, hint: string | null, door: {label: string, to: "goals" | "workflows"} | null}}
+ */
+export function railEmpty({ total, filter, tab }) {
+  if (total === 0) return { kind: "none", title: tr("workbench-project-rail-no-projects-yet"), hint: null, door: null };
+  if (filter.trim() !== "") return { kind: "filter", title: tr("workbench-project-rail-nothing-matches-filter"), hint: null, door: null };
+  const words = TAB_EMPTY[tab];
+  return { kind: "tab", title: words.title, hint: words.hint, door: words.door };
+}
+
+/**
+ * The rail's words for a list it could not read, when the centre beside it
+ * already says why and wears the one Retry: the fact, dimly, once.
+ * @param {string | null | undefined} offline the node's absence, when it is away
+ */
+export function railUnreadWords(offline) {
+  return offline ? tr("workbench-project-rail-waiting-node") : tr("workbench-project-rail-not-read-beside");
+}
+
 /**
  * Where an import from the rail lands, in one sentence for the dialog. The
  * tab never decides: a project with no goal is the workspace's and sits in

@@ -10,12 +10,50 @@
  * `types.hand.ts` does.
  */
 
-import { assigneeToWire } from "./_work/assigneeWire.mjs";
-import { gateOf } from "../ui/sessionState.mjs";
+import { assigneeToWire, idOf } from "./_work/assigneeWire.mjs";
+import { gateOf, isLive, isStoppable, sortRows } from "../ui/sessionState.mjs";
 import { t } from "../i18n/l10n.mjs";
 
 /** The two core agents' ids, as `types.hand.ts` spells them. */
 export const CORE_AGENT_IDS = Object.freeze(["general-agent", "workflow-agent"]);
+
+/**
+ * Whether no harness is installed on this machine — so no agent here can
+ * run, and the roster says it once at its head. `installed` as `null` is
+ * *not known yet* and says nothing: a note flashing on every open, before
+ * `/harnesses` lands, would invent a problem the machine does not have.
+ * @param {ReadonlySet<string> | null} installed
+ */
+export function noHarnessInstalled(installed) {
+  return installed !== null && installed.size === 0;
+}
+
+/**
+ * Whether this agent's harness is missing here while others are installed:
+ * the card's own mark. Its card looked the same as one that can run, and a
+ * message to it got no answer. With none installed the roster's one note
+ * says it (`noHarnessInstalled`) and no card repeats it.
+ * @param {ReadonlySet<string> | null} installed
+ * @param {string} harness
+ */
+export function harnessMissing(installed, harness) {
+  return installed !== null && installed.size > 0 && !installed.has(harness);
+}
+
+/**
+ * What the Agents bar carries. The two acts that add an agent — the Catalog
+ * and *New agent* — stand whenever the roster was read, an empty one
+ * included: the empty state's own doors sit under the three core cards and
+ * were below the fold of a small window, in exactly the state that needs
+ * them. `listed` — somebody besides the core agents — is what the count, the
+ * refresh and the search wait for, and what makes *New agent* the screen's
+ * primary: while the empty state shows, it holds the one primary.
+ * @param {{ready: boolean, offline: unknown, others: number}} at
+ */
+export function rosterBar({ ready, offline, others }) {
+  const acts = Boolean(ready) && !offline;
+  return { acts, listed: acts && others > 0 };
+}
 
 /** Who an agent will act on instructions from, in words. @param {{respond?: string} | null | undefined} agent */
 export function respondsTo(agent) {
@@ -37,6 +75,59 @@ export function respondsTo(agent) {
 export function answerOf(session) {
   if (!session || gateOf(session.state) === null) return null;
   return { item: session.goal || session.conversation || session.workstream || null };
+}
+
+/**
+ * How many sessions are going — what the *Running* tab wears. Alive is
+ * counted as that tab's own list counts it (idle between turns included);
+ * what settled is history. A tab with no number hid a worker behind a word.
+ * @param {readonly {state: unknown}[] | null | undefined} sessions
+ */
+export function runningCount(sessions) {
+  return (sessions ?? []).filter((s) => isLive(s.state)).length;
+}
+
+/**
+ * What an agent is doing now: the state of the loudest of its sessions that
+ * are at work or blocked on a person (`isStoppable`; a wait outranks work,
+ * as the Running tab sorts them) — the state itself, so the chip that draws
+ * it says the tool or what it waits on — or `null`: idle between turns,
+ * done, or no session at all is an agent at rest, and its card wears no
+ * mark. A working agent used to look exactly like an idle one.
+ * @param {readonly {agent?: string | null, state: unknown}[] | null | undefined} sessions @param {string} agent
+ */
+export function agentActivity(sessions, agent) {
+  const busy = sortRows((sessions ?? []).filter((s) => s.agent === agent && isStoppable(s.state)));
+  return busy.length === 0 ? null : busy[0].state;
+}
+
+/**
+ * What an agent is for, in one line — the line its card says, and every
+ * picker and member row under its name: its description, else its prompt's
+ * first line, else `fallback` (what it runs on). A roster of agents on one
+ * harness read as the same line twenty times.
+ * @param {{description?: string | null, system_prompt?: string | null} | null | undefined} agent @param {string} [fallback]
+ */
+export function agentPurpose(agent, fallback = "") {
+  const said = (agent?.description ?? "").trim() || (agent?.system_prompt ?? "").split("\n")[0].trim();
+  return said || fallback;
+}
+
+/**
+ * Where focus goes when the open record of a list-detail screen changes —
+ * `"pane"`: a card was picked, and the pane's heading takes it (the pane
+ * comes after the whole roster in the reading order, so the card's own
+ * detail lay dozens of Tab stops away); `"card"`: the pane closed and took
+ * focus with it (`lost` — nothing holds focus any more), so the card that
+ * opened it gets it back; `null`: nothing moved, or whatever closed the pane
+ * still holds focus and keeps it.
+ * @param {string | null | undefined} was @param {string | null | undefined} now @param {boolean} lost
+ * @returns {"pane" | "card" | null}
+ */
+export function paneFocus(was, now, lost) {
+  if ((was ?? null) === (now ?? null)) return null;
+  if (now) return "pane";
+  return lost ? "card" : null;
 }
 
 /**
@@ -69,6 +160,35 @@ export function rosterLine(members) {
   const agents = all.filter(isAgentMember).length;
   const humans = all.length - agents;
   return t("screens-roster-agents-and-people", { agents, people: humans });
+}
+
+/**
+ * What assigning a team does, said for the team in hand. The relation's own
+ * sentence — *its people can approve the gates* — stood beside *0 people*
+ * on a team of agents only. There the truth is the store's rule
+ * (`gate_policy_allows_for`): the owner decides a gate by default, an
+ * explicit gate policy is authoritative, and an assignment only **adds** the
+ * assignees' people to that — so a team with no person on it adds nobody.
+ * A team nobody was put on yet keeps the relation's sentence: its empty
+ * state already says it carries nothing.
+ * @param {readonly object[] | null | undefined} members the stored roster
+ */
+export function teamEffectLine(members) {
+  const all = members ?? [];
+  const peopleless = all.length > 0 && all.every(isAgentMember);
+  return peopleless ? t("work-team-relation-no-person-on-it") : t("work-team-relation-work-goes-team-s-agents-people");
+}
+
+/**
+ * Where a member row leads: an agent the workspace still has, to its page.
+ * A person has no page of their own, a team inside a team is the anomaly the
+ * row already marks, and a member that is gone answers to no address.
+ * @param {{key: string, kind: string, known: boolean} | null | undefined} option
+ * @returns {{name: "agent", id: string} | null}
+ */
+export function memberDoor(option) {
+  if (!option || option.kind !== "agent" || !option.known) return null;
+  return { name: "agent", id: idOf(option.key) };
 }
 
 /**

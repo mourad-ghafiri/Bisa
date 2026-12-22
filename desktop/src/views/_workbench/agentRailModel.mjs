@@ -3,8 +3,8 @@
  *
  * A conversation's turns are `conversationPaneModel.sessionsOf`; the rows of
  * a checkout are the rail's (`workstreamSessionsModel`). What is left here is
- * what the panel's composer decides on its own: who an unaddressed message
- * reaches.
+ * what a composer decides on its own: who an unaddressed message reaches —
+ * in a conversation (`addressee`) and in a channel (`channelAddressee`).
  */
 
 import { defaultAddresseeIn, reachableIn } from "../_studio/addressModel.mjs";
@@ -26,4 +26,25 @@ import { defaultAddresseeIn, reachableIn } from "../_studio/addressModel.mjs";
 export function addressee(agents, defaultId, generalId, originKind = "workstream") {
   const usable = (id) => (agents ?? []).find((a) => a.id === id && a.enabled !== false && reachableIn(a, originKind)) ?? null;
   return usable(defaultAddresseeIn(originKind)) ?? usable(defaultId) ?? usable(generalId) ?? null;
+}
+
+/**
+ * The agent a message that names nobody reaches in a channel, as the engine
+ * decides it (`conversation.rs::dispatch`): a standing channel whose audience
+ * names nobody — the whole workspace reads it — is a room with nobody to
+ * answer for it, and one agent takes the message: the workspace's default
+ * (`agents.default`), else the General Agent.
+ *
+ * Nobody in particular where the audience is named: a direct channel's
+ * agents, and a restricted channel's, answer for being in the room, each of
+ * them, and no default is asked — so no one agent can be promised there.
+ * @param {{kind?: string, audience?: {audience?: string, principals?: readonly string[]} | null} | null | undefined} channel
+ * @param {readonly {id: string, name?: string, enabled?: boolean}[]} agents
+ * @param {string | null | undefined} defaultId
+ * @param {string} generalId
+ */
+export function channelAddressee(channel, agents, defaultId, generalId) {
+  if (!channel || channel.kind !== "standing") return null;
+  if ((channel.audience?.principals ?? []).length > 0) return null;
+  return addressee(agents, defaultId, generalId, "channel");
 }

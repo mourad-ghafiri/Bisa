@@ -59,6 +59,24 @@ export function diffWrites(rows, edits) {
   return { set, unset };
 }
 
+/**
+ * The door that clears a value that is set, or null. In a repository every
+ * set value can go back to **inherit**ing the global one. In the global
+ * layer a box is cleared by emptying it and a choice has its own unset
+ * option, but a switch has two states where git has three — on, off, not
+ * set — so a switch that is set gets an **unset** door; without it a key
+ * that started unset could never be unset again.
+ * @param {"global" | "local"} scope
+ * @param {{kind?: {type?: string} | null}} row
+ * @param {string} value the row's value as edited; empty is not set
+ * @returns {"inherit" | "unset" | null}
+ */
+export function clearDoor(scope, row, value) {
+  if (value === "") return null;
+  if (scope === "local") return "inherit";
+  return row.kind?.type === "bool" ? "unset" : null;
+}
+
 /** Whether a write changes anything at all. */
 export function isEmptyWrite(write) {
   return Object.keys(write.set).length === 0 && write.unset.length === 0;

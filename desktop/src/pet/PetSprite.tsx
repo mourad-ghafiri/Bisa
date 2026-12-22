@@ -134,6 +134,7 @@ export function PetSprite({
   className,
   height = PET_HEIGHT,
   onSize,
+  paused = false,
 }: {
   pet: string;
   /** The manifest, when the caller holds it: its animations decide the frames. */
@@ -150,6 +151,8 @@ export function PetSprite({
    * is supposed to keep it on screen.
    */
   onSize?: (box: SpriteBox) => void;
+  /** Held on its first frame — a tile nobody points at. The system's reduced-motion setting holds every pet the same way. */
+  paused?: boolean;
 }) {
   const url = api.petSpriteUrl(pet);
   const animated = Boolean(def?.animations && Object.keys(def.animations).length > 0);
@@ -161,9 +164,9 @@ export function PetSprite({
 
   // A new state starts at its first frame rather than wherever the last one
   // happened to be — landing on frame 6 of a 2-frame row would show a blank.
-  useEffect(() => setFrame(0), [state]);
+  useEffect(() => setFrame(0), [state, paused]);
 
-  const still = prefersReducedMotion();
+  const still = paused || prefersReducedMotion();
   // One timer per frame, each as long as that frame is shown.
   const durations = plan.durations.join(",");
   useEffect(() => {
@@ -191,11 +194,12 @@ export function PetSprite({
   if (failed) {
     return (
       <span
-        title={t("pet-pet-sprite-pet-s-sprite-sheet-could-not")}
+        role="img"
+        aria-label={t("pet-pet-sprite-pet-s-sprite-sheet-could-not")}
         className="flex items-center justify-center rounded-card border border-border bg-surface/80 text-text-dim"
         style={{ width: box.width, height: box.height }}
       >
-        <ICON.note size={16} aria-hidden />
+        <ICON.image size={16} aria-hidden />
       </span>
     );
   }

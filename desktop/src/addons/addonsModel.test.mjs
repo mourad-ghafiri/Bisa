@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { START_DEADLINE_MS, barTitle, declaredOf, entryOf, frameKeyOf, grantToggle, addonCommands, huntStatus, raised, stackOf, staleWindowIds, isScene, manifestWindow, isGranted, notStartedWords, offerRows, originWords, overlayRows, permissionWords, problemLines, pruneHidden, restoreAddon, reviewWords, rowStateWords, sameAddon, sceneNotStartedWords, slotOf, sortAddons, sortedPermissions, stateWords, stoppedWords, switchWords, titleWords, visibleAddons, withEnabled } from "./addonsModel.mjs";
+import { boxHeight } from "./addonWindowModel.mjs";
+import { START_DEADLINE_MS, barTitle, declaredOf, entryOf, frameKeyOf, grantToggle, addonCommands, huntStatus, raised, stackOf, staleWindowIds, isScene, manifestWindow, isGranted, notStartedWords, offerRows, originWords, overlayRows, permissionWords, problemLines, pruneHidden, restoreAddon, reviewWords, rowStateWords, sameAddon, sceneNotStartedWords, sortAddons, sortedPermissions, stateWords, stoppedWords, switchWords, titleWords, visibleAddons, windowFacts, withEnabled } from "./addonsModel.mjs";
 
 const addon = (id, over = {}) => ({ id, manifest: { name: id, version: "1.0.0", license: "MIT", permissions: [], window: { width: 1, height: 1 } }, origin: "local", enabled: true, granted: [], installed_at: 0, files_present: true, active: true, ...over });
 
@@ -153,12 +154,19 @@ test("two readings of one addon are the same by their facts, and a window's slot
   assert.match(stoppedWords("Clock"), /Clock/);
   assert.match(huntStatus("Bug hunt", "hunt"), /Bug hunt.*Esc/, "what a screen reader hears when the scene takes the pointer");
   assert.equal(huntStatus("Bug hunt", "work"), "", "and nothing at work");
-  const addons = [addon("clock"), addon("cpu"), addon("calculator")];
-  assert.equal(slotOf(addons, "calculator"), 0);
-  assert.equal(slotOf(addons, "clock"), 1);
-  assert.equal(slotOf(addons, "cpu"), 2);
-  assert.equal(slotOf(addons.filter((x) => x.id !== "clock"), "cpu"), 1, "another addon gone moves the slot; showing or hiding one never does");
-  assert.equal(slotOf(addons, "nope"), 0);
+  // What a first place is worked out from: every running window, put away or not, so one that shows or hides moves nobody.
+  const boxOf = (id) => {
+    const w = manifestWindow(addon(id).manifest);
+    return boxHeight(w.height, w.frame);
+  };
+  const addons = [addon("clock"), { ...addon("cpu"), active: false }, addon("calculator"), { ...addon("hunt"), manifest: { ...addon("hunt").manifest, window: { frame: "scene" } } }];
+  assert.deepEqual(windowFacts(addons), [
+    { id: "clock", dock: "bottom_right", width: manifestWindow(addon("clock").manifest).width, height: boxOf("clock") },
+    { id: "calculator", dock: "bottom_right", width: manifestWindow(addon("calculator").manifest).width, height: boxOf("calculator") },
+  ], "a switched-off addon and a scene take no place in a row");
+  const bare = { ...addon("clock"), manifest: { ...addon("clock").manifest, window: { ...addon("clock").manifest.window, frame: "none", height: 90 } } };
+  assert.equal(windowFacts([bare])[0].height, 90, "a frameless window's box is its page; a framed one's has its bar");
+  assert.ok(boxOf("clock") > manifestWindow(addon("clock").manifest).height);
 });
 
 test("a switch the node refused goes back alone, on the list as it stands — and the list's reads land in the order they were asked", async () => {

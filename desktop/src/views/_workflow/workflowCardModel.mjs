@@ -46,17 +46,46 @@ export function onMark(row) {
 }
 
 /**
- * The dimmed facts under the description — how big, where from — joined by
- * the card with ` · `.
+ * The catalog's templates by slug, for a card to say where it came from by
+ * name. Empty until the catalog is read.
+ * @param {readonly {slug: string, name: string}[] | null | undefined} entries
+ * @returns {Map<string, string>}
+ */
+export function templateNames(entries) {
+  return new Map((entries ?? []).map((e) => [e.slug, e.name]));
+}
+
+/**
+ * Who uses the workflow, by kind — goals, other workflows, or both — or
+ * `null` when nothing does.
+ * @param {readonly {kind: string}[] | null | undefined} usedBy
+ */
+export function usedWords(usedBy) {
+  const list = usedBy ?? [];
+  if (list.length === 0) return null;
+  const workflows = list.filter((r) => r.kind === "workflow").length;
+  const goals = list.length - workflows;
+  if (workflows === 0) return t("workflow-workflow-card-used-goals", { n: goals });
+  if (goals === 0) return t("workflow-workflow-card-used-workflows", { n: workflows });
+  return t("workflow-workflow-card-used-both", { goals, workflows });
+}
+
+/**
+ * The dimmed facts under the description — how big, where from, who uses
+ * it — joined by the card with ` · `. A template is said by its name when
+ * the catalog was read (`templateNames`), by its slug until then.
  * @param {import("../../types").WorkflowRow} row
+ * @param {ReadonlyMap<string, string>} [names] the catalog's templates by slug
  * @returns {string[]}
  */
-export function cardMeta(row) {
+export function cardMeta(row, names = new Map()) {
   const w = row.workflow;
   const out = [t("workflow-goal-workflow-tab-steps", { steps: w.steps.length })];
   const inputs = (w.inputs ?? []).length;
   if (inputs > 0) out.push(t("workflow-workflow-card-inputs", { inputs }));
-  out.push(w.origin.origin === "catalog" ? t("workflow-workflow-card-from-template", { slug: w.origin.slug }) : t("workflow-workflow-card-yours"));
+  out.push(w.origin.origin === "catalog" ? t("workflow-workflow-card-from-template", { name: names.get(w.origin.slug) ?? w.origin.slug }) : t("workflow-workflow-card-yours"));
+  const used = usedWords(row.used_by);
+  if (used !== null) out.push(used);
   return out;
 }
 

@@ -1,7 +1,7 @@
 {
   "id": "unit-converter",
   "name": "Unit converter",
-  "description": "Length, mass and temperature, either way — swap the pair in one click; the last pair remembered.",
+  "description": "Length, mass and temperature, either way. Swap the pair in one click; the last pair is remembered.",
   "version": "1.0.0",
   "author": "Bisa",
   "homepage": "https://bisa.dev",

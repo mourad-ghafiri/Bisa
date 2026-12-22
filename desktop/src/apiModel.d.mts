@@ -7,6 +7,8 @@ export declare function detailOf(body: unknown): Record<string, unknown> | null;
 export declare function errorDetail(status: number, statusText: string, body: unknown, text?: string): string;
 export declare function isOffline(status: number): boolean;
 export declare function isServerError(status: number): boolean;
+/** Whether a refused read says its address names nothing: no such record, or — read by id alone — an id that is no id. */
+export declare function namesNothing(status: number, byId?: boolean): boolean;
 /** The node answered and said no — a 4xx — as against a malfunction or no answer at all. */
 export declare function isRefusal(error: unknown): boolean;
 export declare function takesDeadline(method: string): boolean;

@@ -23,6 +23,7 @@ export type TeamSave = { kind: "patch"; id: string; body: TeamPatchBody & { memb
 
 export declare function emptyTeamDraft(): TeamDraft;
 export declare function teamDraftOf(team: Pick<TeamDef, "name" | "purpose" | "photo" | "members" | "tags">): TeamDraft;
+export declare function teamSaveBlock(d: Pick<TeamDraft, "name">): string | null;
 export declare function maySaveTeam(d: Pick<TeamDraft, "name">, busy: boolean): boolean;
 /** What a save sends: the fields that changed of a team edited, or a new team. */
 export declare function teamSaveOf(d: TeamDraft, team: Pick<TeamDef, "id"> | null, seeded?: TeamDraft | null): TeamSave;

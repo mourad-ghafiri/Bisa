@@ -24,7 +24,7 @@ import { refreshHarnessUsage, useHarnessUsage } from "./harnessUsageStore";
 import { reloadHarnesses } from "./useHarnesses";
 import { ICON, Meter, Tooltip, cn, useCollapsed } from "../ui";
 import type { Meter as MeterWords } from "./harnessUsageModel.mjs";
-import { usageKey, usageTitle, usageWords } from "./harnessUsageModel.mjs";
+import { usageInk, usageKey, usageTitle, usageWords } from "./harnessUsageModel.mjs";
 import { t } from "../i18n/l10n.mjs";
 import { percent } from "../i18n/format.mjs";
 
@@ -79,13 +79,20 @@ export function RefreshUsage({ harness, loading }: { harness: string; loading: b
   );
 }
 
-/** One window: its word, its bar, its percentage in the tone it earns; its own reset on hover. */
-function MeterChip({ meter }: { meter: MeterWords }) {
+/** The ink of a percentage (`harnessUsageModel.usageInk`). */
+const INK = { danger: "text-danger", warn: "text-warn", text: "text-text", dim: "text-text-dim" } as const;
+
+/**
+ * One window: its word, its bar, its percentage in the tone it earns; its own
+ * reset on hover. A kept report (`stale`) fades the bar — the mark — and sets
+ * a quiet number in the dim ink; its words are never faded.
+ */
+function MeterChip({ meter, stale }: { meter: MeterWords; stale: boolean }) {
   return (
     <span className="inline-flex shrink-0 items-center gap-1" title={meter.tip}>
       <span className="text-text-dim">{meter.label}</span>
-      <Meter percent={meter.percent} tone={meter.tone} />
-      <span className={cn("tnum", meter.tone === "danger" ? "text-danger" : meter.tone === "warn" ? "text-warn" : "text-text")}>{percent(meter.percent / 100)}</span>
+      <Meter percent={meter.percent} tone={meter.tone} className={stale ? "opacity-60" : undefined} />
+      <span className={cn("tnum", INK[usageInk(meter.tone, stale)])}>{percent(meter.percent / 100)}</span>
     </span>
   );
 }
@@ -99,8 +106,9 @@ export function UsageLine({ harness, entry, compact = false, refresh = true, cla
   const words = usageWords(entry.state);
   const report = entry.state?.state === "report" ? entry.state.report : null;
   const title = report ? usageTitle(report, Date.now() / 1000, entry.stale) : undefined;
+  const stale = Boolean(entry.stale);
   return (
-    <span className={cn("flex min-w-0 items-center gap-2", "text-2xs", entry.stale && "opacity-60", className)} title={title} role="group" aria-label={t("shell-harness-usage-line-usage")}>
+    <span className={cn("flex min-w-0 items-center gap-2", "text-2xs", className)} title={title} role="group" aria-label={t("shell-harness-usage-line-usage")}>
       {words.note ? (
         <span className={cn("min-w-0 flex-1 truncate", words.tone === "warn" ? "text-warn" : "text-text-dim")}>{words.note}</span>
       ) : (
@@ -109,7 +117,7 @@ export function UsageLine({ harness, entry, compact = false, refresh = true, cla
             // The reset note is what gives way on a narrow line: it truncates first, so every
             // meter keeps its whole percentage rather than the last one being cut mid-number.
             <span key={m.id} className={cn("inline-flex items-center gap-1.5", i === 0 && words.inline ? "min-w-0" : "shrink-0")}>
-              <MeterChip meter={m} />
+              <MeterChip meter={m} stale={stale} />
               {i === 0 && words.inline && <span className="min-w-0 truncate text-text-dim">{t("shell-harness-usage-line-inline-note", { inline: words.inline })}</span>}
             </span>
           ))}
@@ -117,7 +125,7 @@ export function UsageLine({ harness, entry, compact = false, refresh = true, cla
             <>
               <span aria-hidden className="h-3 w-px shrink-0 bg-hairline" />
               {words.extras.map((m) => (
-                <MeterChip key={m.id} meter={m} />
+                <MeterChip key={m.id} meter={m} stale={stale} />
               ))}
             </>
           )}

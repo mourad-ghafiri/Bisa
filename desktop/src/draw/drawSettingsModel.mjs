@@ -27,6 +27,16 @@ export function ariaChord(chord, mac) {
 }
 
 
+/**
+ * What the dock's switch says under its label: the button it hides, and what
+ * still opens the panel when it is off — the keymap's chord as it is bound
+ * now, or, for a chord somebody unbound, the footer's read-out.
+ * @param {string | null | undefined} chordText the chord as the platform writes it; nothing when unbound
+ */
+export function dockHintWords(chordText) {
+  return chordText ? t("settings-draw-panel-dock-hint", { chord: chordText }) : t("settings-draw-panel-dock-hint-unbound");
+}
+
 export const ENABLED_KEY = "draw.enabled";
 export const AGENTS_KEY = "draw.agents";
 export const SNAPSHOT_WIDTH_KEY = "draw.snapshot.width";

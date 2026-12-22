@@ -8,6 +8,7 @@
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { t } from "../i18n/l10n.mjs";
 
 test("the agent editor is wide, picks skills and servers side by side, and writes no skill of its own", () => {
   const src = (name) => readFileSync(new URL(name, import.meta.url), "utf8");
@@ -53,4 +54,32 @@ test("an editor left open for a while: its save keeps what happened meanwhile, a
   // While that save is out nothing closes the editor; once it is in, the dialog opens clean the next time.
   assert.equal(mayClose({ dirty: true, busy: true }), "stay");
   assert.equal(mayClose({ dirty: dirty(draftOf(stands), draftOf(stands)), busy: false }), "close");
+});
+
+test("the agent editor asks in the order an agent is made, and each row control of a model plan says which model", () => {
+  const src = (name) => readFileSync(new URL(name, import.meta.url), "utf8");
+  const editor = src("../views/_work/AgentEditor.tsx");
+  // What a save needs comes first — its name, what it is for, its prompt, what runs it and on which models —
+  // then how it looks and files, then what it may do. A photo led the dialog, and the model plan sat under the tags.
+  const order = [
+    't("work-agent-editor-name")',
+    't("work-agent-editor-description")',
+    't("work-agent-editor-system-prompt")',
+    't("work-agent-editor-harness")',
+    't("work-agent-editor-model-plan")',
+    't("work-agent-editor-photo")',
+    't("work-agent-editor-who-may-instruct")',
+    "<RefPicker",
+  ].map((mark) => editor.indexOf(mark));
+  assert.ok(order.every((at) => at >= 0), "every field is still there");
+  assert.deepEqual([...order].sort((a, b) => a - b), order);
+  // The description has the room of the two: beside an equal Name it was cut mid-sentence.
+  assert.ok(editor.includes('<div className="grid grid-cols-[1fr_2fr] gap-3">'));
+  // With no harness picked the plan's box says what it waits for; it stood empty under its name.
+  assert.ok(editor.includes('<p className="text-2xs text-text-dim">{t("work-agent-editor-model-plan-needs-harness")}</p>'));
+  assert.equal(t("work-agent-editor-model-plan-needs-harness"), "Pick a harness first: a plan lists that harness's models.");
+  // Disable, Enable and Remove stand once per model: each says which.
+  const plan = src("../views/_work/ModelPlanEditor.tsx");
+  assert.ok(plan.includes('aria-label={on ? tr("work-model-plan-editor-disable-named", { model: m.model }) : tr("work-model-plan-editor-enable-named", { model: m.model })}'));
+  assert.ok(plan.includes('aria-label={tr("work-model-plan-editor-remove-named", { model: m.model })}'));
 });

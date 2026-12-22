@@ -50,7 +50,17 @@ export declare const SAVE_DEFAULT_MS: number;
 export declare function clampSaveDelay(raw: unknown): number;
 /** Whether a drawing that could not be read goes without a word: the one kept from the last window, gone since. */
 export declare function goneQuietly(id: string | null, restored: string | null, status: number | null | undefined): boolean;
-export declare function drawStatusWords(s: { conflict?: string | null; error?: string | null; saving?: boolean; dirty?: boolean }): string;
+/** What the editor knows of its save. */
+export interface DrawSaveFacts {
+  gone?: boolean;
+  conflict?: boolean;
+  error?: string | null;
+  saving?: boolean;
+  dirty?: boolean;
+}
+export declare function drawStatusWords(s: DrawSaveFacts): string;
+export declare function drawStatusTone(s: DrawSaveFacts): "danger" | "dim";
+export declare function drawSaveHeldWords(s: DrawSaveFacts): string | null;
 
 export declare const MAX_DRAWING_TITLE_CHARS: number;
 export declare function copyTitle(title: string, suffix: string): string;

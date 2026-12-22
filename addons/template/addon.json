@@ -2,7 +2,7 @@
   "id": "acme.hello",
   "name": "Hello",
   "description": "A starter addon: greets you, remembers a colour, follows the theme.",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "author": "You",
   "license": "MIT",
   "tags": ["example"],

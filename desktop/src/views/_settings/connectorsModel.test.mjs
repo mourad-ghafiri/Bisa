@@ -552,7 +552,7 @@ test("the list is searched by what a person knows a connector by, and a card ope
 
 import { catalogConnectorLine } from "./connectorsModel.mjs";
 
-test("the Library says of a connector how it signs in and what it offers, before it is installed", () => {
+test("the Catalog says of a connector how it signs in and what it offers, before it is installed", () => {
   assert.equal(catalogConnectorLine({ auth: "oauth2", operations: 5, writes: 2 }), "OAuth 2 · 5 operations, 2 write");
   assert.equal(catalogConnectorLine({ auth: "bearer", operations: 1, writes: 0 }), "Bearer token · 1 operation");
   assert.equal(catalogConnectorLine({ auth: "none", operations: 3, writes: 1 }), "No sign-in · 3 operations, 1 writes");
@@ -638,4 +638,26 @@ test("a client-credentials account is its client: no Connect, no token to type, 
   assert.ok(!whole.text.includes("access token"), whole.text);
   // A row of such an account offers Check, never Connect.
   assert.equal(accountVerbs({ default: true, secrets_set: ["client_id", "client_secret"] }, connectApplies(grant)).main, "check");
+});
+
+test("a connector that still holds an account here is not offered for deletion: the door says what to do first", async () => {
+  const { deleteHeldBy } = await import("./connectorsModel.mjs");
+  assert.equal(deleteHeldBy([]), null, "no account here: the door is live, and the node still answers for a workflow step");
+  assert.equal(deleteHeldBy(null), null);
+  assert.equal(deleteHeldBy([{ id: "a" }]), "Remove its account here first: a connector that holds an account is not deleted.");
+  assert.equal(deleteHeldBy([{ id: "a" }, { id: "b" }, { id: "c" }]), "Remove its 3 accounts here first: a connector that holds an account is not deleted.");
+  const panel = readFileSync(new URL("./ConnectorsPanel.tsx", import.meta.url), "utf8");
+  assert.match(panel, /const held = deleteHeldBy\(accounts\);/);
+  assert.match(panel, /disabled=\{busy !== null \|\| held !== null\} disabledReason=\{held \?\? undefined\} onClick=\{\(\) => setDeleting\(true\)\}/);
+});
+
+test("an account just added is checked at once when a check can answer: its row never opens on *Not checked yet*", async () => {
+  const { checksOnAdd } = await import("./connectorsModel.mjs");
+  const key = { default: true, secrets_set: ["api_key"] };
+  assert.equal(checksOnAdd(key, false, true), true, "a key account of a connector that names a check");
+  assert.equal(checksOnAdd(key, false, false), false, "no check operation: nothing to ask");
+  assert.equal(checksOnAdd({ default: true, secrets_set: ["client_id"] }, true, true), false, "an OAuth account has no token until Connect: a check now would only fail");
+  assert.equal(checksOnAdd({ default: true, secrets_set: ["client_id", "access_token"] }, true, true), true);
+  const panel = readFileSync(new URL("./ConnectorsPanel.tsx", import.meta.url), "utf8");
+  assert.match(panel, /onSaved=\{\(added\) => \{ setAdding\(false\); detail\.reload\(\); onChanged\(\); if \(checksOnAdd\(added, oauth, hasCheck\)\) onCheck\(added\); \}\}/);
 });

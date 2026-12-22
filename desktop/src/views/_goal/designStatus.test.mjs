@@ -10,7 +10,7 @@ import { test } from "node:test";
 
 import { readFileSync } from "node:fs";
 
-import { DESIGNING_KINDS, activityFrom, applyGuidedFrame, designInProgress, designView, kindWord, ticks } from "./designStatus.mjs";
+import { DESIGNING_KINDS, activityFrom, applyGuidedFrame, designInProgress, designView, kindWord, offersMove, ticks } from "./designStatus.mjs";
 
 const goal = { id: "01G", mode: "guided", closed: null };
 const auto = { ...goal, mode: "auto" };
@@ -182,4 +182,35 @@ test("a goal that ran or was captured with a workflow is not being designed", ()
     assert.equal(designView(g, auto).kind, "scheduled", phase);
     assert.equal(designInProgress(g, auto), true);
   }
+});
+
+test("a closed goal is called closed, says what its record says, and offers nothing to do", () => {
+  const abandoned = designView(guidance(null), { ...goal, mode: "manual", closed: { at: 9, reason: "abandoned", rationale: "The customer cancelled the order." } });
+  assert.equal(abandoned.kind, "closed");
+  assert.equal(abandoned.headline, "This goal is closed");
+  assert.equal(abandoned.hint, "The goal is recorded as abandoned — it can be read, never resumed.");
+  assert.equal(abandoned.rationale, "The customer cancelled the order.");
+  assert.deepEqual([abandoned.primary, abandoned.offerPick, abandoned.offerRetry, abandoned.offerAsk], [null, false, false, false], "no verb on a goal that is never resumed");
+  assert.equal(abandoned.tone, "quiet");
+  assert.equal(kindWord("closed"), "closed");
+  assert.equal(ticks("closed"), false);
+  const plain = designView(guidance(at("working")), { ...goal, closed: { at: 9, reason: "abandoned" } });
+  assert.equal(plain.kind, "closed", "closed wins over whatever the agent was at");
+  assert.equal(plain.rationale, null);
+  assert.equal(designInProgress(guidance(at("working")), { ...goal, closed: { at: 9, reason: "abandoned" } }), false);
+  const replaced = designView(guidance(null), { ...goal, closed: { at: 9, reason: "superseded", by: "01H" } }, { replacedBy: "Hand over order 1043" });
+  assert.equal(replaced.hint, "The goal is recorded as superseded by Hand over order 1043 — it can be read, never resumed.");
+  assert.equal(designView(guidance(null), { ...goal, closed: { at: 9, reason: "superseded", by: "01H" } }).hint, "The goal is recorded as superseded by 01H — it can be read, never resumed.", "by its id when the page has no name for it");
+  assert.equal(designView(guidance(null), { ...goal, mode: "manual" }).rationale, null, "an open goal has no closure to quote");
+  const card = readFileSync(new URL("./DesigningCard.tsx", import.meta.url), "utf8");
+  assert.ok(card.includes("{v.rationale && ("), "the closer's own words, when they gave some");
+  assert.ok(card.includes("replacedBy: supersededBy(goal, ws.goals)"), "the goal that took its place, by name");
+  // A card with no move draws no row of buttons — it does not end on an empty gap.
+  assert.equal(offersMove(abandoned), false);
+  assert.equal(offersMove(designView(guidance(null), { ...goal, mode: "manual" })), true, "the designer, and a word with the agent");
+  assert.equal(offersMove(designView(guidance(at("stalled")), goal)), true);
+  assert.equal(offersMove(designView(guidance(at("proposed")), goal)), true);
+  assert.equal(offersMove({ offerRetry: false, offerAsk: true, primary: null }), true);
+  assert.equal(offersMove({ offerRetry: false, offerAsk: false, primary: "pick" }), false, "a pick is the picker's, under the row");
+  assert.ok(card.includes("{offersMove(v) && ("));
 });

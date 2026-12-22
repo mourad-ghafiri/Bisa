@@ -32,5 +32,16 @@ export declare function stepWords(definition: { steps?: readonly { name?: string
 export declare function searchWorkflows(rows: readonly WorkflowRow[], tagFilter: TagFilterState, q: string | null | undefined, status: string): WorkflowRow[];
 export declare function searchTemplates(entries: readonly CatalogEntry[], tagFilter: TagFilterState, q: string | null | undefined, status: string): CatalogEntry[];
 export declare function groupByDomain<T>(items: readonly T[], tagsOf: (item: T) => readonly string[] | null | undefined): [string, T[]][];
+/** One drawn section: its domain, or `null` for a grid with no heading. */
+export interface LibrarySection<T> {
+  domain: string | null;
+  items: T[];
+}
+/** The cards as the list draws them: sections by domain once they average a row's worth, else one grid; one grid once a tag is picked. */
+export declare function librarySections<T>(items: readonly T[], tagsOf: (item: T) => readonly string[] | null | undefined, tagPicked: boolean): LibrarySection<T>[];
+/** What the search box says it searches. */
+export declare function searchPlaceholder(view: LibraryView): string;
+/** Whether the view could not be read at all: the read failed and nothing was kept. */
+export declare function libraryUnread(read: { error: unknown; data: unknown }): boolean;
 /** Which of the library's two reads an engine fact moves: the rows, the catalog's templates. */
 export declare function libraryReads(payload: { type?: string } | null | undefined): { library: boolean; catalog: boolean };

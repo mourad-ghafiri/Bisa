@@ -12,8 +12,8 @@
  * narrow within what they left (`ui/tagSearchModel.mjs`, the rule every list
  * shares); a status narrows by what the row is — runs, On (listening for its
  * events), has problems, in use; installed, not yet installed. The cards
- * group by their first tag, in one function both views
- * call.
+ * group by their first tag once the sections are worth their headings
+ * (`librarySections`), in one function both views call.
  */
 
 import { filterByTagsAndWords } from "../../ui/tagSearchModel.mjs";
@@ -175,6 +175,42 @@ export function groupByDomain(items, tagsOf) {
     groups.get(key).push(item);
   }
   return [...groups.entries()].sort(([a], [b]) => a.localeCompare(b));
+}
+
+/** How many cards a section holds on average before sections are drawn as sections: a row's worth. */
+const SECTION_MIN = 3;
+
+/**
+ * The cards as the list draws them. In sections by domain once the sections
+ * would average a row's worth of cards (`SECTION_MIN`); one grid — the same
+ * order, no headings — while they would hold a card or two each, when there
+ * is one domain, or once a tag is picked: the pick already says which cards,
+ * and filing them again by their first tag would scatter the answer.
+ * @template T
+ * @param {readonly T[]} items
+ * @param {(item: T) => readonly string[] | null | undefined} tagsOf
+ * @param {boolean} tagPicked whether the tag bar narrows the list
+ * @returns {{domain: string | null, items: T[]}[]}
+ */
+export function librarySections(items, tagsOf, tagPicked) {
+  const groups = groupByDomain(items, tagsOf);
+  if (groups.length === 0) return [];
+  const sectioned = !tagPicked && groups.length > 1 && items.length >= SECTION_MIN * groups.length;
+  return sectioned ? groups.map(([domain, list]) => ({ domain, items: list })) : [{ domain: null, items: groups.flatMap(([, list]) => list) }];
+}
+
+/** What the search box says it searches: the view's own things. @param {"yours" | "templates"} view */
+export function searchPlaceholder(view) {
+  return view === "templates" ? t("screens-workflows-search-templates") : t("screens-workflows-search");
+}
+
+/**
+ * Whether the view could not be read at all: the read failed and nothing
+ * was kept from before. The band then offers nothing to count or narrow.
+ * @param {{error: unknown, data: unknown}} read
+ */
+export function libraryUnread(read) {
+  return read.error != null && read.data == null;
 }
 
 /** A workflow's own news: made, saved, proposed, deleted, put away or taken back out — an install among them. */

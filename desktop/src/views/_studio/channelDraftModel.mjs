@@ -16,6 +16,8 @@
  * `node --test` reads it.
  */
 
+import { t } from "../../i18n/l10n.mjs";
+
 /** One value as the wire would carry it. */
 const said = (value) => JSON.stringify(value ?? null);
 
@@ -77,6 +79,24 @@ export function mayDeleteChannel(channel) {
 /** Whether a new channel may be made: a name, and no write on its way. @param {{name: string}} d @param {boolean} busy */
 export function mayCreateChannel(d, busy) {
   return !busy && d.name.trim() !== "";
+}
+
+/**
+ * Why *Create* waits, in words — `null` when it may be pressed, and while a
+ * write is on its way (the button's own word says that).
+ * @param {{name: string}} d @param {boolean} busy
+ */
+export function createHeldWords(d, busy) {
+  return !busy && d.name.trim() === "" ? t("screens-channels-create-needs-name") : null;
+}
+
+/**
+ * Why a new direct message's *Message* waits — nobody is picked yet; `null`
+ * when it may be pressed, and while it is opening.
+ * @param {readonly string[]} picked @param {boolean} busy
+ */
+export function dmHeldWords(picked, busy) {
+  return !busy && picked.length === 0 ? t("screens-messages-pick-first") : null;
 }
 
 /** The body of a new channel. @param {ReturnType<typeof emptyChannelDraft>} d */

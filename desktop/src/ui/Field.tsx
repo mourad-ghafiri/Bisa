@@ -22,10 +22,21 @@ import { cn } from "./cn";
 import { useCommitOnUnmount } from "./useCommitOnUnmount";
 import { ICON } from "./icons";
 import { parseBounded } from "./numberInputModel.mjs";
+import { useReadOnlyScope } from "./ReadOnlyScope";
+import { textControlState } from "./readOnlyModel.mjs";
 import { t as tr } from "../i18n/l10n.mjs";
 
+// A read value — `readonly`, by the attribute: `:read-only` is every select
+// and every disabled input too — sits on the recessed ground at full ink.
 const CONTROL =
-  "anim w-full rounded-control border border-border bg-surface px-2.5 py-1.5 text-xs text-text placeholder:text-text-dim hover:border-text-dim/40 focus:border-accent focus:outline-none disabled:cursor-not-allowed disabled:opacity-60";
+  "anim w-full rounded-control border border-border bg-surface px-2.5 py-1.5 text-xs text-text placeholder:text-text-dim hover:border-text-dim/40 focus:border-accent focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 [&[readonly]]:cursor-default [&[readonly]]:bg-surface-2";
+
+/**
+ * What a control read in a read-only scope gives up: the handlers an edit
+ * arrives by — its caller disabled it, and never expected a commit on blur
+ * or on Enter to run — and the placeholder that invites one.
+ */
+const SILENT = { onChange: undefined, onBlur: undefined, onKeyDown: undefined, placeholder: undefined } as const;
 
 /**
  * A labelled control. The hint and the error sit *beside* the `<label>`, not
@@ -83,7 +94,7 @@ export function Field({
         </span>
       )}
       {hint && (
-        <span id={hintId} className="mt-1 block text-2xs text-text-dim">
+        <span id={hintId} className="mt-1 block max-w-measure text-2xs text-text-dim">
           {hint}
         </span>
       )}
@@ -100,20 +111,39 @@ export function DateInput({
   value,
   onChange,
   className,
+  disabled,
+  readOnly,
   ...rest
 }: Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "onChange" | "type"> & {
   value: string;
   onChange: (value: string) => void;
 }) {
-  return <input type="date" value={value} onChange={(e) => onChange(e.target.value)} className={cn(CONTROL, "tnum", className)} {...rest} />;
+  const state = textControlState({ disabled, readOnly }, useReadOnlyScope());
+  return (
+    <input
+      type="date"
+      value={value}
+      onChange={state.silent ? undefined : (e) => onChange(e.target.value)}
+      className={cn(CONTROL, "tnum", className)}
+      {...rest}
+      disabled={state.disabled}
+      readOnly={state.readOnly}
+    />
+  );
 }
 
-/** `ref` is an ordinary prop on a function component in React 19; it reaches the `<input>`. */
-export function TextInput({ className, ...rest }: InputHTMLAttributes<HTMLInputElement> & { ref?: React.Ref<HTMLInputElement> }) {
+/**
+ * `ref` is an ordinary prop on a function component in React 19; it reaches the `<input>`.
+ *
+ * In a {@link ReadOnlyScope} a `disabled` text control is read instead —
+ * here and in {@link TextArea}, {@link NumberInput} and {@link DateInput}.
+ */
+export function TextInput({ className, disabled, readOnly, ...rest }: InputHTMLAttributes<HTMLInputElement> & { ref?: React.Ref<HTMLInputElement> }) {
+  const state = textControlState({ disabled, readOnly }, useReadOnlyScope());
   // The webview must never alter typed text: WKWebView's default is
   // `autocapitalize="sentences"`, which forces a capital first letter. Both
   // defaults sit before `{...rest}` so a caller can still opt back in.
-  return <input autoCapitalize="off" autoCorrect="off" className={cn(CONTROL, className)} {...rest} />;
+  return <input autoCapitalize="off" autoCorrect="off" className={cn(CONTROL, className)} {...rest} {...(state.silent ? SILENT : null)} disabled={state.disabled} readOnly={state.readOnly} />;
 }
 
 /**
@@ -144,6 +174,7 @@ export function NumberInput({
   "aria-describedby"?: string;
   "aria-invalid"?: boolean;
 }) {
+  const state = textControlState({ disabled }, useReadOnlyScope());
   const [draft, setDraft] = useState(String(value));
   useEffect(() => setDraft(String(value)), [value]);
   const commit = () => {
@@ -161,18 +192,24 @@ export function NumberInput({
       inputMode="numeric"
       className={cn(CONTROL, className)}
       value={draft}
-      disabled={disabled}
+      disabled={state.disabled}
+      readOnly={state.readOnly}
       aria-label={ariaLabel}
       aria-describedby={describedBy}
       aria-invalid={invalid}
-      onChange={(e) => setDraft(e.target.value)}
-      onBlur={commit}
-      onKeyDown={(e) => {
-        if (e.key === "Enter") {
-          e.preventDefault();
-          commit();
-        }
-      }}
+      // Read, it commits nothing: a stored number out of its bounds is not put right by a glance.
+      onChange={state.silent ? undefined : (e) => setDraft(e.target.value)}
+      onBlur={state.silent ? undefined : commit}
+      onKeyDown={
+        state.silent
+          ? undefined
+          : (e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                commit();
+              }
+            }
+      }
     />
   );
 }
@@ -180,10 +217,13 @@ export function NumberInput({
 export function TextArea({
   className,
   rows = 4,
+  disabled,
+  readOnly,
   ...rest
-}: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+}: TextareaHTMLAttributes<HTMLTextAreaElement> & { ref?: React.Ref<HTMLTextAreaElement> }) {
+  const state = textControlState({ disabled, readOnly }, useReadOnlyScope());
   // See TextInput: never force a capital or auto-correct typed text.
-  return <textarea autoCapitalize="off" autoCorrect="off" rows={rows} className={cn(CONTROL, "resize-y", className)} {...rest} />;
+  return <textarea autoCapitalize="off" autoCorrect="off" rows={rows} className={cn(CONTROL, "resize-y", className)} {...rest} {...(state.silent ? SILENT : null)} disabled={state.disabled} readOnly={state.readOnly} />;
 }
 
 export function Select({
@@ -205,29 +245,37 @@ export function Select({
  * The label is a sibling rather than a wrapper so a click on the hint text
  * does not toggle the box: a hint often explains a consequence, and reading
  * it should not be the same gesture as accepting it.
+ *
+ * `error` is {@link Field}'s: why the value was refused, in the danger ink
+ * under the label, announced, and the box's own description.
  */
 export function Checkbox({
   label,
   checked,
   onChange,
   hint,
+  error,
   disabled,
 }: {
   label: string;
   checked: boolean;
   onChange: (v: boolean) => void;
   hint?: string;
+  /** Why the value was refused — shown in danger ink and announced. */
+  error?: ReactNode;
   disabled?: boolean;
 }) {
   const id = useId();
   const hintId = hint ? `${id}-hint` : undefined;
+  const errorId = error ? `${id}-error` : undefined;
   return (
     <div className="flex items-start gap-2">
       <C.Root
         id={id}
         checked={checked}
         disabled={disabled}
-        aria-describedby={hintId}
+        aria-describedby={[errorId, hintId].filter(Boolean).join(" ") || undefined}
+        aria-invalid={error ? true : undefined}
         // Radix reports "indeterminate" for a tri-state box. This one is
         // binary, so anything that is not true is false rather than a third
         // value leaking out into the caller's boolean.
@@ -244,6 +292,11 @@ export function Checkbox({
       </C.Root>
       <div className="text-xs">
         <label htmlFor={id}>{label}</label>
+        {error && (
+          <span id={errorId} role="alert" className="mt-0.5 block text-2xs text-danger">
+            {error}
+          </span>
+        )}
         {hint && (
           <span id={hintId} className="mt-0.5 block text-2xs text-text-dim">
             {hint}
@@ -282,7 +335,7 @@ export function CopyText({ value, label, onCopied }: { value: string; label?: st
       }}
       className={cn(
         "anim inline-flex max-w-full items-center gap-1.5 rounded-control border bg-surface-2 px-2 py-1 text-left font-mono text-2xs hover:border-text-dim/40",
-        said === "refused" ? "border-danger/50 text-danger" : said === "copied" ? "border-ok/50 text-ok" : "border-border",
+        said === "refused" ? "border-danger text-danger" : said === "copied" ? "border-ok text-ok" : "border-border",
       )}
       aria-live="polite"
     >

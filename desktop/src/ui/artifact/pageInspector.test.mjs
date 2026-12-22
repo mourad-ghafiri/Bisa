@@ -142,6 +142,75 @@ test("run in a page: the first paint wears the baked theme, a THEME word re-dres
   assert.equal(box.el.style.cssText, before, "a malformed word dresses nothing");
 });
 
+test("run in a page: the note box's buttons show where the keyboard is — a ring on the focus the keyboard gave, held under the pointer, gone with the focus", () => {
+  const page = fakeDocument();
+  // Parts that hear, as a document's do: the states are swapped by listeners on the part itself.
+  const make = page.document.createElement;
+  page.document.createElement = (tag) => {
+    const el = make(tag);
+    const heard = new Map();
+    el.addEventListener = (type, fn) => heard.set(type, [...(heard.get(type) ?? []), fn]);
+    el.emit = (type) => {
+      for (const fn of heard.get(type) ?? []) fn({ type });
+    };
+    el.byKeyboard = true;
+    el.matches = (sel) => sel === ":focus-visible" && el.byKeyboard;
+    return el;
+  };
+  const card = page.node("div", { id: "card" });
+  const save = page.node("button", { id: "save", text: "Save" });
+  page.body.appendChild(card);
+  card.appendChild(save);
+  vm.runInNewContext(inspectorScript(sentinelTheme("S")), { window: page.window, document: page.document });
+  page.fromParent(inspectMessage("picking"));
+  page.fire("click", { target: save });
+  const box = boxOf(page);
+  assert.ok(box.open());
+  const styles = inspectorStyles(sentinelTheme("S"));
+  assert.ok(box.crumbs().length > 0, "the element's parents are crumbs");
+  for (const [what, el] of [["close", box.close()], ["add", box.add()], ["crumb", box.crumbs()[0]]]) {
+    assert.equal(el.style.cssText, styles[what], `${what} rests`);
+    el.emit("focus");
+    assert.equal(el.style.cssText, styles[`${what}:focus`], `${what}: the keyboard's focus is drawn`);
+    el.emit("mouseenter");
+    assert.equal(el.style.cssText, styles[`${what}:focus`], `${what}: the ring outranks the hover`);
+    el.emit("mouseleave");
+    assert.equal(el.style.cssText, styles[`${what}:focus`], `${what}: and stays when the pointer leaves`);
+    el.emit("blur");
+    assert.equal(el.style.cssText, styles[what], `${what}: gone with the focus`);
+    el.emit("mouseenter");
+    assert.equal(el.style.cssText, styles[`${what}:hover`], `${what}: hover is still its own state`);
+    el.emit("mouseleave");
+    assert.equal(el.style.cssText, styles[what]);
+    // A press of the pointer focuses a button too; the engine says that is not the keyboard's, and no ring is drawn.
+    el.byKeyboard = false;
+    el.emit("focus");
+    assert.equal(el.style.cssText, styles[what], `${what}: a pointer's focus draws no ring`);
+    el.emit("blur");
+    el.byKeyboard = true;
+  }
+  // The field has one state beside rest, and no hover of its own.
+  const input = box.input();
+  input.emit("focus");
+  assert.equal(input.style.cssText, styles["input:focus"]);
+  input.emit("mouseenter");
+  assert.equal(input.style.cssText, styles["input:focus"]);
+  input.emit("blur");
+  input.emit("mouseleave");
+  assert.equal(input.style.cssText, styles.input);
+  // An engine with no word on how a focus came draws it: a ring too many beats one too few.
+  const close = box.close();
+  close.matches = undefined;
+  close.emit("focus");
+  assert.equal(close.style.cssText, styles["close:focus"]);
+  close.matches = () => {
+    throw new Error("no such selector");
+  };
+  close.emit("blur");
+  close.emit("focus");
+  assert.equal(close.style.cssText, styles["close:focus"], "a selector the engine refuses is read the same way");
+});
+
 test("the vocabulary is frozen, the app's builders say what they mean, and the parser takes the frame's words alone", () => {
   assert.ok(Object.isFrozen(INSPECTOR_MESSAGES));
   assert.deepEqual(inspectMessage("picking"), { type: "bisa:inspect", mode: "picking" });
@@ -556,6 +625,28 @@ for (const [name, boot] of PROGRAMS) {
     page.fire("keydown", { key: "Escape" });
     assert.equal(said().at(-1).type, INSPECTOR_MESSAGES.ESCAPE, "Escape with no box open leaves the inspector");
     assert.ok((page.listeners.get("click") ?? []).length > 0, "the page decides; the script waits for the word");
+  });
+
+  test(`${name}: Enter adds the note from the field alone — on Never mind, Add or a crumb it is that button's own press, never a note added behind it — and the field takes no more than a note holds`, () => {
+    const { page, items, say, said } = pageUnder(boot);
+    say(inspectMessage("picking"));
+    page.fire("click", { target: items[0] });
+    const box = boxOf(page);
+    box.input().value = "a thought to drop";
+    const before = said().length;
+    for (const button of [box.close(), box.add(), box.crumbs()[0]]) {
+      let prevented = 0;
+      let swallowed = 0;
+      page.fire("keydown", { key: "Enter", target: button, preventDefault: () => prevented++, stopImmediatePropagation: () => swallowed++ });
+      assert.equal(prevented, 0, "the button keeps its own press: Enter on it is its click");
+      assert.equal(swallowed, 1, "and the page under the box never hears the key");
+    }
+    assert.equal(said().length, before, "no note was added from a button");
+    assert.ok(box.open(), "the box is still open, the words still in it");
+    assert.equal(box.input().value, "a thought to drop");
+    assert.equal(box.input().attrs.maxlength, String(MAX_NOTE_CHARS), "the field stops where a note does, so nothing typed is cut in silence");
+    page.fire("keydown", { key: "Enter", target: box.input() });
+    assert.equal(said().at(-1).type, INSPECTOR_MESSAGES.NOTE, "Enter in the field still adds");
   });
 
   test(`${name}: a crumb re-picks from inside the box and keeps the words typed; an element already annotated opens with its note and the button says Change`, () => {

@@ -9,12 +9,13 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { t } from "../i18n/l10n.mjs";
 
 import { readFileSync } from "node:fs";
 
 import { FIRST_CONN, connAfter } from "../busModel.mjs";
 import { reloadOnReconnect } from "../shell/workspaceLoadModel.mjs";
-import { actionTarget, allRead, askFocus, markAt, moveTarget, readsItself, keyAction, applyDelta, counts, doorLabel, doorOf, emptyWords, filterOf, groupRows, isHandled, isNewestRead, markBatches, needsReload, nextSelection, rowState, sourceIdOf, summarize, unreadKeys, visibleRows, wantsList, withReadMark } from "../views/_studio/inboxModel.mjs";
+import { askTitle, actionTarget, allRead, askFocus, markAt, moveTarget, readsItself, keyAction, applyDelta, counts, doorLabel, doorOf, emptyWords, filterOf, groupRows, isHandled, isNewestRead, markBatches, needsReload, nextSelection, rowState, sourceIdOf, summarize, unreadKeys, visibleRows, wantsList, withReadMark } from "../views/_studio/inboxModel.mjs";
 import { inboxBadge } from "../shell/sidebarModel.mjs";
 import { decideBody } from "../askModel.mjs";
 import { trayReport } from "../shell/trayModel.mjs";
@@ -127,7 +128,7 @@ test("a full Inbox marked read: a few at a time, shown before the node says so, 
   assert.equal(counts(rows, "all").buckets.unread, 0);
   assert.equal(counts(rows, "all").buckets.needs_you, 1, "reading a question does not answer it");
   assert.deepEqual([inboxBadge(rows).needs, inboxBadge(rows).unread], [1, 0], "what is owed stays; nothing unread is left");
-  assert.deepEqual([summarize(rows.at(-1)).text, summarize(rows.at(-1)).tone], ["escalation: step ask", "accent"], "the ask is still the row's line");
+  assert.deepEqual([summarize(rows.at(-1)).text, summarize(rows.at(-1)).tone], ["Approve: Which database?", "accent"], "the ask is still the row's line, in its own words");
   // Nothing new is left under Unread, and the screen says so.
   assert.deepEqual(visibleRows(rows, "unread", "any"), []);
   assert.equal(emptyWords("unread", "any").title, "Nothing new");
@@ -276,4 +277,64 @@ test("a read is up to what was shown, a project is one row, and a rebuilt card n
   assert.deepEqual(decideBody(amend, { selected: [], text: "" }), { approve: true, subject: "amend:R@W" });
   const step = { gate_id: null, step: "ship", durable: true, subject: "approval:R/ship", expects: { kind: "decision" } };
   assert.deepEqual(decideBody(step, { selected: [], text: "" }), { approve: true, step: "ship" }, "a step is named by its step, as before");
+});
+
+test("the pane after the mediums: one Tab stop, named fields, an honest reply field, and marks that say what was decided", () => {
+  const view = readFileSync(new URL("../views/Inbox.tsx", import.meta.url), "utf8");
+  const card = readFileSync(new URL("../views/_studio/NeedsAction.tsx", import.meta.url), "utf8");
+  const controls = readFileSync(new URL("../views/_studio/PendingAsk.tsx", import.meta.url), "utf8");
+  const chat = readFileSync(new URL("../views/_studio/Chat.tsx", import.meta.url), "utf8");
+  const composer = readFileSync(new URL("../ui/Composer.tsx", import.meta.url), "utf8");
+  const menu = readFileSync(new URL("../ui/Menu.tsx", import.meta.url), "utf8");
+
+  // The list is one Tab stop: the row Tab lands on, its menu with it; the keys walk the rest.
+  assert.ok(view.includes("const stop = tabStop(visible, selected);") && view.includes("tabIndex={row.key === stop ? 0 : -1}") && view.includes("tabStop={row.key === stop}"));
+  assert.ok(menu.includes("const tabIndex = tabStop ? undefined : -1;"), "a menu out of the order is still pressed");
+  assert.ok(view.includes("inList,"), "the arrows are the list's only while it holds focus");
+  // The row's menu is a 24px target, and the time steps aside whole while it shows.
+  assert.ok(!view.includes('className="h-5 w-5 rounded-control bg-surface') && view.includes("group-focus-within:invisible group-hover:invisible"));
+  // The strip is named, folds in turns, and the filter's neighbour keeps its place.
+  assert.ok(view.includes('label={tr("screens-inbox-sources")}') && view.includes("fold: t.fold,"));
+  assert.ok(view.includes('disabledReason={unreadInView === 0 ? tr("screens-inbox-nothing-unread-in-view") : undefined}') && !view.includes("{unreadInView > 0 && ("), "Mark all read is held with its reason, never gone");
+  // An empty list's door: every source with the bucket kept, or the whole list — never both axes at once.
+  assert.ok(view.includes('onClick={() => setSource("any")}') && view.includes('onClick={() => setFilter("all")}'));
+  // The legend wraps between its pairs, never inside one, and a separator never begins a line: a key keeps its
+  // verb by a no-break space, and each dot is tied to the pair before it.
+  const legend = t("screens-inbox-keys-legend");
+  assert.ok(!/ ·/.test(legend) && /\u00A0· </.test(legend) && /<\/kbd>\u00A0move/.test(legend), legend);
+  // One group's count is the filter's own; the legend stands only over rows in view.
+  assert.ok(view.includes("count={groups.length > 1 ? g.rows.length : undefined}") && view.includes("{visible.length > 0 && ("));
+  // The pane: the waiting chip by its rule, a decline never green, no second *Open*, the reply field's own words.
+  assert.ok(view.includes("waitingChip(current, held)") && view.includes('icon={said.tone === "ok" ? ICON.ok : ICON.close}') && view.includes("actionsFor(current, { door: false })") && view.includes("placeholder={replyWords(current)}"));
+  // A first read that failed takes the screen and says what failed before the node's words.
+  assert.ok(view.includes('setError(sayFailure("inbox", tr("screens-inbox-could-not-read-inbox"), e));') && view.includes("const lone = loaded ? visible.length === 0 && !current : error !== null;"));
+
+  // The card's head: the step that asked and how long ago; the durable note is its tooltip.
+  assert.ok(card.includes("askFrom(action, isQuestion)") && card.includes("<RelativeTime at={action.opened_at}") && card.includes('t("studio-needs-action-asked")'));
+  // The question names the answer's field; the measure is held; the reason has a label a person can see.
+  assert.ok(card.includes("labelledBy={question}") && card.includes('className="max-w-measure"'));
+  assert.ok(controls.includes("aria-labelledby={labelledBy}") && controls.includes('<Field label={t("studio-pending-ask-reason-optional")} htmlFor={reason}>'));
+  assert.ok(controls.includes('disabledReason={ready ? undefined : t("studio-ask-card-words-first")}'), "a held Send says what it waits for");
+  assert.ok(!controls.includes('className="ml-auto"'), "*I'm not sure* stands beside the send, not a screen away");
+
+  // A chip stands at the head of its card: its word begins with a capital, and a gate is worded as its row words it.
+  assert.ok(card.includes('<span className="inline-block first-letter:uppercase">{askTitle(action, isQuestion)}</span>'));
+  assert.equal(askTitle({ subject: "approval:01RUN/sign-off", gate_kind: "approval" }, false), "approval: step sign-off", "the card and the row say one thing");
+  assert.equal(askTitle({ subject: "release:01RUN/hold", gate_kind: "approval" }, false), "release: step hold");
+
+  // Kit, met on this screen: a two-line clamp is not undone by `block`; a strip's glyphs grow with its words; a cut
+  // title can be read whole; Retry is a target a finger can hit.
+  const agents = readFileSync(new URL("../views/Agents.tsx", import.meta.url), "utf8");
+  const picker = readFileSync(new URL("../ui/AgentPicker.tsx", import.meta.url), "utf8");
+  assert.ok(!agents.includes("line-clamp-2 block") && !picker.includes("line-clamp-2 block"));
+  const tabs = readFileSync(new URL("../ui/Tabs.tsx", import.meta.url), "utf8");
+  assert.ok(tabs.includes('<t.icon size="1.083em" aria-hidden className="shrink-0" />') && !tabs.includes("<t.icon size={13}"));
+  const header = readFileSync(new URL("../ui/PageHeader.tsx", import.meta.url), "utf8");
+  assert.ok(header.includes('title={typeof title === "string" ? title : undefined}'));
+  const kitCard = readFileSync(new URL("../ui/Card.tsx", import.meta.url), "utf8");
+  assert.ok(kitCard.includes('className="inline-flex min-h-6 shrink-0 items-center rounded-control px-1.5 underline underline-offset-2"'));
+
+  // Under a pinned ask an empty thread says nothing of its own; the composer shows where focus is and is named by its words.
+  assert.ok(chat.includes("conv.messages.length === 0 && !pinned"), "no *No messages yet* larger than the decision above it");
+  assert.ok(composer.includes("has-[textarea:focus-visible]:border-accent") && composer.includes("aria-label={placeholder}"));
 });

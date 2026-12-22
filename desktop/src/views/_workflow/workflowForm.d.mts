@@ -18,8 +18,10 @@ export declare function toRequest(
 ): Record<string, unknown>;
 /** Whom a run is for: a goal, or the workspace. */
 export type RunHome = "goal" | "workspace";
-/** The line under an input's field: required or not, what picking a project does, and what is wrong. */
-export declare function inputHint(def: Pick<InputDef, "kind" | "required">, error: string | null | undefined, home: RunHome): string;
+/** The line under an input's field: required or not, and what picking a project does. What is wrong is the field's error. */
+export declare function inputHint(def: Pick<InputDef, "kind" | "required"> | null | undefined, home: RunHome): string;
+/** The first input a refusal names, in the order the fields are drawn; `null` when none is. */
+export declare function firstRefused(inputs: readonly Pick<InputDef, "name">[] | null | undefined, errors: Record<string, string> | null | undefined): string | null;
 export declare function accountChoices(accounts: readonly { id: string; label: string; default?: boolean }[] | null | undefined): { id: string; label: string; isDefault: boolean }[];
 /** The line under an account input's picker: the read's failure, no account yet, or nothing. */
 /** The option for an account the input holds and the machine does not; null when there is none to name. */

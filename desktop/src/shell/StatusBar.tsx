@@ -223,7 +223,8 @@ export function StatusBar({ conn }: { conn: ConnState }) {
         )}
       </CountButton>
       <CountButton icon={ICON.port} count={placed.length} label={countWords("ports", placed.length)}>
-        {() => placed.length === 0 ? (
+        {/* A door of the list closes it behind itself, as the terminals' and the harnesses' do: the page it opened steps aside while any panel is open. */}
+        {(close) => placed.length === 0 ? (
           <p className="px-2 py-3 text-center text-2xs text-text-dim">{portsKept || tr("shell-status-bar-no-open-ports")}</p>
         ) : (
           <div className="flex max-h-80 flex-col gap-1 overflow-y-auto p-1">
@@ -231,13 +232,27 @@ export function StatusBar({ conn }: { conn: ConnState }) {
             {portsKept && <p role="status" className="px-1.5 text-2xs text-warn">{portsKept}</p>}
             {portGroups.map((g: PortGroup) => (
               <div key={`${g.kind}:${g.id}`} className="flex flex-col">
-                <button type="button" onClick={() => goToOwner(g.owner)} className="anim flex items-center gap-1 rounded-control px-1.5 py-1 text-left text-2xs text-text-dim hover:text-text">
+                <button
+                  type="button"
+                  onClick={() => {
+                    goToOwner(g.owner);
+                    close();
+                  }}
+                  className="anim flex items-center gap-1 rounded-control px-1.5 py-1 text-left text-2xs text-text-dim hover:text-text"
+                >
                   <span>{portOwnerWord(g.kind)}</span>
                   <span className="min-w-0 truncate">· {ownerLabel(g.owner)}</span>
                 </button>
                 {g.ports.map((p) => (
                   <div key={`${p.pid}:${p.port}`} className="group flex h-row-sm items-center gap-1.5 rounded-control px-1.5 hover:bg-surface-2">
-                    <button type="button" onClick={() => open(p.port, p.owner)} className="anim flex min-w-0 flex-1 items-center gap-1.5 text-left">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        open(p.port, p.owner);
+                        close();
+                      }}
+                      className="anim flex min-w-0 flex-1 items-center gap-1.5 text-left"
+                    >
                       <ICON.port size={11} aria-hidden className="shrink-0 text-text-dim" />
                       <span className="tnum text-2xs font-medium text-text">:{p.port}</span>
                       <span className="min-w-0 truncate font-mono text-2xs text-text-dim">{p.process}</span>
@@ -246,12 +261,12 @@ export function StatusBar({ conn }: { conn: ConnState }) {
                     {/* A row's own verbs, beside its button and never inside it: on hover, and on focus — reaching one with the keyboard is never reaching for something invisible. */}
                     <span className="row-actions anim flex shrink-0 items-center gap-0.5">
                       <Tooltip label={tr("shell-status-bar-open-machine-s-browser")}>
-                        <button type="button" aria-label={tr("shell-status-bar-open-browser", { port: p.port })} onClick={() => openOutside(p.port)} className="anim inline-flex shrink-0 rounded p-0.5 text-text-dim hover:text-text">
+                        <button type="button" aria-label={tr("shell-status-bar-open-browser", { port: p.port })} onClick={() => { openOutside(p.port); close(); }} className="anim inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-text-dim hover:text-text">
                           <ICON.open size={11} aria-hidden />
                         </button>
                       </Tooltip>
                       <Tooltip label={tr("shell-status-bar-stop-process")}>
-                        <button type="button" aria-label={tr("shell-status-bar-stop-port", { port: p.port })} onClick={() => setStopping(p)} className="anim inline-flex shrink-0 rounded p-0.5 text-text-dim hover:text-danger">
+                        <button type="button" aria-label={tr("shell-status-bar-stop-port", { port: p.port })} onClick={() => setStopping(p)} className="anim inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-text-dim hover:text-danger">
                           <ICON.close size={11} aria-hidden />
                         </button>
                       </Tooltip>
@@ -280,16 +295,17 @@ export function StatusBar({ conn }: { conn: ConnState }) {
       <span className="mx-1.5 h-4 w-px shrink-0 bg-hairline" />
 
       {/* Overlays: the footer turns the feature on and off — it shows or hides
-          the floating note button; opening the notes panel is that button's job
-          (or Alt+N), never the footer's. */}
+          the floating button; opening the panel is that button's job (or its
+          shortcut), never the footer's. Draw first, then Notes: the order the
+          two docks stand in above them. */}
+      {/* Draw (19 — Drawings): the switch for the drawings dock, with a dot while an agent draws. */}
+      <DrawStat />
       <FooterToggle
         icon={ICON.note}
         on={notes.dockVisible}
         label={notes.dockVisible ? tr("shell-status-bar-hide-notes-button") : tr("shell-status-bar-show-notes-button")}
         onClick={() => setDockVisible(!notes.dockVisible)}
       />
-      {/* Draw (19 — Drawings): the same switch for the drawings dock, with a dot while an agent draws. */}
-      <DrawStat />
       <PetStat />
       <AddonsStat />
 
@@ -344,11 +360,12 @@ function PopList({ rows, empty }: { rows: PopRow[]; empty: string }) {
                   onClick={r.onClick}
                   disabled={r.disabled}
                   aria-current={r.current ? "true" : undefined}
-                  className={cn("anim flex min-w-0 flex-1 items-center gap-1.5 rounded-control px-1.5 py-1 text-left hover:bg-surface-2 disabled:cursor-default disabled:hover:bg-transparent", r.dim && "opacity-60")}
+                  className={cn("anim flex min-w-0 flex-1 items-center gap-1.5 rounded-control px-1.5 py-1 text-left hover:bg-surface-2 disabled:cursor-default disabled:hover:bg-transparent")}
                 >
                   {r.dot}
                   <span className="flex min-w-0 flex-1 flex-col">
-                    <span className={cn("min-w-0 truncate text-2xs text-text", r.current && "font-medium")}>{r.label}</span>
+                    {/* A row out of sight — a closed tab, an idle session — reads in the dim ink at full strength; a fade put its second line at about 3:1. */}
+                    <span className={cn("min-w-0 truncate text-2xs", r.dim ? "text-text-dim" : "text-text", r.current && "font-medium")}>{r.label}</span>
                     {r.sub && <span className="min-w-0 truncate text-2xs text-text-dim">{r.sub}</span>}
                   </span>
                 </button>

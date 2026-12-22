@@ -10,7 +10,7 @@ the library offers is [the addon API](../reference/addon-api.md).
 
 ## Using addons
 
-**Settings › Library › Addons** is where they live. **From the catalog** lists the built-ins not yet
+**Settings › Catalog › Addons** is where they live. **From the catalog** lists the built-ins not yet
 installed — *Install* opens a review that names, in plain words, everything the addon asks for
 (*Read the machine's load*, *Fetch from the internet, only these hosts: api.open-meteo.com…*), and
 only then installs it: a built-in lands on, granted what it declared, because the platform wrote it
@@ -27,8 +27,9 @@ once* is yours to choose.
 Every running addon floats over the app at the pet's height: under the notes panel, under every
 dialog. Drag it by its bar (or by the grip that appears on hover when it has no bar); resize it from
 the bottom-right corner when its developer allowed that; close it with its ✕ when they allowed
-that — a closed window is *put away*, not off. Where a window stands is this machine's memory, like
-the pet's. A window you press — its bar, or anything inside it — comes in front of the others. From
+that — a closed window is *put away*, not off, and the ✕ says so. Where a window stands is this
+machine's memory, like the pet's; until you place one, windows open side by side from their corner,
+clear of the docks and the pet, and start a second row when the first is full. A window you press — its bar, or anything inside it — comes in front of the others. From
 the keyboard: with its grip focused the arrow keys move it, with its corner focused they resize it
 (`Shift` for a longer step). While you are typing inside an addon, `⌘K` still opens the palette,
 `⌘⇧X` still hides the layer, and `Esc` hands the keyboard back to the app. The palette has the
@@ -41,7 +42,7 @@ at once and nothing is forgotten. Under it, **every installed addon** in one lis
 its name, its state (*running · put away · off · files not on this machine*), an **eye** that shows
 or puts away its window while it runs, and its **on/off switch** — the same switch as in Settings,
 answered at once and put back with a word if the node refuses. Then *Reset positions*, which puts
-every window back where its manifest opens it, and a door to Settings › Library › Addons. Switching
+every window back where its manifest opens it, and a door to Settings › Catalog › Addons. Switching
 an addon on
 from here brings its window back if it was put away: a person who turns an addon on wants to see it.
 
@@ -201,7 +202,9 @@ my-addon/
   size, bounds and dock are ignored; the page asks for the pointer with `scene.mode` and names its
   solid regions with `scene.solid`, [the addon API](../reference/addon-api.md));
   `transparent` paints nothing behind your page, so your own `background: transparent` shows the
-  app through it; `default_dock` is the corner it opens in.
+  app through it; `default_dock` is the corner it opens in — at the bottom it opens above the
+  footer and a screen's message box, so a first opening never stands on where you answer; a window
+  you moved stays where you left it.
 - **`permissions`** — from the closed list: `platform_info`, `theme`, `system_load`,
   `workspace_summary`, `notify`, `clipboard_write`, `storage`, `network` (with `hosts`: `host[:port]`
   or `*.suffix`, at most 32, never this machine and never a private or link-local network — the
@@ -248,7 +251,7 @@ box of your window ([the addon API](../reference/addon-api.md), `media.embed`); 
 that player as a view of its own, so your page still opens no frame.
 
 **Testing locally.** `bisa addon import ./my-addon --grant storage --enable` (or Settings ›
-Library › Addons › *Import an addon*), then open the app: the window appears; the desktop's
+Catalog › Addons › *Import an addon*), then open the app: the window appears; the desktop's
 diagnostic log (Settings › Node › Logging) records every refusal the bridge made — *a call was
 refused*, with the addon, the method and the code. Edit, `bisa addon
 remove acme.weather-pro`, import again — an installed bundle is a copy, never a link to your folder.

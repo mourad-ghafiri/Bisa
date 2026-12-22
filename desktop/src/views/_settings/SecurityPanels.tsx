@@ -53,6 +53,8 @@ import {
   blankRedactRule,
   classifierFieldsFor,
   detectorWords,
+  builtinOffWord,
+  builtinsLine,
   draftOf,
   envDetectorWords,
   guardRuleProblem,
@@ -65,7 +67,8 @@ import {
   problemLines,
   readinessLine,
   redactRuleProblem,
-  ruleWords,
+  ruleDetail,
+  verdictOf,
   slugOf,
   toggleBuiltin,
   verdictWords,
@@ -74,6 +77,8 @@ import {
   keepRowKey,
   rowKey,
 } from "./securityRules.mjs";
+import { ReadyLine } from "./ReadyLine";
+import { SavedNote, useSavedNote } from "./SavedNote";
 import { SaveFooter } from "./SaveFooter";
 import { t as tr } from "../../i18n/l10n.mjs";
 import { rich } from "../../i18n/rich";
@@ -144,7 +149,7 @@ function ScopePicker({ scope, onChange }: { scope: SettingScope; onChange: (s: S
 function OffBanner({ feature }: { feature: "redactor" | "guard" }) {
   const w = offWords(feature);
   return (
-    <div role="status" className="rounded-control border border-warn/40 bg-warn-soft/40 px-3 py-2 text-2xs text-text">
+    <div role="status" className="rounded-control border border-border bg-warn-soft px-3 py-2 text-2xs text-text">
       <Chip tone={w.tone}>{tr("settings-security-panels-off")}</Chip>
       <span className="ml-2">{w.text}</span>
     </div>
@@ -154,7 +159,7 @@ function OffBanner({ feature }: { feature: "redactor" | "guard" }) {
 function Problems({ lines }: { lines: string[] }) {
   if (lines.length === 0) return null;
   return (
-    <div className="rounded-control border border-danger/40 bg-danger/5 px-2 py-1.5 text-2xs text-danger" role="alert">
+    <div className="rounded-control border border-border bg-danger-soft px-2 py-1.5 text-2xs text-danger" role="alert">
       <p className="font-medium">{tr("settings-security-panels-node-could-not-read-rules", { rules: lines.length })}</p>
       <ul className="mt-0.5 list-disc pl-4">
         {lines.map((l) => (
@@ -165,17 +170,33 @@ function Problems({ lines }: { lines: string[] }) {
   );
 }
 
-/** The shipped rules, each with a switch; off is written into `builtins_off`. */
+/**
+ * The glyph beside a verdict's word: a tick for what runs, the Guard's shield for what it refuses, the
+ * Inbox for what is put to the person, an eye for what the classifier reads first. Never a cross — on a
+ * chip a cross reads as *remove this*.
+ */
+const VERDICT_ICON = { allow: ICON.check, deny: ICON.guard, ask: ICON.inbox, classify: ICON.inspect } as const;
+
+/**
+ * The shipped rules, each with a switch; off is written into `builtins_off`
+ * at the scope picked above. A protection that goes off is said: the line
+ * above the list counts what is off, the row keeps where, and the flip that
+ * landed says *Saved* on its own row.
+ */
 function Builtins<T extends RuleLike>({
   rules,
   words,
+  verdict,
   scope,
   off,
   offKey,
   onChanged,
 }: {
   rules: T[];
+  /** What the rule looks at — its pattern, its scope — set whole under its name. */
   words: (r: T) => string;
+  /** What the rule decides, for the lists whose rules decide (the Guard's); a recogniser has none. */
+  verdict?: (r: T) => ReturnType<typeof verdictOf>;
   scope: SettingScope;
   off: string[];
   offKey: string;
@@ -183,6 +204,9 @@ function Builtins<T extends RuleLike>({
 }) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
+  const [savedAt, markSaved] = useSavedNote();
+  const [flipped, setFlipped] = useState<string | null>(null);
+  const line = builtinsLine(rules);
   const flip = async (id: string, enabled: boolean) => {
     setBusy(true);
     // Switching a built-in **on** must clear it from every scope's list, since
@@ -199,19 +223,39 @@ function Builtins<T extends RuleLike>({
       }
     }, toast.error);
     setBusy(false);
-    if (ok) onChanged();
+    if (!ok) return;
+    setFlipped(id);
+    markSaved();
+    onChanged();
   };
   return (
-    <div className="flex flex-col divide-y divide-hairline rounded-card border border-border bg-surface shadow-sm">
-      {rules.map((r) => (
-        <div key={r.id} className="flex min-h-row items-center gap-2 px-3 py-1.5">
-          <Switch checked={r.enabled !== false} disabled={busy} onChange={(v) => void flip(r.id, v)} label={r.label} />
-          <span className="min-w-0 flex-1 truncate font-mono text-2xs text-text-dim" title={words(r)}>
-            {words(r)}
-          </span>
-          <Chip tone="neutral">{tr("settings-security-panels-built")}</Chip>
-        </div>
-      ))}
+    <div className="flex flex-col gap-1.5">
+      <p className={`text-2xs ${line.off > 0 ? "text-text" : "text-text-dim"}`}>{line.text}</p>
+      <div className="flex flex-col divide-y divide-hairline rounded-card border border-border bg-surface shadow-sm">
+        {rules.map((r) => {
+          const offWord = builtinOffWord(r, off, scope);
+          const detail = words(r);
+          const mark = verdict?.(r) ?? null;
+          return (
+            // The name and what it looks at on the left, whole; what it decides and where it stands in a
+            // column of chips on the right, never cut.
+            <div key={r.id} className="flex min-h-row items-start gap-2 px-3 py-1.5">
+              <Switch
+                className="min-w-0 flex-1"
+                checked={r.enabled !== false}
+                disabled={busy}
+                onChange={(v) => void flip(r.id, v)}
+                label={r.label}
+                hint={detail ? <span className="font-mono [overflow-wrap:anywhere]">{detail}</span> : undefined}
+              />
+              <SavedNote at={flipped === r.id ? savedAt : null} />
+              {offWord && <Chip tone="quiet">{offWord}</Chip>}
+              {mark && <Chip tone="neutral" icon={VERDICT_ICON[mark.key]}>{mark.word}</Chip>}
+              <Chip tone="neutral">{tr("settings-security-panels-built")}</Chip>
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -344,39 +388,36 @@ export function RedactorPanel() {
       {status.error && <ErrorNote error={status.error} retry={status.reload} />}
       {isOff && <OffBanner feature="redactor" />}
       <Problems lines={problemLines(status.data?.problems, "redactor")} />
+      {/* Above the first switch it decides: a built-in goes off at the scope picked here. */}
+      <ScopePicker scope={scope} onChange={setScope} />
       <Section title={tr("settings-security-panels-what-redactor-recognises")}>
         {phase(status) !== "ready" ? (
           <Pending what={tr("settings-security-panels-the-built-in-rules")} rows={pendingRows(tr("settings-security-panels-the-built-in-rules"))} />
         ) : (
-          <div className={isOff ? "opacity-60" : undefined}>
-            <Builtins
-              rules={builtins}
-              words={(r) => detectorWords(r.detector)}
-              scope={scope}
-              off={off}
-              offKey={KEYS.redactor.builtinsOff}
-              onChanged={reload}
-            />
-          </div>
+          <Builtins
+            rules={builtins}
+            words={(r) => detectorWords(r.detector)}
+            scope={scope}
+            off={off}
+            offKey={KEYS.redactor.builtinsOff}
+            onChanged={reload}
+          />
         )}
       </Section>
       <Section title={tr("settings-security-panels-node-s-environment")}>
         <p className={`mb-1.5 text-2xs ${env.tone === "ok" ? "text-text" : "text-text-dim"}`}>{env.text}</p>
         {envRules.length > 0 && (
-          <div className={isOff ? "opacity-60" : undefined}>
-            <Builtins
-              rules={envRules}
-              words={(r) => detectorWords(r.detector)}
-              scope={scope}
-              off={off}
-              offKey={KEYS.redactor.builtinsOff}
-              onChanged={reload}
-            />
-          </div>
+          <Builtins
+            rules={envRules}
+            words={(r) => detectorWords(r.detector)}
+            scope={scope}
+            off={off}
+            offKey={KEYS.redactor.builtinsOff}
+            onChanged={reload}
+          />
         )}
         <p className="mt-1.5 max-w-measure text-2xs leading-relaxed text-text-dim">{tr("settings-security-panels-variable-whose-name-says-is-detector")}</p>
       </Section>
-      <ScopePicker scope={scope} onChange={setScope} />
       {phase(layer) === "failed" ? (
         <ErrorNote error={layer.error ?? tr("settings-security-panels-layer-read-refused")} retry={layer.reload} />
       ) : phase(layer) === "pending" ? (
@@ -480,23 +521,23 @@ export function GuardPanel() {
       {status.error && <ErrorNote error={status.error} retry={status.reload} />}
       {isOff && <OffBanner feature="guard" />}
       <Problems lines={problemLines(status.data?.problems, "guard")} />
+      {/* Above the first switch it decides: a built-in goes off at the scope picked here. */}
+      <ScopePicker scope={scope} onChange={setScope} />
       <Section title={tr("settings-security-panels-what-guard-refuses-asks-about")}>
         {phase(status) !== "ready" ? (
           <Pending what={tr("settings-security-panels-the-built-in-rules")} rows={pendingRows(tr("settings-security-panels-the-built-in-rules"))} />
         ) : (
-          <div className={isOff ? "opacity-60" : undefined}>
-            <Builtins
-              rules={builtins}
-              words={ruleWords}
-              scope={scope}
-              off={off}
-              offKey={KEYS.guard.builtinsOff}
-              onChanged={reload}
-            />
-          </div>
+          <Builtins
+            rules={builtins}
+            words={ruleDetail}
+            verdict={(r) => verdictOf(r.action)}
+            scope={scope}
+            off={off}
+            offKey={KEYS.guard.builtinsOff}
+            onChanged={reload}
+          />
         )}
       </Section>
-      <ScopePicker scope={scope} onChange={setScope} />
       {phase(layer) === "failed" ? (
         <ErrorNote error={layer.error ?? tr("settings-security-panels-layer-read-refused")} retry={layer.reload} />
       ) : phase(layer) === "pending" ? (
@@ -720,9 +761,9 @@ export function ClassifierPanel() {
     <div className="mb-4 flex flex-col gap-6">
       {status.error && <ErrorNote error={status.error} retry={status.reload} />}
       <Card>
-        <div className="flex items-center gap-2">
-          <ICON.guard size={14} aria-hidden className="shrink-0 text-text-dim" />
-          <Chip tone={line.tone}>{line.text}</Chip>
+        <div className="flex items-baseline gap-2">
+          <ICON.guard size={14} aria-hidden className="shrink-0 self-center text-text-dim" />
+          <ReadyLine line={line} />
         </div>
         <p className="mt-1.5 max-w-measure text-2xs leading-relaxed text-text-dim">{rich("settings-security-panels-classifier-blurb", { code: (inner) => <span className="font-mono">{inner}</span> })}</p>
       </Card>

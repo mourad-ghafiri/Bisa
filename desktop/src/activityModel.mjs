@@ -42,12 +42,49 @@ import { answerSummary, askOptions, isAnswerAsk } from "./askModel.mjs";
 import { t } from "./i18n/l10n.mjs";
 
 const MAX = 96;
+/**
+ * As much of a sentence as a line is handed where the row cuts to its own
+ * width (the Pulse's): a bound on the text a row carries, never a width —
+ * ninety-six characters is nobody's window.
+ */
+const LONG = 240;
+
+/**
+ * How a line says the things it names (`pulseLine`).
+ *
+ * A reader that stands its rows under their subject and can resolve a name —
+ * the Pulse, with the workspace's lists in hand — is given `names`: a goal or
+ * a project is said by its name where its id's tail stood (the tail still,
+ * for one the workspace no longer lists), and a run's and a work item's ids
+ * are left to the detail (`ids`). `titled` says the row stands under a
+ * heading that names its own subject, so the sentence does not name it again
+ * (`subject`). A reader with neither — the live line, a goal's own activity —
+ * keeps every id: with no heading, the id is all that says which.
+ * @param {((kind: "goal" | "project", id: string) => string | undefined) | undefined} [names]
+ * @param {boolean} [titled]
+ */
+function sayer(names, titled = false) {
+  return {
+    ids: names ? "no" : "yes",
+    subject: titled ? "heading" : "line",
+    /** The thing's name alone, when the reader can resolve it. */
+    name: (kind, id) => (id ? names?.(kind, String(id)) : undefined),
+    /** The thing as a sentence says it: its name in quotes, else its id's tail. */
+    thing(kind, id) {
+      const name = this.name(kind, id);
+      return name ? t("app-activity-named", { name }) : shortId(id);
+    },
+  };
+}
+
+/** The reader with no heading and no names: every id is said. */
+const PLAIN = sayer();
 
 /**
  * A step's fact, as one line and a tone. Shared by the journal arm and the
  * live `step_changed` arm so a stored row and a live one say the same thing.
  */
-function stepWords(step, state, extra = {}) {
+function stepWords(step, state, extra = {}, say = PLAIN) {
   const id = String(step);
   switch (state) {
     case "started":
@@ -55,7 +92,7 @@ function stepWords(step, state, extra = {}) {
       return {
         tone: "dim",
         icon: "step:running",
-        text: extra.work_item ? t("app-activity-step-started-item", { id, work_item: shortId(extra.work_item) }) : t("app-activity-step-started", { id }),
+        text: extra.work_item && say.ids === "yes" ? t("app-activity-step-started-item", { id, work_item: shortId(extra.work_item) }) : t("app-activity-step-started", { id }),
       };
     case "waiting":
       return { tone: "wait", icon: "step:waiting", text: t("app-activity-step-waiting", { id }) };
@@ -82,7 +119,7 @@ function stepWords(step, state, extra = {}) {
       return {
         tone: "fail",
         icon: "step:failed",
-        text: extra.error ? t("app-activity-step-failed-error", { id, error: truncate(extra.error, 64) }) : t("app-activity-step-failed", { id }),
+        text: extra.error ? t("app-activity-step-failed-error", { id, error: truncate(extra.error, say.ids === "yes" ? 64 : LONG) }) : t("app-activity-step-failed", { id }),
       };
     case "skipped":
       return { tone: "dim", icon: "step:skipped", text: t("app-activity-step-skipped", { id }) };
@@ -146,9 +183,23 @@ function field(label, value) {
   return text.trim() === "" ? null : { label, value: text };
 }
 
+/** The detail fields that are bare ids (`idField`): `details` places them last. */
+const BARE_IDS = new WeakSet();
+
+/**
+ * A detail field that is a bare id — a run's, a work item's, a session's. It
+ * is for looking something up, so it stands after what a person reads.
+ */
+function idField(label, value) {
+  const f = field(label, value);
+  if (f) BARE_IDS.add(f);
+  return f;
+}
+
 function details(...rows) {
   const kept = rows.filter(Boolean);
-  return kept.length > 0 ? kept : undefined;
+  if (kept.length === 0) return undefined;
+  return [...kept.filter((f) => !BARE_IDS.has(f)), ...kept.filter((f) => BARE_IDS.has(f))];
 }
 
 // ---------------------------------------------------------------------------
@@ -264,7 +315,7 @@ function judgedWords(judgement) {
   }
 }
 
-export function payloadLine(p) {
+export function payloadLine(p, say = PLAIN) {
   switch (p.type) {
     case "note":
       return {
@@ -282,7 +333,7 @@ export function payloadLine(p) {
           field(t("app-activity-phase"), p.phase),
           field(t("app-activity-status"), p.status),
           field(t("app-activity-detail"), p.detail),
-          field(t("app-activity-session"), p.session),
+          idField(t("app-activity-session"), p.session),
         ),
       };
 
@@ -325,7 +376,7 @@ export function payloadLine(p) {
           // the prose and dropped them describes a question nobody was asked.
           field(t("app-activity-options"), offered.length > 0 ? offered.map((o) => o.label).join(" · ") : null),
           field(t("app-activity-gate"), p.gate),
-          field(t("app-activity-work-item"), p.work_item),
+          idField(t("app-activity-work-item"), p.work_item),
         ),
       };
     }
@@ -361,14 +412,14 @@ export function payloadLine(p) {
                 icon: "gate:approval",
                 text: t("app-activity-approved-declined-step", { flag: (f.approve) ? "yes" : "no", step: String(p.step) }),
               }
-            : stepWords(p.step, fact, { work_item: f.work_item, branches: f.branches, by: f.by, boundary: f.boundary, error: f.error });
+            : stepWords(p.step, fact, { work_item: f.work_item, branches: f.branches, by: f.by, boundary: f.boundary, error: f.error }, say);
       return {
         ...words,
         detail: details(
-          field(t("app-activity-run"), p.run),
+          idField(t("app-activity-run"), p.run),
           field(t("app-activity-step"), p.step),
           field(t("app-activity-fact"), fact),
-          field(t("app-activity-work-item"), f.work_item),
+          idField(t("app-activity-work-item"), f.work_item),
           field(t("app-activity-branch"), Array.isArray(f.branches) && f.branches.length > 0 ? f.branches.join(", ") : null),
           field(t("app-activity-boundary"), f.by ?? f.boundary),
           field(t("app-activity-error"), f.error),
@@ -383,31 +434,32 @@ export function payloadLine(p) {
       const f = p.event ?? {};
       const fact = String(f.fact);
       const run = shortId(p.run);
+      const ids = say.ids;
       const line =
         fact === "queued"
-          ? { tone: "dim", icon: "icon:queued", text: t("app-activity-run-queued-workflow-rev", { run, workflow: shortId(f.workflow), revision: f.revision }) }
+          ? { tone: "dim", icon: "icon:queued", text: t("app-activity-run-queued-workflow-rev", { run, ids, workflow: shortId(f.workflow), revision: f.revision }) }
           : fact === "started"
-            ? { tone: "spine", icon: "icon:run", text: t("app-activity-run-started-workflow-rev", { run, workflow: shortId(f.workflow), revision: f.revision }) }
+            ? { tone: "spine", icon: "icon:run", text: t("app-activity-run-started-workflow-rev", { run, ids, workflow: shortId(f.workflow), revision: f.revision }) }
             : fact === "amended"
-              ? { tone: "spine", icon: "icon:workflow", text: t("app-activity-run-amended-revision", { run, revision: f.revision }) }
+              ? { tone: "spine", icon: "icon:workflow", text: t("app-activity-run-amended-revision", { run, ids, revision: f.revision }) }
               : fact === "finished"
                 ? f.outcome === "failed"
-                  ? { tone: "fail", icon: "status:failed", text: t("app-activity-run-failed", { run }) }
-                  : { tone: "spine", icon: "status:done", text: t("app-activity-run-finished-done", { run }) }
+                  ? { tone: "fail", icon: "status:failed", text: t("app-activity-run-failed", { run, ids }) }
+                  : { tone: "spine", icon: "status:done", text: t("app-activity-run-finished-done", { run, ids }) }
                 : fact === "cancelled"
-                  ? { tone: "dim", icon: "status:closed", text: t("app-activity-run-cancelled", { run, cause: cancelCauseWord(f.cause) }) }
+                  ? { tone: "dim", icon: "status:closed", text: t("app-activity-run-cancelled", { run, ids, cause: cancelCauseWord(f.cause) }) }
                   : // What became of a run that this build has no word for — a newer node's
                     // fact: said by its name, never as a run cancelled.
                     { tone: "dim", text: `${String(p.type)} ${fact}`.replace(/_/g, " ") };
       return {
         ...line,
         detail: details(
-          field(t("app-activity-run"), p.run),
+          idField(t("app-activity-run"), p.run),
           field(t("app-activity-fact"), fact),
-          field(t("app-activity-workflow"), f.workflow),
+          idField(t("app-activity-workflow"), f.workflow),
           // The start it began at, and the signal of the event that began it.
           field(t("app-activity-step"), f.start),
-          field(t("app-activity-signal"), f.signal),
+          idField(t("app-activity-signal"), f.signal),
           field(t("app-activity-cause"), f.cause?.cause),
           field(t("app-activity-rationale"), f.cause?.rationale),
           field(t("app-activity-reason"), f.cause?.reason?.reason),
@@ -423,7 +475,7 @@ export function payloadLine(p) {
       return {
         tone: "spine",
         icon: "icon:project",
-        text: t("app-activity-project-attached-detached", { project: shortId(p.project), flag: p.attached ? "yes" : "no" }),
+        text: t("app-activity-project-attached-detached", { project: say.thing("project", p.project), flag: p.attached ? "yes" : "no" }),
         detail: details(field(t("app-activity-project"), p.project)),
       };
 
@@ -450,7 +502,7 @@ export function payloadLine(p) {
           field(t("app-activity-calibrated"), p.judgement.calibrated),
           field(t("app-activity-outcome"), p.judgement.outcome),
           field(t("app-activity-reason"), p.judgement.reason),
-          field(t("app-activity-run"), p.run),
+          idField(t("app-activity-run"), p.run),
           field(t("app-activity-step"), p.step),
         ),
       };
@@ -477,13 +529,13 @@ export function payloadLine(p) {
       return {
         tone: "dim",
         icon: "work:claimed",
-        text: t("app-activity-claimed-item-via", { work_item: shortId(p.work_item), harness: String(p.harness) }),
+        text: t("app-activity-claimed-item-via", { ids: say.ids, work_item: shortId(p.work_item), harness: String(p.harness) }),
         detail: details(
-          field(t("app-activity-work-item"), p.work_item),
+          idField(t("app-activity-work-item"), p.work_item),
           field(t("app-activity-harness"), p.harness),
           // The session id is the handle on the transcript. Dropping it made
           // "which run did this?" unanswerable from the activity.
-          field(t("app-activity-session"), p.session),
+          idField(t("app-activity-session"), p.session),
         ),
       };
 
@@ -500,7 +552,7 @@ export function payloadLine(p) {
           field(t("app-activity-verb"), p.verb),
           field(t("app-activity-object"), p.object),
           field(t("app-activity-outcome"), p.outcome),
-          field(t("app-activity-work-item"), p.work_item),
+          idField(t("app-activity-work-item"), p.work_item),
         ),
       };
     }
@@ -512,10 +564,10 @@ export function payloadLine(p) {
         icon: "work:review",
         text:
           artifacts.length > 0
-            ? t("app-activity-submitted-result-artifact-artifacts", { work_item: shortId(p.work_item), artifacts: artifacts.length })
-            : t("app-activity-submitted-result", { work_item: shortId(p.work_item) }),
+            ? t("app-activity-submitted-result-artifact-artifacts", { ids: say.ids, work_item: shortId(p.work_item), artifacts: artifacts.length })
+            : t("app-activity-submitted-result", { ids: say.ids, work_item: shortId(p.work_item) }),
         detail: details(
-          field(t("app-activity-work-item"), p.work_item),
+          idField(t("app-activity-work-item"), p.work_item),
           field(t("app-activity-output"), p.output),
           artifacts.length > 0 ? field(t("app-activity-artifacts"), artifacts.join("\n")) : null,
         ),
@@ -536,7 +588,7 @@ export function payloadLine(p) {
           field(t("app-activity-source"), p.source),
           field(t("app-activity-name"), p.name),
           field(t("app-activity-listener"), p.listener),
-          field(t("app-activity-signal"), p.signal),
+          idField(t("app-activity-signal"), p.signal),
           field(t("app-activity-payload"), p.payload),
         ),
       };
@@ -550,7 +602,7 @@ export function payloadLine(p) {
           field(t("app-activity-input-tokens"), String(count(p.input_tokens))),
           field(t("app-activity-output-tokens"), String(count(p.output_tokens))),
           field(t("app-activity-cost"), cents(count(p.usd_cents))),
-          field(t("app-activity-session"), p.session),
+          idField(t("app-activity-session"), p.session),
         ),
       };
 
@@ -590,13 +642,21 @@ export function journalLine(e, index) {
  * `payloadLine` the live timeline uses. That equality is the whole reason the
  * route stopped rendering prose: the two used to be different functions in
  * different languages, and the same event changed appearance on reload.
+ *
+ * What differs is only how a thing is *named* (`sayer`): a reader that hands
+ * over `names` — the Pulse, an Inbox row's notices — stands its rows under
+ * their subject, so a goal and a project are said by name and a run's and a
+ * work item's ids are the detail's; and who is said to have done it (`doerOf`).
+ * @param {object} row
+ * @param {(kind: "goal" | "project", id: string) => string | undefined} [names]
  */
-export function pulseLine(row) {
+export function pulseLine(row, names) {
   const e = row.event ?? {};
+  const say = sayer(names, Boolean(row.title));
   const base = {
     key: `p:${row.seq}`,
     at: row.at,
-    author: row.author ?? undefined,
+    author: doerOf(row.author, e),
     goal: row.source?.kind === "goal" ? row.source.id : undefined,
     title: row.title ?? undefined,
     concept: row.concept,
@@ -604,20 +664,34 @@ export function pulseLine(row) {
   };
   if (e.type === "message") {
     const membership = e.body_kind === "membership";
-    return { ...base, tone: "dim", text: truncate(String(e.snippet ?? "")) || (membership ? t("app-activity-changed-who-here") : t("app-activity-posted-message")) };
+    // The row cuts to its own width; a message longer than a line is whole in its detail.
+    const words = truncate(String(e.snippet ?? ""), LONG);
+    return {
+      ...base,
+      tone: "dim",
+      text: words || (membership ? t("app-activity-changed-who-here") : t("app-activity-posted-message")),
+      detail: words.length > MAX ? details(field(t("app-activity-message"), words)) : undefined,
+    };
   }
-  if (JOURNAL_TAGS.has(e.type)) return { ...base, ...payloadLine(e) };
+  if (JOURNAL_TAGS.has(e.type)) return { ...base, ...payloadLine(e, say) };
   // A note written or a drawing changed has no live line — its overlay is
   // where it shows (`engineLine`) — but the Pulse's Workspace tab lists it
   // (`pulseModel`): said as what changed and what it is about, never the
   // fact's own name.
   if (e.type === "note_changed" || e.type === "drawing_changed") {
     const what = e.type === "note_changed" ? "note" : "drawing";
-    return { ...base, tone: "dim", icon: what === "note" ? "icon:note" : "icon:draw", text: t("app-activity-record-changed", { what, scope: String(e.scope ?? "workspace") }) };
+    // What it is about by name, when it is a goal or a project the workspace lists.
+    const about = e.scope === "goal" || e.scope === "project" ? say.name(e.scope, e.scope_id) : undefined;
+    return {
+      ...base,
+      tone: "dim",
+      icon: what === "note" ? "icon:note" : "icon:draw",
+      text: about ? t("app-activity-record-changed-named", { what, scope: e.scope, name: about }) : t("app-activity-record-changed", { what, scope: String(e.scope ?? "workspace") }),
+    };
   }
   // An engine fact, stored as its frame was: the live words, so a row reads
   // the same after a reload as it did the moment it happened.
-  const live = engineWords(e, row.at);
+  const live = engineWords(e, row.at, say);
   // Under its subject's heading — the agent's name, the goal's title — a row
   // does not say the subject again by its id: the live line needs the id,
   // having no heading; the Pulse has one (`row.title`).
@@ -637,15 +711,41 @@ function titledWords(e) {
   }
 }
 
+/** The step facts that are a person's own answer: everything else of a step is the engine's doing. */
+const ANSWERS = new Set(["answered", "decided"]);
+
+/**
+ * Who a Pulse row says did it. The journal signs every fact with its
+ * writer — and the platform writes a run's and a step's facts itself,
+ * signed as the node's owner (`bisa-store` `journal_owner_fact`), whoever
+ * or whatever caused them: a press, an event, another run. *You · run
+ * failed* names the wrong doer, and *You · run queued* may. So a run's
+ * fact names nobody; of a step's, only the two that are a person's answer
+ * do; and the Workflow Agent's standing, whose sentence names the agent
+ * itself, is not led by the agent again.
+ */
+function doerOf(author, e) {
+  if (!author) return undefined;
+  switch (e.type) {
+    case "guidance":
+    case "run":
+      return undefined;
+    case "step":
+      return ANSWERS.has(e.event?.fact) ? author : undefined;
+    default:
+      return author;
+  }
+}
+
 /**
  * The live words for a stored engine fact — and never a throw. A payload whose
  * shape this build did not expect still gets its type as a dim line, so one
  * stored row cannot take the whole page down. `engineLine` guards every
  * field it reads; this is the belt for the one it does not.
  */
-function engineWords(e, at) {
+function engineWords(e, at, say) {
   try {
-    return engineLine({ payload: e }, at);
+    return engineLine({ payload: e }, at, say);
   } catch {
     return null;
   }
@@ -779,7 +879,7 @@ function askWords(ask) {
   }
 }
 
-export function engineLine(e, at = Math.floor(Date.now() / 1000)) {
+export function engineLine(e, at = Math.floor(Date.now() / 1000), say = PLAIN) {
   const base = { at, goal: e.goal ?? undefined };
   const key = `e:${at}:${liveSeq++}`;
   const p = e.payload;
@@ -800,13 +900,15 @@ export function engineLine(e, at = Math.floor(Date.now() / 1000)) {
     case "execution_ended": {
       const o = p.outcome ?? {};
       const done = o.outcome === "completed";
-      const why = o.outcome === "failed" || o.outcome === "cancelled" ? `: ${truncate(o.reason, 56)}` : "";
+      // The reason whole: the row that shows it cuts to its own width, and the detail carries it uncut.
+      const reason = o.outcome === "failed" || o.outcome === "cancelled" ? o.reason : undefined;
       return {
         ...base,
         key,
         tone: done ? "dim" : "fail",
         icon: done ? "icon:ok" : "icon:danger",
-        text: t("app-activity-execution-ended", { outcome: o.outcome, why }),
+        text: t("app-activity-execution-ended", { outcome: String(o.outcome ?? "unknown"), why: reason ? `: ${truncate(reason, LONG)}` : "" }),
+        detail: details(field(t("app-activity-reason"), reason)),
       };
     }
     // Presence: a line when a session waits, fails, is done or is parked;
@@ -875,7 +977,7 @@ export function engineLine(e, at = Math.floor(Date.now() / 1000)) {
         key,
         tone: "spine",
         icon: "icon:run",
-        text: t("app-activity-run-started-workflow", { run: shortId(p.run), workflow: shortId(p.workflow) }),
+        text: t("app-activity-run-started-workflow", { run: shortId(p.run), ids: say.ids, workflow: shortId(p.workflow) }),
       };
     case "run_queued":
       return {
@@ -883,7 +985,7 @@ export function engineLine(e, at = Math.floor(Date.now() / 1000)) {
         key,
         tone: "dim",
         icon: "icon:queued",
-        text: t("app-activity-run-queued-line-workflow", { run: shortId(p.run), position: ordinalWord(p.position), workflow: shortId(p.workflow) }),
+        text: t("app-activity-run-queued-line-workflow", { run: shortId(p.run), ids: say.ids, position: ordinalWord(p.position), workflow: shortId(p.workflow) }),
       };
     case "run_finished":
       return {
@@ -891,7 +993,7 @@ export function engineLine(e, at = Math.floor(Date.now() / 1000)) {
         key,
         tone: p.outcome === "failed" ? "fail" : "spine",
         icon: p.outcome === "failed" ? "status:failed" : "status:done",
-        text: p.outcome === "failed" ? t("app-activity-run-failed", { run: shortId(p.run) }) : t("app-activity-run-finished-done", { run: shortId(p.run) }),
+        text: p.outcome === "failed" ? t("app-activity-run-failed", { run: shortId(p.run), ids: say.ids }) : t("app-activity-run-finished-done", { run: shortId(p.run), ids: say.ids }),
       };
     // A person's own act, or the goal's close: dim, never a failure.
     case "run_cancelled":
@@ -900,11 +1002,11 @@ export function engineLine(e, at = Math.floor(Date.now() / 1000)) {
         key,
         tone: "dim",
         icon: "status:closed",
-        text: t("app-activity-run-cancelled", { run: shortId(p.run), cause: cancelCauseWord(p.cause) }),
-        detail: details(field(t("app-activity-run"), p.run), field(t("app-activity-cause"), p.cause?.cause), field(t("app-activity-rationale"), p.cause?.rationale)),
+        text: t("app-activity-run-cancelled", { run: shortId(p.run), ids: say.ids, cause: cancelCauseWord(p.cause) }),
+        detail: details(idField(t("app-activity-run"), p.run), field(t("app-activity-cause"), p.cause?.cause), field(t("app-activity-rationale"), p.cause?.rationale)),
       };
     case "step_changed":
-      return { ...base, key, ...stepWords(p.step, p.state) };
+      return { ...base, key, ...stepWords(p.step, p.state, {}, say) };
     // Captured by a person or an agent, spawned from a parent goal, or made
     // by a run's step — the three ways a goal comes to exist.
     case "goal_created":
@@ -914,7 +1016,7 @@ export function engineLine(e, at = Math.floor(Date.now() / 1000)) {
         tone: "spine",
         icon: "icon:goal",
         text: t("app-activity-goal-created", { goal: shortId(p.goal), origin: String(p.origin?.origin ?? "captured"), run: shortId(p.origin?.run) }),
-        detail: details(field(t("app-activity-goal-label"), p.goal), field(t("app-activity-origin-label"), p.origin?.origin)),
+        detail: details(idField(t("app-activity-goal-label"), p.goal), field(t("app-activity-origin-label"), p.origin?.origin)),
       };
     case "goal_closed":
       return {
@@ -954,15 +1056,15 @@ export function engineLine(e, at = Math.floor(Date.now() / 1000)) {
         tone: "dim",
         icon: "icon:workflow",
         text: p.designed
-          ? t("app-activity-workflow-designed-revision", { workflow: shortId(p.workflow), revision: p.revision })
-          : t("app-activity-workflow-saved-revision", { workflow: shortId(p.workflow), revision: p.revision }),
+          ? t("app-activity-workflow-designed-revision", { subject: say.subject, workflow: shortId(p.workflow), revision: p.revision })
+          : t("app-activity-workflow-saved-revision", { subject: say.subject, workflow: shortId(p.workflow), revision: p.revision }),
       };
     // Out of the library, or put away and taken back out. Spine: the
     // library and every picker move on it.
     case "workflow_deleted":
-      return { ...base, key, tone: "spine", icon: "icon:workflow", text: t("app-activity-workflow-deleted", { workflow: shortId(p.workflow) }) };
+      return { ...base, key, tone: "spine", icon: "icon:workflow", text: t("app-activity-workflow-deleted", { subject: say.subject, workflow: shortId(p.workflow) }) };
     case "workflow_archived":
-      return { ...base, key, tone: "spine", icon: "icon:workflow", text: t("app-activity-workflow-archived", { workflow: shortId(p.workflow), flag: p.archived ? "yes" : "no" }) };
+      return { ...base, key, tone: "spine", icon: "icon:workflow", text: t("app-activity-workflow-archived", { subject: say.subject, workflow: shortId(p.workflow), flag: p.archived ? "yes" : "no" }) };
     // One record added or removed; nothing on disk moved. Spine, because the
     // goal's agents now see (or stop seeing) a project.
     case "attachment_changed":
@@ -971,22 +1073,26 @@ export function engineLine(e, at = Math.floor(Date.now() / 1000)) {
         key,
         tone: "spine",
         icon: "icon:project",
-        text: t("app-activity-project-attached-detached", { project: shortId(p.project), flag: p.attached ? "yes" : "no" }),
+        // Under the project's own heading the news is the goal it joined or left; the fact names no goal.
+        text:
+          say.subject === "heading"
+            ? t("app-activity-attached-to-goal", { flag: p.attached ? "yes" : "no" })
+            : t("app-activity-project-attached-detached", { project: say.thing("project", p.project), flag: p.attached ? "yes" : "no" }),
       };
     // Put away or taken back out — the record leaves or rejoins the lists;
     // deleted — it is gone from this node. Spine: every list moves on it.
     case "goal_archived":
-      return { ...base, key, tone: "spine", icon: "icon:goal", text: t("app-activity-goal-archived", { goal: shortId(p.goal), flag: p.archived ? "yes" : "no" }) };
+      return { ...base, key, tone: "spine", icon: "icon:goal", text: t("app-activity-goal-archived", { subject: say.subject, goal: shortId(p.goal), flag: p.archived ? "yes" : "no" }) };
     case "goal_deleted":
-      return { ...base, key, tone: "spine", icon: "icon:goal", text: t("app-activity-goal-deleted", { goal: shortId(p.goal) }) };
+      return { ...base, key, tone: "spine", icon: "icon:goal", text: t("app-activity-goal-deleted", { subject: say.subject, goal: shortId(p.goal) }) };
     // The goal's own record — its statement, title, assignees, tags or
     // budget — changed. Spine: its card and its page read it again.
     case "goal_updated":
-      return { ...base, key, tone: "spine", icon: "icon:goal", text: t("app-activity-goal-updated", { goal: shortId(p.goal) }) };
+      return { ...base, key, tone: "spine", icon: "icon:goal", text: t("app-activity-goal-updated", { subject: say.subject, goal: shortId(p.goal) }) };
     case "project_archived":
-      return { ...base, key, tone: "spine", icon: "icon:project", text: t("app-activity-project-archived", { project: shortId(p.project), flag: p.archived ? "yes" : "no" }) };
+      return { ...base, key, tone: "spine", icon: "icon:project", text: t("app-activity-project-archived", { subject: say.subject, project: shortId(p.project), flag: p.archived ? "yes" : "no" }) };
     case "project_deleted":
-      return { ...base, key, tone: "spine", icon: "icon:project", text: t("app-activity-project-deleted", { project: shortId(p.project) }) };
+      return { ...base, key, tone: "spine", icon: "icon:project", text: t("app-activity-project-deleted", { subject: say.subject, project: shortId(p.project) }) };
     // A file given to the goal as context. Spine: the goal's agents are told
     // about it, and the Documents card on the goal page moves.
     case "document_added":
@@ -1196,7 +1302,7 @@ export function engineLine(e, at = Math.floor(Date.now() / 1000)) {
         text: p.listener
           ? t("app-activity-event-queued", { source: String(p.source), host: hostOf(p.listener) })
           : t("app-activity-event-recorded", { source: String(p.source) }),
-        detail: details(field(t("app-activity-source"), p.source), field(t("app-activity-listener"), p.listener), field(t("app-activity-signal"), p.signal)),
+        detail: details(field(t("app-activity-source"), p.source), field(t("app-activity-listener"), p.listener), idField(t("app-activity-signal"), p.signal)),
       };
     // What a start event's occurrence did: a run on the goal that listens, a
     // run of the workspace — which belongs to no goal — or, refused by the
@@ -1209,12 +1315,13 @@ export function engineLine(e, at = Math.floor(Date.now() / 1000)) {
         key,
         tone: started ? "spine" : "dim",
         icon: "icon:signal",
+        // Under the goal's own heading the goal is not said again.
         text: started
           ? o.goal
-            ? t("app-activity-event-started-run-goal", { run: shortId(o.run), goal: shortId(o.goal) })
-            : t("app-activity-event-started-run-workspace", { run: shortId(o.run) })
+            ? t("app-activity-event-started-run-goal", { run: shortId(o.run), ids: say.ids, subject: say.subject, goal: say.thing("goal", o.goal) })
+            : t("app-activity-event-started-run-workspace", { run: shortId(o.run), ids: say.ids })
           : t("app-activity-event-started-no-run", { reason: truncate(String(o.reason ?? o.outcome ?? ""), 72) }),
-        detail: details(field(t("app-activity-listener"), p.listener), field(t("app-activity-signal"), p.signal), field(t("app-activity-run"), o.run), field(t("app-activity-reason"), o.reason)),
+        detail: details(field(t("app-activity-listener"), p.listener), idField(t("app-activity-signal"), p.signal), idField(t("app-activity-run"), o.run), field(t("app-activity-reason"), o.reason)),
       };
     }
     // A start event that could not start its run, or could not be armed —
@@ -1226,7 +1333,7 @@ export function engineLine(e, at = Math.floor(Date.now() / 1000)) {
         tone: "fail",
         icon: "icon:signal",
         text: t("app-activity-start-event-could-not-start-run", { host: hostOf(p.listener), error: truncate(String(p.error ?? ""), 72) }),
-        detail: details(field(t("app-activity-listener"), p.listener), field(t("app-activity-signal"), p.signal), field(t("app-activity-error"), p.error)),
+        detail: details(field(t("app-activity-listener"), p.listener), idField(t("app-activity-signal"), p.signal), field(t("app-activity-error"), p.error)),
       };
     // A library workflow turned On or Off, a goal armed or cleared: ambient,
     // the person's own act or the goal's.
@@ -1251,12 +1358,13 @@ export function engineLine(e, at = Math.floor(Date.now() / 1000)) {
         text: p.diverts
           ? t("app-activity-step-diverted", { step: String(p.step), boundary: String(p.boundary) })
           : t("app-activity-boundary-acted", { step: String(p.step), boundary: String(p.boundary) }),
-        detail: details(field(t("app-activity-run"), p.run), field(t("app-activity-workflow"), p.workflow), field(t("app-activity-step"), p.step), field(t("app-activity-boundary"), p.boundary)),
+        detail: details(idField(t("app-activity-run"), p.run), idField(t("app-activity-workflow"), p.workflow), field(t("app-activity-step"), p.step), field(t("app-activity-boundary"), p.boundary)),
       };
     // The same glyph the top chrome puts on its "paused" chip, so the activity
     // line and the status strip are visibly reporting one fact.
+    // A caution, as the chrome's chip is (`warn`): it asks nothing of the reader of a feed.
     case "paused":
-      return { ...base, key, tone: "wait", icon: "icon:waiting", text: t("app-activity-engine-paused") };
+      return { ...base, key, tone: "warn", icon: "icon:waiting", text: t("app-activity-engine-paused") };
     case "resumed":
       return { ...base, key, tone: "dim", icon: "icon:working", text: t("app-activity-engine-resumed") };
     // People on other nodes (14-collaboration): who joined, left or moved,
@@ -1458,7 +1566,8 @@ export function engineLine(e, at = Math.floor(Date.now() / 1000)) {
       return {
         ...base,
         key,
-        tone: "wait",
+        // News to know, not a question: the accent is for what waits on a person.
+        tone: "warn",
         icon: "icon:warn",
         text:
           t("app-activity-switched-from-to", { from: p.from, to: p.to, reason: p.reason }) +

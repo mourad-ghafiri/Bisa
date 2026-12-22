@@ -15,7 +15,7 @@ import { navigate } from "../../router";
 import type { CatalogEntry } from "../../types";
 import { useToast } from "../../ui";
 import { attempt } from "../_work/useAsync";
-import { domainLabel, groupByDomain } from "./libraryModel.mjs";
+import { domainLabel, librarySections } from "./libraryModel.mjs";
 import { LIBRARY_GRID } from "./libraryLayout.mjs";
 import { installedHit, installedRow, installedWords } from "./workflowPickerModel.mjs";
 import { TemplateCard } from "./TemplateCard";
@@ -49,16 +49,16 @@ function useTemplateInstall(onInstalled?: () => void) {
   return { busy, use };
 }
 
-export function TemplateGallery({ entries, onInstalled }: { entries: readonly CatalogEntry[]; onInstalled?: () => void }) {
+export function TemplateGallery({ entries, tagPicked = false, onInstalled }: { entries: readonly CatalogEntry[]; /** The tag bar narrows the list: one grid, no sections. */ tagPicked?: boolean; onInstalled?: () => void }) {
   const { busy, use } = useTemplateInstall(onInstalled);
   return (
     <div className="flex flex-col gap-6">
-      {groupByDomain(entries, (e) => e.tags).map(([domain, list]) => (
-        <section key={domain}>
-          {/* A domain is a tag — lowercase data — so it is capitalised here, never shouted. */}
-          <h2 className="mb-2 text-sm font-semibold text-text capitalize">{domainLabel(domain)}</h2>
+      {librarySections(entries, (e) => e.tags, tagPicked).map((section) => (
+        <section key={section.domain ?? ""}>
+          {/* A domain is a tag — lowercase data — so it is capitalised here, never shouted. One grid has no heading. */}
+          {section.domain !== null && <h2 className="mb-2 text-sm font-semibold text-text capitalize">{domainLabel(section.domain)}</h2>}
           <div className={LIBRARY_GRID}>
-            {list.map((e) => (
+            {section.items.map((e) => (
               <TemplateCard key={e.slug} entry={e} busy={busy === e.slug} onUse={() => void use(e.slug)} />
             ))}
           </div>

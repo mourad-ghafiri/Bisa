@@ -179,7 +179,7 @@ function offlineHint(device) {
  *
  * @param {{platforms: string, devices: readonly Device[], problems?: readonly Problem[], failed?: string | null, tabs: readonly string[], running: readonly string[], busy?: Readonly<Record<string, DeviceVerb>>, held?: string | null}} facts
  *   `failed` why the list could not be read, or `null`; `tabs` the device tabs open here, by key; `running` the device ids with a run terminal live; `busy` the act under way per device id; `held` why nothing can be run or booted here — a checkout not on disk yet
- * @returns {{main: {id: string, label: string, hint: string, icon: string, disabled?: boolean}, items: {id: string, label: string, hint?: string, icon: string, disabled?: boolean, danger?: boolean, separatorBefore?: boolean}[]}}
+ * @returns {{main: {id: string, label: string, hint: string, icon: string, disabled?: boolean}, items: {id: string, label: string, hint?: string, icon: string, disabled?: boolean, danger?: boolean, separatorBefore?: boolean, typeahead?: string}[]}}
  */
 export function deviceMenu({ platforms, devices, problems = [], failed = null, tabs, running, busy = {}, held = null }) {
   const setup = { id: "check", label: t("workbench-devices-check-setup"), hint: t("workbench-devices-settings-capabilities-mobile-development-what-installed"), icon: "settings" };
@@ -190,6 +190,7 @@ export function deviceMenu({ platforms, devices, problems = [], failed = null, t
   const wait = held !== null;
   const items = [];
   for (const [i, d] of ordered.entries()) {
+    const from = items.length;
     const first = i === 0 ? {} : { separatorBefore: true };
     const under = busy[d.id] ?? null;
     const view = { id: `view:${d.id}`, label: isOpen(d) ? t("workbench-devices-show", { d: d.name }) : t("workbench-devices-open-beside-code", { d: d.name }), icon: deviceIcon(d) };
@@ -215,6 +216,8 @@ export function deviceMenu({ platforms, devices, problems = [], failed = null, t
       // There and not answering — a phone to unlock, an emulator still starting or stuck: said, never offered.
       items.push({ id: `offline:${d.id}`, label: t("workbench-devices-offline", { d: d.name }), hint: offlineHint(d), icon: deviceIcon(d), disabled: true, ...first });
     }
+    // A row leads with its verb — it names its act — so type-ahead is given the device's name: in a long list, "pix" finds a Pixel.
+    for (const item of items.slice(from)) item.typeahead = d.name;
   }
   // What could not be listed: the list itself — whatever is drawn above is
   // the last one read — or a platform's tool, each with the node's reason.

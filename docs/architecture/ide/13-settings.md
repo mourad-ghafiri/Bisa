@@ -8,7 +8,7 @@ outside the registry — the notes overlay's dock and maximized state, the Draw 
 collapsed section — is per-viewer furniture in `localStorage`. The **Pet** panel (`PetPanel.tsx`)
 shows every pet as a tile — the nine the platform ships first, a person's own after, the one showing
 ringed — with a *Show the pet* switch, the size slider and *Reset position*; the same three are the
-footer's Pet overlay (`shell/PetStat.tsx`), so the pet is settled from where the pet is. The **Addons** panel (`AddonsPanel.tsx`, under Library) is hand-written the same way over one registry key: the machine's switch, then what is installed and what each was granted, the catalog's offer, and *Import an addon* ([18](../18-addons.md)); the machine's switch is read from the addons store, not the settings, so the panel and the footer never disagree. The screen opens from the person's profile menu at the top
+footer's Pet overlay (`shell/PetStat.tsx`), so the pet is settled from where the pet is. The **Addons** panel (`AddonsPanel.tsx`, under Catalog) is hand-written the same way over one registry key: the machine's switch, then what is installed and what each was granted, the catalog's offer, and *Import an addon* ([18](../18-addons.md)); the machine's switch is read from the addons store, not the settings, so the panel and the footer never disagree. The screen opens from the person's profile menu at the top
 right of the chrome (*Identity* on the keys panel, *Settings* on the last panel), from `Mod+Comma`,
 and from the Omnibox's *Go to Settings*; it is not a sidebar destination.
 
@@ -300,7 +300,7 @@ the folder, one block per process family with each file's size and age, the cras
 manager's reveal on the shell) and, once, that nothing leaves this machine. A write of one reaches the node's file layer through the engine and the
 desktop's through the webview (`shell/logSettings.ts`), on the same `settings_changed`, with no restart.
 
-The **Library** group lists each catalog kind as its own panel — Agents · Skills · Teams · Channels ·
+The **Catalog** group lists each catalog kind as its own panel — Agents · Skills · Teams · Channels ·
 Workflows — each a `CatalogPanel` pinned to that kind (`?tab=catalog-agent` …), so the offer
 is not one crowded screen. **Skills** (`SkillsPanel`) is the one place a skill is written — *New
 skill*, its fields the panel's own; the agent editor picks from the library and links here. The tab ids are `settingsLink.mjs`'s — read off the rail it holds — guarded against drift by

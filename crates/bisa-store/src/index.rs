@@ -1027,6 +1027,22 @@ pub struct ReactionRow {
     pub retracted: bool,
 }
 
+/// What a person typed, as a full-text expression that is only words: every
+/// run of non-space characters with a letter or a digit in it becomes one
+/// quoted string — a quote inside it doubled — and the strings stand side by
+/// side, which the index reads as *all of them*. A quoted string is split by
+/// the index's own tokenizer, so `bug-fix` is the two words in that order.
+/// `None` when nothing typed names a word: a query of no strings is a syntax
+/// error to the index, and it would find nothing.
+fn fts_words(typed: &str) -> Option<String> {
+    let words: Vec<String> = typed
+        .split_whitespace()
+        .filter(|word| word.chars().any(char::is_alphanumeric))
+        .map(|word| format!("\"{}\"", word.replace('"', "\"\"")))
+        .collect();
+    (!words.is_empty()).then(|| words.join(" "))
+}
+
 impl Index {
     /// Open the index, discarding it first if it was built for another shape.
     ///
@@ -2671,11 +2687,20 @@ impl Index {
         Ok(())
     }
 
+    /// The goals whose text holds every word typed, in any order.
+    ///
+    /// What is typed is words, never the index's query language: each one
+    /// reaches the full-text table as a quoted string (`fts_words`), so a
+    /// hyphen, a dot, a bracket or an operator's name finds what it says
+    /// instead of failing the query. Nothing typed finds nothing.
     pub fn search(&self, query: &str) -> Result<Vec<String>, StoreError> {
+        let Some(words) = fts_words(query) else {
+            return Ok(Vec::new());
+        };
         let mut stmt = self
             .conn
             .prepare_cached("SELECT DISTINCT goal_id FROM events_fts WHERE events_fts MATCH ?1")?;
-        let rows = stmt.query_map(params![query], |r| r.get::<_, String>(0))?;
+        let rows = stmt.query_map(params![words], |r| r.get::<_, String>(0))?;
         Ok(rows.collect::<Result<Vec<_>, _>>()?)
     }
 
@@ -4561,6 +4586,75 @@ mod tests {
             listener: None,
             dispatched: None,
         }
+    }
+
+    /// What a person types is words, never the index's query language: a
+    /// hyphen, a dot, a bracket, a colon, a quote or an operator's name used to
+    /// reach SQLite as syntax, and the search answered with an error instead
+    /// of what the words find.
+    #[test]
+    fn a_search_reads_what_was_typed_as_words_never_as_query_syntax() {
+        let idx = Index::open_in_memory().unwrap();
+        idx.upsert_goal(&goal("01A")).unwrap();
+        idx.index_text(
+            "01A:statement",
+            "01A",
+            "ship the bug-fix for release 1.4.2 (parser) and say \"done\"",
+        )
+        .unwrap();
+        for typed in [
+            "bug-fix", "1.4.2", "(parser)", "release:", "\"done", "done\"", "bug*", "NOT",
+            "ship AND", "OR", "NEAR(", "^ship", "a+b", "{x}", "it's", "-", "\"", "",
+        ] {
+            assert!(idx.search(typed).is_ok(), "{typed:?} is read as words");
+        }
+        assert_eq!(idx.search("bug-fix").unwrap(), vec!["01A"]);
+        assert_eq!(idx.search("1.4.2").unwrap(), vec!["01A"]);
+        assert_eq!(idx.search("(parser)").unwrap(), vec!["01A"]);
+        assert_eq!(idx.search("\"done\"").unwrap(), vec!["01A"]);
+        assert_eq!(
+            idx.search("parser release").unwrap(),
+            vec!["01A"],
+            "every word, in any order"
+        );
+        assert!(
+            idx.search("parser missing").unwrap().is_empty(),
+            "a word that is nowhere finds nothing"
+        );
+        assert!(
+            idx.search("fix-bug").unwrap().is_empty(),
+            "what a mark joins is read in the order it was typed"
+        );
+        assert!(
+            idx.search("release NOT parser").unwrap().is_empty(),
+            "an operator's name is a word like another"
+        );
+        for nothing in ["", "   ", "-", "\"", "( )"] {
+            assert!(
+                idx.search(nothing).unwrap().is_empty(),
+                "{nothing:?} names no word, and finds nothing"
+            );
+        }
+    }
+
+    #[test]
+    fn what_was_typed_is_every_word_quoted_so_nothing_in_it_is_an_operator() {
+        assert_eq!(fts_words("dark mode").as_deref(), Some("\"dark\" \"mode\""));
+        assert_eq!(
+            fts_words("  a  OR b ").as_deref(),
+            Some("\"a\" \"OR\" \"b\"")
+        );
+        assert_eq!(
+            fts_words("say \"hi\"").as_deref(),
+            Some("\"say\" \"\"\"hi\"\"\"")
+        );
+        assert_eq!(
+            fts_words("bug-fix - 1.4.2").as_deref(),
+            Some("\"bug-fix\" \"1.4.2\""),
+            "a mark alone names no word"
+        );
+        assert_eq!(fts_words(""), None);
+        assert_eq!(fts_words(" \" ( ) "), None);
     }
 
     #[test]

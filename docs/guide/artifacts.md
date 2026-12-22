@@ -64,7 +64,7 @@ bisa msg <scope> "the numbers" --artifact q3.csv:"Q3 numbers" --attach notes.txt
 ## What agents are told
 
 Every session's tools say it: *what you made for the person to look at goes in `artifacts`; a file
-handed over as a file goes in `attachments`*. The catalog skill **Artifacts** (Settings › Library)
+handed over as a file goes in `attachments`*. The catalog skill **Artifacts** (Settings › Catalog)
 teaches the rest — one self-contained page, the right format per thing, one title per thing and the
 same title when revising — and can be attached to any agent. An agent may publish only from where it
 works: its own scratch folder, the checkout its session runs in, or the goal's scratch or a run in

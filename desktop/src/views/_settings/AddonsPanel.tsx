@@ -1,5 +1,5 @@
 /**
- * Settings › Library › Addons: what floats over the app, what each may do,
+ * Settings › Catalog › Addons: what floats over the app, what each may do,
  * and where a new one comes from (18 — Addons).
  *
  * Three sections. **Installed**: every addon here — running or off, built in
@@ -19,7 +19,7 @@
  * and shown as text; every sentence around them is the catalog's.
  */
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ApiError, api, inDesktopShell, pickFolder } from "../../api";
 import { t } from "../../i18n/l10n.mjs";
 import { errorFields, log } from "../../log";
@@ -40,7 +40,7 @@ function PermissionSwitches({ addon, busy, onChange }: { addon: Addon; busy: boo
   const declared = sortedPermissions(declaredOf(addon.manifest));
   if (declared.length === 0) return <p className="text-2xs text-text-dim">{t("settings-addons-panel-asks-nothing")}</p>;
   return (
-    <ul className="flex flex-col gap-1">
+    <ul className="flex flex-col gap-2">
       {declared.map((p, i) => (
         <li key={i}>
           <Switch checked={isGranted(addon.granted, p)} disabled={busy} onChange={(on) => onChange(grantToggle(addon.granted, declared, p, on))} label={permissionWords(p)} />
@@ -73,7 +73,7 @@ function InstalledRow({ addon, onError }: { addon: Addon; onError: (e: string | 
             <span className="truncate text-sm font-medium text-text">{addon.manifest.name}</span>
             <span className="text-2xs text-text-dim">{addon.manifest.version}</span>
             <Chip tone="neutral">{originWords(addon.origin)}</Chip>
-            <Chip tone={addon.active ? "accent" : "neutral"}>{stateWords(addon)}</Chip>
+            <Chip tone={addon.active ? "neutral" : "quiet"}>{stateWords(addon)}</Chip>
           </div>
           {/* content, never translated: the manifest's description. */}
           <p className="mt-1 max-w-measure text-2xs leading-relaxed text-text-dim">{addon.manifest.description}</p>
@@ -82,11 +82,12 @@ function InstalledRow({ addon, onError }: { addon: Addon; onError: (e: string | 
           checked={addon.enabled}
           disabled={busy || (!addon.enabled && !addon.files_present)}
           onChange={(on) => void act(() => setAddonEnabled(addon.id, on), t("settings-addons-panel-could-not-switch"))}
-          label={t("settings-addons-panel-on")}
+          label={t("settings-addons-panel-on", { name: addon.manifest.name })}
         />
       </div>
       <div className="mt-3 flex flex-col gap-2">
-        <p className="text-2xs font-semibold text-text-dim">{t("settings-addons-panel-may")}</p>
+        {/* A grant is kept while the addon is off, and its switch stays on: the heading says it applies once the addon runs. */}
+        <p className="text-2xs font-semibold text-text-dim">{t("settings-addons-panel-may", { running: addon.active ? "yes" : "no" })}</p>
         <PermissionSwitches addon={addon} busy={busy} onChange={(granted) => void act(() => setAddonGrants(addon.id, granted), t("settings-addons-panel-could-not-grant"))} />
       </div>
       <div className="mt-3 flex items-center justify-between gap-2">
@@ -103,7 +104,7 @@ function InstalledRow({ addon, onError }: { addon: Addon; onError: (e: string | 
         }}
         title={t("settings-addons-panel-remove-title", { name: addon.manifest.name })}
         body={t("settings-addons-panel-remove-body")}
-        confirmLabel={t("settings-addons-panel-remove")}
+        confirmLabel={t("settings-addons-panel-remove-confirm")}
         danger
       />
     </Card>
@@ -134,7 +135,7 @@ function ReviewDialog({ review, busy, onClose, onConfirm, onGrant, onEnable }: {
             </ul>
           ) : (
             <>
-              <ul className="flex flex-col gap-1">
+              <ul className="flex flex-col gap-2">
                 {declared.map((p, i) => (
                   <li key={i}>
                     <Switch checked={isGranted(review.granted, p)} onChange={(on) => onGrant(grantToggle(review.granted, declared, p, on))} label={permissionWords(p)} />
@@ -158,6 +159,12 @@ export function AddonsPanel() {
   const [error, setError] = useState<string | null>(null);
   const [problems, setProblems] = useState<AddonProblem[] | null>(null);
   const [review, setReview] = useState<Review | null>(null);
+  // The catalog's section: where an empty list sends a reader.
+  const catalog = useRef<HTMLDivElement>(null);
+  const toCatalog = () => {
+    catalog.current?.scrollIntoView({ block: "start" });
+    catalog.current?.focus({ preventScroll: true });
+  };
   const [busy, setBusy] = useState(false);
 
   // The node says `settings_changed`; the store re-reads and every surface follows.
@@ -242,17 +249,16 @@ export function AddonsPanel() {
             <Pending what={t("settings-addons-panel-addons")} rows={pendingRows(t("settings-addons-panel-addons"))} />
           )
         ) : installed.length === 0 ? (
-          // Open, with its door, as every empty list in the app: the import
-          // is the one act that fills it from here; the catalog is below.
+          // Open, with its door, as every empty list in the app. The door is the catalog, the path its
+          // sentence names first and every build can take; the import keeps its own section below, which
+          // says when it needs the desktop app.
           <EmptyState
             icon={ICON.addon}
             title={t("settings-addons-panel-none-installed-title")}
             hint={t("settings-addons-panel-none-installed")}
             className="py-6"
             action={
-              <Button size="sm" variant="ghost" disabled={busy} onClick={() => void startImport()}>
-                {t("settings-addons-panel-import-addon")}
-              </Button>
+              <Button size="sm" onClick={toCatalog}>{t("settings-addons-panel-to-catalog")}</Button>
             }
           />
         ) : (
@@ -264,6 +270,8 @@ export function AddonsPanel() {
         )}
       </Section>
 
+      {/* Where the empty list's door lands: in view, and holding focus so the keyboard goes on from here. */}
+      <div ref={catalog} tabIndex={-1} className="scroll-mt-4 outline-none">
       <Section title={t("settings-addons-panel-from-catalog")}>
         {offers.error && <ErrorNote error={offers.error} retry={offers.reload} />}
         {offers.loading && !offers.data ? (
@@ -280,6 +288,7 @@ export function AddonsPanel() {
           </div>
         )}
       </Section>
+      </div>
 
       <Section title={t("settings-addons-panel-import-addon")}>
         <Card>

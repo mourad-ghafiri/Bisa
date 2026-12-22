@@ -71,6 +71,30 @@ export function canSubmit(s) {
 }
 
 /**
+ * Why *Capture* cannot be pressed, for the button to say — the first thing
+ * missing. Nothing while a capture is out: the label says so.
+ *
+ * @param {{ statement: string, busy: boolean, uploading: boolean }} s
+ * @returns {string | null}
+ */
+export function captureBlock(s) {
+  if (s.busy) return null;
+  if (s.statement.trim().length === 0) return t("work-new-goal-say-first");
+  return s.uploading ? t("work-new-goal-wait-upload") : null;
+}
+
+/**
+ * Is there a capture begun that closing would drop? Words, tags, the staff
+ * picked, a document held or on its way. The mode alone is one click and is
+ * not asked about.
+ *
+ * @param {{ statement: string, tags: readonly string[], staff: readonly string[], documents: number, uploading: boolean }} s
+ */
+export function drafted(s) {
+  return s.statement.trim().length > 0 || s.tags.length > 0 || s.staff.length > 0 || s.documents > 0 || s.uploading;
+}
+
+/**
  * The label on the button: what pressing it does, or why it waits.
  *
  * @param {{ busy: boolean, uploading: boolean }} s
@@ -116,6 +140,29 @@ export function projectsHandoff() {
     },
   };
 }
+
+/**
+ * The words chosen elsewhere for the next capture, handed over once as the
+ * projects are (`projectsHandoff`): `offer` keeps them trimmed, `take` hands
+ * them to the dialog and forgets them, so a later plain capture starts
+ * blank.
+ */
+export function statementHandoff() {
+  let held = "";
+  return {
+    offer(words) {
+      held = String(words ?? "").trim();
+    },
+    take() {
+      const out = held;
+      held = "";
+      return out;
+    },
+  };
+}
+
+/** The app's one hand-over of words: the palette offers what was typed and matched nothing, the dialog takes it. */
+export const pendingStatement = statementHandoff();
 
 export function staffNotOffered(agents) {
   return (agents ?? []).filter((a) => a.origin === "core" || !a.enabled).map((a) => a.id);

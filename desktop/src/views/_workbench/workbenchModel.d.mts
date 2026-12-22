@@ -94,6 +94,8 @@ export declare function closeAllTabs(state: WorkbenchState, key: string): Workbe
 export declare function forgetRoot(state: WorkbenchState, key: string): WorkbenchState;
 export declare function tabsUnder(tabs: readonly WorkbenchTab[], path: string): WorkbenchTab[];
 export declare function panesFor(state: WorkbenchState, key: string): PaneNode;
+/** Whether a pane holding `count` documents can be split: the active one goes across and two stay, so three. */
+export declare function canSplitDocs(count: number): boolean;
 export declare function splitDocPane(state: WorkbenchState, key: string, dir: "row" | "col", leafId?: string | null): WorkbenchState;
 /** Open a document beside what is open: one pane with something in it is split and the document goes into the new half (ide/19). */
 export declare function openTabBeside(state: WorkbenchState, key: string, tab: WorkbenchTab, dir?: "row" | "col", held?: Iterable<string> | null): WorkbenchState;

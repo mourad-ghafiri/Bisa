@@ -21,6 +21,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError } from "../../api";
+import { namesNothing } from "../../apiModel.mjs";
 import { useReloadOnReconnect } from "../../ui/useReloadOnReconnect";
 import { keepRead, keptRead } from "./keptReadsStore";
 import { failureText } from "../../ui/failure";
@@ -38,7 +39,7 @@ export interface Async<T> {
   refreshing: boolean;
   /** The node is unreachable rather than refusing — worth saying differently. */
   offline: boolean;
-  /** The node says there is no such thing (a 404): it is gone, or never was. */
+  /** The node says there is no such thing (a 404 — or, read `byId`, an id that is no id): it is gone, or never was. */
   missing: boolean;
   /** Unix seconds of the last load that answered; `null` until one has. */
   at: number | null;
@@ -49,6 +50,12 @@ export interface Async<T> {
 export interface AsyncOptions {
   /** The key the answer is kept under for the life of the window; none keeps nothing. */
   keep?: string | null;
+  /**
+   * The read takes nothing but its record's id: refused as malformed, it is
+   * the id that is no id, and the place is `missing` as for a record that is
+   * not there (`apiModel.namesNothing`).
+   */
+  byId?: boolean;
 }
 
 /** An answer, and the key it was read under — so another key's answer is never shown as this one's. */
@@ -63,6 +70,7 @@ export function useAsync<T>(
   options?: AsyncOptions,
 ): Async<T> {
   const key = options?.keep ?? null;
+  const byId = options?.byId ?? false;
   const [held, setHeld] = useState<Held<T>>(() => ({ key, data: keptRead<T>(key) ?? null }));
   const [error, setError] = useState<string | null>(null);
   const [offline, setOffline] = useState(false);
@@ -109,7 +117,7 @@ export function useAsync<T>(
         if (!live || ac.signal.aborted) return;
         setError(failureText("view", "a read failed", e)); // for the log
         setOffline(e instanceof ApiError && e.offline);
-        setMissing(e instanceof ApiError && e.status === 404);
+        setMissing(e instanceof ApiError && namesNothing(e.status, byId));
       } finally {
         if (live) {
           setLoading(false);

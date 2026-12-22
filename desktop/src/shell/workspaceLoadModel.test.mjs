@@ -8,7 +8,7 @@ import { test } from "node:test";
 import { readFileSync } from "node:fs";
 
 import { FIRST_CONN, connAfter } from "../busModel.mjs";
-import { LOAD_SHAPES, RELOADS_WORKSPACE, degradedWords, offlineLine, offlineWords, reconnectWords, reloadOnReconnect, reloadsWorkspace, settleLoads } from "./workspaceLoadModel.mjs";
+import { LOAD_SHAPES, RELOADS_WORKSPACE, degradedWords, listUnread, nodeAwayWords, offlineLine, offlineWords, reconnectWords, reloadOnReconnect, reloadsWorkspace, settleLoads, unreadWords } from "./workspaceLoadModel.mjs";
 
 const ok = (value) => ({ status: "fulfilled", value });
 const bad = (reason) => ({ status: "rejected", reason });
@@ -190,20 +190,20 @@ test("the node is said to be away by the last load or by the bus, whichever know
   assert.equal(offlineLine(null, "connecting", null), null, "a launch: nothing is known to be away");
   assert.equal(offlineLine(null, "open", null), null);
   assert.equal(offlineLine(null, "lagged", null), null, "a lagged pulse is a node that is there");
-  assert.equal(offlineLine(null, "closed", null), "waiting for the node…", "the stream ended under an open window: said at once, no load needed");
+  assert.equal(offlineLine(null, "closed", null), "Waiting for the node…", "the stream ended under an open window: said at once, no load needed");
   assert.equal(offlineLine(null, "closed", "the node did not start: no binary"), "the node did not start: no binary — retrying");
-  assert.equal(offlineLine("waiting for the node…", "open", null), "waiting for the node…", "the stream is back and the load it started has not answered yet");
-  assert.equal(offlineLine("waiting for the node…", "connecting", null), "waiting for the node…", "a launch whose first load found nobody");
+  assert.equal(offlineLine("Waiting for the node…", "open", null), "Waiting for the node…", "the stream is back and the load it started has not answered yet");
+  assert.equal(offlineLine("Waiting for the node…", "connecting", null), "Waiting for the node…", "a launch whose first load found nobody");
   assert.equal(offlineLine(undefined, "open", null), null);
 });
 
 test("the shell's own account of its node is the line while the node is away, and never makes a node away by itself", () => {
   assert.equal(offlineLine(null, "closed", null, "Rebuilding the index — 25 of 300 goals…"), "Rebuilding the index — 25 of 300 goals…", "the stream ended and the shell says why: its line");
   assert.equal(offlineLine(null, "closed", "the node did not start: no binary", "Starting the node…"), "Starting the node…", "the shell's live word beats the reason it gave once");
-  assert.equal(offlineLine("waiting for the node…", "open", null, "Starting the engine…"), "Starting the engine…", "a load found nobody and the shell is booting one: the phase");
+  assert.equal(offlineLine("Waiting for the node…", "open", null, "Starting the engine…"), "Starting the engine…", "a load found nobody and the shell is booting one: the phase");
   assert.equal(offlineLine(null, "open", null, "Starting the node…"), null, "the node is there and the last load answered: a stale boot line makes nothing away");
   assert.equal(offlineLine(null, "connecting", null, "Opening the workspace…"), null);
-  assert.equal(offlineLine(null, "closed", null, null), "waiting for the node…", "no account: the plain wait");
+  assert.equal(offlineLine(null, "closed", null, null), "Waiting for the node…", "no account: the plain wait");
 });
 
 test("the workspace's offline line is the model's, fed by the bus and the shell's account of its node", () => {
@@ -217,7 +217,7 @@ test("the reconnect toast says the lists were read again", () => {
 });
 
 test("the offline line says why there is no node when the shell knows, and waits otherwise", () => {
-  assert.equal(offlineWords(null), "waiting for the node…");
+  assert.equal(offlineWords(null), "Waiting for the node…");
   assert.equal(offlineWords("the node did not start: no binary"), "the node did not start: no binary — retrying");
 });
 
@@ -302,14 +302,18 @@ test("a list that could not be read is unknown, not empty: the node away, or its
   assert.equal(listUnread(null, undefined, "dms"), false);
   assert.equal(listUnread(["goalsx: no"], null, "goals"), false, "a name is matched whole, with its colon");
   const goals = readFileSync(new URL("../views/Goals.tsx", import.meta.url), "utf8");
-  assert.ok(goals.includes('listUnread(ws.degraded, ws.offline, "goals")') && goals.includes("retry={ws.refresh}"), "the Goals screen says a failed read, with the way to read again, before it says nothing is in flight");
+  assert.ok(goals.includes('unreadWords(ws.degraded, ws.offline, "goals", ') && goals.includes("retry={ws.refresh}"), "the Goals screen says a failed read, with the way to read again, before it says nothing is in flight");
   const sidebar = readFileSync(new URL("./Sidebar.tsx", import.meta.url), "utf8");
   assert.ok(sidebar.includes('listUnread(ws.degraded, ws.offline, "channels")') && sidebar.includes('listUnread(ws.degraded, ws.offline, "dms")'), "the sidebar offers no create door for a list it could not read");
-  assert.ok(sidebar.includes('empty={!ws.ready || listUnread(ws.degraded, ws.offline, "channels")') && sidebar.includes('empty={!ws.ready || listUnread(ws.degraded, ws.offline, "dms")'), "nor for one it has not read yet");
+  // One word per list — read, and not unread — that both of its create doors stand or go by: the header's + and the empty door.
+  assert.ok(sidebar.includes('const channelsRead = ws.ready && !listUnread(ws.degraded, ws.offline, "channels");') && sidebar.includes('const dmsRead = ws.ready && !listUnread(ws.degraded, ws.offline, "dms");'), "nor for one it has not read yet");
+  for (const word of ["channelsRead", "dmsRead"]) {
+    assert.ok(sidebar.includes(`action={${word} ? <AddButton`) && sidebar.includes(`empty={${word} ? <EmptyDoor`), `${word}: the header's + and the empty door follow the same word`);
+  }
   // The Channels and Direct messages pages: the list's shape until the workspace answers, a failed read with Retry — never *No channels yet* over a list that was not read.
   for (const [file, name] of [["../views/Channels.tsx", "channels"], ["../views/Messages.tsx", "dms"]]) {
     const page = readFileSync(new URL(file, import.meta.url), "utf8");
-    assert.ok(page.includes("{!ws.ready ? (") && page.includes(`listUnread(ws.degraded, ws.offline, "${name}")`) && page.includes("retry={ws.refresh}"), `${file}: unread is unknown, never empty`);
+    assert.ok(page.includes("{!ws.ready ? (") && page.includes(`unreadWords(ws.degraded, ws.offline, "${name}", `) && page.includes("retry={ws.refresh}"), `${file}: unread is unknown, never empty`);
   }
 });
 
@@ -334,4 +338,18 @@ test("a frame newer than the load's start survives the load", async () => {
   assert.deepEqual(unreadOver({ ops: 0, design: 0, general: 3 }, since), { ops: 2, design: 1, general: 3 });
   assert.deepEqual(unreadOver({ ops: 5 }, [{ scope: "ops" }, { unread_count: 1 }, null]), { ops: 5 }, "a frame with no count moves none");
   assert.deepEqual(unreadOver({ ops: 5 }, undefined), { ops: 5 });
+});
+
+test("a list that could not be read says why in one sentence: the node's absence in the frame's own words, else the screen's own", () => {
+  const own = "Your goals could not be read, so this list may not be empty. The diagnostic log has the detail.";
+  // Read: nothing to say.
+  assert.equal(unreadWords([], null, "goals", own), null);
+  assert.equal(unreadWords(["channels: the node did not answer"], null, "goals", own), null, "another list's failure says nothing of this one");
+  // The node is away: every screen says the one sentence, and sends nobody to the log for a cause the frame already knows.
+  assert.equal(unreadWords([], "Waiting for the node…", "goals", own), "The node is unreachable.");
+  assert.equal(unreadWords(["goals: failed"], "Waiting for the node…", "goals", own), "The node is unreachable.", "the absence speaks first");
+  assert.equal(nodeAwayWords(), "The node is unreachable.");
+  // The node answers and this one read failed: the screen's own sentence, log pointer and all — the cause is not known here.
+  assert.equal(unreadWords(["goals: the node did not answer"], null, "goals", own), own);
+  for (const name of ["goals", "channels", "dms", "projects"]) assert.equal(unreadWords([], "away", name, "own words") !== null, listUnread([], "away", name), `${name}: said exactly when unread`);
 });

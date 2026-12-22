@@ -61,6 +61,20 @@ test("the keep-out is the chrome at the top, and the bottom margin is reachable"
   assert.equal(dockBox({ h: "left", x: 500, v: "top", y: 0 }, { ...A, top: 36 }).top, 36, "the compact chrome is shorter, and the model takes the theme's word for it");
 });
 
+test("a dock told of a footer is painted above it, and its placement is still measured from the window's edge", () => {
+  // The Notes and Draw docks' default — 24 from the bottom — stood on the 40 px footer and covered its
+  // toggles, more of them the larger the text: the footer is a keep-out as the chrome is, said by the theme.
+  const F = { ...A, bottom: 40 };
+  assert.equal(dockBox({ h: "right", x: 24, v: "bottom", y: 24 }, F).top, 820 - 48 - 8 - 40, "8 above the footer");
+  assert.equal(dockBox({ h: "right", x: 24, v: "bottom", y: 24 }, { ...A, bottom: 60 }).top, 820 - 48 - 8 - 60, "a taller footer (larger text) lifts it as far");
+  assert.equal(dockBox({ h: "right", x: 24, v: "bottom", y: 200 }, F).top, 820 - 48 - 200, "a dock already clear is where it was put");
+  assert.equal(dockBox({ h: "right", x: 24, v: "bottom", y: 24 }, A).top, 820 - 48 - 24, "no footer told: the window's own margin, as before");
+  // The clamp is paint: the stored placement is never rewritten, and a drag to the floor stores the floor it reached.
+  assert.deepEqual(placementOf({ left: 1168, top: 5000 }, F), { h: "right", x: 24, v: "bottom", y: 48 });
+  // A window too short for chrome, dock and footer keeps the dock under the chrome.
+  assert.equal(dockBox({ h: "right", x: 24, v: "bottom", y: 0 }, { ...F, height: 100 }).top, 40);
+});
+
 test("a drag begins from the painted box, so a clamped dock does not jump when grabbed", () => {
   const p = { h: "right", x: 24, v: "bottom", y: 600 };
   const box = dockBox(p, C);

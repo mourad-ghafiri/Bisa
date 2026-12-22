@@ -2,7 +2,9 @@
  * A modal that behaves like one: focus trapped inside, Escape closes, the
  * page behind doesn't scroll, and focus returns where it came from.
  *
- * All of that is now Radix's rather than ours. The hand-rolled version got it
+ * All of that but the last is now Radix's rather than ours. The way back is
+ * `useFocusReturn`: Radix returns the focus to a dialog's trigger, and these
+ * are opened by state. The hand-rolled version got it
  * right in the end, but it was 90 lines of focus-trap and scroll-lock that had
  * to be right about `inert`, about pointer events outside the panel, and about
  * what happens when the panel's first focusable control unmounts while it is
@@ -28,8 +30,9 @@
 
 import * as D from "@radix-ui/react-dialog";
 import { useSurface } from "./openSurfaces";
+import { useFocusReturn } from "./useFocusReturn";
 import * as A from "@radix-ui/react-alert-dialog";
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Button } from "./Button";
 import { cn } from "./cn";
 import { Field, TextInput } from "./Field";
@@ -41,6 +44,26 @@ import { t } from "../i18n/l10n.mjs";
 /** A dialog's actions: on the right, and on a second line when one cannot hold them. */
 export function DialogFooter({ children }: { children: ReactNode }) {
   return <div className={FOOTER}>{children}</div>;
+}
+
+/** What a field is, to a dialog opening: a thing to fill — never a button, so a form's own Cancel is not where focus lands. */
+const FIELDS = "input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [role='combobox']:not([disabled])";
+
+/**
+ * Where a dialog's focus lands as it opens, for `initialFocus`: the first
+ * field of `form`, else `fallback` — the dialog's verb. Read at the moment
+ * the dialog opens, so it is whatever the form drew then; with neither
+ * there, the dialog keeps its own first stop.
+ */
+export function useFirstField(form: RefObject<HTMLElement | null>, fallback: RefObject<HTMLElement | null>): RefObject<HTMLElement | null> {
+  return useMemo(
+    () => ({
+      get current() {
+        return form.current?.querySelector<HTMLElement>(FIELDS) ?? fallback.current;
+      },
+    }),
+    [form, fallback],
+  );
 }
 
 export function Dialog({
@@ -79,6 +102,7 @@ export function Dialog({
 }) {
   // A native layer (the browser tab) yields while this is open.
   useSurface(open);
+  const focusReturn = useFocusReturn(open);
   return (
     <D.Root open={open} onOpenChange={(next) => !next && onClose()}>
       <D.Portal>
@@ -87,11 +111,13 @@ export function Dialog({
           data-pane
           className={cn(PANEL, width)}
           onOpenAutoFocus={(e) => {
+            focusReturn.remember();
             const el = initialFocus?.current;
             if (!el) return;
             e.preventDefault();
             el.focus();
           }}
+          onCloseAutoFocus={focusReturn.giveBack}
         >
           <header className={cn(HEADER, "flex items-start gap-3")}>
             {/* On the title's first line, whatever the description under it adds. */}
@@ -151,11 +177,12 @@ export function ConfirmDialog({
   danger?: boolean;
 }) {
   useSurface(open);
+  const focusReturn = useFocusReturn(open);
   return (
     <A.Root open={open} onOpenChange={(next) => !next && onClose()}>
       <A.Portal>
         <A.Overlay className={OVERLAY} />
-        <A.Content data-pane className={cn(PANEL, "max-w-md")}>
+        <A.Content data-pane className={cn(PANEL, "max-w-md")} onOpenAutoFocus={focusReturn.remember} onCloseAutoFocus={focusReturn.giveBack}>
           <header className={HEADER}>
             <A.Title className="text-base font-semibold tracking-tight">{title}</A.Title>
           </header>

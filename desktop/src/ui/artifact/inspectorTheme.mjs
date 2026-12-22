@@ -169,7 +169,7 @@ export function inspectorTheme(resolved, scheme, sizes = {}) {
 /**
  * Every part of the overlay the core dresses, by the `data-bisa-inspector`
  * value it carries; `part:hover` and `part:focus` are the states the core
- * switches a part into and out of.
+ * switches a part into and out of — focus first, when the keyboard gave it.
  */
 export const STYLE_PARTS = Object.freeze([
   "outline",
@@ -181,10 +181,12 @@ export const STYLE_PARTS = Object.freeze([
   "crumbs",
   "crumb",
   "crumb:hover",
+  "crumb:focus",
   "crumb-sep",
   "crumb-current",
   "close",
   "close:hover",
+  "close:focus",
   "box-text",
   "box-row",
   "input",
@@ -193,6 +195,7 @@ export const STYLE_PARTS = Object.freeze([
   "box-hint",
   "add",
   "add:hover",
+  "add:focus",
 ]);
 
 /** Above everything a page draws. */
@@ -218,6 +221,9 @@ export function inspectorStyles(t) {
   const stroke = (deg) => `linear-gradient(${deg}deg,transparent calc(50% - 0.75px),currentColor calc(50% - 0.75px),currentColor calc(50% + 0.75px),transparent calc(50% + 0.75px))`;
   const close = `all:initial;cursor:pointer;flex:0 0 auto;width:24px;height:24px;border-radius:${t.radius.control};color:${c.textDim};background-image:${stroke(45)},${stroke(-45)};background-size:10px 10px;background-position:center;background-repeat:no-repeat;${ease("background-color", "color")}`;
   const input = `all:initial;box-sizing:border-box;display:block;width:100%;margin-top:10px;padding:6px 10px;border:1px solid ${c.border};border-radius:${t.radius.control};background:${c.surface};${ui("", t.font.size)};color:${c.text};${ease("border-color", "box-shadow")}`;
+  // The app's one focus ring (`styles.css`): `all:initial` takes the engine's own outline away,
+  // so a part the keyboard can stand on says it again.
+  const ring = `outline:2px solid ${c.accent};outline-offset:2px`;
   const add = `all:initial;box-sizing:border-box;cursor:pointer;flex:0 0 auto;height:28px;padding:0 12px;border-radius:${t.radius.control};background:${c.accent};color:${c.accentContrast};${ui(500, t.font.size)};line-height:28px;box-shadow:${t.shadow.raised};${ease("filter")}`;
   return {
     // An outline, never a fill: what you point at must stay readable under it. The thin ring
@@ -234,11 +240,14 @@ export function inspectorStyles(t) {
     crumbs: `all:initial;display:flex;flex:1 1 auto;min-width:0;flex-wrap:nowrap;overflow:hidden;white-space:nowrap;align-items:center;gap:1px;${mono(t.font.small)};color:${c.textDim}`,
     crumb,
     "crumb:hover": `${crumb};background-color:${c.surface2};color:${c.text}`,
+    // The kit's compact ring, drawn inside the crumb's own edge: the row clips whatever stands outside it.
+    "crumb:focus": `${crumb};background-color:${c.surface2};color:${c.text};box-shadow:inset 0 0 0 1px ${c.accent}`,
     "crumb-sep": `all:initial;flex:0 0 auto;font:inherit;color:${c.textDim};opacity:0.6`,
     // Where you stand is neutral, never the accent: the element in full ink on the pressed step.
     "crumb-current": `all:initial;flex:0 1 auto;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:1px 6px;border-radius:${t.radius.control};background:${c.surface2};${mono(t.font.small)};font-weight:600;color:${c.text}`,
     close,
     "close:hover": `${close};background-color:${c.surface2};color:${c.text}`,
+    "close:focus": `${close};background-color:${c.surface2};color:${c.text};${ring}`,
     "box-text": `all:initial;display:block;margin:8px 0 0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;${ui("", t.font.small)};color:${c.textDim}`,
     "box-row": "all:initial;display:block;font:inherit",
     input,
@@ -247,5 +256,6 @@ export function inspectorStyles(t) {
     "box-hint": `all:initial;flex:1 1 auto;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;${ui("", t.font.small)};color:${c.textDim}`,
     add,
     "add:hover": `${add};filter:brightness(0.92)`,
+    "add:focus": `${add};${ring}`,
   };
 }

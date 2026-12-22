@@ -15,7 +15,7 @@
  */
 
 import { navigate } from "../router";
-import { Button, ICON, Meter, SegmentedControl, StackedBar, WorkingDot, cn } from "../ui";
+import { Button, ICON, Meter, SegmentedControl, StackedBar, Tooltip, WorkingDot, cn } from "../ui";
 import type { Segment as ControlSegment } from "../ui";
 import { settingsPath, settingsSearch } from "../views/_settings/settingsLink.mjs";
 import { useBusyBrowserTabs } from "./browserActivityStore";
@@ -69,10 +69,12 @@ export function BrowserOverlay({ close }: { close: () => void }) {
   return (
     <div className="flex min-w-0 flex-col gap-2" role="group" aria-label={words.title}>
       <div className="flex items-center gap-2 px-1">
-        <p className="min-w-0 flex-1 truncate text-xs font-medium text-text" title={words.title}>
-          {words.title}
-        </p>
-        <Button size="sm" variant="ghost" onClick={newTab} title={t("shell-browser-overlay-beside-screen-browser-pane")}>{t("shell-browser-overlay-new-tab")}</Button>
+        {/* The sentence wraps rather than being cut: nothing of it waits in a title. */}
+        <p className="min-w-0 flex-1 text-xs font-medium text-text">{words.title}</p>
+        {/* Where the tab opens is a tip the keyboard shows too, never a native title. */}
+        <Tooltip label={t("shell-browser-overlay-beside-screen-browser-pane")}>
+          <Button size="sm" variant="ghost" onClick={newTab}>{t("shell-browser-overlay-new-tab")}</Button>
+        </Tooltip>
         <Button size="sm" variant="ghost" onClick={settings}>{settingsPath("browser")}</Button>
       </div>
       <StackedBar segments={segments} label={segments.map((s) => t("shell-browser-overlay-segment", { label: s.label, percent: percent(s.percent / 100) })).join(", ")} />
@@ -86,24 +88,26 @@ export function BrowserOverlay({ close }: { close: () => void }) {
               <>
                 {r.busy && <WorkingDot title={t("shell-browser-door-agent-browsing")} />}
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <span className={cn("min-w-0 truncate text-2xs text-text", r.current && "font-medium")}>{r.label}</span>
+                  <span className={cn("min-w-0 truncate text-2xs", r.dim ? "text-text-dim" : "text-text", r.current && "font-medium")}>{r.label}</span>
                   {r.sub && <span className="min-w-0 truncate text-2xs text-text-dim">{r.sub}</span>}
                 </span>
                 {r.percent !== null && <Meter percent={r.percent} tone="quiet" width="w-12" />}
                 <span className="tnum w-16 shrink-0 text-right text-2xs text-text-dim">{r.value}</span>
               </>
             );
-            const className = cn("flex min-w-0 flex-1 items-center gap-2 rounded-control px-1.5 py-1 text-left", r.dim && "opacity-60");
+            // A row out of sight reads in the dim ink (the label above), never faded: its second line was about 3:1.
+            const className = "flex min-w-0 flex-1 items-center gap-2 rounded-control px-1.5 py-1 text-left";
             return (
               <div key={r.key} className={cn("flex items-center gap-1", r.current && "rounded-control bg-selected")}>
                 {r.door ? (
-                  <button type="button" onClick={() => walk(r.door, close)} aria-current={r.current ? "true" : undefined} title={r.hint ?? undefined} className={cn("anim hover:bg-surface-2", className)}>
-                    {body}
-                  </button>
+                  // Why a row is out of sight is its tip — shown on focus as on hover; a row with nothing more to say wears none.
+                  <Tooltip label={r.hint ?? ""}>
+                    <button type="button" onClick={() => walk(r.door, close)} aria-current={r.current ? "true" : undefined} className={cn("anim hover:bg-surface-2", className)}>
+                      {body}
+                    </button>
+                  </Tooltip>
                 ) : (
-                  <div title={r.hint ?? undefined} className={className}>
-                    {body}
-                  </div>
+                  <div className={className}>{body}</div>
                 )}
                 {r.close && (
                   <button type="button" aria-label={t("shell-browser-overlay-close", { r: r.label })} onClick={() => closeBrowserTab(r.close as string)} className="anim flex h-6 w-6 shrink-0 items-center justify-center rounded-control text-text-dim hover:bg-surface-2 hover:text-text">

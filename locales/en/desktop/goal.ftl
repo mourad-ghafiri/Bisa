@@ -11,6 +11,8 @@ goal-design-status-kind-asking = asking
 goal-design-status-kind-failed = failed
 goal-design-status-kind-manual = manual
 goal-design-status-kind-ready = ready
+goal-design-status-kind-closed = closed
+goal-design-status-closed = This goal is closed
 goal-design-status-kind-off = off
 goal-design-status-kind-proposed = proposed
 goal-design-status-kind-scheduled = scheduled
@@ -39,6 +41,7 @@ goal-designing-card-design-workflow = Design the workflow
 goal-designing-card-pick-workflow = Pick a workflow:
 goal-designing-card-pick-workflow-yourself-instead = Or pick a workflow yourself instead:
 goal-designing-card-retry-design = Retry design
+goal-designing-card-reason-given = Reason given: { $rationale }
 goal-designing-card-review-proposal = Review the proposal
 goal-designing-card-talk-workflow-agent = Talk to the Workflow Agent
 goal-designing-card-workflow-agent-designing = the Workflow Agent is designing
@@ -66,9 +69,9 @@ goal-goal-mode-every-step-keeps-ceiling-its-design = Every step keeps the ceilin
 goal-goal-mode-guided = Guided
 goal-goal-mode-manual = Manual
 goal-goal-mode-runs-commands = Runs commands
-goal-goal-mode-say-plainly-then-design-how-runs = Say it plainly, then design how it runs: the Workflow tab opens in the designer, and the Workflow Agent helps when asked.
-goal-goal-mode-say-plainly-workflow-agent-designs-how = Say it plainly. The Workflow Agent designs how it runs and the platform runs it — you are asked only where a step is yours.
-goal-goal-mode-say-plainly-workflow-agent-reads-asks = Say it plainly. The Workflow Agent reads it, asks what it needs to, and proposes how it runs — you adopt it.
+goal-goal-mode-say-plainly-then-design-how-runs = You design how it runs: the goal's Workflow tab opens in the designer, and the Workflow Agent helps when asked.
+goal-goal-mode-say-plainly-workflow-agent-designs-how = The Workflow Agent designs how it runs and the platform runs it — you are asked only where a step is yours.
+goal-goal-mode-say-plainly-workflow-agent-reads-asks = The Workflow Agent reads it, asks what it needs to, and proposes how it runs — nothing starts until you adopt it.
 goal-goal-mode-step-may-change-files-may-also-run = A step that may change files may also run commands and the MCP tools that act: an ordinary command runs on its own, the guard's rules first as ever, and a read-only step stays read-only.
 goal-goal-mode-step-s-own = The step's own
 goal-goal-mode-tool-above-step-s-ceiling-no = A tool above its step's ceiling that no guard rule decides is read by the classifier: safe runs, harmful asks you or is refused as the classifier settings say, no verdict asks you.
@@ -79,13 +82,23 @@ goal-goal-tabs-conversation = Conversation
 goal-goal-tabs-progress = Progress
 goal-goal-tabs-workflow = Workflow
 goal-progress-no-steps-yet = No steps yet
-goal-progress-run-finished = The run finished { $outcome ->
-    [done] done
-   *[other] { $outcome }
-  }.
-goal-progress-run-finished-failed = The run finished failed.
+goal-progress-no-steps = No steps
+goal-progress-run-finished = { $outcome ->
+    [done] The run finished.
+   *[other] The run finished { $outcome }.
+  }
+goal-after-failure = { $who ->
+    [agent] The Workflow Agent repairs it and the platform starts again.
+    [either] Restart it, start a new run, or wait for the Workflow Agent's repair.
+   *[you] Restart it, or start a new run.
+  }
+goal-step-row-took = took { $duration }
+goal-step-row-so-far = { $duration } so far
+goal-progress-run-finished-failed = The run failed.
 goal-progress-steps = { $reached } of { $total } steps
 goal-progress-tab-new-run = New run…
+goal-progress-tab-not-started = Not started: these are the steps the run will take once you start it.
+goal-progress-tab-open-files = Open its files
 goal-progress-tab-queued-starts-when-live-run-finishes = Queued — starts when the live run finishes.
 goal-progress-tab-restart = Restart
 goal-progress-tab-run = The run was { $cancelled }.
@@ -110,7 +123,7 @@ goal-run-control-queued-line = queued · { ORDINAL($position) ->
    *[other] { $position }th
   } in line
 goal-run-control-queued-next-line = queued · next in line
-goal-run-control-run-going-goal-s-details-workflow = A run is going — the goal's details and its workflow are read-only until it finishes.
+goal-run-control-run-going-goal-s-details-workflow = A run is going: the statement, documents, assignees and workflow are read-only until it finishes. The title and tags can still change.
 goal-run-control-start-run = Start run…
 goal-run-control-word-cancelled = cancelled
 goal-run-control-word-done = done
@@ -128,10 +141,10 @@ goal-step-row-answered = Answered: { $said }
 goal-step-row-open-project-step-made = Open { $project } — the project this step made
 goal-step-row-open-work-item = Open the work item
 goal-step-row-transcript = Transcript
+goal-your-move-band-answer = Answer
 goal-your-move-band-fold = Fold
 goal-your-move-band-move = Your move
 goal-your-move-band-one-thing-waits = one thing waits on you
-goal-your-move-band-show = Show
 goal-your-move-band-things-wait = { $actions } things wait on you
 
 ## By hand — a sentence with a plural, a slot or several pieces; the generator keeps this section.
@@ -139,10 +152,7 @@ goal-design-status-reads-goal-decides-itself-may-ask = It reads the goal, { $fla
     [yes] decides for itself
    *[no] may ask one round of questions
   }, { $then }
-goal-progress-run-failed = The run failed at { $name }{ $flag ->
-    [yes] {" "}— { $error }
-   *[no] {""}
-  }.
+goal-progress-run-failed = The run failed at { $name }.
 goal-run-verb-dialogs-stopped-queued-run-runs-withdrawn = Stopped — { $n } queued { $n ->
     [one] run
    *[other] runs

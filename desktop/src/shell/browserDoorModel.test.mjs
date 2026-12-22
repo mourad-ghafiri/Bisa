@@ -3,7 +3,7 @@
  */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { busyWords, doorMenu, doorWords } from "./browserDoorModel.mjs";
+import { closeAllAsk, busyWords, doorMenu, doorWords } from "./browserDoorModel.mjs";
 
 const tab = (key, label, home, busy = false, headless = false) => ({ key, label, home, where: home ? `${home.scope === "goal" ? "Goal" : "Project IDE"} · ${home.id === "w1" ? "Bisa › feat/a" : "Ship it"}` : "Workspace", busy, headless });
 const goal = { scope: "goal", id: "g1" };
@@ -53,4 +53,13 @@ test("hidden, no pane to close; no tab, nothing to close — a new tab alone; on
 test("the footer's word counts the tabs an agent works in", () => {
   assert.equal(busyWords(1), "An agent is browsing in 1 tab");
   assert.equal(busyWords(2), "An agent is browsing in 2 tabs");
+});
+
+test("closing every tab asks first once there is more than one, and says whose work goes: the count, the tabs an agent is browsing in, the ones kept out of sight", () => {
+  assert.equal(closeAllAsk({ count: 0, busy: 0, headless: 0 }), null, "nothing to close");
+  assert.equal(closeAllAsk({ count: 1, busy: 1, headless: 0 }), null, "one tab is closed by name, at once");
+  assert.deepEqual(closeAllAsk({ count: 3, busy: 0, headless: 0 }), { title: "Close all 3 tabs?", body: "Each tab closes with its page and its history.", confirm: "Close 3 tabs" });
+  assert.equal(closeAllAsk({ count: 3, busy: 1, headless: 0 }).body, "Each tab closes with its page and its history. An agent is browsing in 1 of them and loses it.");
+  assert.equal(closeAllAsk({ count: 4, busy: 2, headless: 1 }).body, "Each tab closes with its page and its history. Agents are browsing in 2 of them and lose them. 1 is kept out of sight.");
+  assert.equal(closeAllAsk({ count: 4, busy: 0, headless: 3 }).body, "Each tab closes with its page and its history. 3 are kept out of sight.");
 });

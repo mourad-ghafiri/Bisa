@@ -22,6 +22,9 @@
  * reason can be read; it is drawn at full strength, in the tone
  * `ChoiceMenu` gives a held choice's reason, while the label fades as a held
  * item's does.
+ *
+ * A menu taller than the room the window leaves scrolls inside itself
+ * (`MENU_FIT`): a list of twenty devices keeps its last row in reach.
  */
 
 import * as M from "@radix-ui/react-dropdown-menu";
@@ -34,7 +37,7 @@ import type { LucideIcon } from "./icons";
 import type { Mark } from "./harnessMarks";
 import { isButtonElement } from "./triggers";
 import { keyLabel } from "./KeyHint";
-import { MENU_ITEM, MENU_ITEM_TONE, POPOVER_SURFACE } from "./surfaces";
+import { MENU_FIT, MENU_ITEM, MENU_ITEM_TONE, POPOVER_SURFACE } from "./surfaces";
 
 export interface MenuItem {
   label: string;
@@ -51,6 +54,11 @@ export interface MenuItem {
   /** The chord that means the same thing, from the keymap — shown, never bound here. */
   shortcut?: string | null;
   /**
+   * What type-ahead matches, when it is not how the label begins: a row that
+   * leads with its verb (*Boot Pixel 8*) is still found by its subject's name.
+   */
+  typeahead?: string;
+  /**
    * Run inside the pointer's own event, not after the menu has left — for an
    * action the webview allows only in a user gesture: a file input's click,
    * which opens the file dialog. An action that mounts a field must not say
@@ -64,13 +72,21 @@ export function Menu({
   items,
   align = "end",
   label,
+  tabStop = true,
 }: {
   trigger: ReactNode;
   items: MenuItem[];
   align?: "start" | "center" | "end";
   /** An accessible name for the trigger, when the trigger is a glyph. */
   label?: string;
+  /**
+   * Whether Tab lands on the trigger. Off for the menus of a list that is one
+   * Tab stop (the Inbox's rows): only the row Tab lands on keeps its menu in
+   * the order; the others are still pressed, and every row has its context menu.
+   */
+  tabStop?: boolean;
 }) {
+  const tabIndex = tabStop ? undefined : -1;
   // The chosen action runs once the menu has left (`useChosenOnClose`).
   const chosen = useChosenOnClose();
   // A native layer (the browser tab) yields while the menu shows.
@@ -80,13 +96,14 @@ export function Menu({
       {isButtonElement(trigger) ? (
         // The button given is the trigger: Radix merges its own props onto
         // it (the child's `aria-label`, `disabled` and `className` win).
-        <M.Trigger asChild aria-label={label} disabled={items.length === 0} className={FOCUS_RING}>
+        <M.Trigger asChild aria-label={label} disabled={items.length === 0} tabIndex={tabIndex} className={FOCUS_RING}>
           {trigger}
         </M.Trigger>
       ) : (
         <M.Trigger
           aria-label={label}
           disabled={items.length === 0}
+          tabIndex={tabIndex}
           className={cn("inline-flex items-center rounded disabled:opacity-45", FOCUS_RING)}
         >
           {trigger}
@@ -98,7 +115,7 @@ export function Menu({
           align={align}
           sideOffset={4}
           collisionPadding={8}
-          className={cn(POPOVER_SURFACE, "min-w-40 py-1")}
+          className={cn(POPOVER_SURFACE, MENU_FIT.dropdown, "min-w-40 py-1")}
           onCloseAutoFocus={chosen.onCloseAutoFocus}
         >
           {items.map((item, i) => (
@@ -106,6 +123,7 @@ export function Menu({
               {item.separatorBefore && <M.Separator className="my-1 h-px bg-hairline" />}
               <M.Item
                 disabled={item.disabled}
+                textValue={item.typeahead}
                 onSelect={() => chosen.select(item)}
                 className={cn(
                   MENU_ITEM,

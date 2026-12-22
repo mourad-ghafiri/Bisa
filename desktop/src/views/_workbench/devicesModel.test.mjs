@@ -114,6 +114,8 @@ test("the caret lists each device's verbs by state and platform — up first —
   const menu = deviceMenu({ ...facts, devices: [emu("P", "Pixel 8", "shutdown"), sim("A", "iPhone 16", "booted"), phone("R", "SM G991B", "offline"), emu("Q", "Pixel Fold", "running")] });
   const ids = menu.items.map((i) => i.id);
   assert.deepEqual(ids, ["view:A", "stop:A", "shutdown:A", "run:Q", "view:Q", "shutdown:Q", "boot:P", "offline:R", "check"]);
+  // A row leads with its verb, so type-ahead is given the device's name: typing "pix" lands on a Pixel, never nowhere.
+  assert.deepEqual(menu.items.map((i) => i.typeahead ?? null), ["iPhone 16", "iPhone 16", "iPhone 16", "Pixel Fold", "Pixel Fold", "Pixel Fold", "Pixel 8", "SM G991B", null]);
   assert.equal(menu.items[0].label, "Show iPhone 16", "a device with a document open is shown");
   assert.equal(menu.items[1].danger, true);
   assert.equal(menu.items[2].disabled, true, "not shut down under the app");

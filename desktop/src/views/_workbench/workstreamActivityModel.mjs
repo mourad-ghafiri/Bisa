@@ -68,6 +68,17 @@ export function workstreamActivity(sessions, terminals, workstream) {
   };
 }
 
+/**
+ * Whether nobody stands in the place: no agent's session, and nothing a
+ * shell has to say. Such a row wears its own glyph, never the idle agent's —
+ * an idle agent is somebody, and a mark that says so where there is none
+ * tells a person to look for one.
+ * @param {{state: string, counts: {agents: number}}} activity
+ */
+export function nobodyHere(activity) {
+  return activity.counts.agents === 0 && activity.state === "idle";
+}
+
 /** A project's dot is the fold of its workstreams'. */
 export function projectActivity(byWorkstream) {
   return {

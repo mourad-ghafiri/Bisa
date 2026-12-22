@@ -77,7 +77,7 @@ export function RemoteCard({ wid, onChanged }: { wid: string; onChanged?: () => 
     <li key={r.name} className="group flex items-center gap-2 text-2xs">
       <span className="w-14 shrink-0 font-mono text-text">{r.name}</span>
       <span className="min-w-0 flex-1 truncate text-text-dim" title={r.url}>
-        {remoteSummary(r.url)} <span className="font-mono text-text-dim/70">{r.url}</span>
+        {remoteSummary(r.url)} <span className="font-mono text-text-dim">{r.url}</span>
       </span>
       <span className="row-actions anim flex items-center gap-0.5">
         <Button size="sm" variant="ghost" disabled={busy} onClick={() => setEditing({ name: r.name, url: r.url, adding: false })}>

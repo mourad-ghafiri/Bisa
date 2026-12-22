@@ -622,13 +622,19 @@ pub struct RunStrip {
     pub steps: Vec<StripStep>,
     /// The live (`running` | `waiting`) step ids.
     pub current: Vec<bisa_core::StepId>,
-    /// Steps that reached an end state, over the total. The reader divides.
+    /// The steps of work that reached an end of their own, over the steps
+    /// of work there are. The reader divides. A `start` and a `parallel`
+    /// are chips in `steps` and no work to count; a step the run's end
+    /// cancelled never reached its own, so a run that failed or was stopped
+    /// counts what it got to and no more.
     pub reached: u32,
     pub total: u32,
     pub outcome: Option<bisa_core::RunOutcome>,
     pub cancelled: bool,
     /// Where a failed run failed: the newest step in `failed`, with its
     /// error — so a row and a banner say why without opening the run.
+    /// Absent on a run that did not fail, one that passed over a failure
+    /// among them.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub failure: Option<RunFailure>,
 }
@@ -721,18 +727,27 @@ impl RunStrip {
             .filter(|s| s.state.is_live())
             .map(|s| s.id.clone())
             .collect();
-        // The core says which states are an end — a diverted step among them.
-        let reached = steps.iter().filter(|s| s.state.is_terminal()).count() as u32;
+        // How far, in work. The core says which states are an end — a
+        // diverted step among them — and one of them is no end of the
+        // step's own: `cancelled` is the run's end reaching a step that had
+        // not got there, most often one that never began.
+        let work = |s: &&StripStep| !matches!(s.kind.as_str(), "start" | "parallel");
+        let ended = |s: &&StripStep| s.state.is_terminal() && s.state != StepState::Cancelled;
+        let total = steps.iter().filter(work).count() as u32;
+        let reached = steps.iter().filter(work).filter(ended).count() as u32;
+        let outcome = run.and_then(|r| r.outcome);
         RunStrip {
             run: run.map(|r| r.id),
             workflow_name: Some(workflow.name.clone()),
-            total: steps.len() as u32,
+            total,
             steps,
             current,
             reached,
-            outcome: run.and_then(|r| r.outcome),
+            outcome,
             cancelled: run.is_some_and(|r| r.cancelled.is_some()),
-            failure: run.and_then(RunFailure::of),
+            failure: run
+                .filter(|_| outcome == Some(bisa_core::RunOutcome::Failed))
+                .and_then(RunFailure::of),
         }
     }
 }
@@ -5448,6 +5463,207 @@ mod strip_tests {
             failure.error.as_deref(),
             Some("{steps.build.output.summary} has no value in this run: step `build` yielded `ok` and no `summary`")
         );
+    }
+
+    /// The fixtures of the two tests below: an agent step, a workflow of
+    /// steps, and a run of it by hand.
+    fn sid(s: &str) -> bisa_core::StepId {
+        bisa_core::StepId::new(s).unwrap()
+    }
+
+    fn agent(id: &str, then: &[&str], on_fail: OnFail) -> Step {
+        Step {
+            id: sid(id),
+            name: id.into(),
+            kind: StepKind::Agent {
+                instructions: "do".into(),
+                assignee: None,
+                project: None,
+                harness: vec![],
+                model: None,
+                effort: None,
+                output_schema: None,
+                tier_ceiling: bisa_core::ToolTier::Write,
+            },
+            then: then.iter().map(|t| bisa_core::Flow::to(sid(t))).collect(),
+            boundaries: vec![],
+            join: Join::All,
+            on_fail,
+            retries: 0,
+            max_visits: 3,
+            position: None,
+        }
+    }
+
+    fn workflow_of(steps: Vec<Step>) -> Workflow {
+        Workflow {
+            id: "01BX5ZZKBKACTAV9WEVGEMMVRZ".parse().unwrap(),
+            name: "Counted".into(),
+            description: String::new(),
+            inputs: vec![],
+            steps,
+            origin: bisa_core::WorkflowOrigin::Workspace,
+            author: bisa_core::PrincipalId::new("ab".repeat(32)).unwrap(),
+            tags: Default::default(),
+            revision: 1,
+            archived: None,
+            decision_making: false,
+            created_at: 0,
+        }
+    }
+
+    fn started(workflow: Workflow) -> WorkflowRun {
+        let mut run = WorkflowRun::new(
+            "01ARZ3NDEKTSV4RRFFQ69G5FAV".parse().unwrap(),
+            bisa_core::RunScope::Goal {
+                goal: "01ARZ3NDEKTSV4RRFFQ69G5FAW".parse().unwrap(),
+            },
+            workflow,
+            Default::default(),
+            bisa_core::RunEntry::by_hand(),
+            0,
+        );
+        run.apply(RunEvent::Start, 1).unwrap();
+        run
+    }
+
+    /// How far a run got is counted in work that reached an end of its own.
+    /// A step the run's end cancelled — most often before it began — never
+    /// did, so a run that failed at its first step reads "1 of 3", never
+    /// "3 of 3"; and a `start` or a `parallel` is no work to count: the one
+    /// is done the moment the run enters it, the other the moment it fans
+    /// out.
+    #[test]
+    fn a_strip_counts_the_work_that_reached_an_end_and_never_a_cancelled_step() {
+        let three = || {
+            workflow_of(vec![
+                agent("build", &["review"], OnFail::Fail),
+                agent("review", &["ship"], OnFail::Fail),
+                agent("ship", &[], OnFail::Fail),
+            ])
+        };
+        // Failed at its first step: the two behind it were cancelled unbegun.
+        let mut failed = started(three());
+        failed
+            .apply(
+                RunEvent::StepFailed {
+                    step: sid("build"),
+                    error: "no harness available".into(),
+                },
+                2,
+            )
+            .unwrap();
+        assert_eq!(failed.outcome, Some(RunOutcome::Failed));
+        let strip = RunStrip::from_parts(Some(&failed), None);
+        assert_eq!(
+            strip
+                .steps
+                .iter()
+                .map(|s| s.state.as_str())
+                .collect::<Vec<_>>(),
+            ["failed", "cancelled", "cancelled"]
+        );
+        assert_eq!((strip.reached, strip.total), (1, 3));
+
+        // Stopped after its first step: what it got to, and no more.
+        let mut stopped = started(three());
+        stopped
+            .apply(
+                RunEvent::StepDone {
+                    step: sid("build"),
+                    output: serde_json::json!({}),
+                },
+                2,
+            )
+            .unwrap();
+        stopped
+            .apply(
+                RunEvent::Cancel {
+                    cause: bisa_core::CancelCause::Stopped { rationale: None },
+                },
+                3,
+            )
+            .unwrap();
+        let strip = RunStrip::from_parts(Some(&stopped), None);
+        assert_eq!((strip.reached, strip.total), (1, 3));
+        assert!(strip.cancelled);
+
+        // Ran whole: every step of work reached its end.
+        let mut done = started(three());
+        for (at, step) in ["build", "review", "ship"].into_iter().enumerate() {
+            done.apply(
+                RunEvent::StepDone {
+                    step: sid(step),
+                    output: serde_json::json!({}),
+                },
+                2 + at as u64,
+            )
+            .unwrap();
+        }
+        assert_eq!(done.outcome, Some(RunOutcome::Done));
+        let strip = RunStrip::from_parts(Some(&done), None);
+        assert_eq!((strip.reached, strip.total), (3, 3));
+
+        // A start and a parallel are drawn as chips and counted as no work.
+        let marker = |id: &str, kind: StepKind, then: &[&str]| Step {
+            kind,
+            ..agent(id, then, OnFail::Fail)
+        };
+        let fanned = workflow_of(vec![
+            marker(
+                "begin",
+                StepKind::Start {
+                    on: bisa_core::StartOn::Manual,
+                    inputs: Default::default(),
+                    guard: Default::default(),
+                },
+                &["fan"],
+            ),
+            marker("fan", StepKind::Parallel, &["left", "right"]),
+            agent("left", &[], OnFail::Fail),
+            agent("right", &[], OnFail::Fail),
+        ]);
+        let ghost = RunStrip::from_parts(None, Some(&fanned));
+        assert_eq!(ghost.steps.len(), 4, "every step is still a chip");
+        assert_eq!((ghost.reached, ghost.total), (0, 2));
+        let run = started(fanned);
+        let strip = RunStrip::from_parts(Some(&run), None);
+        assert_eq!(
+            (strip.reached, strip.total),
+            (0, 2),
+            "entered and fanned out: no work has reached an end yet"
+        );
+    }
+
+    /// A run that passed over a failure — the step's own `skip` — did not
+    /// fail, and its strip names no failure: the word is a failed run's.
+    #[test]
+    fn a_strip_names_no_failure_on_a_run_that_passed_over_one() {
+        let mut run = started(workflow_of(vec![
+            agent("build", &["review"], OnFail::Skip),
+            agent("review", &[], OnFail::Fail),
+        ]));
+        run.apply(
+            RunEvent::StepFailed {
+                step: sid("build"),
+                error: "flaky".into(),
+            },
+            2,
+        )
+        .unwrap();
+        run.apply(
+            RunEvent::StepDone {
+                step: sid("review"),
+                output: serde_json::json!({}),
+            },
+            3,
+        )
+        .unwrap();
+        assert_eq!(run.outcome, Some(RunOutcome::Done));
+        let strip = RunStrip::from_parts(Some(&run), None);
+        assert_eq!(strip.steps[0].state.as_str(), "failed");
+        assert!(strip.failure.is_none(), "a done run failed nowhere");
+        assert_eq!((strip.reached, strip.total), (2, 2));
     }
 
     /// A row of the strip says which connector a `connector` step names —

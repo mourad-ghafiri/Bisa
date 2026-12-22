@@ -49,7 +49,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { ApiError, api } from "../api";
 import type { NoteRow } from "../types";
-import { Button, ConfirmDialog, FindBar, Markdown, SegmentedControl, Tooltip, emptyFind, matchesOf, replaceAll, replaceOne, stepIndex, useDockOverlap, useDomFind } from "../ui";
+import { Button, Chip, ConfirmDialog, FindBar, Markdown, SegmentedControl, Tooltip, emptyFind, matchesOf, replaceAll, replaceOne, stepIndex, useDockOverlap, useDomFind } from "../ui";
 import type { Find } from "../ui";
 import { cn } from "../ui/cn";
 import { ICON } from "../ui/icons";
@@ -67,9 +67,14 @@ import {
   type NoteView,
   noteGoneWords,
   noteRefusal,
+  noteSaveHeldWords,
+  noteStatusTone,
   noteStatusWords,
   draftAction,
+  keptOnTake,
+  openingView,
   parseDraft,
+  restorableWords,
   restoredDraft,
 } from "./notesModel.mjs";
 import { forgetPref, readPref, webStorage, writePref } from "../shell/storedPrefModel.mjs";
@@ -127,6 +132,8 @@ function parkDraft(id: string, body: string, base_hash: string): void {
 export function NoteEditor({
   note,
   scopeName,
+  scopeIcon,
+  fresh = false,
   fate = null,
   onSaved,
   onBack,
@@ -135,8 +142,11 @@ export function NoteEditor({
   note: NoteRow;
   /** What became of the note while it was open, when the list lost it: deleted elsewhere, or a file this build cannot read. */
   fate?: "gone" | "unreadable" | null;
-  /** What the note is about, in the words the list's chip uses. */
+  /** What the note is about, in the words the list's chip uses — and its glyph. */
   scopeName: string;
+  scopeIcon: (typeof ICON)["note"];
+  /** The list just made this note: it opens where it can be typed into, with the caret in its body. */
+  fresh?: boolean;
   onSaved: (next: NoteRow) => void;
   onBack: () => void;
   onDeleted: () => void;
@@ -145,7 +155,7 @@ export function NoteEditor({
   // Seeded from the preference, then session-only: switching view here is a
   // glance at the rendered copy, not a decision about how every note opens.
   // Writing it back would make an idle click on Read permanent.
-  const [view, setView] = useState<View>(defaultView);
+  const [view, setView] = useState<View>(() => openingView(defaultView, fresh));
   // Seeded once per note id. A draft left by a window that closed mid-sentence
   // is restored — it is what had not been sent yet — but it was typed against
   // the note as it then stood: typed against this very text, it may save once
@@ -159,8 +169,8 @@ export function NoteEditor({
   const [saving, setSaving] = useState(false);
   const [conflict, setConflict] = useState<string | null>(seeded.current.conflict ? t("notes-note-editor-draft-from-before") : null);
   const [error, setError] = useState<string | null>(null);
-  /** The body before an agent's rewrite was taken, while the person may still want it back — session memory, gone on typing or leaving. */
-  const [restorable, setRestorable] = useState<string | null>(null);
+  /** A body the person may still want back — theirs from before an agent's rewrite was taken, or what they had typed when they took another's version — session memory, gone on typing or leaving. */
+  const [restorable, setRestorable] = useState<{ body: string; why: "rewrite" | "taken" } | null>(null);
   /** The note was deleted under the editor (the node's 404): said in the node's words; nothing more is saved, the text stays to copy. */
   const [gone, setGone] = useState<string | null>(null);
   const area = useRef<HTMLTextAreaElement>(null);
@@ -407,7 +417,7 @@ export function NoteEditor({
       setConflict(t("notes-note-editor-changed-elsewhere"));
       return;
     }
-    if (outcome === "taken") setRestorable(s.confirmed.body);
+    if (outcome === "taken") setRestorable({ body: s.confirmed.body, why: "rewrite" });
     if (s.title === s.confirmed.title) setTitle(note.title);
     s.hash = note.hash;
     s.confirmed = { title: note.title, body: note.body };
@@ -442,11 +452,17 @@ export function NoteEditor({
     if (restorable !== null) setRestorable(null);
   };
 
-  /** Take theirs: the store's copy replaces the buffer — a draft typed against another text goes with it — and saving resumes at its hash. */
+  /**
+   * Take theirs: the store's copy replaces the buffer — a draft typed against
+   * another text goes with it — and saving resumes at its hash. What was
+   * typed is kept to go back to (*Restore my version*) until the person
+   * types or leaves: one click must not be where a paragraph is lost.
+   */
   const takeTheirs = async () => {
     try {
       const { note: current } = await api.note(note.id);
       const s = live.current;
+      const mine = s.body;
       s.hash = current.hash;
       s.confirmed = { title: current.title, body: current.body };
       s.conflicted = false;
@@ -456,6 +472,8 @@ export function NoteEditor({
       setTitle(current.title);
       setBody(current.body);
       setConflict(null);
+      const kept = keptOnTake(mine, current.body);
+      setRestorable(kept === null ? null : { body: kept, why: "taken" });
     } catch (e) {
       const refusal = e instanceof ApiError ? noteRefusal(e.status, e.code) : "failed";
       if (refusal === "gone" || refusal === "unreadable") {
@@ -482,14 +500,19 @@ export function NoteEditor({
     setConflict(null);
   };
 
-  /** The body from before an agent's rewrite, back in the buffer — dirty, so the next save makes it the note again. */
+  /** The person's own body back in the buffer — dirty, so the next save makes it the note again. */
   const restoreMine = () => {
     const mine = restorable;
     if (mine === null) return;
     live.current.typed = true;
     setRestorable(null);
-    setBody(mine);
+    setBody(mine.body);
   };
+
+  // A note the list just made: the caret is in its body — to jot used to cost the dock, New, a menu, then a click.
+  useEffect(() => {
+    if (fresh) area.current?.focus();
+  }, [fresh, note.id]);
 
   // The matches: over the text in Write and Split, over the rendering in Read.
   const reading = view === "read";
@@ -543,7 +566,11 @@ export function NoteEditor({
 
   // A note that is gone, or that nobody can read, has nothing a save could write to: it is not *unsaved*, it is said to be gone.
   const dirty = gone === null && !noteClean({ title, body }, live.current.confirmed);
-  const status = useMemo(() => noteStatusWords({ gone, conflict, error, saving, dirty }), [conflict, dirty, error, gone, saving]);
+  // Where the save stands: a word or two in the header, in its ink, and the reason a Save that cannot be pressed gives. The sentence is the banner's.
+  const saveFacts = { gone, conflict, error, saving, dirty };
+  const status = noteStatusWords(saveFacts);
+  const held = noteSaveHeldWords(saveFacts);
+  const ScopeGlyph = scopeIcon;
   const dirtyRef = useRef(dirty);
   dirtyRef.current = dirty;
   // The hold: what the leave guard and the quit question read.
@@ -589,7 +616,7 @@ export function NoteEditor({
         }
       }}
     >
-      <header className="flex shrink-0 items-center gap-1 border-b border-hairline px-2 py-1.5">
+      <header className="@container flex shrink-0 items-center gap-1 border-b border-hairline px-2 py-1.5">
         <Tooltip label={t("notes-note-editor-back-list")}>
           <button
             type="button"
@@ -609,20 +636,19 @@ export function NoteEditor({
           }}
           className="min-w-0 flex-1 bg-transparent text-xs font-medium text-text focus:outline-none"
         />
-        <span className="max-w-[8rem] shrink-0 truncate text-2xs text-text-dim" title={scopeName}>
-          {scopeName}
-        </span>
-        <span
-          aria-live="polite"
-          className={cn(
-            "tnum shrink-0 text-2xs",
-            conflict || error ? "text-danger" : "text-text-dim",
-          )}
-        >
+        {/* What the note is about, as the list's rows say it; the whole name in the tip when the chip cuts it. In a narrow panel the glyph stands alone — the word still read out — so the title keeps its room. */}
+        <Tooltip label={scopeName}>
+          <span className="inline-flex min-w-0 shrink-0">
+            <Chip icon={ScopeGlyph} className="max-w-32">
+              <span className="min-w-0 truncate @max-lg:sr-only">{scopeName}</span>
+            </Chip>
+          </span>
+        </Tooltip>
+        <span aria-live="polite" className={cn("tnum shrink-0 whitespace-nowrap text-2xs", noteStatusTone(saveFacts) === "danger" ? "text-danger" : "text-text-dim")}>
           {/* A note that is gone says so in a row of its own below: the sentence is too long for a header that also holds the title and the ways out. */}
           {gone ? null : status}
         </span>
-        <Button size="sm" disabled={!dirty || saving || conflict !== null} onClick={() => void saveNow()}>
+        <Button size="sm" disabled={held !== null} disabledReason={held ?? undefined} onClick={() => void saveNow()}>
           {t("notes-note-editor-save")}
         </Button>
         <Tooltip label={askOpen ? t("notes-note-editor-hide-ask") : t("notes-note-editor-ask-agent")}>
@@ -711,9 +737,15 @@ export function NoteEditor({
           {gone}
         </div>
       )}
+      {/* What failed, in a row with the width for it: the header says "Not saved" and no more. */}
+      {error && !gone && (
+        <div role="alert" className="shrink-0 border-b border-hairline bg-danger-soft px-3 py-1.5 text-2xs text-danger">
+          {error}
+        </div>
+      )}
       {conflict && !gone && (
         <div className="flex shrink-0 items-center gap-2 border-b border-hairline bg-danger-soft py-1 pl-3 pr-2 text-2xs text-danger">
-          <span className="min-w-0 flex-1">{t("notes-note-editor-saving-paused")}</span>
+          <span className="min-w-0 flex-1">{conflict} {t("notes-note-editor-saving-paused")}</span>
           <Button size="sm" variant="ghost" onClick={() => void takeTheirs()}>
             {t("notes-note-editor-take-theirs")}
           </Button>
@@ -724,7 +756,7 @@ export function NoteEditor({
       )}
       {restorable !== null && !conflict && (
         <div className="flex shrink-0 items-center gap-2 border-b border-hairline bg-surface-2 py-1 pl-3 pr-2 text-2xs text-text-dim">
-          <span className="min-w-0 flex-1">{t("notes-note-editor-agent-rewrote-note")}</span>
+          <span className="min-w-0 flex-1">{restorableWords(restorable.why)}</span>
           <Button size="sm" variant="ghost" onClick={restoreMine}>
             {t("notes-note-editor-restore-my-version")}
           </Button>
@@ -740,6 +772,8 @@ export function NoteEditor({
             ref={area}
             value={body}
             aria-label={t("notes-note-editor-note-body")}
+            // Where the panel's focus lands when this note is what it shows (`shell/floatingPanelFocus.ts`).
+            data-panel-focus
             spellCheck
             placeholder={t("notes-note-editor-write-anything-nobody-else-sees")}
             onChange={(e) => {

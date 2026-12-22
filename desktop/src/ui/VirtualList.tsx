@@ -71,6 +71,7 @@ export function VirtualList<T>({
   unbounded = false,
   keepScroll,
   keepAnchor,
+  label,
 }: {
   items: T[];
   /** Row height in fixed mode; the estimate for an unmeasured row otherwise. */
@@ -102,6 +103,8 @@ export function VirtualList<T>({
   keepScroll?: string;
   /** Keep the list's place as a row and an offset into it — for a list that grows at its head, where pixels land on another row. Key the list by what it shows: the anchor is read once a mount. Nothing for an unbounded list. */
   keepAnchor?: KeptAnchor;
+  /** The list's name. With it the rows are a list to a screen reader, and each says its place among all of them — the window draws a slice, and a slice alone would count itself. */
+  label?: string;
 }) {
   // A callback ref, so the observers follow the element wherever it mounts.
   const [node, setNode] = useState<HTMLDivElement | null>(null);
@@ -367,7 +370,7 @@ export function VirtualList<T>({
       {showEmpty ? (
         empty
       ) : (
-      <div style={{ height: total, position: "relative" }}>
+      <div role={label ? "list" : undefined} aria-label={label} style={{ height: total, position: "relative" }}>
         {slice.map((item, i) => {
           const index = first + i;
           const key = keyOf(item, index);
@@ -375,6 +378,9 @@ export function VirtualList<T>({
             <div
               key={key}
               ref={offsets ? attach(key) : undefined}
+              role={label ? "listitem" : undefined}
+              aria-setsize={label ? items.length : undefined}
+              aria-posinset={label ? index + 1 : undefined}
               style={{
                 position: "absolute",
                 top: offsets ? offsets[index] : index * rowHeight,

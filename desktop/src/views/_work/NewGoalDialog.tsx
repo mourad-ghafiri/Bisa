@@ -29,11 +29,12 @@ import { useResolvedSettings } from "../../shell/useResolvedSettings";
 import { useWorkspace } from "../../shell/useWorkspaceData";
 import { choiceOf } from "../../shell/settingsModel.mjs";
 import type { GoalMode } from "../../types";
-import { Button, Dialog, ICON, Labelled, PendingFiles, SegmentedControl, TAG_VOCABULARY, TagInput, TextArea, failureText, usePastedImages, useToast, useUploads, type Segment } from "../../ui";
-import { DEFAULT_MODE, DEFAULT_MODE_KEY, GOAL_MODES, MODE_MEANING, afterCapture, captureHint, modeSegments } from "../_goal/goalMode.mjs";
+import { Button, ConfirmDialog, Dialog, ICON, Labelled, PendingFiles, SegmentedControl, TAG_VOCABULARY, TagInput, TextArea, failureText, usePastedImages, useToast, useUploads, type Segment } from "../../ui";
+import { DEFAULT_MODE, DEFAULT_MODE_KEY, GOAL_MODES, afterCapture, captureHint, modeSegments } from "../_goal/goalMode.mjs";
 import { showHookSecrets } from "../_workflow/hookSecretsStore";
 import { AssigneePicker, type AssigneeKind } from "./AssigneePicker";
-import { attachRefusedWords, canSubmit, captureLabel, captureToast, documentsHint, goalBody, projectsHandoff, staffHint, staffNotOffered } from "./newGoalModel.mjs";
+import { mayClose } from "./agentDraftModel.mjs";
+import { attachRefusedWords, canSubmit, captureBlock, captureLabel, captureToast, drafted, documentsHint, goalBody, pendingStatement, projectsHandoff, staffHint, staffNotOffered } from "./newGoalModel.mjs";
 import { attempt } from "./useAsync";
 import { t } from "../../i18n/l10n.mjs";
 
@@ -61,6 +62,8 @@ export function NewGoalDialog({ open, onClose, onCreated }: { open: boolean; onC
   const [touched, setTouched] = useState(false);
   const [tags, setTags] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  // The app's one discard question, over the dialog (`agentDraftModel.mayClose`).
+  const [discarding, setDiscarding] = useState(false);
   const [projects, setProjects] = useState<string[]>([]);
   // Who carries it: the agents and teams picked, and whether the choice is open.
   const [staff, setStaff] = useState<string[]>([]);
@@ -77,11 +80,14 @@ export function NewGoalDialog({ open, onClose, onCreated }: { open: boolean; onC
     if (!touched) setMode(defaultMode);
   }, [defaultMode, touched]);
 
-  // Consume projects handed over from elsewhere, once.
+  // Consume projects handed over from elsewhere, once — and the words, when the palette offered
+  // what was typed there and matched nothing (`pendingStatement`).
   useEffect(() => {
     if (!open) return;
     const ids = handoff.take();
     if (ids.length > 0) setProjects(ids);
+    const words = pendingStatement.take();
+    if (words) setStatement(words);
   }, [open]);
 
   const reset = () => {
@@ -147,16 +153,30 @@ export function NewGoalDialog({ open, onClose, onCreated }: { open: boolean; onC
     onClose();
   };
 
+  // Every way out is one door — Escape, a click outside, the ✕, Cancel: it stays shut while the
+  // capture is out, and asks before it drops what was written, tagged, staffed or attached.
+  const requestClose = () => {
+    const leave = mayClose({ dirty: drafted({ statement, tags, staff, documents: uploads.uploaded.length, uploading: uploads.uploading }), busy });
+    if (leave === "close") close();
+    else if (leave === "ask") setDiscarding(true);
+  };
+
   return (
+    <>
     <Dialog
       open={open}
-      onClose={close}
+      onClose={requestClose}
       title={t("work-new-goal-dialog-what-do-want-make-real")}
-      description={captureHint(mode)}
+      description={t("work-new-goal-dialog-say-plainly")}
       footer={
         <>
-          <Button variant="ghost" onClick={close} disabled={busy}>{t("work-agent-editor-cancel")}</Button>
-          <Button variant="primary" onClick={() => void submit()} disabled={!canSubmit({ statement, busy, uploading: uploads.uploading })}>
+          <Button variant="ghost" onClick={requestClose} disabled={busy}>{t("work-agent-editor-cancel")}</Button>
+          <Button
+            variant="primary"
+            onClick={() => void submit()}
+            disabled={!canSubmit({ statement, busy, uploading: uploads.uploading })}
+            disabledReason={captureBlock({ statement, busy, uploading: uploads.uploading }) ?? undefined}
+          >
             {captureLabel({ busy, uploading: uploads.uploading })}
           </Button>
         </>
@@ -167,6 +187,9 @@ export function NewGoalDialog({ open, onClose, onCreated }: { open: boolean; onC
         <TextArea
           rows={4}
           autoFocus
+          // Named by the question it answers — the dialog's title — and not by its example.
+          aria-label={t("work-new-goal-dialog-what-do-want-make-real")}
+          aria-required
           value={statement}
           placeholder={t("work-new-goal-dialog-ship-landing-page-bookmark-product")}
           disabled={busy}
@@ -178,7 +201,8 @@ export function NewGoalDialog({ open, onClose, onCreated }: { open: boolean; onC
             }
           }}
         />
-        <Labelled label={t("work-new-goal-dialog-how-moves")} hint={MODE_MEANING[mode]}>
+        {/* What the chosen mode does, once and under its control. */}
+        <Labelled label={t("work-new-goal-dialog-how-moves")} hint={captureHint(mode)}>
           <SegmentedControl
             options={MODES}
             value={mode}
@@ -247,5 +271,20 @@ export function NewGoalDialog({ open, onClose, onCreated }: { open: boolean; onC
         </Labelled>
       </div>
     </Dialog>
+    {/* Asked over the dialog, which stays as it is underneath: *Keep editing* loses nothing. */}
+    <ConfirmDialog
+      open={discarding}
+      onClose={() => setDiscarding(false)}
+      onConfirm={() => {
+        setDiscarding(false);
+        close();
+      }}
+      title={t("work-draft-discard-title")}
+      body={t("work-draft-discard-new-goal")}
+      confirmLabel={t("work-draft-discard")}
+      cancelLabel={t("work-draft-keep-editing")}
+      danger
+    />
+    </>
   );
 }

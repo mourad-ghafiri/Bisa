@@ -3,6 +3,9 @@ export declare const MAX_ROWS: number;
 export declare function scorePath(queryLower: string, path: string): number | null;
 export declare function rankPaths(query: string, paths: readonly string[], limit?: number): { path: string; score: number }[];
 export declare function parsePrefix(raw: string): { prefix: ">" | ":" | "#" | "@" | null; query: string };
+export declare const SEED_MIN: number;
+/** What an empty palette says and offers: the line, a failed search's note, the prefixes' lesson, the words that can start a goal. */
+export declare function nothingFound(q: string | null | undefined, mode: string, searchFailed: boolean): { line: string; note: string | null; teach: string | null; seed: string | null };
 /** Whether the index lists a path at all: not what the ignore rules match, not a hidden name. */
 export declare function listed(path: string, ignored?: boolean | null): boolean;
 export declare function patchIndex(

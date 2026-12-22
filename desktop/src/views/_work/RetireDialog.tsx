@@ -42,7 +42,7 @@ const PROJECTS: readonly Segment<ProjectsFate>[] = [
 ];
 
 // A quiet section is a ground, not a box; only a warning or a deletion keeps an edge.
-const TONE = { quiet: "border-transparent bg-surface-2/50", warn: "border-warn/40 bg-warn-soft", danger: "border-danger/40 bg-danger-soft" } as const;
+const TONE = { quiet: "border-transparent bg-surface-2/50", warn: "border-border bg-warn-soft", danger: "border-border bg-danger-soft" } as const;
 
 export function RetireDialog({
   kind,
@@ -132,14 +132,14 @@ export function RetireDialog({
       footer={
         <>
           <Button variant="ghost" disabled={busy} onClick={onClose}>{t("work-agent-editor-cancel")}</Button>
-          {/* The one confirm: solid danger when the choices destroy, as the kit's `ConfirmDialog` draws it (The Irreversible Asks Rule). Until the preview is read it says so, held. */}
-          <Button variant="primary" className={preview && destroys(choices) ? SOLID_DANGER : undefined} disabled={!preview || busy} onClick={() => void confirm()}>
+          {/* The one confirm: solid danger when the plan cannot be taken back — it deletes, or it cancels a run that is going — as the kit's `ConfirmDialog` draws it (The Irreversible Asks Rule). Until the preview is read it says so, held. */}
+          <Button variant="primary" className={preview && destroys(choices, preview) ? SOLID_DANGER : undefined} disabled={!preview || busy} onClick={() => void confirm()}>
             {busy ? t("work-retire-dialog-stopping-retiring") : preview ? confirmWords(kind, choices, preview) : t("work-retire-dialog-reading")}
           </Button>
         </>
       }
     >
-      {error && <p className="rounded-control border border-danger/40 bg-danger-soft px-2 py-1.5 text-2xs text-danger">{error}</p>}
+      {error && <p className="rounded-control border border-border bg-danger-soft px-2 py-1.5 text-2xs text-danger">{error}</p>}
       {!preview && !error && <Pending what={t("work-retire-dialog-what-retiring-touches", { name })} rows={3} />}
       {preview && (
         <div className="flex flex-col gap-3 text-xs">

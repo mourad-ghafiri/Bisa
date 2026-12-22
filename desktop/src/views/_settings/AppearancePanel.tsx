@@ -208,6 +208,8 @@ function AccentTile({ label, palette: p, active, onSelect }: { label: string; pa
         <span className="h-2 w-2 rounded-full" style={{ background: p.accent }} />
         <span className="whitespace-nowrap text-2xs font-medium" style={{ color: p["accent-ink"] }}>{tr("settings-appearance-panel-waiting")}</span>
       </span>
+      {/* The chosen one says so with the check the Tile and the font specimen draw, not by its ring alone. */}
+      {active && <ICON.check size={12} aria-hidden className="shrink-0 text-text" />}
       <span className={cn("text-xs", active ? "font-medium text-text" : "text-text-dim")}>{label}</span>
     </button>
   );
@@ -272,7 +274,7 @@ export function AppearancePanel() {
     <div className="@container flex flex-col gap-6">
       <Section title={tr("settings-appearance-panel-theme")}>
         <p className="mb-4 max-w-measure text-2xs leading-relaxed text-text-dim">{rich("settings-appearance-panel-theme-blurb", { strong: (inner) => <strong className="font-medium text-text">{inner}</strong> })}</p>
-        <div className="grid gap-3 @xl:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 @xl:grid-cols-2">
           {cards.map((card) => (
             <Card key={card.id} className="flex flex-col gap-2">
               <div className="flex items-baseline justify-between gap-2">
@@ -302,7 +304,7 @@ export function AppearancePanel() {
           <p className="max-w-measure text-2xs leading-relaxed text-text-dim">
             <strong className="font-medium text-text">{tr("settings-appearance-panel-accent-means-attention")}</strong> {tr("settings-appearance-panel-whatever-waiting-on-you-wears-it")}
           </p>
-          <div className="mt-3 grid gap-2 @xl:grid-cols-2">
+          <div className="mt-3 grid grid-cols-1 gap-2 @xl:grid-cols-2">
             {ACCENTS.map((c) => (
               <AccentTile key={c.id} label={c.label} palette={palettes.accents[c.id]} active={a.accent === c.id} onSelect={() => setAccent(c.id)} />
             ))}
@@ -359,12 +361,12 @@ export function AppearancePanel() {
       <Section title={tr("settings-appearance-panel-fonts")}>
         <Card>
           <p className="max-w-measure text-2xs leading-relaxed text-text-dim">{rich("settings-appearance-panel-fonts-blurb", { strong: (inner) => <strong className="font-medium text-text">{inner}</strong> })}</p>
-          <div className="mt-3 grid gap-2 @2xl:grid-cols-3" role="group" aria-label={tr("settings-appearance-panel-interface-font")}>
+          <div className="mt-3 grid grid-cols-1 gap-2 @2xl:grid-cols-3" role="group" aria-label={tr("settings-appearance-panel-interface-font")}>
             {FONTS_UI.map((f) => (
               <FontSpecimen key={f.id} label={f.label} note={f.note} stack={fonts.ui[f.id]} text={SPECIMEN.ui} active={a.fontUi === f.id} onSelect={() => setFontUi(f.id)} />
             ))}
           </div>
-          <div className="mt-2 grid gap-2 @2xl:grid-cols-3" role="group" aria-label={tr("settings-appearance-panel-code-font")}>
+          <div className="mt-2 grid grid-cols-1 gap-2 @2xl:grid-cols-3" role="group" aria-label={tr("settings-appearance-panel-code-font")}>
             {FONTS_MONO.map((f) => (
               <FontSpecimen key={f.id} label={f.label} note={f.note} stack={fonts.mono[f.id]} text={SPECIMEN.mono} mono active={a.fontMono === f.id} onSelect={() => setFontMono(f.id)} />
             ))}

@@ -113,3 +113,22 @@ test("git needs both keys of the pair: a write that leaves one unset everywhere 
   assert.equal(identityPairProblem(rows("Ada", "a@b.c", null, "g@b.c"), { set: {}, unset: ["user.email"] }), null, "unset falls back to the inherited one");
   assert.equal(identityPairProblem(rows(null, null), { set: { "core.autocrlf": "true" }, unset: [] }), null, "not about the pair");
 });
+
+test("a value that is set can always be cleared again: Inherit in a repository, Unset for a switch in the global layer", async () => {
+  const { clearDoor } = await import("./gitConfigModel.mjs");
+  const bool = { kind: { type: "bool" } };
+  const text = { kind: { type: "text" } };
+  const choice = { kind: { type: "choice", options: ["a"] } };
+  assert.equal(clearDoor("local", text, "ada"), "inherit");
+  assert.equal(clearDoor("local", bool, "true"), "inherit");
+  assert.equal(clearDoor("local", text, ""), null, "nothing set, nothing to clear");
+  assert.equal(clearDoor("global", bool, "true"), "unset", "a switch has two states and git has three: the third needs a door");
+  assert.equal(clearDoor("global", bool, "false"), "unset");
+  assert.equal(clearDoor("global", bool, ""), null);
+  assert.equal(clearDoor("global", text, "ada"), null, "a box is cleared by emptying it");
+  assert.equal(clearDoor("global", choice, "a"), null, "a choice has its own unset option");
+  assert.equal(clearDoor("global", {}, "x"), null);
+  const form = readFileSync(new URL("./GitConfigForm.tsx", import.meta.url), "utf8");
+  assert.ok(form.includes("const door = clearDoor(scope, row, value);"), "the form asks the model");
+  assert.ok(form.includes('{door === "unset" && ('), "and draws the global door");
+});

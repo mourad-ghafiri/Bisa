@@ -1,6 +1,6 @@
 // The words are a model (`i18n/format.mjs`), so `node --test` reads them and the
 // rail's pulse line uses the same ones; this file draws and ticks.
-import { dateTime, durationPrecise, elapsedSince, isoOf, relative } from "../i18n/format.mjs";
+import { dateTime, durationPrecise, elapsedSince, feedTime, isoOf, relative } from "../i18n/format.mjs";
 import { useClock } from "../shell/clock";
 export { relative };
 
@@ -16,8 +16,12 @@ export const absolute = (unixSeconds: number): string => dateTime(unixSeconds);
  * Ticks itself so "2m" doesn't sit there reading "just now" all session — and
  * so "in 2m" counts down rather than freezing. Every instance shares one 30 s
  * timer that pauses while the window is hidden (`shell/clock.ts`).
+ *
+ * `underDay` is for a row that stands under its day's divider: past the hour
+ * it says the time of day (`format.feedTime`) — the divider says the day, and
+ * *6h* would give a quarter of it.
  */
-export function RelativeTime({ at, className = "" }: { at: number; className?: string }) {
+export function RelativeTime({ at, className = "", underDay = false }: { at: number; className?: string; underDay?: boolean }) {
   useClock(RELATIVE_TICK_MS);
   // A time the node did not give is a dash, not a thrown `RangeError`:
   // `toISOString` is the one date call that throws, and this is drawn on
@@ -30,7 +34,7 @@ export function RelativeTime({ at, className = "" }: { at: number; className?: s
       title={absolute(at)}
       className={`tnum text-2xs text-text-dim ${className}`}
     >
-      {relative(at)}
+      {underDay ? feedTime(at) : relative(at)}
     </time>
   );
 }

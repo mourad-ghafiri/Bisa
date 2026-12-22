@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { CONCEPTS, HELD_MAX, MAX_PAGES, PAGE, PAGE_AHEAD, conceptWords, cursorOf, depthOf, heldFeed, itemOf, joinHead, linkOf, mergePage, nudgeOf, parseConcept, parseDepth, sameCursor, wantsDepth, wantsMore, wantsNudge, withDividers } from "./pulseModel.mjs";
+import { thingNames, CONCEPTS, END_SAID_FROM, HEADING_EVERY, HELD_MAX, MAX_PAGES, PAGE, PAGE_AHEAD, arrivedCount, bandStands, conceptWords, foldWords, headNote, refreshedWords, rowStep, withTail, cursorOf, depthOf, heldFeed, itemOf, joinHead, linkOf, mergePage, nudgeOf, parseConcept, parseDepth, sameCursor, wantsDepth, wantsMore, wantsNudge, withDividers } from "./pulseModel.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -306,4 +306,176 @@ test("a Pulse left open holds ten pages at most below what the window draws, and
 test("the screen asks the workspace's one rule which kind a channel id is", () => {
   const screen = readFileSync(join(here, "../Pulse.tsx"), "utf8");
   assert.ok(screen.includes("scopeKindOf(id, ws.channels, ws.dms)") && !screen.includes("ws.dms.some("));
+});
+
+test("a run longer than a screen says its subject again: the heading comes back every twelfth row of a run, and a new day or a new subject starts the count over", () => {
+  const day = 86_400;
+  assert.equal(HEADING_EVERY, 12, "shorter than the shortest window's list, so some row in view always names the subject");
+  const run = (n, title, from, start = 0) => Array.from({ length: n }, (_, i) => ({ key: `${title}${start + i}`, at: from - (start + i), title }));
+  const headed = (items) =>
+    withDividers(items)
+      .filter((s) => s.slot === "row")
+      .map((s, i) => (s.heading ? i : null))
+      .filter((i) => i !== null);
+  // Thirty rows about one goal, one day: said on the first, the thirteenth and the twenty-fifth.
+  assert.deepEqual(headed(run(30, "ship it", 3 * day + 500)), [0, 12, 24]);
+  assert.deepEqual(headed(run(12, "ship it", 3 * day + 500)), [0], "a run of twelve says it once");
+  assert.deepEqual(headed(run(13, "ship it", 3 * day + 500)), [0, 12]);
+  // A new subject starts the count over; so does a new day, whose first row always names it.
+  assert.deepEqual(headed([...run(5, "ship it", 3 * day + 500), ...run(14, "watercooler", 3 * day + 400)]), [0, 5, 17]);
+  assert.deepEqual(headed([...run(5, "ship it", 3 * day + 500), ...run(14, "ship it", 1 * day + 400)]), [0, 5, 17]);
+  // An echo is not drawn, so it is not counted; a row about nothing has no subject to say again.
+  const withEcho = run(13, "ship it", 3 * day + 500).map((r, i) => (i === 3 ? { ...r, echo: true } : r));
+  assert.deepEqual(headed(withEcho), [0], "twelve drawn rows: the echo took no line");
+  assert.deepEqual(headed(Array.from({ length: 30 }, (_, i) => ({ key: `n${i}`, at: 3 * day + 500 - i }))), []);
+  // The heading said again is the same title, on the row's own slot.
+  const slots = withDividers(run(13, "ship it", 3 * day + 500)).filter((s) => s.slot === "row");
+  assert.equal(slots[12].heading, "ship it");
+  assert.equal(slots[11].heading, undefined);
+});
+
+test("a run of rows keeps one subject column: said on the first row, blank where the run goes on, and none for a row about nothing named", () => {
+  const day = 1_700_000_000;
+  const items = [
+    { key: "a", at: day, title: "ship it" },
+    { key: "b", at: day - 1, title: "ship it" },
+    { key: "c", at: day - 2 },
+    { key: "d", at: day - 3, title: "ship it" },
+  ];
+  const rows = withDividers(items).filter((s) => s.slot === "row");
+  assert.deepEqual(
+    rows.map((s) => [s.item.key, s.heading ?? null, s.continues]),
+    [
+      ["a", "ship it", false],
+      ["b", null, true],
+      ["c", null, false],
+      ["d", "ship it", false],
+    ],
+    "a row about nothing breaks the run: the subject is said again after it",
+  );
+  assert.deepEqual(rows.map((s) => s.subject ?? null), ["ship it", "ship it", null, "ship it"], "a row where the column is blank still knows its subject, for a reader who cannot see the column");
+});
+
+test("a row about a thing that is gone says so where its name stood, and two gone things are two runs", () => {
+  const day = 1_700_000_000;
+  const gone = (key, at, kind, id) => ({ key, at, gone: true, source: { kind, id } });
+  const rows = withDividers([gone("a", day, "goal", "G1"), gone("b", day - 1, "goal", "G1"), gone("c", day - 2, "goal", "G2"), gone("d", day - 3, "workflow", "W1"), gone("e", day - 4, "project", "P1")]).filter((s) => s.slot === "row");
+  assert.deepEqual(
+    rows.map((s) => [s.heading ?? null, s.continues]),
+    [
+      ["A deleted goal", false],
+      [null, true],
+      ["A deleted goal", false],
+      ["A deleted workflow", false],
+      ["A deleted project", false],
+    ],
+  );
+});
+
+test("what landed since the person last looked stands above one line; a feed with nothing new, or nothing seen yet, draws none", () => {
+  const day = 86_400;
+  const items = [
+    { key: "a", at: 3 * day + 300, title: "ship it" },
+    { key: "b", at: 3 * day + 200, title: "ship it" },
+    { key: "c", at: 3 * day + 100, title: "ship it" },
+  ];
+  const shape = (slots) => slots.map((s) => (s.slot === "row" ? `${s.item.key}${s.heading ? "*" : ""}` : s.slot));
+  assert.deepEqual(shape(withDividers(items, { since: 3 * day + 150 })), ["day", "a*", "b", "new", "c*"], "the line breaks the run: the row under it names its subject again");
+  assert.deepEqual(shape(withDividers(items, { since: 3 * day + 200 })), ["day", "a*", "new", "b*", "c"], "a row as old as what was seen is seen");
+  assert.deepEqual(shape(withDividers(items, { since: 3 * day + 300 })), ["day", "a*", "b", "c"], "nothing newer than what was seen");
+  assert.deepEqual(shape(withDividers(items, { since: 3 * day })), ["day", "a*", "b", "c"], "everything held is new: the line is further down, in a page not read yet");
+  assert.deepEqual(shape(withDividers(items)), ["day", "a*", "b", "c"]);
+  assert.deepEqual(shape(withDividers(items, { since: undefined })), ["day", "a*", "b", "c"], "a first visit has seen nothing");
+  // Where the line falls on a day's edge it stands above that day's divider: what is new is above both.
+  const twoDays = [{ key: "a", at: 3 * day + 300 }, { key: "b", at: 2 * day + 300 }];
+  assert.deepEqual(shape(withDividers(twoDays, { since: 2 * day + 300 })), ["day", "a", "new", "day", "b"]);
+  // An echo is never drawn, so it is never what is new.
+  assert.deepEqual(shape(withDividers([{ key: "a", at: 3 * day + 300, echo: true }, { key: "b", at: 3 * day + 100 }], { since: 3 * day + 200 })), ["day", "b"]);
+});
+
+test("the feed's tail: an older page on its way, the one that failed said where the reader is, and the beginning said once the feed is long", () => {
+  const day = 1_700_000_000;
+  const slots = (n) => withDividers(Array.from({ length: n }, (_, i) => ({ key: `r${i}`, at: day - i })));
+  const next = { at: 1, seq: 1 };
+  const tail = (s) => (s.at(-1)?.slot === "tail" ? s.at(-1).kind : null);
+  assert.equal(tail(withTail(slots(5), { next, failedOlder: false })), "reading");
+  assert.equal(tail(withTail(slots(5), { next, failedOlder: true })), "failed", "the note stands at the list's end, where the page was asked for");
+  assert.equal(tail(withTail(slots(END_SAID_FROM), { next: null, failedOlder: false })), "end");
+  assert.equal(tail(withTail(slots(END_SAID_FROM - 1), { next: null, failedOlder: false })), null, "a feed shorter than a window ends where the eye already is");
+  const none = slots(0);
+  assert.equal(withTail(none, { next, failedOlder: true }), none, "nothing drawn: the screen's own states say it");
+  const short = slots(3);
+  assert.equal(withTail(short, { next: null, failedOlder: false }), short);
+  assert.equal(withTail(slots(5), { next, failedOlder: false }).at(-1).key, "tail");
+});
+
+test("the tabs yield their words one at a time — the two the sidebar teaches first, All last — and wear glyphs the sidebar does not give to something else", () => {
+  const turns = CONCEPTS.map((c) => conceptWords(c).fold);
+  assert.equal(new Set(turns).size, CONCEPTS.length, "one tab a turn, so a strip a little too tight folds one word and not eight");
+  const order = [...CONCEPTS].sort((a, b) => conceptWords(a).fold - conceptWords(b).fold);
+  assert.deepEqual(order.slice(0, 2), ["goals", "workflows"]);
+  assert.equal(order.at(-1), "all");
+  assert.equal(conceptWords("channels").icon, "channel", "the hash the sidebar's channels wear, never the direct message's bubble");
+  assert.equal(conceptWords("workspace").icon, "organization", "the workspace's own glyph (the notes' and drawings' scope), never the two people Teams wears");
+});
+
+test("a feed that could not be read says so once: in danger over nothing, as a plain line over what is held", () => {
+  assert.equal(headNote({ offline: null, failure: null, held: true }), null);
+  assert.equal(headNote({ offline: null, failure: null, held: false }), null);
+  assert.deepEqual(headNote({ offline: "connection refused", failure: null, held: true }), { tone: "neutral", words: "The node is unreachable; what follows is the last read." });
+  assert.deepEqual(headNote({ offline: "connection refused", failure: "anything", held: false }), { tone: "danger", words: "The node is unreachable." }, "the cause is known: the frame's one sentence, never the transport's");
+  assert.deepEqual(headNote({ offline: null, failure: "The Pulse could not be read. The index is being rebuilt.", held: false }), { tone: "danger", words: "The Pulse could not be read. The index is being rebuilt." });
+  assert.deepEqual(headNote({ offline: null, failure: "The Pulse could not be read. The index is being rebuilt.", held: true }), { tone: "neutral", words: "The Pulse could not be read. The index is being rebuilt. What follows is the last read." });
+});
+
+test("Refresh says what it found, the fold says whose detail it opens, the band stands only over something to filter, and the arrows walk the rows", () => {
+  assert.equal(arrivedCount([{ seq: 1 }], [{ seq: 3 }, { seq: 2 }, { seq: 1 }]), 2);
+  assert.equal(arrivedCount([{ seq: 1 }], [{ seq: 1 }]), 0);
+  assert.equal(arrivedCount([], []), 0);
+  assert.equal(refreshedWords(0), "The Pulse was read again: nothing new.");
+  assert.equal(refreshedWords(1), "The Pulse was read again: 1 new row.");
+  assert.equal(refreshedWords(4), "The Pulse was read again: 4 new rows.");
+  assert.equal(foldWords("step build failed", false), "Show detail: step build failed");
+  assert.equal(foldWords("step build failed", true), "Hide detail: step build failed");
+  assert.equal(bandStands("all", 0), false, "an empty workspace's Pulse has nothing to filter");
+  assert.equal(bandStands("all", 3), true);
+  assert.equal(bandStands("goals", 0), true, "a narrowed feed that is empty keeps the way back");
+  assert.equal(rowStep("ArrowDown"), 1);
+  assert.equal(rowStep("ArrowUp"), -1);
+  assert.equal(rowStep("Enter"), 0);
+  assert.equal(rowStep("ArrowDown", true), 0, "a chord is somebody else's");
+});
+
+test("the workspace's lists name a goal and a project for a row: the title, else the statement's first line cut short, and nothing for one no list holds", () => {
+  const names = thingNames({
+    goals: [
+      { id: "g1", title: "Hand over order 1042", statement: "…" },
+      { id: "g2", title: "  ", statement: "Ship the checkout button\nand tell support" },
+      { id: "g3", title: null, statement: `${"A very long first line ".repeat(6)}that goes on` },
+      { id: "g4", title: null, statement: "" },
+    ],
+    projects: [{ project: { id: "p1", name: "Storefront" } }, { project: { id: "p2", name: "" } }],
+  });
+  assert.equal(names("goal", "g1"), "Hand over order 1042");
+  assert.equal(names("goal", "g2"), "Ship the checkout button", "the board's own rule for a goal nobody titled");
+  assert.equal(names("goal", "g3").length, 48);
+  assert.ok(names("goal", "g3").endsWith("…"));
+  assert.equal(names("goal", "g4"), undefined, "a goal with no word of its own is said by its id");
+  assert.equal(names("project", "p1"), "Storefront");
+  assert.equal(names("project", "p2"), undefined);
+  assert.equal(names("project", "g1"), undefined, "a goal's id names no project");
+  assert.equal(names("goal", "nope"), undefined);
+  assert.equal(thingNames({})("goal", "g1"), undefined, "lists not read yet name nothing, and never throw");
+});
+
+test("the Pulse and an Inbox row's notices word their rows with the workspace's names, read from the one hook", () => {
+  const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+  const hook = read("./useThingNames.ts");
+  assert.match(hook, /thingNames\(\{ goals: \[\.\.\.ws\.goals, \.\.\.ws\.archivedGoals\], projects: \[\.\.\.ws\.projects, \.\.\.ws\.archivedProjects\] \}\)/, "what is put away is still named");
+  const pulse = read("../Pulse.tsx");
+  assert.match(pulse, /const names = useThingNames\(\);/);
+  assert.match(pulse, /rows\.map\(\(row\) => itemOf\(row, pulseLine\(row, names\)\)\)/, "worded when drawn, so a list that lands after the feed still names its rows");
+  assert.doesNotMatch(pulse, /pulseLine\(row\)\)/, "no row is worded without the names");
+  const inbox = read("../Inbox.tsx");
+  assert.match(inbox, /itemOf\(n, pulseLine\(n, names\)\)/);
 });

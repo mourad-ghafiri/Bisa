@@ -41,7 +41,7 @@ export function PendingFiles({
             key={f.key}
             className={cn(
               "inline-flex max-w-72 items-center gap-1.5 rounded-full border px-2 py-0.5 text-2xs",
-              f.state === "failed" ? "border-danger/40 bg-danger-soft text-danger" : accent ? "border-text/25 bg-selected text-text" :"border-border bg-surface-2 text-text-dim",
+              f.state === "failed" ? "border-border bg-danger-soft text-danger" : accent ? "border-text/25 bg-selected text-text" :"border-border bg-surface-2 text-text-dim",
             )}
           >
             {accent ? <ICON.artifact size={11} aria-hidden className="shrink-0" /> : <ICON.attach size={11} aria-hidden className="shrink-0" />}

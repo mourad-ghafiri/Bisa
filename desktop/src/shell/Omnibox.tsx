@@ -33,7 +33,8 @@ import { errorFields, log } from "../log";
 import { navigate, useRoute, type Route, type SearchPatch } from "../router";
 import { usePathIndex } from "./pathIndexStore";
 import { activeEditor, editorKey, requestLine } from "../views/_workbench/editorRegistry";
-import { MAX_ITEMS, MAX_ROWS, SECTION_CAPS, admit, groupItems, itemMatches, paletteNeedle, parsePrefix, rankPaths } from "./quickOpenScore.mjs";
+import { MAX_ITEMS, MAX_ROWS, SECTION_CAPS, admit, groupItems, itemMatches, nothingFound, paletteNeedle, parsePrefix, rankPaths } from "./quickOpenScore.mjs";
+import { pendingStatement } from "../views/_work/newGoalModel.mjs";
 import { Avatar, Dialog, Dot, ICON, cn, harnessMark } from "../ui";
 import { useSurface } from "../ui/openSurfaces";
 import { CommandHint } from "./CommandHint";
@@ -138,6 +139,8 @@ export function Omnibox({
   const conversations = useConversations({ archived: false, limit: 50 }, open);
   const [q, setQ] = useState("");
   const [cursor, setCursor] = useState(0);
+  // Whether the full-text search could not be run for what is typed: an empty list says so.
+  const [searchFailed, setSearchFailed] = useState(false);
   const [remote, setRemote] = useState<{ id: string; title: string | null; statement: string }[]>(
     [],
   );
@@ -275,19 +278,23 @@ export function Omnibox({
   useEffect(() => {
     if (!open || q.trim().length < 2) {
       setRemote([]);
+      setSearchFailed(false);
       return;
     }
     const ac = new AbortController();
     const t = setTimeout(() => {
       api
         .search(q.trim(), ac.signal)
-        .then((r) =>
-          setRemote(r.results.map((h) => ({ id: h.id, title: h.title, statement: h.statement }))),
-        )
+        .then((r) => {
+          setRemote(r.results.map((h) => ({ id: h.id, title: h.title, statement: h.statement })));
+          setSearchFailed(false);
+        })
         .catch((e: unknown) => {
-          // Search is an accelerator; local matches still stand.
+          // Search is an accelerator; local matches still stand — and an empty list says the
+          // search was not run (`nothingFound`), never that nothing is there.
           if (ac.signal.aborted) return;
           log.debug("palette", "the search could not be run; the local matches still stand", errorFields(e));
+          setSearchFailed(true);
         });
     }, 180);
     return () => {
@@ -896,7 +903,7 @@ export function Omnibox({
         label: i.title ?? tr("shell-omnibox-goal-tail", { tail: i.id.slice(0, 6) }),
         group: tr("shell-omnibox-goals"),
         keywords: i.statement ?? "",
-        trailing: <HolderBadge holder={i.holder} strip={i.strip} />,
+        trailing: <HolderBadge holder={i.holder} strip={i.strip} closed={i.status === "closed"} mode={i.mode} />,
         run: () => go({ name: "goal", id: i.id }),
       });
     }
@@ -986,20 +993,40 @@ export function Omnibox({
     return out.slice(0, MAX_ITEMS);
   }, [act, appearance, conversations.rows, enter, go, mode, nav, onClose, projects, q, remote, teams, workItems, workflows, workstreams, ws, root, index, indexTruncated, activeTerminal, harnesses, launched, resolved, symbolNote, symbols, terminalSessions, addons, hidden, layerShown, switchedOn]);
 
+  // Nothing matched: what the palette says (`quickOpenScore.nothingFound`), and the one door built
+  // from the words — a goal started with them — so an empty list is never a dead end.
+  const none = useMemo(() => nothingFound(q, mode, searchFailed), [q, mode, searchFailed]);
+  const rows = useMemo<Item[]>(() => {
+    const seed = none.seed;
+    if (items.length > 0 || !seed) return items;
+    return [
+      {
+        key: "a:goal-from",
+        label: tr("shell-omnibox-new-goal-from", { q: seed }),
+        group: tr("shell-omnibox-do"),
+        leading: <ICON.goal size={14} aria-hidden />,
+        run: () => {
+          pendingStatement.offer(seed);
+          act(NEW_GOAL);
+        },
+      },
+    ];
+  }, [items, none.seed, act]);
+
   useEffect(() => {
-    setCursor((c) => Math.min(c, Math.max(0, items.length - 1)));
-  }, [items.length]);
+    setCursor((c) => Math.min(c, Math.max(0, rows.length - 1)));
+  }, [rows.length]);
 
   // Keep the highlighted row on screen when the arrow keys walk past the fold.
   useEffect(() => {
     listEl.current
       ?.querySelector<HTMLElement>('[aria-selected="true"]')
       ?.scrollIntoView({ block: "nearest" });
-  }, [cursor, items]);
+  }, [cursor, rows]);
 
   // The sections in the order they were first met — the build order is the
   // ranking — and the flat list the cursor walks (`quickOpenScore.groupItems`).
-  const { groups, flat } = useMemo(() => groupItems(items), [items]);
+  const { groups, flat } = useMemo(() => groupItems(rows), [rows]);
   const activeId = flat[cursor] ? `omnibox-${flat[cursor].key}` : undefined;
 
   return (
@@ -1053,8 +1080,12 @@ export function Omnibox({
       </div>
 
       <div ref={listEl} id={LIST_ID} role="listbox" aria-label={tr("shell-omnibox-results")} className="mt-2 max-h-[52vh] overflow-y-auto">
-        {flat.length === 0 && (
-          <p className="px-3 py-6 text-center text-2xs text-text-dim">{tr("shell-omnibox-nothing-matches", { q })}</p>
+        {items.length === 0 && (
+          <div className={cn("flex flex-col gap-1 px-3 pt-6 text-center text-2xs text-text-dim", none.seed ? "pb-3" : "pb-6")}>
+            <p>{none.line}</p>
+            {none.note && <p>{none.note}</p>}
+            {none.teach && <p>{none.teach}</p>}
+          </div>
         )}
         {groups.map(([group, bucket]) => (
           <div key={group} className="mb-1">

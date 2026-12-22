@@ -140,7 +140,28 @@ export function listeningFacts(goal, startable) {
 export function replacements(goals, goal) {
   return (Array.isArray(goals) ? goals : [])
     .filter((g) => g && g.id !== goal && g.status !== "closed" && !g.archived)
-    .map((g) => ({ id: g.id, label: (g.title ?? "").trim() || String(g.statement ?? "").trim() || g.id }));
+    .map((g) => ({ id: g.id, label: labelOf(g) }));
+}
+
+/** A goal by its words: its title, else its statement, else its id. */
+function labelOf(g) {
+  return (g.title ?? "").trim() || String(g.statement ?? "").trim() || g.id;
+}
+
+/**
+ * The goal that took a closed goal's place, by its words — whatever that
+ * goal has become since: closed or put away, it is still the one the record
+ * names. `null` for a goal that is open or was abandoned, and for a
+ * successor this page has no row for.
+ * @param {{closed?: {reason?: string, by?: string} | null} | null | undefined} goal
+ * @param {readonly {id: string, title?: string | null, statement?: string}[] | null | undefined} goals
+ * @returns {string | null}
+ */
+export function supersededBy(goal, goals) {
+  const by = goal?.closed?.reason === "superseded" ? goal.closed.by : null;
+  if (!by) return null;
+  const row = (Array.isArray(goals) ? goals : []).find((g) => g?.id === by);
+  return row ? labelOf(row) : null;
 }
 
 /**

@@ -125,7 +125,8 @@ export function usePullRequest(base: WorkstreamData, { following = false, readNo
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tick, polling, followed]);
 
-  const readAt = latestRead([pr.at, checks.at, reviews.at]);
+  // Only a pull request is read from a code host: with none, the three reads above answer `null` here at once, and that is no read of a host.
+  const readAt = hasPr ? latestRead([pr.at, checks.at, reviews.at]) : null;
 
   return useMemo(
     () => ({

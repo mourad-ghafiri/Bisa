@@ -15,7 +15,7 @@
 
 import { Slot } from "@radix-ui/react-slot";
 import { cva, type VariantProps } from "class-variance-authority";
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import type { ButtonHTMLAttributes, ReactNode, Ref } from "react";
 import { cn } from "./cn";
 import { Tooltip } from "./Tooltip";
 
@@ -32,9 +32,10 @@ const button = cva(
     variants: {
       variant: {
         primary: "border-accent bg-accent text-accent-contrast shadow-sm hover:opacity-90 active:opacity-80",
-        default: "border-border bg-surface text-text shadow-sm hover:bg-surface-2 active:bg-selected",
+        // A toggle that is on (`aria-pressed`) rests on the selected ground — The Neutral Here Rule, drawn by the kit so no caller has to.
+        default: "border-border bg-surface text-text shadow-sm hover:bg-surface-2 active:bg-selected aria-pressed:bg-selected",
         ghost:
-          "border-transparent bg-transparent text-text-dim hover:bg-surface-2 hover:text-text active:bg-selected",
+          "border-transparent bg-transparent text-text-dim hover:bg-surface-2 hover:text-text active:bg-selected aria-pressed:bg-selected aria-pressed:text-text",
         danger: "border-border bg-transparent text-danger hover:bg-danger-soft active:bg-danger-soft",
       },
       size: {
@@ -52,6 +53,8 @@ export interface ButtonProps
   extends ButtonHTMLAttributes<HTMLButtonElement>,
     VariantProps<typeof button> {
   children?: ReactNode;
+  /** The element itself, for a caller that sends focus to it — a dialog that opens on its Cancel. */
+  ref?: Ref<HTMLButtonElement>;
   /**
    * Render the child element instead of a `<button>`, keeping these styles.
    * For the cases where the thing being styled must be an anchor, or must be

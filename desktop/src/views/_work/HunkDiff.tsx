@@ -172,7 +172,7 @@ export function HunkDiff({
   }
 
   const verb = staged ? VERB.unstage : VERB.stage;
-  const doing = (w: string) => `${w.replace(/e$/, "")}ing…`;
+  const doing = staged ? t("work-hunk-diff-unstaging") : t("work-hunk-diff-staging");
   const total = parsed.hunks.length;
 
   return (
@@ -201,8 +201,9 @@ export function HunkDiff({
         return (
           <section key={hunk.index} className="min-w-0 overflow-hidden rounded-control border border-border bg-surface-2" aria-label={t("work-hunk-diff-hunk", { index: hunk.index + 1, total })}>
             <HunkHeader data={wid ? hunkDrag({ path, staged, text: hunk.text, id: `${path}@${hunk.newStart}` }) : null}>
-              <Tooltip label={wid ? t("work-hunk-diff-drag-onto-agent-pane-attach-hunk") : ""}>
-                <span className={`min-w-0 flex-1 truncate font-mono text-text-dim ${wid ? "cursor-grab" : ""}`}>
+              {/* A floor under the label: the verbs wrap below it before it is cut to a letter; its tip says the header whole. */}
+              <Tooltip label={wid ? `${hunk.header} · ${t("work-hunk-diff-drag-onto-agent-pane-attach-hunk")}` : hunk.header}>
+                <span className={`min-w-[9rem] flex-[1_1_9rem] truncate font-mono text-text-dim ${wid ? "cursor-grab" : ""}`}>
                   <span className="mr-2 text-text-dim">{hunkPosition(hunk.index, total)}</span>
                   {hunk.header}
                 </span>
@@ -212,12 +213,12 @@ export function HunkDiff({
                   <Tooltip label={t("work-hunk-diff-only-picked-line-lines-rest-stays", { pickedChanges })}>
                     <span className="inline-flex">
                       <Button size="sm" variant="default" disabled={busy || working !== null} onClick={() => void apply(`lines:${hunk.index}`, linesPatch(parsed.header, hunk, picked))}>
-                        {isWorking("lines") ? doing(verb) : t("work-hunk-diff-line-lines", { verb, pickedChanges })}
+                        {isWorking("lines") ? doing : t("work-hunk-diff-line-lines", { verb, pickedChanges })}
                       </Button>
                     </span>
                   </Tooltip>
                   {!staged && wid && (
-                    <Button size="sm" variant="ghost" disabled={busy || working !== null} onClick={() => setDiscarding({ hunk, lines: picked })}>
+                    <Button size="sm" variant="danger" disabled={busy || working !== null} onClick={() => setDiscarding({ hunk, lines: picked })}>
                       <ICON.discard size={12} aria-hidden />
                       {isWorking("discard") ? t("work-hunk-diff-discarding") : t("work-hunk-diff-line-lines-2", { discard: VERB.discard, pickedChanges })}
                     </Button>
@@ -226,10 +227,10 @@ export function HunkDiff({
               )}
               <Button size="sm" disabled={busy || working !== null} onClick={() => void apply(`hunk:${hunk.index}`, hunkPatch(parsed.header, hunk))}>
                 {staged ? <ICON.unstage size={12} aria-hidden /> : <ICON.stage size={12} aria-hidden />}
-                {isWorking("hunk") ? doing(verb) : t("work-hunk-diff-hunk-2", { verb })}
+                {isWorking("hunk") ? doing : t("work-hunk-diff-hunk-2", { verb })}
               </Button>
               {!staged && wid && pickedChanges === 0 && (
-                <Button size="sm" variant="ghost" disabled={busy || working !== null} onClick={() => setDiscarding({ hunk, lines: null })}>
+                <Button size="sm" variant="danger" disabled={busy || working !== null} onClick={() => setDiscarding({ hunk, lines: null })}>
                   <ICON.discard size={12} aria-hidden />
                   {isWorking("discard") ? t("work-hunk-diff-discarding") : VERB.discard}
                 </Button>

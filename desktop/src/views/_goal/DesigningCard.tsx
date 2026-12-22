@@ -13,15 +13,18 @@ import { useEngineEvents } from "../../bus";
 import type { ModelLine } from "../../activityModel.mjs";
 import { navigate } from "../../router";
 import type { DesignStatus, GoalView } from "../../types";
-import { Button, Chip, ICON, WorkingDot, useToast } from "../../ui";
+import { Button, Chip, GOAL_STATUS_ICON, ICON, WorkingDot, useToast } from "../../ui";
+import { useWorkspace } from "../../shell/useWorkspaceData";
 import { attempt } from "../_work/useAsync";
 import { WorkflowPicker } from "../_workflow/WorkflowPicker";
-import { activityFrom, applyGuidedFrame, designView, kindWord, ticks } from "./designStatus.mjs";
+import { activityFrom, applyGuidedFrame, designView, kindWord, offersMove, ticks } from "./designStatus.mjs";
+import { supersededBy } from "./goalPageModel.mjs";
 import { useVisible } from "../../shell/visibility";
 import { t as tr } from "../../i18n/l10n.mjs";
 
 export function DesigningCard({ view, onChanged }: { view: GoalView; onChanged: () => void }) {
   const toast = useToast();
+  const ws = useWorkspace();
   const picking = useRef(false);
   const { goal, guidance } = view;
   const [design, setDesign] = useState<DesignStatus | null>(guidance.design ?? null);
@@ -43,7 +46,7 @@ export function DesigningCard({ view, onChanged }: { view: GoalView; onChanged: 
     else if (p.type === "session") setActivity((prev) => activityFrom(p, prev));
   }, goal.id);
 
-  const v = designView({ ...guidance, design }, goal, { now, activity });
+  const v = designView({ ...guidance, design }, goal, { now, activity, replacedBy: supersededBy(goal, ws.goals) });
   const live = ticks(v.kind);
   // A hidden window needs no ticking clock; it resumes on wake.
   const visible = useVisible();
@@ -73,6 +76,8 @@ export function DesigningCard({ view, onChanged }: { view: GoalView; onChanged: 
         <div className="flex items-center gap-2">
           {v.kind === "working" || v.kind === "scheduled" ? (
             <WorkingDot title={tr("goal-designing-card-workflow-agent-designing")} />
+          ) : v.kind === "closed" ? (
+            <GOAL_STATUS_ICON.closed size={14} aria-hidden className="text-text-dim" />
           ) : (
             <ICON.coreAgent size={14} aria-hidden className="text-text-dim" />
           )}
@@ -81,30 +86,35 @@ export function DesigningCard({ view, onChanged }: { view: GoalView; onChanged: 
           {v.elapsed && <span className="tnum text-2xs text-text-dim">{v.elapsed}</span>}
         </div>
         {v.hint && <p className="max-w-measure text-xs leading-relaxed text-text-dim">{v.hint}</p>}
+        {v.rationale && (
+          <p className="max-w-measure text-xs leading-relaxed text-text">{tr("goal-designing-card-reason-given", { rationale: v.rationale })}</p>
+        )}
         {v.activity && (
           <p className="flex items-center gap-1.5 text-2xs text-text-dim">
             <ICON.working size={12} aria-hidden />
             <span className="truncate">{v.activity.text}</span>
           </p>
         )}
-        <div className="flex flex-wrap items-center gap-2">
-          {v.offerRetry && (
-            <Button size="sm" variant={v.primary === "retry" ? "primary" : "default"} disabled={busy} onClick={() => void retry()}>
-              <ICON.redo size={12} aria-hidden />{tr("goal-designing-card-retry-design")}</Button>
-          )}
-          {v.primary === "review" && (
-            <Button size="sm" variant="primary" onClick={() => navigate({ name: "goal", id: goal.id }, { tab: "workflow" })}>
-              <ICON.workflow size={12} aria-hidden />{tr("goal-designing-card-review-proposal")}</Button>
-          )}
-          {v.primary === "design" && (
-            <Button size="sm" variant="primary" onClick={() => navigate({ name: "goal", id: goal.id }, { tab: "workflow", edit: "1" })}>
-              <ICON.edit size={12} aria-hidden />{tr("goal-designing-card-design-workflow")}</Button>
-          )}
-          {v.offerAsk && (
-            <Button size="sm" onClick={() => navigate({ name: "goal", id: goal.id }, { tab: "conversation" })}>
-              <ICON.coreAgent size={12} aria-hidden />{tr("goal-designing-card-talk-workflow-agent")}</Button>
-          )}
-        </div>
+        {offersMove(v) && (
+          <div className="flex flex-wrap items-center gap-2">
+            {v.offerRetry && (
+              <Button size="sm" variant={v.primary === "retry" ? "primary" : "default"} disabled={busy} onClick={() => void retry()}>
+                <ICON.redo size={12} aria-hidden />{tr("goal-designing-card-retry-design")}</Button>
+            )}
+            {v.primary === "review" && (
+              <Button size="sm" variant="primary" onClick={() => navigate({ name: "goal", id: goal.id }, { tab: "workflow" })}>
+                <ICON.workflow size={12} aria-hidden />{tr("goal-designing-card-review-proposal")}</Button>
+            )}
+            {v.primary === "design" && (
+              <Button size="sm" variant="primary" onClick={() => navigate({ name: "goal", id: goal.id }, { tab: "workflow", edit: "1" })}>
+                <ICON.edit size={12} aria-hidden />{tr("goal-designing-card-design-workflow")}</Button>
+            )}
+            {v.offerAsk && (
+              <Button size="sm" onClick={() => navigate({ name: "goal", id: goal.id }, { tab: "conversation" })}>
+                <ICON.coreAgent size={12} aria-hidden />{tr("goal-designing-card-talk-workflow-agent")}</Button>
+            )}
+          </div>
+        )}
         {v.offerPick && (
           <div className="flex flex-col gap-1 border-t border-hairline pt-3">
             <span className="text-2xs text-text-dim">

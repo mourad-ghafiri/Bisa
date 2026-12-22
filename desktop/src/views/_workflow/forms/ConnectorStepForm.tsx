@@ -22,7 +22,7 @@
 
 import type { ConnectorOperationDef, ConnectorParamDef, InputDef, Step } from "../../../types";
 import { Field, ICON, Labelled, Select, Switch } from "../../../ui";
-import { TEMPLATE_HINT } from "../stepKinds.mjs";
+import { TEMPLATE_MARK } from "../stepKinds.mjs";
 import { useConnectorDetail, useConnectors } from "../useConnectors";
 import { DEFAULT_ACCOUNT, UNATTENDED_HINT, UNATTENDED_LABEL, accountFromValue, accountValue, accountsNote, changes, connectorPickerHint, definitionHint, fixedValue, inputValue, operationGroups, strayAccount, strayConnector, strayOperation, strayParams, withConnector, withOperation, withParam, writeWords } from "./connectorStepModel.mjs";
 import { ConnectorOptions, ConnectorSelect, ParamRows } from "./ConnectorParts";
@@ -98,9 +98,10 @@ export function ConnectorStepForm({ step, inputs, onChange, disabled }: { step: 
       </div>
       {/* A put, a patch or a delete changes something whatever its definition calls it — the engine holds it to the write rules, and so does this flag. */}
       {operation && changes(operation) && (
-        <div className="flex flex-col gap-2 rounded-control border border-warn/40 bg-warn-soft px-2 py-1.5">
-          <p className="flex items-center gap-1.5 text-2xs text-warn">
-            <ICON.warn size={12} aria-hidden />
+        <div className="flex flex-col gap-2 rounded-control border border-border bg-warn-soft px-2 py-1.5">
+          {/* The words in text ink, the warn colour on the glyph: warn ink on its own wash is under 4.5:1. */}
+          <p className="flex items-center gap-1.5 text-2xs text-text">
+            <ICON.warn size={12} aria-hidden className="shrink-0 text-warn" />
             {writeWords(unattended)}
           </p>
           <Switch checked={unattended} onChange={(on) => set({ unattended: on })} label={UNATTENDED_LABEL} hint={UNATTENDED_HINT} disabled={disabled} />
@@ -131,7 +132,7 @@ export function ConnectorStepForm({ step, inputs, onChange, disabled }: { step: 
           )}
         </Select>
       </Field>
-      <Labelled label={t("workflow-connector-step-form-parameters")} hint={declared.length === 0 ? t("workflow-connector-step-form-operation-takes-no-parameters") : t("workflow-connector-step-form-one-template-per-parameter-required-one", { TEMPLATE_HINT })}>
+      <Labelled label={t("workflow-connector-step-form-parameters")} hint={declared.length === 0 ? t("workflow-connector-step-form-operation-takes-no-parameters") : t("workflow-connector-step-form-one-template-per-parameter-required-one", { mark: TEMPLATE_MARK })}>
         <ParamRows declared={declared} stray={stray} params={params} disabled={disabled} onParam={setParam} />
       </Labelled>
       {operation && (

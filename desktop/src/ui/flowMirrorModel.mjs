@@ -22,9 +22,9 @@
  */
 
 /** The fields of a node the caller decides; everything else is xyflow's. */
-const NODE_FIELDS = Object.freeze(["type", "selected", "draggable", "connectable", "data"]);
+const NODE_FIELDS = Object.freeze(["type", "selected", "draggable", "connectable", "data", "ariaLabel"]);
 /** The fields of an edge the caller decides, beside its bends. */
-const EDGE_FIELDS = Object.freeze(["source", "target", "sourceHandle", "targetHandle", "label", "animated", "className", "type", "selected"]);
+const EDGE_FIELDS = Object.freeze(["source", "target", "sourceHandle", "targetHandle", "label", "animated", "className", "type", "selected", "ariaLabel"]);
 
 function samePosition(a, b) {
   return a === b || (!!a && !!b && a.x === b.x && a.y === b.y);

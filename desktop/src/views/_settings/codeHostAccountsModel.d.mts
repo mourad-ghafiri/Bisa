@@ -3,8 +3,8 @@ import type { CodeHostConnection, CodeHostHealth, InstallHints, LoginPlan } from
 export type Tone = "ok" | "warn" | "danger" | "quiet";
 
 export declare function envVar(kind: string): string;
-export declare function cliLine(health: CodeHostHealth | null | undefined): { tone: "ok" | "warn" | "quiet"; text: string; action: "signin" | "install" | null };
-export declare function installLines(hints: InstallHints | null | undefined): { label: string; command: string }[];
+export declare function cliLine(health: CodeHostHealth | null | undefined): { tone: "ok" | "quiet"; text: string; action: "signin" | "install" | null };
+export declare function installLines(hints: InstallHints | null | undefined, platform?: "mac_os" | "linux" | "windows"): { label: string; command: string }[];
 export declare function resolvesLine(health: CodeHostHealth | null | undefined): { tone: "ok" | "warn"; text: string };
 export declare function connectionLine(connection: CodeHostConnection | null | undefined, label?: string): { tone: Tone; text: string };
 export declare function accountRows(health: CodeHostHealth | null | undefined): { login: string; source: string; isDefault: boolean; sourceWords: string }[];

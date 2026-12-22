@@ -721,7 +721,6 @@ error-store-invalid-attachment-bytes-limit = attachment is { $size } bytes; the 
 error-store-invalid-attachment-does-not-match-address-asked-got = attachment does not match its address: asked for { $expected_sha256 }, got { $actual }
 error-store-invalid-attachment-needs-name = an attachment needs a name
 error-store-invalid-bad-goal-id-workflows-index = bad goal id in the workflows index: { $e }
-error-store-invalid-bad-id-fts = bad id in fts: { $e }
 error-store-invalid-bad-id-index = bad id in index: { $e }
 error-store-invalid-bad-note-scope-index = bad note scope in index: { $kind } { $scope_id }
 error-store-invalid-bad-project-id-index = bad project id in index: { $e }

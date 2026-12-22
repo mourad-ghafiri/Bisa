@@ -47,6 +47,7 @@ import { GENERAL_AGENT } from "./editorAgentModel.mjs";
 import { addressee } from "./agentRailModel.mjs";
 import { reachableIn } from "../_studio/addressModel.mjs";
 import { useConversationSurface } from "../_studio/useConversationSurface";
+import { useArchivedDoor } from "../_studio/ConversationRows";
 import { BUILD_MESSAGE, isCheckoutOrigin, modeOf, nextMode, planBannerWords } from "../_studio/conversationModeModel.mjs";
 import { commandForEvent } from "../../shell/keymapModel.mjs";
 import { contexts, currentKeymap } from "../../shell/shortcuts";
@@ -420,10 +421,13 @@ export function useConversationPane(wid: string, pid: string, activeFile: string
         }
       : null;
 
+  // An archived pick is shown as it is: its thread says so and offers *Take it back out* (13 § The surface).
+  const closed = useArchivedDoor(current, surface.reload);
   /** The `Conversation` props both surfaces share; each adds its own words. `null` while there is no conversation here. */
   const conversationProps = current
     ? {
         scope: current.id,
+        closed,
         kind: "conversation" as const,
         originKind: current.origin.kind,
         context,

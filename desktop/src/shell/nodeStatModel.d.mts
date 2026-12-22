@@ -39,3 +39,5 @@ export declare function overlaySections(
 ): OverlaySection[];
 export declare function nodeShare(processes: readonly ProcessShare[] | null | undefined): ProcessShare | null;
 export declare function footnote(readAt: number | null, now?: number): string;
+/** The overlay's last line; `null` while the node is away and nothing was read. */
+export declare function overlayFootnote(conn: string, read: boolean, readAt: number | null, now?: number): string | null;

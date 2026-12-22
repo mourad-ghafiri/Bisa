@@ -16,10 +16,13 @@ import { t } from "../../i18n/l10n.mjs";
 export function GoalsFilters({
   filters,
   facets,
+  archived,
   onChange,
 }: {
   filters: Filters;
   facets: { name: string; count: number }[];
+  /** How many goals are put away: what the switch would add to the list. */
+  archived: number;
   onChange: (next: Filters) => void;
 }) {
   return (
@@ -59,7 +62,7 @@ export function GoalsFilters({
         onChange={(e) => onChange({ ...filters, q: e.target.value || undefined })}
         className="h-7 w-40 text-2xs"
       />
-      <Switch checked={!!filters.archived} onChange={(on) => onChange({ ...filters, archived: on || undefined })} label={t("goals-goals-filters-archived")} />
+      <Switch checked={!!filters.archived} onChange={(on) => onChange({ ...filters, archived: on || undefined })} label={t("goals-goals-filters-archived", { n: archived })} />
     </div>
   );
 }

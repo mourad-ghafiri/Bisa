@@ -14,7 +14,7 @@ import { useState } from "react";
 import { api } from "../../api";
 import { useEngineEvents } from "../../bus";
 import type { GitProfileView, ProfileSpec } from "../../types";
-import { Button, Card, Chip, ConfirmDialog, Dialog, ErrorNote, Field, ICON, Pending, ReadLine, Section, Select, TextInput, useToast } from "../../ui";
+import { Button, Card, Chip, ConfirmDialog, Dialog, ErrorNote, Field, ICON, Note, Pending, ReadLine, Section, Select, TextInput, useToast } from "../../ui";
 import { KINDS } from "../_work/codeHostWords.mjs";
 import { attempt, useAsync } from "../_work/useAsync";
 import { pendingRows, readWords } from "./loadModel.mjs";
@@ -88,11 +88,7 @@ export function GitProfilesPanel() {
           <ReadLine key={n} words={w.words} onReload={w.reload} />
         ))}
         <p className="max-w-measure text-2xs leading-relaxed text-text-dim">{rich("settings-git-profiles-panel-profile-who-you-are")}</p>
-        {note && (
-          <p className="rounded-control border border-warn/40 bg-warn/10 px-2 py-1 text-2xs text-warn" role="alert">
-            {note}
-          </p>
-        )}
+        {note && <Note tone="warn">{note}</Note>}
         {data.profiles.length > 0 && (
           <ul className="flex flex-col gap-2" aria-label={t("settings-git-profiles-panel-profiles")}>
             {data.profiles.map((p) => {
@@ -159,7 +155,7 @@ export function GitProfilesPanel() {
           body={
             <>{rich("settings-git-profiles-panel-remove-body", { under: <span className="font-mono">{removing?.host}/{removing?.owner}</span> })}</>
           }
-          confirmLabel={t("settings-git-profiles-panel-remove-2")}
+          confirmLabel={t("settings-git-profiles-panel-remove-confirm")}
           danger
         />
       </Card>

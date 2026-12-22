@@ -36,7 +36,7 @@ export function ConversationsDoor({
 }) {
   return (
     <Tooltip label={hint}>
-      <span className="inline-flex">
+      <span className="inline-flex shrink-0">
         <Button size="sm" variant={open ? "default" : "ghost"} aria-expanded={open} aria-controls={controls} disabled={disabled} onClick={onToggle}>
           <ICON.dm size={12} aria-hidden />
           {label}

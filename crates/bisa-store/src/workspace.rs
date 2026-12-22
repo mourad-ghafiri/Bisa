@@ -1804,19 +1804,19 @@ impl Workspace {
     // Search & rebuild
     // ------------------------------------------------------------------
 
+    /// The goals whose text holds every word typed (`Index::search`).
+    ///
+    /// The full-text table files more than goals: a conversation's messages
+    /// are in it too, each under its scope — a channel's name, a
+    /// conversation's id. A hit whose scope is no goal id is no goal, so it
+    /// is left out; read as one, a word said in a channel failed the search.
     pub fn search(&self, query: &str) -> Result<Vec<GoalId>, StoreError> {
-        self.idx()
+        Ok(self
+            .idx()
             .search(query)?
             .into_iter()
-            .map(|s| {
-                s.parse::<GoalId>().map_err(|e| {
-                    StoreError::Invalid(bisa_core::text!(
-                        "error-store-invalid-bad-id-fts",
-                        e = e.to_string()
-                    ))
-                })
-            })
-            .collect()
+            .filter_map(|scope| scope.parse::<GoalId>().ok())
+            .collect())
     }
 
     /// Rebuild the entire index from the filesystem, in foreign-key order
@@ -3552,18 +3552,43 @@ mod tests {
         }
     }
 
-    /// A search hit whose goal id is not one is refused by name — the one
-    /// index row a rebuild repairs.
+    /// The full-text table files a conversation's messages too, each under
+    /// its scope — a channel's name, a conversation's id. A goal search that
+    /// met a word said in a channel read the channel's name as a goal id and
+    /// failed whole; a scope that is no goal is no hit.
     #[test]
-    fn a_search_hit_that_names_no_goal_is_refused() {
+    fn a_word_said_in_a_channel_does_not_fail_a_goal_search() {
+        let (_d, ws) = ws();
+        let goal = ws.create_goal(NewGoal::captured("build a parser")).unwrap();
+        ws.post_message(
+            "general",
+            bisa_core::MessageBody::post("the parser is slow"),
+            None,
+            &[],
+            &[],
+            None,
+            PostOrigin::Asked,
+        )
+        .unwrap();
+        assert_eq!(ws.search("parser").unwrap(), vec![goal.id]);
+        assert!(
+            ws.search("slow").unwrap().is_empty(),
+            "a channel's words find no goal"
+        );
+    }
+
+    /// A search hit whose scope is no goal id is no goal — left out, never a
+    /// refusal of the whole search — and a rebuild files the goal's text
+    /// under the goal again.
+    #[test]
+    fn a_search_hit_that_names_no_goal_is_left_out() {
         let (_d, ws) = ws();
         let goal = ws.create_goal(NewGoal::captured("build a parser")).unwrap();
         assert_eq!(ws.search("parser").unwrap(), vec![goal.id]);
         ws.idx()
             .execute_for_test("UPDATE events_fts SET goal_id = 'nope'")
             .unwrap();
-        let err = ws.search("parser").unwrap_err();
-        assert!(matches!(err, StoreError::Invalid(_)), "{err:?}");
+        assert!(ws.search("parser").unwrap().is_empty());
         ws.rebuild_index().unwrap();
         assert_eq!(ws.search("parser").unwrap(), vec![goal.id]);
     }

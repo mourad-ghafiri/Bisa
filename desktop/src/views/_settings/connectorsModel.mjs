@@ -206,6 +206,20 @@ export function accountVerbs(account, oauth, hasCheck = true) {
   return { main, more };
 }
 
+/**
+ * Whether an account just added is checked at once: when *Check* is the
+ * verb its row would show (`accountVerbs`) — the connector names a check,
+ * and an OAuth account already holds its token. A row that opened on *Not
+ * checked yet* asked the person to press the one button the form could
+ * have pressed.
+ * @param {{ default: boolean, secrets_set: readonly string[] }} account
+ * @param {boolean} oauth
+ * @param {boolean} hasCheck
+ */
+export function checksOnAdd(account, oauth, hasCheck) {
+  return accountVerbs(account, oauth, hasCheck).main === "check";
+}
+
 /** The redirect URI a person registers at the platform, for a port. */
 export function redirectUri(port) {
   return `http://127.0.0.1:${port}/connectors/oauth/callback`;
@@ -253,7 +267,7 @@ export function connectorFacts(row) {
 }
 
 /**
- * A catalog connector's row in the Library, before it is installed: how it
+ * A catalog connector's row in the Catalog, before it is installed: how it
  * signs in and what it offers. Nothing for an entry that carries no such
  * facts — every kind but a connector.
  * @param {{auth: string, operations: number, writes: number} | null | undefined} facts
@@ -667,6 +681,21 @@ export function renamedProblem(initialId, def) {
  */
 export function mayEditDefinition({ busy, definitionRead }) {
   return !busy && definitionRead;
+}
+
+/**
+ * Why *Delete…* is not offered, or null when it is. The node refuses to
+ * delete a definition an account still names; a danger dialog that ends in
+ * that refusal asked a question it already knew the answer to. What the
+ * window can see — the accounts on this machine — is said at the door. A
+ * workflow step that names the connector is the node's to refuse: the
+ * window holds no list of them.
+ * @param {readonly unknown[] | null | undefined} accounts this machine's accounts for the connector
+ * @returns {string | null}
+ */
+export function deleteHeldBy(accounts) {
+  const n = accounts?.length ?? 0;
+  return n > 0 ? t("settings-connectors-delete-held-by-accounts", { n }) : null;
 }
 
 /** The problems of a definition, one line each; empty when it validates. */

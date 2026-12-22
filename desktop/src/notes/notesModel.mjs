@@ -11,6 +11,7 @@
  */
 
 import { t as tr } from "../i18n/l10n.mjs";
+import { saveHeld, saveState, saveStateTone } from "../shell/documentSaveModel.mjs";
 
 /**
  * What the toolbar buttons do to a selection.
@@ -598,11 +599,57 @@ function numeric(raw) {
  */
 export function noteStatusWords(s) {
   if (s.gone) return s.gone;
-  if (s.conflict) return s.conflict;
-  if (s.error) return s.error;
-  if (s.saving) return tr("notes-notes-saving");
-  if (s.dirty) return tr("notes-notes-unsaved");
-  return tr("notes-notes-saved");
+  return STATE_WORDS[stateOf(s)]();
+}
+
+/** The editor's facts as the one save state (`shell/documentSaveModel.mjs`): a sentence held is a state that is on. */
+function stateOf(s) {
+  return saveState({ gone: Boolean(s.gone), conflict: Boolean(s.conflict), error: Boolean(s.error), saving: s.saving, dirty: s.dirty });
+}
+
+/** A word or two for each state the header says; a note that is gone says so in a row of its own. */
+const STATE_WORDS = {
+  conflict: () => tr("notes-notes-conflict"),
+  saving: () => tr("notes-notes-saving"),
+  failed: () => tr("notes-notes-not-saved"),
+  unsaved: () => tr("notes-notes-unsaved"),
+  saved: () => tr("notes-notes-saved"),
+};
+
+/** The ink the header's word is in: danger for a conflict and a failed save, the dim ink otherwise. */
+export function noteStatusTone(s) {
+  return saveStateTone(stateOf(s));
+}
+
+/** Why a note's Save cannot be pressed, as a sentence for the button to say — or null when a press would write something. */
+export function noteSaveHeldWords(s) {
+  const why = saveHeld(stateOf(s));
+  return why === null ? null : tr("notes-note-editor-save-held", { why });
+}
+
+/**
+ * What *Take theirs* leaves to go back to: the text the person had, when it
+ * is not the text that replaces it. One click used to replace the buffer and
+ * forget its draft, with no question and no way back.
+ * @param {string} mine @param {string} theirs
+ * @returns {string | null}
+ */
+export function keptOnTake(mine, theirs) {
+  return mine !== theirs ? mine : null;
+}
+
+/** What the row over a text that can be restored says: how the note came to hold another's words. @param {"rewrite" | "taken"} why */
+export function restorableWords(why) {
+  return why === "taken" ? tr("notes-note-editor-took-theirs") : tr("notes-note-editor-agent-rewrote-note");
+}
+
+/**
+ * The view a note opens in: the preference — except a note just made, which
+ * has nothing to read yet and opens where it can be typed into.
+ * @param {"write" | "split" | "read"} preferred @param {boolean} fresh
+ */
+export function openingView(preferred, fresh) {
+  return fresh && preferred === "read" ? "write" : preferred;
 }
 
 /**

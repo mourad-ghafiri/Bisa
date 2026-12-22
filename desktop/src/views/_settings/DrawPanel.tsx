@@ -10,19 +10,23 @@
 import { Button, Card, Section, Slider, Switch } from "../../ui";
 import { SAVE_MAX_MS, SAVE_MIN_MS, SAVE_STEP_MS } from "../../draw/drawModel.mjs";
 import { drawDockMoved, resetDrawDockPosition, setDrawCountBadge, setDrawDockVisible, setDrawMaximized, setDrawSaveDelay, useDrawOverlay } from "../../draw/drawStore";
-import { secondsWords } from "../../draw/drawSettingsModel.mjs";
+import { dockHintWords, secondsWords } from "../../draw/drawSettingsModel.mjs";
+import { chordFor } from "../../shell/keymapModel.mjs";
+import { currentKeymap } from "../../shell/shortcuts";
+import { keyLabel } from "../../ui/KeyHint";
 import { locale, t } from "../../i18n/l10n.mjs";
 
 export function DrawPanel() {
   const { dock, dockVisible, countBadge, maximized, saveDelay } = useDrawOverlay();
   const moved = drawDockMoved(dock);
+  const chord = chordFor(currentKeymap(), "toggle_draw");
 
   return (
     <div className="flex flex-col gap-6">
       <Section title={t("settings-draw-panel-on-screen")}>
         <Card>
           <div className="flex flex-col gap-3">
-            <Switch checked={dockVisible} onChange={setDrawDockVisible} label={t("settings-draw-panel-show-floating-dock")} hint={t("settings-draw-panel-dock-hint")} />
+            <Switch checked={dockVisible} onChange={setDrawDockVisible} label={t("settings-draw-panel-show-floating-dock")} hint={dockHintWords(chord ? keyLabel(chord) : null)} />
             <Switch checked={countBadge} onChange={setDrawCountBadge} disabled={!dockVisible} label={t("settings-draw-panel-show-count")} hint={dockVisible ? t("settings-draw-panel-count-hint") : t("settings-draw-panel-count-hidden-hint")} />
             <Switch checked={maximized} onChange={setDrawMaximized} label={t("settings-draw-panel-open-maximized")} hint={t("settings-draw-panel-maximized-hint")} />
           </div>

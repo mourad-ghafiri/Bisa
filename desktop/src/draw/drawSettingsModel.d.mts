@@ -12,3 +12,4 @@ export declare function policyWords(policy: string): string;
 
 export declare function secondsWords(ms: number, locale?: string): string;
 export declare function ariaChord(chord: string | null | undefined, mac: boolean): string | undefined;
+export declare function dockHintWords(chordText: string | null | undefined): string;

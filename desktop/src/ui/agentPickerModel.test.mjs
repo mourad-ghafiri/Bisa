@@ -10,11 +10,13 @@
  * Run with `npm test` from `desktop/`.
  */
 
+import { readFileSync } from "node:fs";
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
 
-import {
+import { listTakesSeveral, rowSelected,
   clampCursor,
+  PICK_KEYS,
   cursorAction,
   groupRows,
   haystack,
@@ -140,6 +142,21 @@ test("Enter and Tab pick; Escape dismisses even with nothing to pick", () => {
   assert.deepEqual(cursorAction(0, 0, "Escape"), { type: "dismiss" });
 });
 
+test("in a list a person walks, Tab moves on and Enter alone picks: a Tab that picked held the keyboard in the field for good", () => {
+  // The completion (the composer's `@`) takes Tab, as every completion does — and that is the default.
+  assert.deepEqual([...PICK_KEYS.completion], ["Enter", "Tab"]);
+  assert.deepEqual(cursorAction(3, 1, "Tab", PICK_KEYS.completion), { type: "pick", index: 1 });
+  // The agent picker is a list with filters under it: Tab is not its key, so the caller lets it through (WCAG 2.1.1).
+  assert.deepEqual([...PICK_KEYS.list], ["Enter"]);
+  assert.equal(cursorAction(3, 1, "Tab", PICK_KEYS.list), null);
+  assert.deepEqual(cursorAction(3, 1, "Enter", PICK_KEYS.list), { type: "pick", index: 1 });
+  assert.deepEqual(cursorAction(3, 1, "ArrowDown", PICK_KEYS.list), { type: "move", index: 2 }, "the walk is the same");
+  const picker = readFileSync(new URL("./AgentPicker.tsx", import.meta.url), "utf8");
+  assert.ok(picker.includes("cursorAction(flat.length, cursor, e.key, PICK_KEYS.list)"), "the picker asks as a list");
+  const composer = readFileSync(new URL("./Composer.tsx", import.meta.url), "utf8");
+  assert.ok(composer.includes("cursorAction(total, at, e.key)"), "the composer's completion keeps Tab");
+});
+
 test("a key the picker does not own is left alone, or Enter would stop sending", () => {
   assert.equal(cursorAction(3, 0, "a"), null);
   assert.equal(cursorAction(3, 0, "Shift"), null);
@@ -166,4 +183,28 @@ test("at the cap a new pick is a no-op, and says so by returning the same array"
   assert.equal(toggleValue(value, "c", 2), value);
   assert.deepEqual(toggleValue(value, "b", 2), ["a"]);
   assert.deepEqual(toggleValue(value, "c"), ["a", "b", "c"]);
+});
+
+test("what a list says is selected: the pick in a list of picks, the row the keys are on in a completion list — and a list of several picks says it takes several", () => {
+  // A list of picks (a roster, an address tray): "selected" is what is picked,
+  // whichever row the arrows are on — the cursor is the input's active
+  // descendant alone, so a screen reader never hears it on the wrong rows.
+  assert.equal(rowSelected(true, false), true);
+  assert.equal(rowSelected(true, true), true);
+  assert.equal(rowSelected(false, true), false, "the cursor on a row that is not picked is not a selection");
+  assert.equal(rowSelected(false, false), false);
+  // A completion list (the composer's @) holds no pick: the row the keys are on is the one a combobox's list calls selected.
+  assert.equal(rowSelected(undefined, true), true);
+  assert.equal(rowSelected(undefined, false), false);
+  assert.equal(rowSelected(undefined, undefined), false);
+  // One pick swaps, several add: only the second is a multi-pick list.
+  assert.equal(listTakesSeveral(undefined), true);
+  assert.equal(listTakesSeveral(3), true);
+  assert.equal(listTakesSeveral(1), false);
+
+  const picker = readFileSync(new URL("./AgentPicker.tsx", import.meta.url), "utf8");
+  assert.ok(picker.includes("aria-selected={standalone ? undefined : rowSelected(selected, active)}"), "the row asks the rule");
+  assert.ok(!picker.includes("aria-selected={standalone ? undefined : active}"), "selected no longer follows the cursor");
+  assert.ok(picker.includes('role="listbox" aria-label={label} aria-multiselectable={listTakesSeveral(max)}'), "the list says it is a multi-pick");
+  assert.ok(picker.includes("aria-activedescendant={activeId}"), "the cursor is the active descendant");
 });

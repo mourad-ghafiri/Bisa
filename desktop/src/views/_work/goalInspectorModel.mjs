@@ -241,6 +241,18 @@ const CARD_FACTS = Object.freeze({
 });
 
 /**
+ * Whether the pane lists the goal's documents and assignees without the
+ * doors that change them: while a run goes (`frozen`), and on a closed
+ * goal — the store reads a closed goal and never edits it, so a door there
+ * would only be refused.
+ * @param {{closed?: unknown} | null | undefined} goal
+ * @param {boolean} frozen
+ */
+export function listedOnly(goal, frozen) {
+  return frozen || !!goal?.closed;
+}
+
+/**
  * Whether a card of the Details pane reads again on this frame. The page
  * reads the goal again on these (`PAGE_FACTS`), but a card holds a list of
  * its own — the goal's documents, its projects — that the goal's view does

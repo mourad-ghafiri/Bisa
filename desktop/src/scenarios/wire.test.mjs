@@ -139,7 +139,7 @@ test("the node is asked to stop under an open window: it went away — said at o
   w.end();
   assert.equal(w.conn(), "closed");
   assert.deepEqual(w.lines, [{ level: "info", message: "the event stream ended: the node went away" }], "one line, and not an error");
-  assert.equal(offlineLine(null, w.conn(), null), "waiting for the node…", "the chrome says so before any load was made");
+  assert.equal(offlineLine(null, w.conn(), null), "Waiting for the node…", "the chrome says so before any load was made");
   assert.deepEqual(statWords(w.conn()), { tone: "danger", word: "unreachable", title: statWords("closed").title });
   assert.equal(trayState({ conn: w.conn(), everOpen: ever }), "trouble", "it was there and is not");
 
@@ -154,7 +154,7 @@ test("the node is asked to stop under an open window: it went away — said at o
     words.add(w.conn());
     words.add(offlineLine(null, w.conn(), null));
   }
-  assert.deepEqual([...words], ["closed", "waiting for the node…"], "no flicker between two tones at every retry");
+  assert.deepEqual([...words], ["closed", "Waiting for the node…"], "no flicker between two tones at every retry");
   assert.deepEqual(w.waits.slice(0, 6), [BASE_RETRY_MS, 1000, 2000, 4000, 8000, MAX_RETRY_MS], "brisk at first, then every fifteen seconds");
   assert.ok(w.waits.every((ms) => ms <= MAX_RETRY_MS));
   assert.deepEqual([...new Set(w.lines.slice(1).map((l) => l.level))], ["debug"], "a node that stays down does not fill the log");
@@ -165,7 +165,7 @@ test("the node is asked to stop under an open window: it went away — said at o
   assert.equal(w.conn(), "open");
   assert.equal(reloads, 1);
   assert.deepEqual(toasts, ["The node came back — everything was read again."]);
-  assert.equal(offlineLine("waiting for the node…", w.conn(), null), "waiting for the node…", "a load that found nobody stands until the next one answers");
+  assert.equal(offlineLine("Waiting for the node…", w.conn(), null), "Waiting for the node…", "a load that found nobody stands until the next one answers");
   assert.equal(offlineLine(null, w.conn(), null), null, "and then the node is there");
   assert.equal(trayState({ conn: w.conn(), everOpen: ever }), "quiet");
   // The next trouble starts the pace over.

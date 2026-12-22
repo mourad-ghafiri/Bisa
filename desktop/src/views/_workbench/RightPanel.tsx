@@ -140,6 +140,8 @@ export function RightPanel({
 
   return (
     <aside data-pane className="flex min-h-0 min-w-0 flex-1 flex-col" aria-label={OCCUPANT_LABEL[tab]} role="tabpanel">
+      {/* The panel's name as a heading too: its tab says it to the eye, and a heading list had no entry for Files, Git or the rest. */}
+      <h3 className="sr-only">{OCCUPANT_LABEL[tab]}</h3>
       {/* The body fills the column by flex, never by percentage (ide/03 §The
           explorer): for an occupant with its own scrollport it is a flex
           column that clips, so the tree reaches the bottom and scrolls inside

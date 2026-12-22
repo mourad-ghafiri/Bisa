@@ -166,14 +166,23 @@ tab** — back, forward, reload (**Stop** while the page loads), the address fie
 a bare `localhost:5173` is `http://`; another scheme is refused; the whole address selected on
 focus, Escape restores it), the wand (§Annotating a page), a *served* chip when the node serves the
 page, the **camera** (§Screenshots), outside the IDE *Open in the Project IDE* for a tab at home in a
-root, and *Open in the machine's browser* — each verb free or **held with its reason** on the
-tooltip (`HELD`), never absent: a blank tab holds everything but the address (*Type an address
+root, and *Open in the machine's browser* — each verb free or **held with its reason** (`HELD`),
+never absent: a blank tab holds everything but the address (*Type an address
 first*), back and forward follow the webview's own history (`canBack`, `canForward` on the session,
-said with every load), the wand is held on a page nobody may edit. `browser.home` is the URL a new
+said with every load), the wand is held on a page nobody may edit. A held button is the kit's
+(`Button.disabledReason`): it stays in the Tab order and says its reason alone — to the pointer,
+the keyboard and a screen reader — while its name stays its own. The wand is one component for
+every page that is annotated (`shell/AnnotateWand.tsx`, the rendered file's bar draws it too):
+pressed while on, the annotations waiting at its corner for the eye and in its name for a screen
+reader (`wandName`). An act that fails says its own sentence in a toast (`failedWords`: the page
+that could not be opened, the tab that could not go back, the screenshot that could not be
+taken), never the log alone. The field takes an **address** — one word for it everywhere — and a
+refusal says what to try. `browser.home` is the URL a new
 tab opens on; blank opens the blank page, the field ready. A load the webview never finishes — a
 port nobody listens on, since WebKit reports a load's start and its finish and never its failure —
 settles after `LOAD_GRACE_MS` (`shell/useBrowsers.ts`) and says so once, so a tab never reads
-*loading* for good.
+*loading* for good; the grace is armed for an address typed in the bar and for a tab **born** on
+one (a port, a served folder, a link) alike.
 
 **The browser chords** (ide/15, the `browser` scope, live while a browser tab's body has the focus
 — `[data-browser-doc]` on both hosts' bodies): `⌘L` the address field, `⌘[` and `⌘]` back and
@@ -614,7 +623,15 @@ checkout's project itself): **Send** to an agent as an edit into the checkout's 
 or in the pane beside it — has the **screen's tray**
 (`views/_workbench/PaneAnnotationTray.tsx`): **Attach to the message** puts every annotation as an
 `annotation` chip in the tray of the conversation on screen, whose composer sends them with the
-words the person writes, and *Clear*. The conversation on screen is **published, never looked up**
+words the person writes, and *Clear*. **Clear goes at once and can be undone**: the toast that
+says what went carries *Undo*, which puts the very draft back under the page it was cleared from
+(`useTrayClear`, `trayClearModel`). Under its rows a tray says the one thing about the notes
+themselves — they stay with this page until the app quits, and one is changed by clicking its
+element again with the wand on (`KEPT_NOTE`); a long note wraps to three lines, and a row's × is a
+24px target. In the page's own box, Enter adds the note from the field alone (on *Never mind* or
+*Add* it is that button's press) and the field stops at a note's length. Beside any screen but the
+Project IDE, where annotations are neither drawn nor sent, the pane says how many wait there
+(`waitingInIdeWords`). The conversation on screen is **published, never looked up**
 (`views/_studio/chatTargetStore.ts`: `Conversation` says its kind and id while mounted and withdraws
 them as it goes, the way the Details pane hands its slot over), and every conversation surface
 keeps its own chip tray under `chatKey(kind, id)` in the one context store (`agentPaneStore`,
@@ -765,7 +782,11 @@ the page's network. The tools do not pretend to them.
   menu, and the shell refuses an unapproved one; a browser tab is a URL and a key.
 - The bar is whole on every tab: a verb the tab lacks is held with its reason, never absent; back
   and forward are the webview's own history; Stop stands in for Reload while the page loads; a load
-  nobody finishes settles after the grace and says so.
+  nobody finishes settles after the grace and says so, whether the address was typed or the tab
+  was born on it.
+- The screen's tab door (`shell/BrowserDoor.tsx`, mounted on no screen today) asks before it
+  closes every tab once more than one is open, counting the tabs an agent is browsing in and the
+  ones kept out of sight (`browserDoorModel.closeAllAsk`); one tab closes at once, by name.
 - A page's title is the webview's word, for every page; a window a page asks for is a tab of ours
   at the same home, never a window, only for a page, only while the asking tab is open, and
   standing as the asker stands — out of sight beside a page kept out of sight.

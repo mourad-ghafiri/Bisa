@@ -28,7 +28,8 @@ function PanelToggle({ side, open, onToggle }: { side: ToggleSide; open: boolean
       <span className="inline-flex">
         {/* A square the rail's tabs' size (h-8 w-8), so the right toggle sits
             over the rail's column and the left over the project rail's edge. */}
-        <Button size="icon" className="h-8 w-8" aria-pressed={open} aria-label={words.label} onClick={() => onToggle(!open)}>
+        {/* The name stays and `aria-pressed` says open or shut (the kit draws a pressed toggle on the selected ground); what a press does now is the tip's. */}
+        <Button size="icon" className="h-8 w-8" aria-pressed={open} aria-label={words.name} onClick={() => onToggle(!open)}>
           <Icon size={13} aria-hidden />
         </Button>
       </span>

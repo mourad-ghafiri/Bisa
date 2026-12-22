@@ -6,17 +6,18 @@
  * no revision of the workflow: the standing is kept apart from it. A public
  * hook start's secret comes back once, here, with its path — the dialog
  * stays open on it until the person has taken it. A ceiling that is no
- * number is said under its field and nothing is sent (`readBudget`).
+ * number is said under its field and nothing is sent (`readBudget`); the
+ * first field refused takes the focus — an input's, else a ceiling's.
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ApiError, api } from "../../api";
 import type { HookSecret, WorkflowRow } from "../../types";
-import { Button, Dialog, Field, TextInput, failureText, useToast } from "../../ui";
+import { Button, Dialog, Field, Labelled, TextInput, failureText, useFirstField, useToast } from "../../ui";
 import { runRefusal } from "./runDialogModel.mjs";
 import { HookSecretNote } from "./HookSecretNote";
 import { InputsForm } from "./InputsForm";
-import { listeningFor, neededInputs, readBudget, turnOnBody, type BudgetDraft } from "./listeningModel.mjs";
+import { firstBudgetRefused, listeningFor, neededInputs, readBudget, turnOnBody, type BudgetDraft } from "./listeningModel.mjs";
 import { initialValues, toRequest, validateInputs, type InputValues } from "./workflowForm.mjs";
 import { t } from "../../i18n/l10n.mjs";
 
@@ -31,6 +32,17 @@ export function TurnOnDialog({ open, row, onClose, onDone }: { open: boolean; ro
   const [budgetErrors, setBudgetErrors] = useState<Partial<Record<keyof BudgetDraft, string>>>({});
   const [busy, setBusy] = useState(false);
   const [secrets, setSecrets] = useState<HookSecret[]>([]);
+  const ceilings = useRef<HTMLDivElement>(null);
+  // It opens on its first field: an input it needs, else the first ceiling.
+  const form = useRef<HTMLDivElement>(null);
+  const verb = useRef<HTMLButtonElement>(null);
+  const focus = useFirstField(form, verb);
+  // A refused ceiling takes the focus when the inputs above it stand; a refused input is its form's to focus.
+  useEffect(() => {
+    if (Object.keys(errors).length > 0) return;
+    const field = firstBudgetRefused(budgetErrors);
+    if (field) ceilings.current?.querySelector<HTMLElement>(`[data-ceiling="${field}"] input`)?.focus();
+  }, [errors, budgetErrors]);
   useEffect(() => {
     if (open) {
       setValues(initialValues(needs));
@@ -77,13 +89,14 @@ export function TurnOnDialog({ open, row, onClose, onDone }: { open: boolean; ro
       onClose={onClose}
       title={t("workflow-turn-on-dialog-title", { workflow: row.workflow.name })}
       description={taken ? t("workflow-turn-on-dialog-secrets") : t("workflow-turn-on-dialog-description", { what: listeningFor(row) })}
+      initialFocus={focus}
       footer={
         taken ? (
           <Button variant="primary" onClick={onClose}>{t("workflow-turn-on-dialog-done")}</Button>
         ) : (
           <>
             <Button variant="ghost" disabled={busy} onClick={onClose}>{t("workflow-goal-workflow-tab-cancel")}</Button>
-            <Button variant="primary" disabled={busy} onClick={() => void submit()}>
+            <Button ref={verb} variant="primary" disabled={busy} onClick={() => void submit()}>
               {busy ? t("workflow-turn-on-dialog-turning-on") : t("workflow-turn-on-dialog-turn-on")}
             </Button>
           </>
@@ -97,7 +110,7 @@ export function TurnOnDialog({ open, row, onClose, onDone }: { open: boolean; ro
           ))}
         </div>
       ) : (
-        <div className="flex flex-col gap-4">
+        <div ref={form} className="flex flex-col gap-4">
           {needs.length > 0 ? (
             <div className="flex flex-col gap-2">
               <p className="text-2xs text-text-dim">{t("workflow-turn-on-dialog-needs")}</p>
@@ -106,17 +119,26 @@ export function TurnOnDialog({ open, row, onClose, onDone }: { open: boolean; ro
           ) : (
             <p className="text-2xs text-text-dim">{t("workflow-turn-on-dialog-no-needs")}</p>
           )}
-          <Field label={t("workflow-turn-on-dialog-budget")} hint={t("workflow-turn-on-dialog-budget-hint")}>
-            <div className="grid gap-2 md:grid-cols-3">
-              <TextInput inputMode="decimal" value={budget.dollars} disabled={busy} placeholder={t("workflow-turn-on-dialog-dollars")} aria-label={t("workflow-turn-on-dialog-dollars")} aria-invalid={budgetErrors.dollars !== undefined} onChange={(e) => setBudget({ ...budget, dollars: e.target.value })} />
-              <TextInput inputMode="numeric" value={budget.tokens} disabled={busy} placeholder={t("workflow-turn-on-dialog-tokens")} aria-label={t("workflow-turn-on-dialog-tokens")} aria-invalid={budgetErrors.tokens !== undefined} onChange={(e) => setBudget({ ...budget, tokens: e.target.value })} />
-              <TextInput inputMode="decimal" value={budget.minutes} disabled={busy} placeholder={t("workflow-turn-on-dialog-minutes")} aria-label={t("workflow-turn-on-dialog-minutes")} aria-invalid={budgetErrors.minutes !== undefined} onChange={(e) => setBudget({ ...budget, minutes: e.target.value })} />
+          {/* Three ceilings, each a field with a name and an error of its own: nothing is sent while one is refused. */}
+          <Labelled label={t("workflow-turn-on-dialog-budget")} hint={t("workflow-turn-on-dialog-budget-hint")}>
+            <div ref={ceilings} className="grid items-start gap-2 md:grid-cols-3">
+              <div data-ceiling="dollars">
+                <Field label={t("workflow-turn-on-dialog-dollars")} error={budgetErrors.dollars}>
+                  <TextInput inputMode="decimal" value={budget.dollars} disabled={busy} onChange={(e) => setBudget({ ...budget, dollars: e.target.value })} />
+                </Field>
+              </div>
+              <div data-ceiling="tokens">
+                <Field label={t("workflow-turn-on-dialog-tokens")} error={budgetErrors.tokens}>
+                  <TextInput inputMode="numeric" value={budget.tokens} disabled={busy} onChange={(e) => setBudget({ ...budget, tokens: e.target.value })} />
+                </Field>
+              </div>
+              <div data-ceiling="minutes">
+                <Field label={t("workflow-turn-on-dialog-minutes")} error={budgetErrors.minutes}>
+                  <TextInput inputMode="decimal" value={budget.minutes} disabled={busy} onChange={(e) => setBudget({ ...budget, minutes: e.target.value })} />
+                </Field>
+              </div>
             </div>
-            {/* One sentence per field that is no ceiling: nothing is sent while one stands. */}
-            {[...new Set(Object.values(budgetErrors))].map((why) => (
-              <p key={why} className="mt-1 text-2xs text-danger">{why}</p>
-            ))}
-          </Field>
+          </Labelled>
         </div>
       )}
     </Dialog>

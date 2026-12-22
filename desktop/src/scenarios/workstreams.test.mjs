@@ -318,7 +318,7 @@ test("a project and a group are hidden with one click and come back from the Hid
   assert.ok(actions.includes('late={eye.act === "hide"}') && actions.includes('late && "row-action-late"'));
   const css = read("../styles.css");
   assert.match(css, /\.row-actions \.row-action-late \{\s*width: 0;/, "no room at rest");
-  assert.match(css, /\.group:hover \.row-actions \.row-action-late,\s*\.group:focus-within \.row-actions \.row-action-late,\s*\.group\[data-selected\] \.row-actions \.row-action-late \{\s*width: 1\.25rem;/, "the square's width when the row shows its verbs — focus included, so the keyboard reaches it");
+  assert.match(css, /\.group:hover \.row-actions \.row-action-late,\s*\.group:focus-within \.row-actions \.row-action-late,\s*\.group\[data-selected\] \.row-actions \.row-action-late \{\s*width: 1\.5rem;/, "the square's width when the row shows its verbs (the rail's 24 px target) — focus included, so the keyboard reaches it");
   assert.ok(read("../views/_workbench/rail/RailProjectRow.tsx").includes("{!p.archived && !row.hidden && ("), "under Hidden a project's verb is the eye: no + beside it");
   // A dimmed row keeps its verbs at full strength.
   assert.ok(actions.includes("<span data-rail-verbs "));

@@ -25,9 +25,9 @@ test("an unknown or absent tab lands on the first panel rather than nothing", ()
 });
 
 test("each catalog kind is its own settings panel, and the ids links were written against still resolve", () => {
-  // One entry per kind now, each its own screen under Library.
+  // One entry per kind now, each its own screen under Catalog.
   for (const id of ["catalog-agent", "catalog-skill", "catalog-team", "catalog-channel", "catalog-workflow"]) {
-    assert.ok(SETTINGS_TABS.includes(id), `${id} is a Library panel`);
+    assert.ok(SETTINGS_TABS.includes(id), `${id} is a Catalog panel`);
     assert.equal(settingsTab(id), id);
   }
   // These are quoted in hint strings and bookmarks; renaming one silently sends
@@ -38,7 +38,7 @@ test("each catalog kind is its own settings panel, and the ids links were writte
   assert.ok(SETTINGS_TABS.indexOf("workstreams") < SETTINGS_TABS.indexOf("board"), "Board follows Workstreams, whose keys it shows");
   // The browser is a capability of the desktop app, read after the network it reaches through.
   assert.equal(SETTINGS_TABS.indexOf("browser"), SETTINGS_TABS.indexOf("network") + 1, "Browser follows Network");
-  assert.equal(SETTINGS_TABS.indexOf("addons"), SETTINGS_TABS.indexOf("catalog-workflow") + 1, "Addons closes the Library group");
+  assert.equal(SETTINGS_TABS.indexOf("addons"), SETTINGS_TABS.indexOf("catalog-workflow") + 1, "Addons closes the Catalog group");
   for (const id of ["ide", "board", "skills", "mcp", "harnesses", "system", "desktop", "events", "goals", "governance", "workflow", "cache"]) {
     assert.equal(settingsTab(id), id);
   }

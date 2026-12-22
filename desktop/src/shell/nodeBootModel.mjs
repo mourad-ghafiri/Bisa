@@ -177,6 +177,21 @@ export function nodeDoors(state) {
 }
 
 /**
+ * How a door is drawn beside a node that is away, as the root crash card
+ * ranks its own (`rootCrashModel.doorRank`): the one act that brings the
+ * node back **leads** as the card's one button; the ways to look — the log,
+ * the data folder — are quiet **tools**; the way out is the **exit**, apart
+ * on its own line where a slip does not reach it. A door nobody ranked is a
+ * tool.
+ * @param {string} door
+ * @returns {"lead" | "tool" | "exit"}
+ */
+export function doorRank(door) {
+  if (door === "restart_now") return "lead";
+  return door === "quit" ? "exit" : "tool";
+}
+
+/**
  * A door's label.
  * @param {string} door
  */

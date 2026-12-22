@@ -18,15 +18,24 @@ export const EDITOR_ROLE_MAP = Object.freeze({
   surface: ["editorWidget.background", "editorSuggestWidget.background", "editorHoverWidget.background", "input.background"],
   "surface-2": ["editor.lineHighlightBackground", "editorWidget.border", "scrollbarSlider.background"],
   border: ["editorWidget.border", "editorIndentGuide.background", "editorRuler.foreground", "input.border"],
-  text: ["editor.foreground", "editorLineNumber.activeForeground", "editorSuggestWidget.foreground", "input.foreground"],
-  "text-dim": ["editorLineNumber.foreground", "editorWhitespace.foreground", "editorCodeLens.foreground", "editorHint.foreground"],
+  // Bracket pairs by depth take two neutral inks in turn: Monaco's stock gold, purple and green were colours no theme chose.
+  text: ["editor.foreground", "editorLineNumber.activeForeground", "editorSuggestWidget.foreground", "input.foreground", "editorBracketHighlight.foreground1", "editorBracketHighlight.foreground3", "editorBracketHighlight.foreground5"],
+  "text-dim": [
+    "editorLineNumber.foreground",
+    "editorWhitespace.foreground",
+    "editorCodeLens.foreground",
+    "editorHint.foreground",
+    "editorBracketHighlight.foreground2",
+    "editorBracketHighlight.foreground4",
+    "editorBracketHighlight.foreground6",
+  ],
   accent: ["editorCursor.foreground", "focusBorder", "editorLink.activeForeground", "editorBracketMatch.border"],
   "accent-ink": ["editorSuggestWidget.highlightForeground", "editorHoverWidget.statusBarBackground"],
   "accent-soft": ["editor.selectionBackground", "editor.findMatchHighlightBackground", "editorSuggestWidget.selectedBackground", "editor.wordHighlightBackground"],
   "accent-contrast": ["editorSuggestWidget.selectedForeground", "editorCursor.background"],
   warn: ["editorWarning.foreground", "editorOverviewRuler.warningForeground"],
   "warn-soft": ["editorMarkerNavigationWarning.background"],
-  danger: ["editorError.foreground", "editorOverviewRuler.errorForeground", "diffEditor.removedTextBackground"],
+  danger: ["editorError.foreground", "editorOverviewRuler.errorForeground", "diffEditor.removedTextBackground", "editorBracketHighlight.unexpectedBracket.foreground"],
   "danger-soft": ["diffEditor.removedLineBackground", "editorMarkerNavigationError.background"],
   ok: ["editorInfo.foreground", "diffEditor.insertedTextBackground"],
   "ok-soft": ["diffEditor.insertedLineBackground"],
@@ -45,6 +54,11 @@ const TOKEN_RULES = Object.freeze([
   ["attribute.name", "text", ""],
   ["attribute.value", "ok", ""],
   ["invalid", "danger", ""],
+  // JSON names its tokens its own way, so the rules above never reached it: a key reads as a name, a value as a string.
+  ["string.key.json", "text", ""],
+  ["string.value.json", "ok", ""],
+  ["number.json", "warn", ""],
+  ["keyword.json", "accent-ink", ""],
 ]);
 
 /**

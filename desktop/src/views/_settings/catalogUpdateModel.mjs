@@ -1,5 +1,5 @@
 /**
- * Update from the catalog, as the Library row offers it (06 § Skills; the
+ * Update from the catalog, as the Catalog row offers it (06 § Skills; the
  * guide's catalog section). A row's one act follows two facts the node
  * sends: `installed` (the id is taken) and `installed_differs` (this entry's
  * own copy no longer says what the catalog says — present only for a skill,

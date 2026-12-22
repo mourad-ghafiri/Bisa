@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { fold, projectActivity, terminalState, workstreamActivity } from "./workstreamActivityModel.mjs";
+import { fold, nobodyHere, projectActivity, terminalState, workstreamActivity } from "./workstreamActivityModel.mjs";
 
 const S = (id, workstream, state, extra = {}) => ({
   id, kind: "worker", state, since: 1, harness: "claude-code", work_item: null, workstream, project: "P", goal: null,
@@ -93,4 +93,13 @@ test("a sub-agent that finished never makes its workstream â€” or its project â€
   assert.equal(projectActivity([a]).state, "running");
   const thinker = S("q", "W2", { state: "thinking" }, { children: [{ id: "c", name: "plan", description: "", state: { state: "done" }, since: 1 }] });
   assert.equal(workstreamActivity([thinker], [], "W2").state, "thinking");
+});
+
+test("a place with nobody in it is told apart from a place whose agent is idle", () => {
+  assert.equal(nobodyHere(workstreamActivity([], [], "W")), true, "no session, no shell: nobody");
+  assert.equal(nobodyHere(workstreamActivity([], [T("W", { status: "live" })], "W")), true, "a live shell is not an agent");
+  assert.equal(nobodyHere(workstreamActivity([S("a", "W", { state: "idle" })], [], "W")), false, "an idle agent is somebody");
+  assert.equal(nobodyHere(workstreamActivity([S("a", "W", waiting)], [], "W")), false);
+  assert.equal(nobodyHere({ state: "failed", counts: { needsYou: 1, working: 0, done: 0, live: 0, agents: 0 } }), false, "a shell that died badly still has a word to say");
+  assert.equal(nobodyHere(projectActivity([workstreamActivity([], [], "W")])), true, "and so for a project of empty workstreams");
 });

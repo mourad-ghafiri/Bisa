@@ -24,12 +24,13 @@ import { useSettledSessions } from "../shell/useSettledSessions";
 import { useDiskUsage, useHostLoad } from "../shell/statsStore";
 import { useWorkspace } from "../shell/useWorkspaceData";
 import type { Addon } from "../types";
-import { ConfirmDialog, ErrorBoundary, toaster } from "../ui";
+import { ConfirmDialog, ErrorBoundary, toaster, useDockViewport } from "../ui";
 import { AddonScene } from "./AddonScene";
 import { AddonWindow } from "./AddonWindow";
 import type { AddonLoad, AddonSummary } from "./addonBridge";
 import { workSummary } from "../shell/workSummaryModel.mjs";
-import { isScene, slotOf, stoppedWords, visibleAddons, stackOf } from "./addonsModel.mjs";
+import { isScene, manifestWindow, stoppedWords, visibleAddons, stackOf, windowFacts } from "./addonsModel.mjs";
+import { defaultPlacement, firstPlaces } from "./addonWindowModel.mjs";
 import { setAddonHidden, useAddons } from "./addonsStore";
 
 /** A closed addon draws nothing. */
@@ -142,6 +143,10 @@ export function AddonLayer() {
   const scenes = shown.filter(isScene);
   const windows = shown.filter((addon) => !isScene(addon));
   const windowIds = windows.map((addon) => addon.id);
+  // Where each window opens before anyone placed it: side by side from its corner, over every
+  // running window — the ones put away too, so bringing one back moves nobody.
+  const { width, height, top } = useDockViewport(0);
+  const first = useMemo(() => firstPlaces(windowFacts(addons), { width, height, top }), [addons, width, height, top]);
   return (
     <>
       {scenes.map((addon) => (
@@ -153,7 +158,7 @@ export function AddonLayer() {
         <AddonBoundary key={addon.id} addon={addon}>
           <AddonWindow
             addon={addon}
-            slot={slotOf(addons, addon.id)}
+            first={first.get(addon.id) ?? defaultPlacement(manifestWindow(addon.manifest).default_dock)}
             level={stackOf(order, windowIds, addon.id)}
             slots={slots}
             layerVisible

@@ -13,12 +13,27 @@ export type EdgeTone = "default" | "taken" | "skipped";
 export declare const STEP_TONE_TOKENS: Record<StepState["state"], Role>;
 /** The states the legend above a run's canvas names, in order. */
 export declare const LEGEND_STATES: readonly StepState["state"][];
+/** A ring of the run's canvas with its word; `yours` is the accent's entry, *waiting on you*. */
+export interface LegendEntry {
+  key: string;
+  /** The state whose glyph it wears. */
+  state: StepState["state"];
+  token: Role;
+  word: string;
+}
+export declare function legendEntries(): LegendEntry[];
 /** The word for a step's state. */
 export declare function stepStateWord(state: string): string;
 export declare function stepTone(run: WorkflowRun | null | undefined, id: string): Role;
 export declare function branchesChosen(state: StepState | null | undefined): string[];
 export declare function stepLabel(run: WorkflowRun | null | undefined, id: string): string;
+/** The sentence beside the door to an agent step's work item: an agent is on it while it is live, worked on it after. */
+export declare function openWords(record: Pick<StepRecord, "state"> | null | undefined): string;
+/** The line beside a step's state chip: what the label adds to it, or `null` where it would say the state again. */
+export declare function labelBeside(run: WorkflowRun | null | undefined, id: string): string | null;
 export declare function progress(run: WorkflowRun | null | undefined): number;
+/** "3 of 7 steps": the one way a count of steps is said; *No steps yet*, or *No steps* once nothing is to come. */
+export declare function stepsCount(reached: number, total: number, over?: boolean): string;
 export declare function currentSteps(run: WorkflowRun | null | undefined): string[];
 export declare function firedBoundaries(run: WorkflowRun | null | undefined, id: string): Set<string>;
 export declare function stepActions(step: Step, record: StepRecord | null | undefined): StepAction[];
@@ -28,6 +43,8 @@ export declare const YOUR_ACTS: readonly StepAction[];
 export declare function yours(step: Step, record: StepRecord | null | undefined): boolean;
 export declare function edgeTone(run: WorkflowRun | null | undefined, edge: GraphEdge): EdgeTone;
 export declare function failedStep(run: WorkflowRun | null | undefined): { id: string; name: string; error: string | null } | null;
+/** The step a run's canvas opens on: the first live one, else the one it failed at, else none. */
+export declare function openingStep(run: WorkflowRun | null | undefined): string | null;
 
 /** A moment the strip names: the word before it, and when. */
 export interface OverlayMoment {
@@ -45,8 +62,12 @@ export interface OverlayFacts {
   /** Its number among the goal's runs; `null` when the list does not hold it. */
   index: number | null;
   revision: number | null;
-  /** How far it got, 0 to 100. */
+  /** How far it got, 0 to 100: the bar's width. */
   percent: number;
+  /** The steps of work that reached an end of their own, over those there are — and the count in words, as a goal's header says it. */
+  reached: number;
+  total: number;
+  count: string;
   /** The steps live right now. */
   live: string[];
   /** When it began: started, or queued while it waits its turn. */

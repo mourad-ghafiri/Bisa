@@ -16,7 +16,7 @@ addons-addon-bridge-refused-unavailable = the platform did not answer
 
 ## The window (`AddonWindow.tsx`).
 addons-addon-window-move = Move { $name }
-addons-addon-window-close = Close { $name }
+addons-addon-window-close = Put { $name } away
 addons-addon-window-resize = Resize { $name }
 
 ## The layer's one question (`AddonLayer.tsx`): a link an addon wants opened.

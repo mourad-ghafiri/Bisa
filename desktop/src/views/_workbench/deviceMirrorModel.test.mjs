@@ -29,6 +29,10 @@ test("the mirror polls every half second while the device is up and the window a
 test("the mirror says one line about itself: a capture, why the picture is not live, or what the wand does — and nothing while it is simply live", () => {
   const live = { cadence: mirrorCadence({ up: true, awake: true, errors: 0 }), taking: false, inspecting: false, pending: false };
   assert.equal(mirrorStatus(live), null, "a live mirror says nothing");
+  // A press on the live picture does nothing on the device: the mirror says so then, and only then.
+  assert.deepEqual(mirrorStatus({ ...live, touched: true }), { words: "This is a picture of the screen. Touch the app in the device's own window.", tone: "quiet", drawn: true });
+  assert.equal(mirrorStatus({ ...live, touched: true, taking: true }).words, "capturing the screen…", "what is happening is said before it");
+  assert.equal(mirrorStatus({ ...live, touched: true, inspecting: true, hinted: true }).words, "Drag a rectangle, or click for the whole screen", "with the wand on a press is a mark, never a touch");
   assert.deepEqual(mirrorStatus({ ...live, taking: true, inspecting: true }), { words: "capturing the screen…", tone: "quiet", drawn: true }, "the capture first: it is what is happening");
   assert.deepEqual(mirrorStatus({ ...live, cadence: mirrorCadence({ up: true, awake: true, errors: MAX_ERRORS }) }), { words: "The device stopped answering.", tone: "warn", drawn: true });
   assert.deepEqual(mirrorStatus({ ...live, cadence: mirrorCadence({ up: true, awake: true, errors: 2 }), inspecting: true, hinted: true }), { words: "the last frame did not arrive — trying again", tone: "warn", drawn: true }, "a frozen picture is said before the wand's hint, and always written");

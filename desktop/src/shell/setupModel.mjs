@@ -148,6 +148,37 @@ export function bannerWords(readiness) {
   return t("shell-setup-gate-banner", { progress: progressWords(readiness) });
 }
 
+/**
+ * Where the banner's *Back to setup* lands: the home — where the gate shows
+ * as the modal again — or the Inbox when the home is itself a screen the
+ * banner covers (Agents moved first in the sidebar), which would land under
+ * the banner once more.
+ * @param {{ name: string } | null | undefined} home the router's home route
+ * @returns {{ name: string }}
+ */
+export function setupHome(home) {
+  return home && !OPEN_SCREENS.includes(home.name) ? home : { name: "inbox" };
+}
+
+/** The foot of the gate: when it reads again, in the cadence's own number, and what stays open meanwhile. */
+export function rereadWords() {
+  return t("shell-setup-gate-rereads", { seconds: RECHECK_MS / 1000 });
+}
+
+/**
+ * A sentence the node wrote, cut where it marks a word as code — *run
+ * `claude` once* — so the gate draws the word as code instead of printing
+ * the marks. A lone backtick marks nothing and stays what it is.
+ * @param {string | null | undefined} text
+ * @returns {{ text: string, code: boolean }[]}
+ */
+export function codeSpans(text) {
+  return String(text ?? "")
+    .split(/`([^`]+)`/)
+    .map((part, n) => ({ text: part, code: n % 2 === 1 }))
+    .filter((span) => span.text !== "");
+}
+
 const isRecord = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 const named = (v) => (typeof v === "string" && v.trim() !== "" ? v : null);
 
@@ -184,4 +215,64 @@ export function offeredFixes(check) {
     seen.add(label);
     return true;
   });
+}
+
+/** The checks that stand on a harness: until one is installed, nothing can be done about them. */
+const ON_A_HARNESS = Object.freeze(["decision_making_agent", "general_agent", "workflow_agent"]);
+
+/**
+ * How the gate draws each check, in the node's order — the order things are
+ * done in. A **ready** check folds to one line. An agent's check that **waits
+ * on a harness** — none is installed, and the node vouches for no fix — is one
+ * line too, saying so: its advice and its door could not be followed yet, and
+ * four cards for one missing install read as four jobs. Everything else is a
+ * **card**: what is wrong, and what to do about it.
+ * @template {{ id: string, state: string, fixes?: readonly object[] }} C
+ * @param {{ checks?: readonly C[] } | null | undefined} readiness
+ * @returns {{ check: C, draw: "card" | "line", held: boolean, words: { icon: string, tone: string, word: string } }[]}
+ */
+export function gateRows(readiness) {
+  const checks = readiness?.checks ?? [];
+  const noHarness = checks.some((c) => c.id === "harness" && c.state !== "ready");
+  return checks.map((check) => {
+    const held = noHarness && check.state !== "ready" && ON_A_HARNESS.includes(check.id) && offeredFixes(check).length === 0;
+    const words = held ? { ...checkWords(check), tone: "neutral", word: t("shell-setup-after-harness") } : checkWords(check);
+    return { check, draw: held || check.state === "ready" ? "line" : "card", held, words };
+  });
+}
+
+/**
+ * The dialog's one primary: the first card's first fix — the next thing to
+ * do — or *Check again* when that card offers none: what it misses is
+ * installed outside the app, and reading again is the next thing to press.
+ * A later card's fix is never the primary; it is not what comes next.
+ * @param {Parameters<typeof gateRows>[0]} readiness
+ * @returns {{ kind: "fix", check: string } | { kind: "check" }}
+ */
+export function gatePrimary(readiness) {
+  const next = gateRows(readiness).find((row) => row.draw === "card");
+  return next && offeredFixes(next.check).length > 0 ? { kind: "fix", check: next.check.id } : { kind: "check" };
+}
+
+/**
+ * The word over a thing's install lines: with more than one, that one is
+ * enough — two lines read as two steps. Nothing over a single line.
+ * @param {number} count the lines shown for this platform
+ * @returns {string | null}
+ */
+export function linesCaption(count) {
+  return count > 1 ? t("shell-setup-gate-either-line") : null;
+}
+
+/**
+ * Under the harness check's lines: they are one harness's — the node offers
+ * the first it knows — and any other will do, with its own lines on the page
+ * the card's door opens. Nothing for a check that shows no lines, and nothing
+ * for git, whose lines are its own.
+ * @param {{ id?: string, state?: string, hint?: unknown } | null | undefined} check
+ * @returns {string | null}
+ */
+export function otherHarnessWords(check) {
+  if (!check || check.id !== "harness" || check.state === "ready" || !check.hint) return null;
+  return t("shell-setup-gate-another-harness");
 }

@@ -33,6 +33,7 @@ test("from an empty repository to a pushed one, each step says exactly what is p
   s = status({ last_commit: { short: "abc1234", subject: "Notes", at: NOW - 60 } });
   assert.equal(stripLine(s, NOW), "Nothing to commit · committed 1m ago");
   assert.match(menuVerbs(s).push.reason, /No origin yet/);
+  assert.equal(menuVerbs(s).push.reason, "No origin yet: choose Set origin… first.", "the reason names the verb to choose, in the menu's own words");
 
   // An origin is pasted in — a blank is refused in words, a path or URL is taken.
   assert.match(remoteRefusal("   "), /Paste the URL/);

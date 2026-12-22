@@ -190,7 +190,7 @@ test("a failed step says why on the line, and carries the rest", () => {
   const line = payloadLine(JOURNAL.step);
   assert.equal(line.tone, "fail");
   assert.equal(line.icon, "step:failed");
-  assert.equal(line.text, "step implement failed: the tests did not pass");
+  assert.equal(line.text, "step “implement” failed: the tests did not pass");
   assert.deepEqual(line.detail.find((f) => f.label === "Error"), {
     label: "Error",
     value: "the tests did not pass",
@@ -200,9 +200,9 @@ test("a failed step says why on the line, and carries the rest", () => {
 
 test("every step fact renders with its own state glyph, and a branch is named", () => {
   const facts = {
-    started: ["dim", "step:running", /^step implement started/],
+    started: ["dim", "step:running", /^step “implement” started/],
     waiting: ["wait", "step:waiting", /waiting on you$/],
-    done: ["spine", "step:done", /^step implement done$/],
+    done: ["spine", "step:done", /^step “implement” done$/],
     skipped: ["dim", "step:skipped", /skipped$/],
     cancelled: ["dim", "step:cancelled", /cancelled$/],
   };
@@ -213,19 +213,19 @@ test("every step fact renders with its own state glyph, and a branch is named", 
     assert.match(line.text, text, fact);
   }
   const branched = payloadLine({ type: "step", run: RUN, step: "verdict", event: { fact: "done", branches: ["ship"] } });
-  assert.equal(branched.text, "step verdict done → ship");
+  assert.equal(branched.text, "step “verdict” done → ship");
   assert.deepEqual(branched.detail.find((f) => f.label === "Branch"), { label: "Branch", value: "ship" });
   const every = payloadLine({ type: "step", run: RUN, step: "triage", event: { fact: "done", branches: ["urgent", "billing"] } });
-  assert.equal(every.text, "step triage done → urgent, billing", "every rule that held names its branch");
+  assert.equal(every.text, "step “triage” done → urgent, billing", "every rule that held names its branch");
   const answered = payloadLine({
     type: "step",
     run: RUN,
     step: "ask",
     event: { fact: "answered", answer: { selected: ["postgres"], text: null, unsure: false } },
   });
-  assert.equal(answered.text, "answered step ask: chose postgres");
+  assert.equal(answered.text, "answered step “ask”: chose postgres");
   const decided = payloadLine({ type: "step", run: RUN, step: "ship", event: { fact: "decided", approve: false, approval: "01A" } });
-  assert.equal(decided.text, "declined step ship");
+  assert.equal(decided.text, "declined step “ship”");
   assert.equal(decided.icon, "gate:approval");
 });
 
@@ -233,14 +233,14 @@ test("a step a boundary event diverted is the run's story; one that acted beside
   const diverted = payloadLine({ type: "step", run: RUN, step: "review", event: { fact: "diverted", by: "late" } });
   assert.equal(diverted.tone, "spine");
   assert.equal(diverted.icon, "step:diverted");
-  assert.equal(diverted.text, "step review diverted by boundary late");
+  assert.equal(diverted.text, "step “review” diverted by boundary “late”");
   assert.deepEqual(diverted.detail.find((f) => f.label === "Boundary"), { label: "Boundary", value: "late" });
   const acted = payloadLine({ type: "step", run: RUN, step: "review", event: { fact: "boundary", boundary: "nudge" } });
   assert.equal(acted.tone, "dim");
-  assert.equal(acted.text, "boundary nudge acted beside step review");
+  assert.equal(acted.text, "boundary “nudge” acted beside step “review”");
   // Live, a step's state moving to diverted says so before its fact names the boundary.
   const live = engineLine({ payload: { type: "step_changed", run: RUN, step: "review", state: "diverted", kind: "approval" } }, 1);
-  assert.equal(live.text, "step review diverted");
+  assert.equal(live.text, "step “review” diverted");
   assert.equal(live.icon, "step:diverted");
 });
 
@@ -257,7 +257,7 @@ test("a run's facts read as the goal's story", () => {
   assert.equal(started.text, `run 00RUN1 started on workflow 000WF1 rev 2`);
   const done = payloadLine({ type: "run", run: RUN, event: { fact: "finished", outcome: "done" } });
   assert.equal(done.icon, "status:done");
-  assert.equal(done.text, "run 00RUN1 finished done");
+  assert.equal(done.text, "run 00RUN1 finished");
   const failed = payloadLine({ type: "run", run: RUN, event: { fact: "finished", outcome: "failed" } });
   assert.equal(failed.tone, "fail");
   assert.equal(failed.icon, "status:failed");
@@ -814,7 +814,7 @@ test("a failure is a failure and a wait is a wait", () => {
   assert.equal(engineLine({ payload: ENGINE.workflow_proposed }, 1).tone, "wait");
   assert.equal(engineLine({ payload: ENGINE.gate_opened }, 1).tone, "wait");
   assert.equal(engineLine({ payload: ENGINE.question_asked }, 1).tone, "wait");
-  assert.equal(engineLine({ payload: ENGINE.paused }, 1).tone, "wait");
+  assert.equal(engineLine({ payload: ENGINE.paused }, 1).tone, "warn", "a caution, as the chrome's paused chip is: it asks nothing of a feed's reader");
   // A completed execution recedes; anything else rises.
   assert.equal(engineLine({ payload: ENGINE.execution_ended }, 1).tone, "dim");
   assert.equal(
@@ -980,7 +980,7 @@ test("a failed run's payloads with their fields missing still make a line — on
   const at = 1_700_000_000;
   const line = (payload) => engineLine({ payload }, at);
   assert.equal(line({ type: "execution_ended" }).tone, "fail", "no outcome reads as not completed");
-  assert.match(line({ type: "execution_ended" }).text, /execution ended/);
+  assert.equal(line({ type: "execution_ended" }).text, "work on the item ended", "an outcome the row does not carry is not said as a word");
   assert.equal(line({ type: "session_state" }), null, "no presence is no line, not a throw");
   assert.equal(line({ type: "session_state", presence: { harness: "h" } }), null);
   assert.match(line({ type: "workstream_changed" }).text, /workstream is changed/);
@@ -1009,7 +1009,7 @@ test("the collaboration payloads read as people, invitations, held messages and 
   const asked = engineLine({ payload: { type: "invite_changed", invite: { id: "i", role: "guest", channels: [], created_at: 1, expires_at: 2, state: { state: "requested", by: who, label: "Bob", at: 1 } } } }, 1);
   assert.match(asked.text, /Bob asked to join/);
   assert.equal(asked.tone, "wait");
-  assert.match(engineLine({ payload: { type: "invite_changed", invite: { id: "i", role: "member", channels: [], created_at: 1, expires_at: 2, state: { state: "pending" } } } }, 1).text, /made \(member\)/);
+  assert.equal(engineLine({ payload: { type: "invite_changed", invite: { id: "i", role: "member", channels: [], created_at: 1, expires_at: 2, state: { state: "pending" } } } }, 1).text, "an invitation was made for the member role");
   const held = engineLine({ payload: { type: "message_held", scope: "design", event: "e", author: who, reason: { reason: "harmful", why: "asks for a token" } } }, 1);
   assert.match(held.text, /held — asks for a token/);
   assert.equal(held.tone, "fail");
@@ -1071,17 +1071,17 @@ test("an event queued says where it came from and who heard it; one nobody heard
   assert.equal(queued.tone, "dim");
   assert.equal(engineLine({ payload: { ...ENGINE.signal_received, listener: "goal:I1/ticket" } }, 1).text, "hook event queued for a goal");
   const kept = engineLine({ payload: { type: "signal_received", signal: "S3", listener: null, source: "signal" } }, 1);
-  assert.equal(kept.text, "signal event recorded");
+  assert.equal(kept.text, "a signal event arrived and was kept: nothing listens for it yet");
   assert.equal(kept.detail.find((f) => f.label === "Listener"), undefined, "no listener, no empty field");
 });
 
 test("a boundary that diverts is the run's story; one that acts beside its step is ambient", () => {
   const divert = engineLine({ payload: ENGINE.boundary_fired }, 1);
-  assert.equal(divert.text, "step review diverted by boundary late");
+  assert.equal(divert.text, "step “review” diverted by boundary “late”");
   assert.equal(divert.tone, "spine");
   assert.ok(divert.detail.some((f) => f.label === "Boundary" && f.value === "late"));
   const act = engineLine({ payload: { ...ENGINE.boundary_fired, boundary: "nudge", diverts: false } }, 1);
-  assert.equal(act.text, "boundary nudge acted beside step review");
+  assert.equal(act.text, "boundary “nudge” acted beside step “review”");
   assert.equal(act.tone, "dim");
 });
 
@@ -1230,7 +1230,134 @@ test("a journal fact cut short or from a newer node still reads as a line, never
 
 test("a row's detail labels are the catalogue's, as every other label is", () => {
   const cancelled = pulseLine({ seq: 1, at: 1, concept: "goals", source: { kind: "goal", id: "G" }, event: { type: "run_cancelled", run: "01RUNAAAAAAAAAAAAAAAAAAAAA", cause: { cause: "stopped", rationale: "enough" } } });
-  assert.deepEqual(cancelled.detail.map((d) => d.label), ["Run", "Cause", "Rationale"]);
+  assert.deepEqual(cancelled.detail.map((d) => d.label), ["Cause", "Rationale", "Run"], "the bare id last");
   const created = pulseLine({ seq: 2, at: 1, concept: "workspace", source: { kind: "goal", id: "G" }, event: { type: "goal_created", goal: "01GOALAAAAAAAAAAAAAAAAAAAA", origin: { origin: "captured" } } });
-  assert.deepEqual(created.detail.map((d) => d.label), ["Goal", "Origin"]);
+  assert.deepEqual(created.detail.map((d) => d.label), ["Origin", "Goal"]);
+});
+
+// ---------------------------------------------------------------------------
+// The Pulse's own reading: names where ids stood, the doer, the engine's words
+// ---------------------------------------------------------------------------
+
+/** A stored row under a goal's heading, as the node ships it. */
+const pulseRow = (event, over = {}) => ({ seq: 7, at: 1_700_000_000, concept: "goals", source: { kind: "goal", id: "01GOAL" }, title: "Hand over order 1042", author: "aa11", event, ...over });
+/** The workspace's lists, as the Pulse hands them over. */
+const NAMES = (kind, id) => ({ "project:01J0000000000000000PROJ1": "Storefront", "goal:01GOAL": "Hand over order 1042" })[`${kind}:${id}`];
+
+test("in the Pulse a run's and an item's ids are the detail's: the row stands under its subject, and says what happened", () => {
+  const say = (event) => pulseLine(pulseRow(event), NAMES).text;
+  assert.equal(say({ type: "run", run: RUN, event: { fact: "queued", workflow: WORKFLOW, revision: 2 } }), "run queued, revision 2");
+  assert.equal(say({ type: "run", run: RUN, event: { fact: "started", workflow: WORKFLOW, revision: 2 } }), "run started, revision 2");
+  assert.equal(say({ type: "run", run: RUN, event: { fact: "amended", revision: 3 } }), "run amended to revision 3");
+  assert.equal(say({ type: "run", run: RUN, event: { fact: "finished", outcome: "done" } }), "run finished");
+  assert.equal(say({ type: "run", run: RUN, event: { fact: "finished", outcome: "failed" } }), "run failed");
+  assert.equal(say({ type: "run", run: RUN, event: { fact: "cancelled", cause: { cause: "stopped" } } }), "run stopped");
+  assert.equal(say({ type: "step", run: RUN, step: "build", event: { fact: "started", work_item: WORK_ITEM } }), "step “build” started");
+  assert.equal(say({ type: "claim", work_item: WORK_ITEM, harness: "claude-code", session: SESSION }), "claimed an item via claude-code");
+  assert.equal(say({ type: "result", work_item: WORK_ITEM, output: "done", artifacts: [] }), "submitted a result");
+  assert.equal(say({ type: "result", work_item: WORK_ITEM, output: "done", artifacts: ["a.md", "b.md"] }), "submitted a result (2 artifacts)");
+  // The engine's own facts of a run, stored as their frames were.
+  assert.equal(say({ type: "run_queued", run: RUN, workflow: WORKFLOW, position: 2 }), "run queued (2nd in line)");
+  assert.equal(say({ type: "run_started", run: RUN, workflow: WORKFLOW }), "run started");
+  assert.equal(say({ type: "run_finished", run: RUN, outcome: "failed" }), "run failed");
+  assert.equal(say({ type: "run_cancelled", run: RUN, cause: { cause: "restarted" } }), "run restarted");
+  // The ids are still the detail's.
+  const queued = pulseLine(pulseRow({ type: "run", run: RUN, event: { fact: "queued", workflow: WORKFLOW, revision: 2 } }), NAMES);
+  assert.deepEqual(queued.detail.find((f) => f.label === "Run"), { label: "Run", value: RUN });
+  assert.deepEqual(queued.detail.find((f) => f.label === "Workflow"), { label: "Workflow", value: WORKFLOW });
+  // A reader with no heading — the live line, a goal's own activity — keeps every id.
+  assert.equal(payloadLine({ type: "run", run: RUN, event: { fact: "queued", workflow: WORKFLOW, revision: 2 } }).text, "run 00RUN1 queued on workflow 000WF1 rev 2");
+  assert.equal(payloadLine({ type: "claim", work_item: WORK_ITEM, harness: "claude-code", session: SESSION }).text, "claimed item 0WORK1 via claude-code");
+  assert.equal(pulseLine(pulseRow({ type: "run", run: RUN, event: { fact: "finished", outcome: "done" } })).text, "run 00RUN1 finished", "a caller that hands over no names is such a reader");
+});
+
+test("in the Pulse a project and a goal are said by name, and by their id's tail only when the workspace no longer lists them", () => {
+  const PROJECT = "01J0000000000000000PROJ1";
+  assert.equal(pulseLine(pulseRow({ type: "attachment", project: PROJECT, attached: true }), NAMES).text, "project “Storefront” attached");
+  assert.equal(pulseLine(pulseRow({ type: "attachment", project: "01J000000000000000GONE99", attached: false }), NAMES).text, "project GONE99 detached");
+  assert.equal(payloadLine({ type: "attachment", project: PROJECT, attached: true }).text, "project 0PROJ1 attached", "the live line has no names to give");
+  // An event that started a run on a goal names the goal.
+  const fired = { type: "listener_fired", listener: "goal:01GOAL/ticket", signal: "S1", outcome: { outcome: "started", run: RUN, goal: "01GOAL" } };
+  assert.equal(pulseLine(pulseRow(fired, { title: null, source: { kind: "workspace", id: "" } }), NAMES).text, "an event started a run on goal “Hand over order 1042”");
+  assert.equal(engineLine({ payload: fired }, 1).text, "an event started run 00RUN1 on goal 01GOAL");
+  assert.equal(pulseLine(pulseRow(fired), NAMES).text, "an event started a run", "under the goal's own heading the goal is not said again");
+  // A note or a drawing changed: what it is about, by name.
+  const noted = (scope, scope_id) => pulseLine(pulseRow({ type: "note_changed", note: "n1", scope, scope_id, hash: "h" }, { title: null, source: { kind: "workspace", id: "" }, concept: "workspace" }), NAMES).text;
+  assert.equal(noted("goal", "01GOAL"), "a note about the goal “Hand over order 1042” changed");
+  assert.equal(noted("project", PROJECT), "a note about the project “Storefront” changed");
+  assert.equal(noted("goal", "01UNKNOWN"), "a note about a goal changed");
+  assert.equal(noted("workspace"), "a workspace note changed");
+  assert.equal(pulseLine(pulseRow({ type: "drawing_changed", drawing: "d1", scope: "project", scope_id: PROJECT, hash: "h" }, { title: null }), NAMES).text, "a drawing about the project “Storefront” changed");
+});
+
+test("under its subject's heading a row does not say the subject again: what happened to it, in its kind's word", () => {
+  const under = (kind, title, event) => pulseLine(pulseRow(event, { source: { kind, id: "01THING" }, title }), NAMES).text;
+  assert.equal(under("workflow", "Order hand-over", { type: "workflow_changed", workflow: WORKFLOW, revision: 3, designed: false }), "workflow saved as revision 3");
+  assert.equal(under("workflow", "Order hand-over", { type: "workflow_changed", workflow: WORKFLOW, revision: 3, designed: true }), "the Workflow Agent wrote revision 3");
+  assert.equal(under("workflow", "Order hand-over", { type: "workflow_archived", workflow: WORKFLOW, archived: true }), "workflow archived");
+  assert.equal(under("goal", "Hand over order 1042", { type: "goal_updated", goal: "01GOAL" }), "goal updated");
+  assert.equal(under("goal", "Hand over order 1042", { type: "goal_archived", goal: "01GOAL", archived: false }), "goal unarchived");
+  assert.equal(under("project", "Storefront", { type: "project_archived", project: "01PROJ", archived: true }), "project archived");
+  assert.equal(under("project", "Storefront", { type: "attachment_changed", project: "01PROJ", attached: true }), "attached to a goal");
+  assert.equal(under("project", "Storefront", { type: "attachment_changed", project: "01PROJ", attached: false }), "detached from a goal");
+  // With no heading — the thing is gone, or the line is live — the id's tail says which.
+  assert.equal(pulseLine(pulseRow({ type: "workflow_deleted", workflow: WORKFLOW }, { title: null, source: { kind: "workflow", id: WORKFLOW } }), NAMES).text, "workflow 000WF1 deleted");
+  assert.equal(engineLine({ payload: { type: "goal_updated", goal: "01J00000000000000000GO1" } }, 1).text, "goal 000GO1 updated");
+});
+
+test("the doer of a row is whoever acted: the platform's own facts name nobody, and a sentence that names its agent is not led by the agent again", () => {
+  const by = (event) => pulseLine(pulseRow(event), NAMES).author;
+  // The journal's signer is not the doer: the platform writes a run's and a step's facts itself, signed as the owner.
+  for (const fact of ["started", "done", "failed", "cancelled", "skipped", "waiting", "pending", "diverted"]) assert.equal(by({ type: "step", run: RUN, step: "build", event: { fact } }), undefined, fact);
+  assert.equal(by({ type: "run", run: RUN, event: { fact: "started", workflow: WORKFLOW, revision: 1 } }), undefined);
+  assert.equal(by({ type: "run", run: RUN, event: { fact: "finished", outcome: "failed" } }), undefined);
+  assert.equal(by({ type: "run", run: RUN, event: { fact: "cancelled", cause: { cause: "closed" } } }), undefined, "the goal's close cancelled it, nobody's hand");
+  // A press, an event and another run all queue, amend and stop a run under the one signature: it says nothing of who.
+  assert.equal(by({ type: "run", run: RUN, event: { fact: "queued", workflow: WORKFLOW, revision: 1 } }), undefined);
+  assert.equal(by({ type: "run", run: RUN, event: { fact: "amended", revision: 2 } }), undefined);
+  assert.equal(by({ type: "run", run: RUN, event: { fact: "cancelled", cause: { cause: "stopped" } } }), undefined);
+  // A person's own answer keeps their name, as their own words do.
+  assert.equal(by({ type: "step", run: RUN, step: "ask", event: { fact: "answered", answer: { selected: ["a"], text: null, unsure: false } } }), "aa11");
+  assert.equal(by({ type: "step", run: RUN, step: "ship", event: { fact: "decided", approve: true } }), "aa11");
+  assert.equal(by({ type: "note", text: "the total is wrong" }), "aa11");
+  // The Workflow Agent's standing says "the Workflow Agent …" itself.
+  assert.equal(by({ type: "guidance", phase: "design", status: "failed", detail: "no harness" }), undefined);
+  assert.equal(pulseLine(pulseRow({ type: "note", text: "x" }, { author: null }), NAMES).author, undefined);
+});
+
+test("the engine's own words are a person's: a step's name is marked as a name, a run finishes, an agent's work on an item says how it ended", () => {
+  assert.equal(payloadLine({ type: "step", run: RUN, step: "done", event: { fact: "cancelled" } }).text, "step “done” cancelled", "a step named like a word is still read as a name");
+  assert.equal(payloadLine({ type: "run", run: RUN, event: { fact: "finished", outcome: "done" } }).text, "run 00RUN1 finished");
+  const ended = (outcome) => engineLine({ payload: { type: "execution_ended", outcome } }, 1);
+  assert.equal(ended({ outcome: "completed" }).text, "work on the item finished");
+  assert.equal(ended({ outcome: "aborted" }).text, "work on the item was stopped");
+  assert.equal(ended({ outcome: "budget_exhausted" }).text, "work on the item ran out of budget");
+  assert.equal(ended({ outcome: "cancelled", reason: "the run was stopped" }).text, "work on the item was cancelled: the run was stopped");
+  // The reason is whole on the line — the row cuts to its own width — and whole in the detail.
+  const long = `the harness exited with status 1 after ${"retrying ".repeat(12)}and gave up`;
+  const failed = ended({ outcome: "failed", reason: long });
+  assert.equal(failed.text, `work on the item failed: ${long}`);
+  assert.deepEqual(failed.detail, [{ label: "Reason", value: long }]);
+  assert.equal(ended({ outcome: "completed" }).detail, undefined);
+  assert.match(ended({ outcome: "something_new" }).text, /^work on the item ended: something_new$/);
+  // An event nobody listens for yet.
+  assert.equal(engineLine({ payload: { type: "signal_received", signal: "S3", listener: null, source: "signal" } }, 1).text, "a signal event arrived and was kept: nothing listens for it yet");
+});
+
+test("the accent is for what waits on a person: a paused engine and a model switch are cautions", () => {
+  assert.equal(engineLine({ payload: { type: "paused" } }, 1).tone, "warn", "the tone of the chrome's own paused chip");
+  assert.equal(engineLine({ payload: { type: "model_switched", from: "big", to: "small", reason: "rate limited", after_progress: false } }, 1).tone, "warn");
+});
+
+test("a message is handed to the row whole, and a long one is whole in its detail; a detail's bare ids come last", () => {
+  const text = `Proposal: debounce the search input by 120 ms and search on the value at the time the timer fires, not the value at the time it was set, so the last character is never dropped.`;
+  const line = pulseLine(pulseRow({ type: "message", snippet: text, body_kind: "text" }, { source: { kind: "channel", id: "01CHAN" }, title: "engineering" }), NAMES);
+  assert.equal(line.text, text, "the row cuts to its width; ninety-six characters was nobody's width");
+  assert.deepEqual(line.detail, [{ label: "Message", value: text }]);
+  const short = pulseLine(pulseRow({ type: "message", snippet: "Shipped.", body_kind: "text" }), NAMES);
+  assert.equal(short.text, "Shipped.");
+  assert.equal(short.detail, undefined, "a message that fits says everything on its line");
+  // Bare ids are for looking something up; what a person reads comes first.
+  const step = payloadLine({ type: "step", run: RUN, step: "build", event: { fact: "failed", error: "the tests did not pass" } });
+  assert.deepEqual(step.detail.map((f) => f.label), ["Step", "Fact", "Error", "Run"]);
 });

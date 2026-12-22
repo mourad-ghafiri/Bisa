@@ -39,10 +39,10 @@
  */
 
 import { filterByTagsAndWords } from "../ui/tagSearchModel.mjs";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type Ref } from "react";
 import { api } from "../api";
 import { useConversationEvents } from "../bus";
-import { navigate, useSearchValue } from "../router";
+import { href, navigate, useSearchValue } from "../router";
 import { useViewScroll } from "../shell/useViewScroll";
 import { useWorkspace } from "../shell/useWorkspaceData";
 import { placeOf, useViewState } from "../shell/viewMemoryStore";
@@ -81,11 +81,11 @@ import {
 } from "../ui";
 import { AssigneePicker, useAssigneeOptions } from "./_work/AssigneePicker";
 import { dirty, mayClose } from "./_work/agentDraftModel.mjs";
-import { emptyTeamDraft, maySaveTeam, teamDraftOf, teamSaveOf, type TeamDraft } from "./_work/teamDraftModel.mjs";
+import { emptyTeamDraft, maySaveTeam, teamDraftOf, teamSaveBlock, teamSaveOf, type TeamDraft } from "./_work/teamDraftModel.mjs";
 import { DeleteButton, DeleteDialog, useUsage } from "./_work/LibraryRefs";
 import { OriginChip } from "./_work/Origin";
 import { TEAM_EFFECT, teamApi } from "./_work/teamRelation";
-import { switchOf, asksDelete, detailStacked, isImplicitMember, memberFace, rosterLine, rosterNotOffered, shownTeam, storedMembers, teamMoved, withoutMember } from "./rosterModel.mjs";
+import { switchOf, asksDelete, detailStacked, isImplicitMember, memberDoor, memberFace, paneFocus, rosterLine, rosterNotOffered, shownTeam, storedMembers, teamEffectLine, teamMoved, withoutMember } from "./rosterModel.mjs";
 import { useHeldAnswer } from "./_work/useHeldAnswer";
 import { AbsentRecord } from "./_work/AbsentRecord";
 import { assigneeWire } from "./_work/types";
@@ -196,7 +196,7 @@ function TeamDialog({
       footer={
         <>
           <Button variant="ghost" onClick={requestClose} disabled={busy}>{tr("screens-channels-cancel")}</Button>
-          <Button variant="primary" onClick={() => void save()} disabled={!maySaveTeam(d, busy)}>
+          <Button variant="primary" onClick={() => void save()} disabled={!maySaveTeam(d, busy)} disabledReason={busy ? undefined : (teamSaveBlock(d) ?? undefined)}>
             {busy ? tr("screens-channels-saving") : team ? tr("screens-channels-save") : tr("screens-teams-create-team")}
           </Button>
         </>
@@ -205,9 +205,10 @@ function TeamDialog({
       {/* Nothing is typed into a save that is out: every field is held while the node answers. */}
       <fieldset disabled={busy} className="m-0 min-w-0 border-0 p-0">
       <div className="flex flex-col gap-3">
-        <Field label={tr("screens-channels-name")}>
+        <Field label={tr("screens-channels-name")} hint={tr("work-agent-editor-required")}>
           <TextInput
             value={d.name}
+            aria-required
             autoFocus
             placeholder={tr("screens-teams-delivery")}
             onChange={(e) => set({ name: e.target.value })}
@@ -221,10 +222,7 @@ function TeamDialog({
             onChange={(e) => set({ purpose: e.target.value })}
           />
         </Field>
-        <Field label={tr("screens-teams-photo")} hint={tr("screens-teams-picture-team-s-card-rows-png")}>
-          <PhotoField id={team?.id ?? "team"} name={d.name || team?.name} photo={d.photo} onChange={(photo) => set({ photo })} disabled={busy} />
-        </Field>
-
+        {/* The order a team is made in: what it is called, what it is for, who is on it — then how it files and its picture. */}
         <Labelled
           label={tr("screens-teams-members")}
           hint={
@@ -246,6 +244,10 @@ function TeamDialog({
         <Labelled label={tr("screens-channels-tags")} hint={tr("screens-teams-how-files-tags-how-find-one")}>
           <TagInput value={d.tags} onChange={(tags) => set({ tags })} suggestions={[...TAG_VOCABULARY]} />
         </Labelled>
+
+        <Field label={tr("screens-teams-photo")} hint={tr("screens-teams-picture-team-s-card-rows-png")}>
+          <PhotoField id={team?.id ?? "team"} name={d.name || team?.name} photo={d.photo} onChange={(photo) => set({ photo })} disabled={busy} />
+        </Field>
       </div>
       </fieldset>
     </Dialog>
@@ -270,6 +272,9 @@ function TeamDialog({
 // ---------------------------------------------------------------------------
 // The roster
 // ---------------------------------------------------------------------------
+
+/** A card's open button by its team — where focus returns when the pane it opened closes. */
+const cardId = (id: string) => `team-card-${id}`;
 
 function TeamCard({
   t,
@@ -301,10 +306,11 @@ function TeamCard({
   return (
     // A div rather than a clickable Card: this one holds its own controls, and
     // nesting a button inside a button hands the outer one every click.
-    // The open team is where you are, not something asking for you: a neutral edge.
-    <Card className={selected ? "border-text/35" : ""}>
+    // The open team is where you are, not something asking for you: the kit's selected ground and neutral
+    // edge, and said to a screen reader (`aria-current`).
+    <Card selected={selected}>
       <div className="flex items-start gap-2">
-        <button type="button" onClick={onOpen} className="group flex min-w-0 flex-1 items-start gap-2 text-left">
+        <button id={cardId(t.id)} type="button" aria-current={selected ? "true" : undefined} onClick={onOpen} className="group flex min-w-0 flex-1 items-start gap-2 text-left">
           <Avatar id={t.id} name={t.name} photo={t.photo} size={28} />
           <span className="min-w-0 flex-1">
           <span className="flex items-center gap-1.5">
@@ -384,14 +390,20 @@ function TeamCard({
 function TeamPane({
   team,
   usage,
+  heading,
   onEdit,
   onSwitch,
   switching,
   onDelete,
+  onClose,
   onChanged,
 }: {
   team: TeamDef;
   usage: ReturnType<typeof useUsage>;
+  /** The page's name: it takes focus when its card is picked (`rosterModel.paneFocus`). */
+  heading: Ref<HTMLHeadingElement>;
+  /** Close the page; focus goes back to the card that opened it. */
+  onClose: () => void;
   onEdit: () => void;
   onSwitch: () => void;
   switching: boolean;
@@ -438,10 +450,18 @@ function TeamPane({
     <div className="flex flex-col gap-4">
 
       <Card>
-        <div className="flex items-center gap-1.5">
-          <h2 className="truncate text-lg font-semibold tracking-tight">{current.name}</h2>
-          <OriginChip origin={current.origin} id={current.id} />
-          {team.enabled === false && <Chip tone="warn">{tr("screens-roster-stood-down")}</Chip>}
+        <div className="flex items-start gap-1.5">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-1">
+            {/* Takes focus when its card is picked, so the next Tab is this page's first verb. */}
+            <h2 ref={heading} tabIndex={-1} className="truncate rounded-control text-lg font-semibold tracking-tight">{current.name}</h2>
+            <OriginChip origin={current.origin} id={current.id} />
+            {team.enabled === false && <Chip tone="warn">{tr("screens-roster-stood-down")}</Chip>}
+          </div>
+          <Tooltip label={tr("screens-agents-close-page")}>
+            <Button size="icon" variant="ghost" aria-label={tr("screens-agents-close-named", { name: current.name })} onClick={onClose}>
+              <ICON.close size={14} aria-hidden />
+            </Button>
+          </Tooltip>
         </div>
         <p className="mt-0.5 text-2xs text-text-dim">{team.enabled === false ? tr("screens-teams-stood-down-pane") : rosterLine(stored)}</p>
 
@@ -455,11 +475,15 @@ function TeamPane({
           <p className="mt-2 max-w-measure whitespace-pre-wrap text-xs leading-relaxed text-text-dim">{current.purpose}</p>
         )}
 
-        <p className="mt-2 max-w-measure text-2xs leading-relaxed text-text-dim">{TEAM_EFFECT}</p>
+        {/* What assigning it does, for the roster in hand: a team with no person on it says who its gates wait on. */}
+        <p className="mt-2 max-w-measure text-2xs leading-relaxed text-text-dim">{teamEffectLine(stored)}</p>
 
         {/* The pane's own actions: the screen's one primary is New team, up in the toolbar. */}
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          <Button size="sm" variant="ghost" onClick={onEdit}>{tr("screens-teams-edit-team")}</Button>
+          <Button size="sm" variant="ghost" onClick={onEdit}>
+            <ICON.edit size={12} aria-hidden />
+            {tr("screens-teams-edit-team")}
+          </Button>
           {flip && (
             <Button size="sm" variant="ghost" disabled={switching} onClick={onSwitch}>
               {flip.on ? <ICON.pause size={12} aria-hidden /> : <ICON.play size={12} aria-hidden />}
@@ -470,8 +494,18 @@ function TeamPane({
         </div>
       </Card>
 
-      {/* The count is of who was put here — the number the card says. */}
-      <Section title={tr("screens-teams-members-2", { members: stored.length })}>
+      {/* The count is of who was put here — the number the card says. Members are added where they are
+          removed: a door at the head, into the dialog that holds the picker — none beside the empty state's own. */}
+      <Section
+        level={3}
+        title={tr("screens-teams-members-2", { members: stored.length })}
+        action={stored.length > 0 ? (
+          <Button size="sm" variant="ghost" onClick={onEdit}>
+            <ICON.add size={12} aria-hidden />
+            {tr("screens-teams-add-member")}
+          </Button>
+        ) : undefined}
+      >
         {/* The implicit member means this list is never empty, so the count
             above cannot answer tr("screens-teams-has-anybody-been-put"). This can. */}
         {stored.length === 0 && (
@@ -494,6 +528,8 @@ function TeamPane({
             // been deleted reads as missing rather than as a raw id.
             const o = describe(assigneeWire(m));
             const implicit = isImplicitMember(m);
+            // An agent the workspace has is a door to its page.
+            const door = memberDoor(o);
             return (
               <div
                 className={`flex min-h-row-lg items-center gap-2.5 px-2.5 py-1.5 ${
@@ -502,13 +538,21 @@ function TeamPane({
               >
                 <Avatar id={o.avatar} name={o.name} photo={o.photo} size={20} />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-xs">{o.name}</span>
-                  <span className="block truncate text-2xs text-text-dim">{o.sub}</span>
+                  {door ? (
+                    <a href={href(door)} className="block truncate text-xs underline-offset-2 hover:underline">{o.name}</a>
+                  ) : (
+                    <span className="block truncate text-xs">{o.name}</span>
+                  )}
+                  <span className="block truncate text-2xs text-text-dim" title={o.sub}>{o.sub}</span>
                 </span>
-                {/* A member's kind is identity, not a summons: neutral. A team inside a team is the anomaly, so it keeps warn. */}
-                <Chip tone={o.kind === "team" ? "warn" : "neutral"}>
-                  {o.kind === "human" ? tr("screens-teams-person") : o.kind === "agent" ? tr("screens-teams-kind-agent") : tr("screens-teams-kind-team")}
-                </Chip>
+                {/* A member's kind is identity, not a summons: neutral — and said only where it tells something. On a
+                    roster of agents every row wore "agent"; a person among them now stands out. A team inside a team
+                    is the anomaly, so it keeps warn. */}
+                {o.kind !== "agent" && (
+                  <Chip tone={o.kind === "team" ? "warn" : "neutral"}>
+                    {o.kind === "human" ? tr("screens-teams-person") : tr("screens-teams-kind-team")}
+                  </Chip>
+                )}
                 {implicit ? (
                   <Tooltip label={tr("screens-teams-member-every-team-stored-none-them")}>
                     <span>
@@ -592,15 +636,22 @@ export default function Teams() {
   // sight, so it is brought into view — the nearest edge, the least movement.
   // Beside the list it is already in view and nothing moves; the place the
   // screen opens on stays `useViewScroll`'s to put back.
+  // Focus follows the pick (`paneFocus`): the pane comes after the whole list
+  // in the reading order, so its name takes focus when a card opens it, and
+  // the card gets focus back when the pane closes under it.
   const rosterCol = useRef<HTMLDivElement>(null);
   const detailCol = useRef<HTMLDivElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
   const picked = useRef(selectedId);
   useEffect(() => {
-    if (picked.current === selectedId) return;
+    const was = picked.current;
+    const move = paneFocus(was, selectedId, document.activeElement === document.body);
     picked.current = selectedId;
+    if (move === "card" && was) document.getElementById(cardId(was))?.focus({ preventScroll: true });
+    if (move !== "pane") return;
     const detail = detailCol.current;
-    if (!selectedId || !detail) return;
-    if (detailStacked(rosterCol.current?.getBoundingClientRect(), detail.getBoundingClientRect())) detail.scrollIntoView({ block: "nearest" });
+    if (detail && detailStacked(rosterCol.current?.getBoundingClientRect(), detail.getBoundingClientRect())) detail.scrollIntoView({ block: "nearest" });
+    heading.current?.focus({ preventScroll: true });
   }, [selectedId]);
 
   // Asked at the screen so the detail pane's control and the dialog read the
@@ -638,6 +689,7 @@ export default function Teams() {
         <DeleteDialog
           open={asksDelete(deleting, selected)}
           title={tr("screens-teams-delete", { selected: selected.name })}
+          name={selected.name}
           usage={usage}
           consequence={tr("screens-teams-definition-removed-nothing-assigned-no-gate")}
           remove={() => api.deleteTeam(selected.id)}
@@ -705,7 +757,7 @@ export default function Teams() {
               <ICON.refresh size={14} aria-hidden />
             </Button>
           </Tooltip>
-          {/* The catalog's teams, ready to install — Settings › Library › Teams — beside the screen's one primary. */}
+          {/* The catalog's teams, ready to install — Settings › Catalog › Teams — beside the screen's one primary. */}
           <Tooltip label={tr("screens-teams-catalog-hint")}>
             <Button size="sm" onClick={() => navigate({ name: "settings" }, settingsSearch("catalog-team"))}>
               <ICON.catalog size={12} aria-hidden />
@@ -791,6 +843,8 @@ export default function Teams() {
               key={selected.id}
               team={selected}
               usage={usage}
+              heading={heading}
+              onClose={() => select(null)}
               onEdit={() => setEditing(selected)}
               onSwitch={() => flip(selected)}
               switching={switching.includes(selected.id)}

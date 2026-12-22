@@ -8,7 +8,7 @@ import { strict as assert } from "node:assert";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { dirty, foreignModels, mayClose, CORE_FIELDS, draftOf, emptyDraft, saveOf, harnessChoices, maySaveAgent, startingHarness } from "./agentDraftModel.mjs";
+import { dirty, foreignModels, mayClose, CORE_FIELDS, draftOf, emptyDraft, saveBlock, saveOf, harnessChoices, maySaveAgent, startingHarness } from "./agentDraftModel.mjs";
 
 const core = readFileSync(new URL("../../../../crates/bisa-core/src/agent.rs", import.meta.url), "utf8");
 
@@ -121,12 +121,25 @@ test("a new agent starts on a harness this machine can run, or on none — no ha
   assert.equal(maySaveAgent({ ...typed, harness: null }, false), false, "an agent nothing can run is never sent");
   assert.equal(maySaveAgent({ ...typed, name: "  " }, false), false);
   assert.equal(maySaveAgent({ ...typed, system_prompt: "" }, false), false);
+  // Why not, as the first thing still missing — the primary's own reason, never a dead button.
+  assert.equal(saveBlock(typed, true), null);
+  assert.equal(saveBlock({ ...typed, name: " " }, true), "Give the agent a name.");
+  assert.equal(saveBlock({ name: "", system_prompt: "", harness: null }, true), "Give the agent a name.", "the first missing thing, in the form's order");
+  assert.equal(saveBlock({ ...typed, system_prompt: " " }, true), "Write its system prompt.");
+  assert.equal(saveBlock({ ...typed, harness: null }, true), "Pick a harness.");
+  assert.equal(saveBlock({ ...typed, harness: "" }, true), "Pick a harness.");
+  assert.equal(saveBlock({ ...typed, harness: null }, false), "No harness is installed on this machine, and an agent needs one to run. Install one in Settings › Capabilities › Harnesses.");
   // The editor: seeded when it opens and never again while open; nothing in it names a harness.
   const editor = readFileSync(new URL("./AgentEditor.tsx", import.meta.url), "utf8");
   assert.ok(editor.includes("}, [open, agent]);"), "the harness list arriving does not take what was typed");
   assert.ok(editor.includes('prev.harness === null ? { ...prev, harness: starting } : prev'), "a draft with no harness takes the first installed, and nothing else of it moves");
   assert.ok(!/"claude-code"|"codex"|"copilot"|"grok"|"gemini"|"muse-code"/.test(editor), "no harness id is spelt in the editor");
   assert.ok(editor.includes("disabled={!maySaveAgent(d, busy)}") && editor.includes("harnessChoices(harnesses, d.harness)"));
+  assert.ok(editor.includes("disabledReason={busy ? undefined : (saveBlock(d, starting !== null) ?? undefined)}"), "the primary says what is missing");
+  assert.equal((editor.match(/aria-required=\{!core \|\| undefined\}/g) ?? []).length, 2, "the name and the prompt are marked required while they can be typed");
+  assert.ok(editor.includes("<Select aria-required value={d.harness ?? \"\"}"), "and the harness");
+  assert.ok(editor.includes('{choices.length === 0 && <Note tone="warn">{t("work-agent-editor-no-harness-installed")}</Note>}'), "no harness installed is said at the head of the dialog, in the kit's note");
+  assert.ok(!editor.includes("text-2xs text-warn"), "never as warn ink on the panel, under the fold");
 });
 
 test("an editor asks before it drops what was typed, stays shut while its save is out, and closes at once when nothing changed", () => {

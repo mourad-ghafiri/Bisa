@@ -43,8 +43,14 @@ test("the device document carries its context marker, the one capture hook, the 
   assert.ok(doc.includes('refused === "failed"') && doc.includes("<ErrorNote"), "a list that could not be read is said with its reason and a way to ask again");
   // Keys go to a terminal that can take them.
   assert.ok(doc.includes("run.terminalId === null"), "reload, restart and stop wait for the run's terminal");
-  // A held button's reason is on a wrapper the keyboard reaches.
-  assert.ok(doc.includes("tabIndex={held ? 0 : -1}") && doc.includes('<span className="sr-only">{held}</span>'), "the reason is read by the keyboard and a screen reader");
+  // A held button's reason is the kit's to carry (`Button.disabledReason`: a wrapper the keyboard reaches, words a screen reader reads) — no hand-made copy of it.
+  assert.ok(doc.includes("disabled={held !== null} disabledReason={held ?? undefined}") && !doc.includes("tabIndex={held ? 0 : -1}"), "the reason is read by the keyboard and a screen reader, the kit's way");
+  // The camera's rows say why they are held, on the row itself; its picture is a screenshot, the page bar's word.
+  assert.ok(doc.includes("disabled: cameraHeld !== null, hint: cameraHeld ?? undefined"), "a held camera row carries its reason");
+  // A press on the live picture goes nowhere on the device, and is answered in words.
+  assert.ok(doc.includes("onPointerDown={inspecting ? undefined : touch}") && doc.includes("touched });"), "the mirror says it is a picture when it is pressed");
+  // The whole title is a tip the keyboard reaches, never a native title.
+  assert.ok(doc.includes("<Tooltip label={device ? deviceTitle(device) : deviceId}>") && !doc.includes("title={device ? deviceTitle(device) : deviceId}"), "the device's facts are a kit tip");
 });
 
 test("the mirror reads its cadence from the model, pauses when the window is hidden — never when it is only behind another — and says what it is doing", () => {

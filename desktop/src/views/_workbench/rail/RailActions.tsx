@@ -19,7 +19,7 @@ import type { RailEye } from "../railHiddenModel.mjs";
 import { t } from "../../../i18n/l10n.mjs";
 
 /** The square: it washes in `surface-2` on a rest row and in `surface` on the current one, so it never vanishes into the selected wash. */
-const SQUARE = "anim flex h-5 w-5 shrink-0 items-center justify-center rounded text-text-dim hover:bg-surface-2/70 hover:text-text group-data-[current]:hover:bg-surface/70";
+const SQUARE = "anim flex h-6 w-6 shrink-0 items-center justify-center rounded text-text-dim hover:bg-surface-2/70 hover:text-text group-data-[current]:hover:bg-surface/70";
 
 export function RailActions({ children, always = false }: { children: ReactNode; always?: boolean }) {
   return (

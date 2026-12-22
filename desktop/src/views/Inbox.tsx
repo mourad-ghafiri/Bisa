@@ -65,7 +65,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ApiError, api } from "../api";
+import { api } from "../api";
 import { pulseLine } from "../activity";
 import { errorFields, log } from "../log";
 import { subscribe as busSubscribe } from "../bus";
@@ -78,6 +78,7 @@ import { placeIndex } from "../shell/footerSessionsModel.mjs";
 import { boardLabel } from "./_work/types";
 import { useTerminals } from "../shell/useTerminals";
 import { useViewScroll } from "../shell/useViewScroll";
+import { NEW_GOAL, fire } from "../shell/shortcuts";
 import { useWorkspace } from "../shell/useWorkspaceData";
 import { placeOf, useViewState } from "../shell/viewMemoryStore";
 import { flagValue, wordsOf } from "../shell/viewValuesModel.mjs";
@@ -103,7 +104,10 @@ import {
   SectionHeader,
   SegmentedControl,
   Tabs,
+  Tooltip,
   cn,
+  relative,
+  sayFailure,
   type LucideIcon,
   type MenuItem,
   useToast, harnessMark } from "../ui";
@@ -111,6 +115,7 @@ import { CurrentStepPill } from "./_goals/CurrentStepPill";
 import { HolderBadge } from "./_goals/HolderBadge";
 import { PulseRow, type PulseItem } from "./_pulse/PulseRow";
 import { itemOf, linkOf } from "./_pulse/pulseModel.mjs";
+import { useThingNames } from "./_pulse/useThingNames";
 import { readWords } from "./_settings/loadModel.mjs";
 import { Chat } from "./_studio/Chat";
 import { ConversationHeader } from "./_studio/Conversation";
@@ -151,6 +156,9 @@ import {
   sourceIdOf,
   sourceTabs,
   summarize,
+  replyWords,
+  tabStop,
+  waitingChip,
   type FilterId,
   type SourceId,
   unreadKeys,
@@ -193,6 +201,8 @@ function glyphFor(name: string): LucideIcon | undefined {
   if (name === "waiting") return ICON.waiting;
   if (name === "question") return ICON.question;
   if (name === "handled") return ICON.ok;
+  // A decline is a decision made, not a success: a cross, in the dim ink.
+  if (name === "handled:no") return ICON.close;
   return undefined;
 }
 
@@ -308,13 +318,14 @@ function JoinCard({ row, onDone }: { row: InboxRow; onDone: () => void }) {
 function WhatHappened({ row, channelKind }: { row: InboxRow; channelKind: (id: string) => "channel" | "dm" | null }) {
   const notices = noticesOf(row);
   const unread = unreadNoticesOf(row);
+  const names = useThingNames();
   // Kept under the row's own place: another row's notices are its own.
   const place = rowPlace(PLACE, row.key);
   const [showAll, setShowAll] = useViewState(place, "notices:all", false, flagValue);
   const [expanded, setExpanded] = useViewState<ReadonlySet<string>>(place, "notices:opened", NONE_OPENED, parseOpened, wordsOf);
   if (notices.length === 0) return null;
   const shown = showAll ? notices : notices.slice(0, NOTICES_SHOWN);
-  const itemOfNotice = (n: NoticeDto): PulseItem => itemOf(n, pulseLine(n));
+  const itemOfNotice = (n: NoticeDto): PulseItem => itemOf(n, pulseLine(n, names));
   return (
     <section className="border-b border-hairline px-2 py-1.5" aria-label={tr("screens-inbox-what-happened")}>
       <SectionHeader title={tr("screens-inbox-what-happened")} count={notices.length} trailing={unread > 0 ? <Chip tone="accent">{tr("screens-inbox-new", { unread })}</Chip> : undefined} />
@@ -481,7 +492,8 @@ export default function Inbox() {
       setFresh(true);
     } catch (e) {
       if (signal?.aborted || !isNewestRead(asked, reads.current)) return;
-      setError(e instanceof ApiError ? e.message : tr("screens-inbox-could-not-read-inbox"));
+      // What failed first, then the node's own words (`ui/failure`): *node unreachable* alone said neither.
+      setError(sayFailure("inbox", tr("screens-inbox-could-not-read-inbox"), e));
     } finally {
       if (!signal?.aborted && isNewestRead(asked, reads.current)) setRefreshing(false);
     }
@@ -551,8 +563,11 @@ export default function Inbox() {
   // Looked up in the unfiltered set, so switching to "Needs you" leaves the
   // thing you were reading on the right-hand side.
   const current = useMemo(() => rows.find((r) => r.key === selected) ?? null, [rows, selected]);
-  // Read, empty in this filter, and nothing open: no detail beside it.
-  const lone = loaded && visible.length === 0 && !current;
+  // Read, empty in this filter, and nothing open: no detail beside it. Nor beside a first read that failed —
+  // its note takes the screen rather than a narrow column next to a blank pane.
+  const lone = loaded ? visible.length === 0 && !current : error !== null;
+  // The list is one Tab stop: the row Tab lands on, and the arrows, `j` and `k` walk the rest.
+  const stop = tabStop(visible, selected);
   const conversation = current ? conversationOf(current) : null;
 
   // What a conversation row is about, named: the goal's title, the project's
@@ -686,6 +701,7 @@ export default function Inbox() {
         modifier: e.metaKey || e.ctrlKey || e.altKey,
         hasSelection: target !== null,
         onControl,
+        inList,
       });
       if (!action) return;
       e.preventDefault();
@@ -728,8 +744,9 @@ export default function Inbox() {
    * Read and unread are two glyphs rather than one toggled state, so the
    * item shows which way the action goes.
    */
-  const actionsFor = (row: InboxRow): MenuItem[] => [
-    { label: tr("screens-inbox-open"), onSelect: () => openRow(row), icon: ICON.open },
+  /** What a row's menu does. The pane's leaves *Open* out (`door: false`): its own door stands beside it. */
+  const actionsFor = (row: InboxRow, { door = true }: { door?: boolean } = {}): MenuItem[] => [
+    ...(door ? [{ label: tr("screens-inbox-open"), onSelect: () => openRow(row), icon: ICON.open }] : []),
     row.read
       ? { label: tr("screens-inbox-mark-unread"), onSelect: () => void setRead(row, false), icon: ICON.unread }
       : { label: tr("screens-inbox-mark-read"), onSelect: () => void setRead(row, true), icon: ICON.read },
@@ -741,7 +758,8 @@ export default function Inbox() {
     void load();
   }, [ws, load]);
 
-  const empty = emptyWords(filter, source);
+  // No goal was ever stated — known only once the workspace is read: the empty Inbox then says where to start.
+  const empty = emptyWords(filter, source, { noGoals: ws.ready && ws.goals.length === 0 && ws.archivedGoals.length === 0 });
 
   const listStatus = readWords({ what: tr("screens-inbox-inbox-2"), refreshing: refreshing && loaded, error: loaded ? error : null, at, data: loaded ? rows : null }, Date.now() / 1000);
   const unreadInView = unreadKeys(visible).length;
@@ -757,10 +775,12 @@ export default function Inbox() {
           <Tabs
             bare
             className="flex-1"
+            label={tr("screens-inbox-sources")}
             tabs={sourceTabs(tally.sources).map((t) => ({
               id: t.id,
               label: t.label,
               icon: ICON[t.icon],
+              fold: t.fold,
               count: t.count,
               badge: t.count > 0 ? <CountBadge count={t.count} tone="quiet" /> : undefined,
             }))}
@@ -771,12 +791,20 @@ export default function Inbox() {
         end={
           <>
             <SegmentedControl size="sm" label={tr("screens-inbox-filter-inbox")} options={filterSegments(tally.buckets)} value={filter} onChange={setFilter} />
-            {unreadInView > 0 && (
-              <Button size="sm" variant="ghost" disabled={marking} onClick={() => void markAllRead()} title={tr("screens-inbox-mark-every-row-view-read")}>
+            {/* Always in its place: coming and going with the unread rows, it moved the filter beside it. With
+                nothing to mark it is held, and says why. */}
+            <Tooltip label={tr("screens-inbox-mark-every-row-view-read")} active={unreadInView > 0}>
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={marking || unreadInView === 0}
+                disabledReason={unreadInView === 0 ? tr("screens-inbox-nothing-unread-in-view") : undefined}
+                onClick={() => void markAllRead()}
+              >
                 <ICON.read size={12} aria-hidden />
                 <span className="ml-1">{tr("screens-inbox-mark-all-read")}</span>
               </Button>
-            )}
+            </Tooltip>
           </>
         }
       />
@@ -804,16 +832,15 @@ export default function Inbox() {
                   hint={empty.hint}
                   cleared={cleared}
                   action={
-                    filter === "all" && source === "any" ? (
+                    empty.act === "new_goal" ? (
+                      <Button variant="primary" onClick={() => fire(NEW_GOAL)}>{tr("screens-goals-new-goal")}</Button>
+                    ) : empty.act === "goals" ? (
                       <Button variant="ghost" onClick={() => navigate({ name: "goals" })}>{tr("screens-agents-see-all-goals")}</Button>
+                    ) : empty.act === "any_source" ? (
+                      // Narrowed to a source: every source, the bucket left as it was set.
+                      <Button variant="ghost" onClick={() => setSource("any")}>{tr("screens-inbox-show-all-sources")}</Button>
                     ) : (
-                      <Button
-                        variant="ghost"
-                        onClick={() => {
-                          setFilter("all");
-                          setSource("any");
-                        }}
-                      >{tr("screens-inbox-show-everything")}</Button>
+                      <Button variant="ghost" onClick={() => setFilter("all")}>{tr("screens-inbox-show-everything")}</Button>
                     )
                   }
                 />
@@ -823,7 +850,8 @@ export default function Inbox() {
               groups.map((g) => (
                 <section key={g.id} aria-label={g.title} className="pb-1">
                   <div className="px-2 pt-1">
-                    <SectionHeader title={g.title} count={g.rows.length} />
+                    {/* A lone group's count is the filter's own, said beside the strip: not again here. */}
+                    <SectionHeader title={g.title} count={groups.length > 1 ? g.rows.length : undefined} />
                   </div>
                   <AnimatedList
                     items={g.rows}
@@ -845,6 +873,7 @@ export default function Inbox() {
                             <button
                               type="button"
                               aria-current={active ? "true" : undefined}
+                              tabIndex={row.key === stop ? 0 : -1}
                               onClick={() => select(row.key)}
                               onDoubleClick={() => openRow(row)}
                               className={`anim min-h-row-lg w-full px-3 py-2 text-left ${active ? "bg-selected text-text" : "hover:bg-surface-2/60"}`}
@@ -863,15 +892,29 @@ export default function Inbox() {
                                 <Kind size={12} aria-label={kindLabel(row.kind)} className="shrink-0 text-text-dim" />
                                 <span title={row.title} className={`truncate text-xs ${unread ? "font-semibold" : "font-normal text-text-dim"}`}>{row.title}</span>
                                 {about && <span title={about} className="hidden min-w-0 shrink truncate text-2xs text-text-dim sm:inline">{about}</span>}
-                                <RelativeTime at={row.latest_at} className="tnum ml-auto shrink-0 text-2xs text-text-dim" />
+                                {/* The row's menu shows in the time's place: the time steps aside whole rather than half under it. */}
+                                <RelativeTime at={row.latest_at} className="tnum ml-auto shrink-0 text-2xs text-text-dim group-focus-within:invisible group-hover:invisible" />
                               </div>
                               <div className="mt-0.5 flex items-center gap-1.5">
-                                {Glyph && <Glyph size={11} aria-hidden className={`shrink-0 ${line.tone === "accent" ? "text-accent-ink" : isHandled(row) ? "text-ok" : "text-text-dim"}`} />}
-                                <span className={`truncate text-2xs ${LINE_TONE[line.tone] ?? "text-text-dim"}`}>{line.text}</span>
-                                {(() => {
-                                  const g = row.kind === "goal" ? ws.goals.find((x) => x.id === row.key) : undefined;
-                                  return g ? <CurrentStepPill row={g} /> : null;
-                                })()}
+                                {Glyph && <Glyph size={11} aria-hidden className={`shrink-0 ${line.tone === "accent" ? "text-accent-ink" : isHandled(row) && line.tone === "ok" ? "text-ok" : "text-text-dim"}`} />}
+                                {/* What is asked, in its own words, said whole on hover. Two tracks: the line takes its own
+                                    width first — up to the whole row — and what follows it has what is left, so the step's pill
+                                    gives way before one letter of the question does. Shrink weights could not say that: a
+                                    fraction of a pixel taken from the line already drew an ellipsis on it. The pill's track is
+                                    a size container, and the pill is drawn only where it has room to be read: a sliver of a
+                                    chip says nothing. */}
+                                <span className="grid min-w-0 flex-1 grid-cols-[fit-content(calc(100%-0.375rem))_minmax(0,1fr)] items-center gap-1.5">
+                                  <span title={line.text} className={`min-w-0 truncate text-2xs ${LINE_TONE[line.tone] ?? "text-text-dim"}`}>{line.text}</span>
+                                  <span className="@container min-w-0 overflow-hidden">
+                                    <span className="hidden min-w-0 items-center @[5rem]:flex">
+                                      {(() => {
+                                        const g = row.kind === "goal" ? ws.goals.find((x) => x.id === row.key) : undefined;
+                                        // Inside *Waiting on you* the holder is the group's own word: not said again on the row.
+                                        return g ? <CurrentStepPill row={g} withHolder={state !== "waiting"} /> : null;
+                                      })()}
+                                    </span>
+                                  </span>
+                                </span>
                                 {fresh > 1 && <CountBadge count={fresh} tone="neutral" />}
                               </div>
                               {row.representative && (
@@ -879,12 +922,13 @@ export default function Inbox() {
                                   <span className="truncate">
                                     {ws.nameOf(row.representative.author)}: {row.representative.snippet}
                                   </span>
-                                  <RelativeTime at={row.representative.at} className="tnum shrink-0" />
+                                  {/* Its own time only where it reads differently from the row's, a line above. */}
+                                  {relative(row.representative.at) !== relative(row.latest_at) && <RelativeTime at={row.representative.at} className="tnum shrink-0" />}
                                 </p>
                               )}
                             </button>
-                            <div className="row-actions anim absolute top-1.5 right-2">
-                              <MoreMenu label={tr("screens-inbox-actions", { title: row.title })} items={actionsFor(row)} className="h-5 w-5 rounded-control bg-surface hover:bg-surface-2" />
+                            <div className="row-actions anim absolute top-1 right-2">
+                              <MoreMenu label={tr("screens-inbox-actions", { title: row.title })} items={actionsFor(row)} tabStop={row.key === stop} className="rounded-control hover:bg-surface-2" />
                             </div>
                           </div>
                         </ContextMenu>
@@ -894,8 +938,8 @@ export default function Inbox() {
                 </section>
               ))}
           </nav>
-          {/* The keys, only while there is a row for them to move through. */}
-          {rows.length > 0 && (
+          {/* The keys, only while there is a row in view for them to move through. */}
+          {visible.length > 0 && (
             <p className="shrink-0 border-t border-hairline px-3 py-1 text-2xs text-text-dim">
               {rich("screens-inbox-keys-legend")}
             </p>
@@ -927,19 +971,25 @@ export default function Inbox() {
                   <>
                     {(() => {
                       const g = current.kind === "goal" ? ws.goals.find((x) => x.id === current.key) : undefined;
-                      return g ? <HolderBadge holder={g.holder} strip={g.strip} /> : null;
+                      return g ? <HolderBadge holder={g.holder} strip={g.strip} closed={g.status === "closed"} mode={g.mode} /> : null;
                     })()}
-                    {needsOf(current).length > 0 && (
-                      <Chip tone="accent" icon={ICON.waiting}>
-                        {needsOf(current).length === 1 ? tr("screens-inbox-waiting") : tr("screens-inbox-waiting-2", { needsOf: needsOf(current).length })}
-                      </Chip>
-                    )}
+                    {(() => {
+                      // Only where it adds something: a count, or the fact when no *Your move* beside it says so.
+                      const held = current.kind === "goal" && ws.goals.find((x) => x.id === current.key)?.holder === "you";
+                      const words = waitingChip(current, held);
+                      return words ? <Chip tone="accent" icon={ICON.waiting}>{words}</Chip> : null;
+                    })()}
                     {unreadNoticesOf(current) > 0 && <Chip tone="accent">{tr("screens-inbox-new", { unread: unreadNoticesOf(current) })}</Chip>}
-                    {isHandled(current) && (
-                      <Chip tone="ok" icon={ICON.ok}>
-                        {summarize(current).text}
-                      </Chip>
-                    )}
+                    {isHandled(current) &&
+                      (() => {
+                        // Approved reads as done; declined as decided — never green with a check.
+                        const said = summarize(current);
+                        return (
+                          <Chip tone={said.tone === "ok" ? "ok" : "quiet"} icon={said.tone === "ok" ? ICON.ok : ICON.close}>
+                            {said.text}
+                          </Chip>
+                        );
+                      })()}
                   </>
                 }
                 actions={
@@ -947,7 +997,7 @@ export default function Inbox() {
                     <Button size="sm" onClick={() => openRow(current)}>
                       {doorLabel(current.kind)}
                     </Button>
-                    <MoreMenu label={tr("screens-inbox-row-actions")} items={actionsFor(current)} className="h-7 w-7 rounded-control border border-border hover:bg-surface-2" />
+                    <MoreMenu label={tr("screens-inbox-row-actions")} items={actionsFor(current, { door: false })} className="h-7 w-7 rounded-control border border-border hover:bg-surface-2" />
                   </>
                 }
               />
@@ -969,7 +1019,7 @@ export default function Inbox() {
                     scope={conversation.scope}
                     kind={conversation.kind}
                     channel={currentChannel}
-                    placeholder={tr("screens-inbox-reply")}
+                    placeholder={replyWords(current)}
                     holdRead={heldUnread === current.key}
                     pinned={
                       needsOf(current).length > 0 || noticesOf(current).length > 0 ? (

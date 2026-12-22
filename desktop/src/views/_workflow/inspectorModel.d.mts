@@ -7,12 +7,16 @@ import type { FlowFacts, FlowSelection, Selection } from "./selectionModel.mjs";
 /** What the hosts know of why nothing may be edited; the first that holds is the reason. */
 export interface ReadOnlyWhy {
   closed?: boolean;
+  /** On a run's own page: what is drawn is the copy the run started with. */
+  runCopy?: boolean;
   runLive?: boolean;
   runningIn?: number;
   runFinished?: boolean;
   proposed?: boolean;
   ownDesign?: boolean;
   library?: boolean;
+  /** The screen's band above the pane already says why: the pane's own note is not drawn a second time. */
+  saidAbove?: boolean;
 }
 
 export interface ReadOnlyDoor {
@@ -25,10 +29,24 @@ export interface ReadOnly {
   door: ReadOnlyDoor | null;
 }
 
-export type InspectorSection = "run" | "identity" | "kind" | "flow" | "problems" | "danger" | "runs" | "inputs" | "many";
+export type InspectorSection = "run" | "identity" | "kind" | "flow" | "placeholders" | "problems" | "danger" | "runs" | "inputs" | "many";
+
+/** A problem as the list draws it. */
+export interface ProblemRow {
+  /** The step it is on — a door to it — or `null` for the design's own. */
+  step: string | null;
+  /** What the row leads with: the step's name, its id, or *Workflow*; `null` on the step's own page. */
+  lead: string | null;
+  /** The lead is an id, drawn in mono. */
+  mono: boolean;
+  /** The kind, in words. */
+  kind: string;
+  text: Problem["text"];
+}
 
 export interface InspectorProblems {
   list: readonly Problem[];
+  rows: readonly ProblemRow[];
   count: number;
   canRun: boolean;
   unreadable?: string | null;

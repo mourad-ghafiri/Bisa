@@ -1,4 +1,4 @@
-export type When = "global" | "workbench" | "tabs" | "files" | "editor" | "document" | "terminal" | "browser";
+export type When = "global" | "workbench" | "designer" | "tabs" | "files" | "editor" | "document" | "terminal" | "browser";
 export interface Command {
   id: string;
   label: string;

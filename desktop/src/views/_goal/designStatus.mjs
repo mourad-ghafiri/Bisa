@@ -32,6 +32,7 @@ const KIND_WORD = Object.freeze({
   off: tr("goal-design-status-kind-off"),
   manual: tr("goal-design-status-kind-manual"),
   ready: tr("goal-design-status-kind-ready"),
+  closed: tr("goal-design-status-kind-closed"),
 });
 
 /** The word of a kind, for the card's chip. */
@@ -66,10 +67,15 @@ function elapsedLabel(sinceSecs, nowSecs) {
  * The card for a goal, from the node's view of it. `now` is injectable for
  * the elapsed label; `paused` says the engine is paused (a scheduled wake
  * sits until it resumes); `activity` is the agent's latest action, kept by
- * the caller from `session` frames.
+ * the caller from `session` frames; `replacedBy` names the goal that took a
+ * superseded goal's place.
+ *
+ * A closed goal is answered first, whatever the agent was at: it is read,
+ * never resumed, so the card says so and offers nothing.
  */
-export function designView(guidance, goal, { now = nowSecs(), paused = false, activity = null } = {}) {
-  const base = { elapsed: null, offerPick: false, offerRetry: false, offerAsk: !goal?.closed, activity: null, primary: null };
+export function designView(guidance, goal, { now = nowSecs(), paused = false, activity = null, replacedBy = null } = {}) {
+  const base = { elapsed: null, offerPick: false, offerRetry: false, offerAsk: !goal?.closed, activity: null, primary: null, rationale: null };
+  if (goal?.closed) return closed(base, goal.closed, replacedBy);
   const mode = modeOf(goal);
   if (!designs(mode)) {
     return {
@@ -189,6 +195,24 @@ export function designView(guidance, goal, { now = nowSecs(), paused = false, ac
   }
 }
 
+/**
+ * A closed goal: what its record says — abandoned, or superseded by the goal
+ * that took its place, by name (its id when the page has no name for it) —
+ * and the closer's own words when they gave some. No move is offered.
+ */
+function closed(base, closure, replacedBy) {
+  const superseded = closure.reason === "superseded";
+  const why = superseded || typeof closure.rationale !== "string" ? "" : closure.rationale.trim();
+  return {
+    ...base,
+    kind: "closed",
+    headline: tr("goal-design-status-closed"),
+    hint: superseded ? tr("screens-goal-detail-close-records-superseded", { goal: replacedBy ?? closure.by }) : tr("screens-goal-detail-close-records-abandoned"),
+    rationale: why || null,
+    tone: "quiet",
+  };
+}
+
 function off(base) {
   return {
     ...base,
@@ -205,6 +229,16 @@ function off(base) {
 function capitalise(text) {
   const t = String(text).trim().replace(/\.$/, "");
   return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
+/**
+ * Whether the card has a move to offer in its row of buttons — a retry, the
+ * review, the designer, a word with the agent. A card with none — a closed
+ * goal's — draws no row, so it does not end on an empty gap.
+ * @param {{offerRetry: boolean, offerAsk: boolean, primary: string | null}} view
+ */
+export function offersMove(view) {
+  return view.offerRetry || view.offerAsk || view.primary === "review" || view.primary === "design";
 }
 
 /**

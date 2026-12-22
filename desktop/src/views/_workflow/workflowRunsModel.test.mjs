@@ -141,15 +141,22 @@ test("the run's page decides before it draws: the header's words, the verbs, wha
     { title: going.title, word: going.words.word, tone: going.words.tone, holder: going.holder, startedBy: going.startedBy, revision: going.revision, verbs: going.verbs, finished: going.finished, live: going.live, ended: going.ended, handsTo: going.handsTo },
     { title: "Nightly report #3", word: "waiting", tone: "warn", holder: "your move", startedBy: "by schedule", revision: "rev 3", verbs: { stop: true, restart: true, open: true }, finished: false, live: ["review"], ended: null, handsTo: null },
   );
-  // Failed at a spent step: the line under the rows names it and why.
+  // Failed at a spent step: the note over the rows names it and why, and no quiet line says it twice.
   const failed = runPageFacts(
     view({ outcome: "failed", finished_at: 9, steps: { draft: { state: { state: "failed" }, spent: true, seq: 7, error: "entered 3 times; max_visits is 3" } } }, { status: "failed", finished_at: 9 }),
   );
   assert.deepEqual([failed.finished, failed.live, failed.verbs.stop, failed.verbs.restart], [true, [], false, true]);
-  assert.equal(failed.ended, "The run failed at Draft — entered 3 times; max_visits is 3.");
+  assert.deepEqual(failed.failure, { head: "The run failed at Draft.", reason: "entered 3 times; max_visits is 3" });
+  assert.equal(failed.ended, null);
+  assert.equal(going.failure, null, "a run that goes has failed nowhere");
+  // The holder's word while somebody holds the run; one nobody holds has said how it ended in its status.
+  assert.equal(runPageFacts({ ...view({ outcome: "failed", finished_at: 9 }, { status: "failed", finished_at: 9 }), holder: "finished" }).holder, null);
+  assert.equal(runPageFacts({ ...view(), holder: undefined }).holder, null, "no word, no chip");
+  assert.equal(runPageFacts({ ...view(), holder: "somebody" }).holder, "somebody", "a word this build does not know, as it came");
   const stopped = runPageFacts(view({ cancelled: { cause: "stopped", rationale: null }, finished_at: 9 }, { status: "cancelled", cause: { cause: "stopped", rationale: null }, finished_at: 9 }));
   assert.equal(stopped.finished, true);
   assert.match(stopped.ended, /stopped/);
+  assert.equal(stopped.failure, null, "a stopped run did not fail");
   // A goal's run opened by its id is its goal's to show, on that run; it offers no verb here.
   const goals = runPageFacts(view({}, { scope: "goal", goal: "g1" }));
   assert.deepEqual(goals.handsTo, { route: { name: "goal", id: "g1" }, search: { tab: "workflow", run: "r3" } });

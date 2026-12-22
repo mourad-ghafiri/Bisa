@@ -1,7 +1,7 @@
 {
   "id": "calculator",
   "name": "Calculator",
-  "description": "Four functions, a backspace and a keyboard, for the arithmetic between two thoughts — left to right, as typed.",
+  "description": "Four functions, a backspace and a keyboard, for the arithmetic between two thoughts: left to right, as typed.",
   "version": "1.0.0",
   "author": "Bisa",
   "homepage": "https://bisa.dev",

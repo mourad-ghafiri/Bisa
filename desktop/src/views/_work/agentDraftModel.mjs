@@ -59,14 +59,31 @@ export function harnessChoices(harnesses, current) {
 }
 
 /**
- * Whether the editor may save: a name, a prompt, a harness, and no write on
- * its way. A draft with no harness — a machine with none installed — is
- * never sent: the node would be asked to make an agent nothing can run.
+ * Why the editor may not save, as the first thing still missing in the
+ * form's own order — the primary's reason, so *Create* is never a dead
+ * button — or `null` when nothing is. A draft with no harness on a machine
+ * with none installed says that instead of *pick one*: there is none to pick.
+ * @param {{name: string, system_prompt: string, harness: string | null}} d
+ * @param {boolean} anyInstalled whether a harness is installed on this machine
+ * @returns {string | null}
+ */
+export function saveBlock(d, anyInstalled) {
+  if (d.name.trim() === "") return t("work-agent-draft-needs-name");
+  if (d.system_prompt.trim() === "") return t("work-agent-draft-needs-prompt");
+  if (typeof d.harness !== "string" || d.harness === "") return anyInstalled ? t("work-agent-draft-needs-harness") : t("work-agent-editor-no-harness-installed");
+  return null;
+}
+
+/**
+ * Whether the editor may save: a name, a prompt, a harness (`saveBlock`),
+ * and no write on its way. A draft with no harness — a machine with none
+ * installed — is never sent: the node would be asked to make an agent
+ * nothing can run.
  * @param {{name: string, system_prompt: string, harness: string | null}} d
  * @param {boolean} busy
  */
 export function maySaveAgent(d, busy) {
-  return !busy && d.name.trim() !== "" && d.system_prompt.trim() !== "" && typeof d.harness === "string" && d.harness !== "";
+  return !busy && saveBlock(d, true) === null;
 }
 
 /** A blank draft on `harness` (`null`: none picked yet): the owner alone instructs it, nothing attached, the Decision-Making Agent not asked. */

@@ -5,7 +5,7 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
 
-import { NODE_BOOT_INITIAL, NODE_DOORS, NODE_EVENTS, bootLine, doorFailedWords, doorWords, failureWords, nodeDoors, phaseWords, reduceNodeEvent, seedFromStatus } from "./nodeBootModel.mjs";
+import { NODE_BOOT_INITIAL, NODE_DOORS, NODE_EVENTS, bootLine, doorFailedWords, doorRank, doorWords, failureWords, nodeDoors, phaseWords, reduceNodeEvent, seedFromStatus } from "./nodeBootModel.mjs";
 
 const boot = (state, payload) => reduceNodeEvent(state, NODE_EVENTS.boot, payload);
 const failed = (state, payload) => reduceNodeEvent(state, NODE_EVENTS.failed, payload);
@@ -92,8 +92,12 @@ test("the doors beside a node that is away: restart, the log, the data folder, t
   assert.deepEqual([...NODE_DOORS], nodeDoors(null));
   const held = failed(NODE_BOOT_INITIAL, { kind: "held_by_other", pid: 1, attempt: 0, next_in_secs: 5 });
   assert.deepEqual(nodeDoors(held), ["reveal_log", "open_data_folder", "quit"], "that node is not this desktop's to restart");
-  assert.deepEqual(NODE_DOORS.map(doorWords), ["Restart now", "Reveal the log", "Open the data folder", "Quit Bisa"]);
+  assert.deepEqual(NODE_DOORS.map(doorWords), ["Restart the node", "Reveal the log", "Open the data folder", "Quit Bisa"]);
   assert.equal(doorWords("a_door_this_build_does_not_know"), "a_door_this_build_does_not_know");
+  // Ranked, as the root crash card ranks its own: the one act that brings the node back is the one button,
+  // the two ways to look are quiet, and the way out stands apart where a slip does not reach it.
+  assert.deepEqual(NODE_DOORS.map(doorRank), ["lead", "tool", "tool", "exit"]);
+  assert.equal(doorRank("a_door_this_build_does_not_know"), "tool", "a door nobody ranked is quiet");
   assert.equal(doorFailedWords("reveal_log", new Error("no folder is known yet")), "Reveal the log did not work: no folder is known yet");
   assert.equal(doorFailedWords("quit", "refused"), "Quit Bisa did not work: refused");
 });

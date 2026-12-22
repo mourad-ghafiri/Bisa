@@ -1,5 +1,5 @@
 export type ToggleSide = "rail" | "right";
-export declare function toggleWords(side: ToggleSide, open: boolean): { label: string; command: string };
+export declare function toggleWords(side: ToggleSide, open: boolean): { name: string; label: string; command: string };
 
 import type { IdeMode } from "./ideModeModel.mjs";
 export type ModeIcon = "file" | "agent" | "board";

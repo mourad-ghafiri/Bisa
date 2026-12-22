@@ -2,7 +2,7 @@ import { strict as assert } from "node:assert";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { dirty, mayClose } from "./agentDraftModel.mjs";
-import { emptyTeamDraft, maySaveTeam, teamDraftOf, teamSaveOf } from "./teamDraftModel.mjs";
+import { emptyTeamDraft, maySaveTeam, teamDraftOf, teamSaveBlock, teamSaveOf } from "./teamDraftModel.mjs";
 
 const person = "ab".repeat(32);
 const crew = {
@@ -21,6 +21,11 @@ test("a team's draft holds what somebody stored, never a core agent", () => {
   assert.equal(maySaveTeam({ name: "  " }, false), false);
   assert.equal(maySaveTeam({ name: "Crew" }, true), false, "no second save while one is out");
   assert.equal(maySaveTeam({ name: "Crew" }, false), true);
+  // Why not: the one thing a team needs, as the primary's own reason.
+  assert.equal(teamSaveBlock({ name: " " }), "Give the team a name.");
+  assert.equal(teamSaveBlock({ name: "Crew" }), null);
+  const dialog = readFileSync(new URL("../Teams.tsx", import.meta.url), "utf8");
+  assert.ok(dialog.includes("disabledReason={busy ? undefined : (teamSaveBlock(d) ?? undefined)}") && dialog.includes("aria-required"), "the dialog says it and marks the field");
 });
 
 test("an edit names what changed, so a dialog left open never writes back what it only read", () => {

@@ -26,7 +26,7 @@ test("posting is Stop-shaped and disabled — no frame shows Send between the po
 });
 
 test("at rest the slot is Send, enabled only with something to send and sending allowed", () => {
-  assert.deepEqual(composerButton({ busy: false, stop: null, sendable: true, disabled: false }), { kind: "send", label: "Send", hint: "Send (Enter · ⌘Enter)", enabled: true });
+  assert.deepEqual(composerButton({ busy: false, stop: null, sendable: true, disabled: false }), { kind: "send", label: "Send", hint: "Enter sends. Shift+Enter starts a new line.", enabled: true });
   const empty = composerButton({ busy: false, stop: null, sendable: false, disabled: false });
   assert.equal(empty.kind, "send");
   assert.equal(empty.enabled, false);

@@ -76,6 +76,15 @@ export function land(hash: string, exact: boolean): string {
   return out.land;
 }
 
+/**
+ * Where a hash would land, without landing: nothing is recorded. The router
+ * asks this before a move a screen may still hold back (`router.guardLeaving`)
+ * — a move that never happens must leave no trace in the memory.
+ */
+export function wouldLand(hash: string, exact: boolean): string {
+  return arrive(places, hash, { exact }).land;
+}
+
 /** Where a launch with no hash opens, or `null` — the home. */
 export function launchPlace(): string | null {
   return launchHash(places);

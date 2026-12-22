@@ -1,12 +1,21 @@
 import type { IconName } from "../../ui/icons";
 import type { ActivityConcept, PulseCursor, PulsePage, PulseSource } from "../../types";
 import type { Route } from "../../router";
+import type { ThingNames } from "../../activityModel.mjs";
 
 export type Concept = "all" | ActivityConcept;
+
+/** The names the workspace's lists give a goal and a project (`activityModel.pulseLine`). */
+export declare function thingNames(lists: {
+  goals?: readonly { id: string; title?: string | null; statement?: string }[];
+  projects?: readonly { project: { id: string; name: string } }[];
+}): ThingNames;
 
 export declare const CONCEPTS: readonly Concept[];
 export declare const PAGE: number;
 export declare const PAGE_AHEAD: number;
+/** How many rows of one run go by before its subject is said again. */
+export declare const HEADING_EVERY: number;
 export declare const NUDGE_MS: number;
 
 export interface ConceptWords {
@@ -16,6 +25,8 @@ export interface ConceptWords {
   icon: IconName;
   empty: string;
   hint: string;
+  /** The turn in which the tab yields its word when the strip is too tight (`ui/tabsFitModel.mjs`). */
+  fold: number;
 }
 
 export interface FeedRowLike {
@@ -25,7 +36,17 @@ export interface FeedRowLike {
 
 export type Slot<T extends { key: string; at: number; title?: string }> =
   | { slot: "day"; key: string; at: number }
-  | { slot: "row"; item: T; heading?: string };
+  /** The line under what is new since the person last looked. */
+  | { slot: "new"; key: "new" }
+  /** `subject`: what the row is about; `heading`: the subject, said here; `continues`: the run goes on, the column stays and is blank. */
+  | { slot: "row"; item: T; subject?: string; heading?: string; continues: boolean };
+
+/** What stands under the feed's last row. */
+export interface TailSlot {
+  slot: "tail";
+  key: "tail";
+  kind: "reading" | "failed" | "end";
+}
 
 export declare function dayKey(unixSeconds: number): string;
 export declare function conceptWords(concept: string): ConceptWords;
@@ -37,7 +58,15 @@ export declare function sameCursor(a: PulseCursor | null | undefined, b: PulseCu
 export declare function wantsMore(state: { last: number; total: number; next: PulseCursor | null; inFlight: boolean }): boolean;
 export declare function mergePage<T extends FeedRowLike>(shown: readonly T[], page: readonly T[], where: "head" | "older"): T[];
 export declare function cursorOf(page: Pick<PulsePage, "next">): PulseCursor | null;
-export declare function withDividers<T extends { key: string; at: number; title?: string; echo?: boolean }>(items: readonly T[]): Slot<T>[];
+export declare function withDividers<T extends { key: string; at: number; title?: string; echo?: boolean; gone?: boolean; source?: PulseSource }>(items: readonly T[], seen?: { since?: number }): Slot<T>[];
+export declare const END_SAID_FROM: number;
+export declare function withTail<S>(slots: S[], state: { next: PulseCursor | null; failedOlder: boolean }): (S | TailSlot)[];
+export declare function headNote(state: { offline: string | null | undefined; failure: string | null | undefined; held: boolean }): { tone: "danger" | "neutral"; words: string } | null;
+export declare function arrivedCount(before: readonly { seq: number }[], after: readonly { seq: number }[]): number;
+export declare function refreshedWords(arrived: number): string;
+export declare function foldWords(what: string, expanded: boolean): string;
+export declare function bandStands(concept: Concept, rows: number): boolean;
+export declare function rowStep(key: string, chord?: boolean): -1 | 0 | 1;
 export declare function linkOf(source: PulseSource | null | undefined, channelKind: (id: string) => "channel" | "dm" | null, gone?: boolean): Route | null;
 
 /** The words of a line an item keeps. */

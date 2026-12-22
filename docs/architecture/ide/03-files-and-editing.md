@@ -557,8 +557,9 @@ the first (`parseTree`). A document is a file or the workstream's
 
 - **Documents split and pin** — a root's documents sit in a pane tree
   (`paneTreeModel.mjs`, the same model the terminal layer uses; `workbenchModel.mjs` owns the
-  root's tree, its focused pane and its pins). *Split right* / *Split down* on a strip with two or
-  more documents moves the active one into the new pane; each pane has its own strip; a tab dragged
+  root's tree, its focused pane and its pins). *Split right* / *Split down* on a strip with three or
+  more documents moves the active one into the new pane and leaves two behind (`workbenchModel.canSplitDocs` —
+  the one rule the store, the strip's buttons and the tab's menu read; under it the doors are off and say why); each pane has its own strip; a tab dragged
   onto another pane moves there; *Close pane* folds its tabs into the neighbour; nothing is ever
   dropped. A **pinned** tab sits first in its strip, has no ×, is kept by *Close others* and *Close
   all*, and ⌘W says so instead of closing it. Terminals are not in the tree: they stay tabs of the

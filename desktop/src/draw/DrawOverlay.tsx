@@ -27,6 +27,7 @@ import { MaximizeToggle } from "../shell/MaximizeToggle";
 import { UnsavedDialog } from "../shell/UnsavedDialog";
 import { leaveWords } from "../shell/leaveGuardModel.mjs";
 import { useMaximizedPanel } from "../shell/maximizedPanel";
+import { useFloatingPanelFocus } from "../shell/floatingPanelFocus";
 import { useBrowserClear } from "../shell/browserClear";
 import { RepoStrip } from "../shell/repo/RepoStrip";
 import { useWorkspace } from "../shell/useWorkspaceData";
@@ -34,12 +35,14 @@ import type { DrawingDetail, DrawingRow } from "../types";
 import { Button, Chip, ConfirmDialog, EmptyState, ErrorNote, ResizeHandle, Spinner, Tabs, TextInput, Tooltip, sayFailure, useStoredSize, useToast } from "../ui";
 import { NewDrawingDialog } from "./NewDrawingDialog";
 import { cn } from "../ui/cn";
+import { PANEL_ABOVE_DOCKS } from "../ui/Dock";
+import { openingWidth, panelEscape } from "../shell/floatingPanelModel.mjs";
 import { ICON } from "../ui/icons";
 import type { ExcalidrawImperativeAPI } from "../ui/excalidraw";
 import { loadExcalidraw } from "../ui/excalidraw";
 import { restoreOnEscape } from "../shell/contentBoxModel.mjs";
 import { createLatest } from "../shell/latestModel.mjs";
-import { DrawDock } from "./DrawDock";
+import { DRAW_DOCK, DRAW_PANEL_ID, DrawDock } from "./DrawDock";
 import { DrawEditor } from "./DrawEditor";
 import { DRAW_TABS, DRAW_TAB_LABEL, drawTabAdmits, drawTabKind, drawTabQuery, drawTargets, filterDrawings, goneQuietly, scopeOfRow, scopeWords, type DrawTab, type NamedRecord, type OwnerScope, type OwnerScopeKind, type ScopeNames } from "./drawModel.mjs";
 import { clearActiveDrawing, drawGuard, openDrawing, restoredDrawing, setDrawMaximized, setDrawOpen, setDrawQuery, setDrawTab, toggleDrawMaximized, useDrawOverlay } from "./drawStore";
@@ -108,7 +111,9 @@ export function DrawOverlay() {
   const { enabled } = useDrawPrefs();
   const [rows, setRows] = useState<DrawingRow[]>([]);
   const [detail, setDetail] = useState<DrawingDetail | null>(null);
-  const [width, setWidth] = useStoredSize("bisa.draw.width", DEFAULT_WIDTH);
+  // Narrower in a narrow window, where the full width covered most of the screen the panel is about; a width somebody dragged is theirs.
+  const openWidth = openingWidth(DEFAULT_WIDTH, MIN_WIDTH, window.innerWidth);
+  const [width, setWidth] = useStoredSize("bisa.draw.width", openWidth);
   const [height, setHeight] = useStoredSize("bisa.draw.height", DEFAULT_HEIGHT);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -338,12 +343,22 @@ export function DrawOverlay() {
     }
   };
 
-  // Escape restores a maximized panel — once the canvas has nothing of its own to cancel.
+  // What the panel shows: the drawing on the canvas, or the list.
+  const onCanvas = detail !== null && active === detail.id ? detail.id : null;
+  // The panel is last in the document: it takes the focus when opened, keeps it across list and canvas, and gives it back on close.
+  useFloatingPanelFocus(open && enabled, panel, onCanvas, DRAW_DOCK);
+
+  // Escape is one step back (`floatingPanelModel.panelEscape`): a maximized panel
+  // restores — once the canvas has nothing of its own to cancel — and the list
+  // closes the panel. On a drawing the key is the canvas's.
   const onPanelKey = (e: KeyboardEvent<HTMLElement>) => {
-    if (e.key !== "Escape" || !maximized || e.defaultPrevented) return;
-    if (!restoreOnEscape(canvasApi.current?.getAppState() ?? null)) return;
+    if (e.key !== "Escape") return;
+    const canvasBusy = onCanvas !== null && !restoreOnEscape(canvasApi.current?.getAppState() ?? null);
+    const step = panelEscape({ taken: e.defaultPrevented || canvasBusy, maximized, inDocument: onCanvas !== null });
+    if (step === null) return;
     e.preventDefault();
-    setDrawMaximized(false);
+    if (step === "restore") setDrawMaximized(false);
+    else setDrawOpen(false);
   };
 
   // *New* opens the dialog — the gallery, a title, and *Where* when the tab
@@ -361,7 +376,11 @@ export function DrawOverlay() {
         <div className="[display:contents]" style={{ "--draw-beside": `${beside}px` } as CSSProperties}>
           <section
             ref={panel}
+            id={DRAW_PANEL_ID}
             aria-label={tr("draw-dock-drawings")}
+            // Takes the focus itself when nothing in it is marked to (`data-panel-focus`); never a Tab stop.
+            tabIndex={-1}
+            data-float-panel
             data-pane
             data-draw-panel
             data-maximized={fixed ? "true" : undefined}
@@ -369,18 +388,19 @@ export function DrawOverlay() {
             onKeyDown={onPanelKey}
             className={cn(
               "z-40 overflow-hidden border border-border bg-bg shadow-xl",
-              fixed ? "fixed rounded-none" : "fixed right-4 bottom-20 max-h-[calc(100vh-8rem)] max-w-[calc(100vw-2rem)] rounded-card mr-[var(--draw-beside,0px)]",
+              fixed ? "fixed rounded-none" : cn("fixed right-4", PANEL_ABOVE_DOCKS, "max-w-[calc(100vw-2rem)] rounded-card mr-[var(--draw-beside,0px)]"),
             )}
           >
             <div className="flex h-full w-full bg-surface">
-              {!fixed && <ResizeHandle side="left" size={width} min={MIN_WIDTH} max={1600} defaultSize={DEFAULT_WIDTH} onSize={setWidth} label={tr("draw-overlay-panel-width")} />}
+              {!fixed && <ResizeHandle side="left" size={width} min={MIN_WIDTH} max={1600} defaultSize={openWidth} onSize={setWidth} label={tr("draw-overlay-panel-width")} />}
               <div className="flex min-w-0 flex-1 flex-col">
                 {!fixed && <ResizeHandle side="top" size={height} min={MIN_HEIGHT} max={1400} defaultSize={DEFAULT_HEIGHT} onSize={setHeight} label={tr("draw-overlay-panel-height")} />}
-                {detail && active === detail.id ? (
+                {detail && onCanvas ? (
                   <DrawEditor
                     key={detail.id}
                     detail={detail}
                     scopeName={scopeWords(scopeOfRow(detail), names)}
+                    scopeIcon={KIND_ICON[scopeOfRow(detail).scope]}
                     onSaved={handleSaved}
                     onBack={clearActiveDrawing}
                     onDeleted={handleDeleted}
@@ -412,6 +432,7 @@ export function DrawOverlay() {
                         type="search"
                         aria-label={tr("draw-overlay-search")}
                         placeholder={tr("draw-overlay-search")}
+                        data-panel-focus
                         onChange={(e) => setDrawQuery(e.target.value)}
                         onKeyDown={(e) => {
                           if (e.key === "Escape" && query) {

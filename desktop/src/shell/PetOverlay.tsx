@@ -13,32 +13,36 @@ import { PET_SIZE_MAX, PET_SIZE_MIN, PET_SIZE_STEP } from "../pet/petModel.mjs";
 import { petMoved, resetPetPosition, setActivePet, setPetSize, togglePet, usePet } from "../pet/petStore";
 import { PetTile } from "../pet/PetTile";
 import { settingsPath, settingsSearch } from "../views/_settings/settingsLink.mjs";
-import { positionWords, sizeWords, switchWords, titleWords } from "./petOverlayModel.mjs";
+import { positionWords, returningPet, sizeWords, switchWords, titleWords } from "./petOverlayModel.mjs";
 import { t } from "../i18n/l10n.mjs";
 
 export function PetOverlay({ close }: { close: () => void }) {
-  const { active, dock, pets, size, loaded } = usePet();
-  const words = switchWords(active);
+  const { active, dock, pets, size, loaded, lastActive } = usePet();
+  // With the pet away, the one the switch brings: named under the switch, marked among the tiles.
+  const returning = returningPet(active, pets, lastActive);
+  const words = switchWords(active, returning?.displayName);
   const moved = petMoved(dock);
   return (
     <div className="flex min-w-0 flex-col gap-3" role="group" aria-label={titleWords(active, pets)}>
       <p className="px-1 text-xs font-medium text-text">{titleWords(active, pets)}</p>
       <Switch checked={!!active} onChange={togglePet} label={words.label} hint={words.hint} disabled={!loaded || pets.length === 0} />
-      <Slider
-        label={t("shell-pet-overlay-size")}
-        value={size}
-        min={PET_SIZE_MIN}
-        max={PET_SIZE_MAX}
-        step={PET_SIZE_STEP}
-        onChange={setPetSize}
-        format={(v) => `${v}%`}
-        hint={sizeWords(size)}
-        disabled={!active}
-      />
-      {/* The nine, and your own: a small tile each; choosing one shows it. */}
-      <div className="grid max-h-64 grid-cols-3 gap-2 overflow-y-auto px-1 pb-1">
+      {/* Only once there is something to size, as Settings draws it: the pet on screen is the preview. */}
+      {active && (
+        <Slider
+          label={t("shell-pet-overlay-size")}
+          value={size}
+          min={PET_SIZE_MIN}
+          max={PET_SIZE_MAX}
+          step={PET_SIZE_STEP}
+          onChange={setPetSize}
+          format={(v) => `${v}%`}
+          hint={sizeWords(size)}
+        />
+      )}
+      {/* The nine, and your own: a small tile each; choosing one shows it. Three rows fit whole, and a fourth shows its top — the cue that the list goes on. */}
+      <div className="grid max-h-80 grid-cols-3 gap-2 overflow-y-auto p-1">
         {pets.map((pet) => (
-          <PetTile key={pet.id} pet={pet} active={active === pet.id} size="sm" onSelect={() => setActivePet(pet.id)} />
+          <PetTile key={pet.id} pet={pet} active={active === pet.id} returning={returning?.id === pet.id} size="sm" onSelect={() => setActivePet(pet.id)} />
         ))}
       </div>
       <div className="flex items-center justify-between gap-2 px-1">

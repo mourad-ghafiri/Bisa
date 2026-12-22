@@ -17,6 +17,7 @@ import {
   blankKey,
   blankTryForm,
   calibratedNote,
+  coreChip,
   coreLine,
   fieldsFor,
   judgementLine,
@@ -128,17 +129,29 @@ test("the readiness line is off, ready, or why not — and never guesses before 
   const notReady = readyLine({ enabled: true, ready: false, problem: "no key is stored for jev" });
   assert.equal(notReady.tone, "warn");
   assert.equal(notReady.text, "no key is stored for jev");
-  assert.deepEqual(readyLine({ enabled: true, ready: false }), { tone: "warn", text: "Not ready." });
+  assert.deepEqual(readyLine({ enabled: true, ready: false }), { tone: "warn", word: "Not ready", text: "Not ready." });
+  // The chip holds a word or two and the sentence stands beside it: a chip never wraps, and a sentence in one ran out of its card at 1024.
+  assert.equal(readyLine(null).word, null, "nothing is known yet: no chip, only the line");
+  assert.equal(ready.word, "Ready");
+  assert.equal(notReady.word, "Not ready");
+  for (const line of [ready, notReady, readyLine({ enabled: false, ready: true, answers_as: "jev-latest" }), readyLine({ enabled: false, ready: false })]) {
+    assert.ok(line.word.split(" ").length <= 3, line.word);
+  }
+  const panel = readFileSync(new URL("./DecisionsPanel.tsx", import.meta.url), "utf8");
+  assert.ok(panel.includes("<ReadyLine line={line} />") && !panel.includes("<Chip tone={line.tone}>{line.text}</Chip>"), "the panel draws the word in the chip and the sentence beside it");
+  const drawn = readFileSync(new URL("./ReadyLine.tsx", import.meta.url), "utf8");
+  assert.ok(drawn.includes("{line.word}") && drawn.includes("{line.text}") && drawn.includes("max-w-measure"), "the sentence wraps at the measure");
 });
 
 test("off for the workspace is not off everywhere: a point selected by name still asks, so what cannot be asked is still said", () => {
   // 15 §Where it is on: the switch is one of four ways. A `judge` step, an `auto_route` plan, an effort of `auto`, the
   // classifier's provider, an agent's or a workflow's own switch — each asks whatever `decisions.enabled` says.
   const off = readyLine({ enabled: false, ready: true, answers_as: "jev-latest" });
-  assert.deepEqual(off, { tone: "quiet", text: "Off for the workspace — asked only where it is selected by name, or where an agent or a workflow switches it on. Answers as jev-latest." });
+  assert.deepEqual(off, { tone: "quiet", word: "Off", text: "Off for the workspace — asked only where it is selected by name, or where an agent or a workflow switches it on. Answers as jev-latest." });
   const offAndNotReady = readyLine({ enabled: false, ready: false, problem: "no key is stored for jev" });
   assert.equal(offAndNotReady.tone, "warn", "a judge step would take `otherwise` every time: the person is told why");
   assert.equal(offAndNotReady.text, "Off for the workspace — and where it is selected it cannot be asked: no key is stored for jev");
+  assert.equal(offAndNotReady.word, "Off, not ready");
   assert.equal(readyLine({ enabled: false, ready: false }).text, "Off for the workspace — and where it is selected it cannot be asked: Not ready.");
 });
 
@@ -294,14 +307,28 @@ test("a judgement line names when, the point, the outcome, the answers and the r
   assert.match(unsure, /sure to 0\.42/);
 });
 
-test("the Decision-Making Agent's card reads off, or on with who answers for it — and says when it could not be read", () => {
+test("beside its chip the Decision-Making Agent's card says what the chip does not: who answers while on, why it cannot be asked while off — and when it could not be read", () => {
   assert.equal(coreLine(null), "");
-  assert.equal(coreLine({ enabled: false }), "off");
+  assert.equal(coreLine({ enabled: false, ready: true, answers_as: "the agent general-agent" }), "", "the chip says Off: the line does not say it again");
+  assert.equal(coreLine({ enabled: false, ready: false, problem: "no harness is installed" }), "no harness is installed", "off and unable to answer: the reason, beside the chip's two words");
+  assert.equal(coreLine({ enabled: false, ready: false }), "", "no reason known, none invented");
   assert.equal(coreLine({ enabled: true, answers_as: "the agent general-agent" }), "on for the workspace · the agent general-agent");
   assert.equal(coreLine(null, "the node is unreachable"), "could not be read: the node is unreachable");
   assert.equal(coreLine({ enabled: true, answers_as: "jev-latest" }, "timed out"), "on for the workspace · jev-latest", "the last answer stands while a re-read fails");
   const agents = readFileSync(new URL("../Agents.tsx", import.meta.url), "utf8");
   assert.ok(agents.includes("coreLine(status.data, status.error)"), "the card hands the read's failure to the model");
+  assert.ok(agents.includes("(line || !status.data) && ("), "a status that was read and leaves nothing to add draws its chip alone — never *reading…* beside it");
   const model = readFileSync(new URL("./decisionsModel.mjs", import.meta.url), "utf8");
   assert.ok(!model.includes('return "off"'), "the card's word is the catalog's");
+});
+
+test("the Agents card says the Decision-Making Agent's state in a chip, the panel's own word", () => {
+  assert.equal(coreChip(null), null, "nothing known, no chip");
+  assert.deepEqual(coreChip({ enabled: false, ready: true, answers_as: "the agent general-agent" }), { tone: "quiet", word: "Off" });
+  assert.deepEqual(coreChip({ enabled: false, ready: false, problem: "no key" }), { tone: "warn", word: "Off, not ready" });
+  assert.deepEqual(coreChip({ enabled: true, ready: true, answers_as: "x" }), { tone: "ok", word: "Ready" });
+  assert.deepEqual(coreChip({ enabled: true, ready: false, problem: "no key" }), { tone: "warn", word: "Not ready" });
+  const agents = readFileSync(new URL("../Agents.tsx", import.meta.url), "utf8");
+  assert.ok(agents.includes("coreChip(status.data)"), "the card wears the chip");
+  assert.ok(agents.includes('t("screens-agents-decision-making-settings")'), "and a button that says where its settings are: the card's name was the only door, and nothing said so");
 });

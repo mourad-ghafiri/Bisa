@@ -6,6 +6,8 @@ import {
   channelDraftOf,
   channelSaveOf,
   channelStamp,
+  createHeldWords,
+  dmHeldWords,
   editsRoster,
   emptyChannelDraft,
   mayCreateChannel,
@@ -118,4 +120,13 @@ test("who a handle reaches is the node's answer, and unknown until it answers", 
   assert.equal(reachOf({ roster_pubkeys: [] }), 0);
   assert.equal(reachOf({}), null);
   assert.equal(reachOf(null), null);
+});
+
+test("a held Create and a held Message say what they wait for, and say nothing while a write is on its way", () => {
+  assert.equal(createHeldWords({ name: "  " }, false), "Give the channel a name first.");
+  assert.equal(createHeldWords({ name: "design" }, false), null);
+  assert.equal(createHeldWords({ name: "" }, true), null, "busy is said by the button's own word");
+  assert.equal(dmHeldWords([], false), "Pick who to message first.");
+  assert.equal(dmHeldWords(["a"], false), null);
+  assert.equal(dmHeldWords([], true), null);
 });

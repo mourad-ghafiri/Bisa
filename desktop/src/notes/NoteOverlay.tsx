@@ -49,14 +49,18 @@ import { createLatest } from "../shell/latestModel.mjs";
 import { UnsavedDialog } from "../shell/UnsavedDialog";
 import { leaveWords } from "../shell/leaveGuardModel.mjs";
 import { useMaximizedPanel } from "../shell/maximizedPanel";
+import { useFloatingPanelFocus } from "../shell/floatingPanelFocus";
+import { panelEscape } from "../shell/floatingPanelModel.mjs";
 import { useBrowserClear } from "../shell/browserClear";
 import { useWorkspace } from "../shell/useWorkspaceData";
 import type { NoteRow } from "../types";
 import { Button, Chip, ConfirmDialog, EmptyState, ErrorNote, Menu, ResizeHandle, Spinner, Tabs, TextInput, Tooltip, sayFailure, useStoredSize, useToast } from "../ui";
 import type { MenuItem } from "../ui";
 import { cn } from "../ui/cn";
+import { PANEL_ABOVE_DOCKS } from "../ui/Dock";
+import { openingWidth } from "../shell/floatingPanelModel.mjs";
 import { ICON } from "../ui/icons";
-import { NoteDock } from "./NoteDock";
+import { NOTES_DOCK, NOTES_PANEL_ID, NoteDock } from "./NoteDock";
 import { NoteEditor } from "./NoteEditor";
 import { RepoStrip } from "../shell/repo/RepoStrip";
 import {
@@ -163,7 +167,9 @@ export function NoteOverlay() {
   const [notes, setNotes] = useState<NoteRow[]>([]);
   // Two keys because `useStoredSize` holds one number each — the same hook the
   // sidebar, the aux pane and the terminal panel use to remember a size.
-  const [width, setWidth] = useStoredSize("bisa.notes.width", DEFAULT_WIDTH);
+  // Narrower in a narrow window, where the full width covered most of the screen the panel is about; a width somebody dragged is theirs.
+  const openWidth = openingWidth(DEFAULT_WIDTH, MIN_WIDTH, window.innerWidth);
+  const [width, setWidth] = useStoredSize("bisa.notes.width", openWidth);
   const [height, setHeight] = useStoredSize("bisa.notes.height", DEFAULT_HEIGHT);
   // Maximized, the panel fills the content column — the frame `shell/maximizedPanel.ts` gives, shared with Draw.
   const fixed = useMaximizedPanel(open, maximized);
@@ -234,6 +240,7 @@ export function NoteOverlay() {
         if (signal?.aborted || !reads.current.lands(ticket)) return;
         // What the node said is the log's; the panel says it in words a person reads.
         log.warn("notes", "the notes could not be read", { tab, ...errorFields(e) });
+        setFailedScope(null);
         setError(tr("notes-note-overlay-could-not-load-notes"));
       } finally {
         if (!signal?.aborted && reads.current.lands(ticket)) setLoading(false);
@@ -332,6 +339,8 @@ export function NoteOverlay() {
   const lastRow = useRef<NoteRow | null>(null);
   if (listed) lastRow.current = listed;
   const current = listed ?? (active !== null && lastRow.current?.id === active ? lastRow.current : null);
+  // The panel is last in the document: it takes the focus when opened, keeps it across list and note, and gives it back on close.
+  useFloatingPanelFocus(open, panel, current?.id ?? null, NOTES_DOCK);
   /** What a read of the open note alone said became of it, when the list lost it. */
   const [fate, setFate] = useState<{ id: string; fate: "gone" | "unreadable" } | null>(null);
   const asked = useRef<string | null>(null);
@@ -383,7 +392,12 @@ export function NoteOverlay() {
     clearActiveNote();
   };
 
+  /** The note the list just made, for its editor to open with the caret in the body; and the place a note could not be made in, for Retry to make it. */
+  const [fresh, setFresh] = useState<string | null>(null);
+  const [failedScope, setFailedScope] = useState<OwnerScope | null>(null);
   const create = async (scope: OwnerScope) => {
+    setFailedScope(null);
+    setError(null);
     try {
       const { note } = await api.createNote({
         scope: scope.scope,
@@ -393,9 +407,11 @@ export function NoteOverlay() {
       });
       setNotes((prev) => [note, ...prev]);
       setRepoTick((t) => t + 1);
+      setFresh(note.id);
       openNote(note.id);
     } catch (e) {
       log.warn("notes", "a note could not be created", { scope: scope.scope, ...errorFields(e) });
+      setFailedScope(scope);
       setError(tr("notes-note-overlay-could-not-create-note"));
     }
   };
@@ -440,13 +456,17 @@ export function NoteOverlay() {
     }
   };
 
-  // Escape restores a maximized panel — unless something in it took the key
-  // first: the find bar closing, the search box clearing (both prevent the
-  // default). A menu renders in its own portal, so its keys never reach here.
+  // Escape is one step back (`floatingPanelModel.panelEscape`): a maximized panel
+  // restores, the list closes the panel — unless something took the key first:
+  // the find bar closing, the search box clearing, a menu (all prevent the
+  // default). Inside a note it is the editor's.
   const onPanelKey = (e: KeyboardEvent<HTMLElement>) => {
-    if (e.key !== "Escape" || !maximized || e.defaultPrevented) return;
+    if (e.key !== "Escape") return;
+    const step = panelEscape({ taken: e.defaultPrevented, maximized, inDocument: current !== null });
+    if (step === null) return;
     e.preventDefault();
-    setNotesMaximized(false);
+    if (step === "restore") setNotesMaximized(false);
+    else setNotesOpen(false);
   };
 
   const newButton =
@@ -476,7 +496,11 @@ export function NoteOverlay() {
       {open && (
         <section
           ref={panel}
+          id={NOTES_PANEL_ID}
           aria-label={tr("notes-note-dock-notes")}
+          // Takes the focus itself when nothing in it is marked to (`data-panel-focus`); never a Tab stop.
+          tabIndex={-1}
+          data-float-panel
           // A pane: a glass family frosts what is behind it (`theme/material.css`).
           data-pane
           data-maximized={fixed ? "true" : undefined}
@@ -484,7 +508,7 @@ export function NoteOverlay() {
           onKeyDown={onPanelKey}
           className={cn(
             "z-40 overflow-hidden border border-border bg-bg shadow-xl",
-            fixed ? "fixed rounded-none" : "fixed right-4 bottom-20 max-h-[calc(100vh-8rem)] max-w-[calc(100vw-2rem)] rounded-card",
+            fixed ? "fixed rounded-none" : cn("fixed right-4", PANEL_ABOVE_DOCKS, "max-w-[calc(100vw-2rem)] rounded-card"),
           )}
         >
           {/*
@@ -509,7 +533,7 @@ export function NoteOverlay() {
               window, and a number read at render does not. Maximized, the
               panel has no edge to drag, and neither handle is drawn.
             */}
-            {!fixed && <ResizeHandle side="left" size={width} min={MIN_WIDTH} max={1200} defaultSize={DEFAULT_WIDTH} onSize={setWidth} label={tr("notes-note-overlay-notes-panel-width")} />}
+            {!fixed && <ResizeHandle side="left" size={width} min={MIN_WIDTH} max={1200} defaultSize={openWidth} onSize={setWidth} label={tr("notes-note-overlay-notes-panel-width")} />}
             <div className="flex min-w-0 flex-1 flex-col">
               {!fixed && <ResizeHandle side="top" size={height} min={MIN_HEIGHT} max={1400} defaultSize={DEFAULT_HEIGHT} onSize={setHeight} label={tr("notes-note-overlay-notes-panel-height")} />}
               {current ? (
@@ -517,6 +541,8 @@ export function NoteOverlay() {
                   note={current}
                   fate={fate?.id === current.id ? fate.fate : null}
                   scopeName={scopeWords(scopeOfRow(current), names)}
+                  scopeIcon={KIND_ICON[scopeOfRow(current).scope]}
+                  fresh={fresh === current.id}
                   onSaved={handleSaved}
                   onBack={clearActiveNote}
                   onDeleted={handleDeleted}
@@ -552,6 +578,7 @@ export function NoteOverlay() {
                       type="search"
                       aria-label={tr("notes-note-overlay-search-notes")}
                       placeholder={tr("notes-note-overlay-search-notes")}
+                      data-panel-focus
                       onChange={(e) => setNotesQuery(e.target.value)}
                       onKeyDown={(e) => {
                         if (e.key === "Escape" && query) {
@@ -566,7 +593,8 @@ export function NoteOverlay() {
                     {loading && notes.length === 0 && <Spinner />}
                     {error && (
                       <div className="p-1">
-                        <ErrorNote error={error} retry={() => void load()} />
+                        {/* Retry does what failed: a note that could not be made is made, a list that could not be read is read. */}
+                        <ErrorNote error={error} retry={() => void (failedScope ? create(failedScope) : load())} />
                       </div>
                     )}
                     {/* Doors, not prose: an empty tab offers the first note where you stand; a search that matched nothing, the way back. */}

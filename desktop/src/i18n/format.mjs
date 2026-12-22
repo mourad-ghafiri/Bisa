@@ -168,6 +168,27 @@ export function relative(unixSeconds, now = Date.now() / 1000) {
 }
 
 /**
+ * The time of day a moment fell on — `9:41 AM` — and never its date: for a
+ * row that stands under its day.
+ * @param {number} unixSeconds
+ */
+export function timeOfDay(unixSeconds) {
+  return dateTime(unixSeconds, { timeStyle: "short" });
+}
+
+/**
+ * When a row of a feed divided by day happened: its age inside the hour
+ * (*12m*, *just now*), its time of day after. Under a divider that says the
+ * day, *6h* gives a quarter of the day's resolution and the minute gives all
+ * of it.
+ * @param {number} unixSeconds
+ * @param {number} [now] unix seconds
+ */
+export function feedTime(unixSeconds, now = Date.now() / 1000) {
+  return Math.abs(now - unixSeconds) < HOUR ? relative(unixSeconds, now) : timeOfDay(unixSeconds);
+}
+
+/**
  * When something happened, as the tail of a sentence: *2h ago*, *just now*,
  * *on Mar 3* — one direction only: a stamp ahead of this clock is skew.
  * @param {number} unixSeconds

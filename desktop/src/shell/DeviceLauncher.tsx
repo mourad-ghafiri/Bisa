@@ -104,6 +104,7 @@ export function DeviceLauncher({
     disabled: item.disabled,
     separatorBefore: item.separatorBefore,
     danger: item.danger,
+    typeahead: item.typeahead,
     onSelect: () => void act(item.id),
   }));
   const upCount = devices.filter(isUp).length;

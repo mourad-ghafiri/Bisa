@@ -21,7 +21,7 @@ import { useEngineEvents } from "../../bus";
 import { useSettingsRegistry } from "../../shell/settingsStore";
 import { useResolvedSettings } from "../../shell/useResolvedSettings";
 import type { RelayCheck, SyncReport } from "../../types";
-import { Button, Card, Chip, ConfirmDialog, CopyText, Dot, EmptyState, ErrorNote, Field, ICON, Pending, RelativeTime, Section, Switch, TextInput, useToast } from "../../ui";
+import { Button, Card, Chip, ConfirmDialog, CopyText, Dot, EmptyState, ErrorNote, Field, ICON, Pending, RelativeTime, Section, Switch, TextInput, ToneLine, useToast } from "../../ui";
 import { attempt, useAsync } from "../_work/useAsync";
 import { pendingRows, phase } from "./loadModel.mjs";
 import { checkAbout, checkAllWords, checkStanding, checkWords, defaultRelays, healthFor, isDefaultList, relayEntry, relayProblem, relayTone, relayWords, syncSummary, wireMoved } from "./relayHealthModel.mjs";
@@ -53,6 +53,8 @@ export function RelaysPanel() {
   const [rowChecks, setRowChecks] = useState<Record<string, { check: RelayCheck; connected: boolean; at: number }>>({});
   const [checkingRows, setCheckingRows] = useState<Set<string>>(new Set());
   const [removing, setRemoving] = useState<string | null>(null);
+  // The list a person built goes back to the shipped one: asked first.
+  const [resetting, setResetting] = useState(false);
   const [busy, setBusy] = useState(false);
   useEngineEvents((e) => {
     if (wireMoved(e.payload)) {
@@ -144,7 +146,7 @@ export function RelaysPanel() {
           relays.length > 0 ? (
             <div className="flex items-center gap-1">
               {!isDefaultList(relays, defaults) && defaults.length > 0 && (
-                <Button size="sm" variant="ghost" disabled={busy} onClick={() => void change(() => api.resetRelays(), t("settings-relays-panel-default-relays-back"))}>{t("settings-relays-panel-reset-defaults")}</Button>
+                <Button size="sm" variant="ghost" disabled={busy} onClick={() => setResetting(true)}>{t("settings-relays-panel-reset-defaults")}</Button>
               )}
               <Button size="sm" disabled={checkingRows.size > 0} onClick={() => void checkAll()}>
                 {checkingRows.size > 0 ? t("settings-mcp-panel-checking-2") : t("settings-mcp-panel-check-all")}
@@ -153,7 +155,7 @@ export function RelaysPanel() {
           ) : undefined
         }
       >
-        {allChecked && <p className={`mb-1.5 text-2xs ${allChecked.tone === "ok" ? "text-ok" : allChecked.tone === "danger" ? "text-danger" : "text-warn"}`}>{allChecked.text}</p>}
+        {allChecked && <ToneLine tone={allChecked.tone === "ok" || allChecked.tone === "danger" ? allChecked.tone : "warn"} className="mb-1.5">{allChecked.text}</ToneLine>}
         {relays.length === 0 ? (
           <EmptyState icon={ICON.sync} title={t("settings-relays-panel-relays-2")} hint={t("settings-relays-panel-alone-works-relay-all-add-one")} action={null} />
         ) : (
@@ -169,7 +171,7 @@ export function RelaysPanel() {
                   <Dot tone={last ? (last.tone === "ok" ? "ok" : "danger") : tone.tone === "danger" ? "danger" : tone.tone === "warn" ? "warn" : tone.tone === "ok" ? "ok" : "neutral"} title={last ? last.text : tone.word} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-mono text-2xs">{r}</span>
-                    <span className={`block truncate text-2xs ${last ? (last.tone === "ok" ? "text-ok" : "text-danger") : "text-text-dim"}`}>
+                    <span className={`block truncate text-2xs ${last ? (last.tone === "ok" ? "text-text" : "text-danger") : "text-text-dim"}`}>
                       {last && kept ? (
                         // A check is a moment: said with its age, and gone once the relay's state moves.
                         <>
@@ -205,7 +207,7 @@ export function RelaysPanel() {
                 }}
               />
             </Field>
-            {checked && <p className={`text-2xs ${checked.tone === "ok" ? "text-ok" : "text-danger"}`}>{checked.text}</p>}
+            {checked && <ToneLine tone={checked.tone === "ok" ? "ok" : "danger"}>{checked.text}</ToneLine>}
             <div className="flex gap-2">
               <Button disabled={!entry.ok || checking} onClick={() => void tryIt()}>
                 {checking ? t("settings-mcp-panel-checking-2") : t("settings-mcp-panel-check")}
@@ -259,11 +261,20 @@ export function RelaysPanel() {
       <RegistryPanel group="sync" omit={[RELAYS_KEY, ENABLED_KEY]} intro={t("settings-relays-panel-how-node-talks-how-often-catches")} />
 
       <ConfirmDialog
+        open={resetting}
+        onClose={() => setResetting(false)}
+        title={t("settings-relays-panel-reset-relays-title")}
+        danger
+        confirmLabel={t("settings-relays-panel-reset-relays")}
+        body={t("settings-relays-panel-reset-relays-body")}
+        onConfirm={() => void change(() => api.resetRelays(), t("settings-relays-panel-default-relays-back"))}
+      />
+      <ConfirmDialog
         open={removing !== null}
         onClose={() => setRemoving(null)}
         title={t("settings-relays-panel-remove-relay")}
         danger
-        confirmLabel={t("settings-git-profiles-panel-remove-2")}
+        confirmLabel={t("settings-relays-panel-remove-confirm")}
         body={t("settings-relays-panel-node-stops-publishing-reading-from-once")}
         onConfirm={() => {
           if (!removing) return;

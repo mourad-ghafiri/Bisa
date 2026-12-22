@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { STATUS_TONE, STRIP_CHIPS, assigneeSummary, assigneeTitle, cardMenu, compactChips, listeningChip, needsYouCount, projectNames, projectsOf, queuedChip, rowVerbs, secondLine, statusTone, statusWord, workflowWord, designingRow } from "./goalCardModel.mjs";
+import { STATUS_TONE, STRIP_CHIPS, actsInline, pressOpens, assigneeSummary, assigneeTitle, cardMenu, compactChips, listeningChip, needsYouCount, projectNames, projectsOf, queuedChip, rowVerbs, secondLine, statusTone, statusWord, workflowWord, designingRow } from "./goalCardModel.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const CORE = join(HERE, "../../../../crates/bisa-core/src");
@@ -23,6 +23,31 @@ test("every core goal status has a tone, and every tone names a theme role", () 
     assert.ok(t === "accent" || TOKENS.includes(`--color-${t}`), `${t} is a role`);
   }
   assert.equal(statusTone("nonsense"), "text-dim");
+  // A goal that waits on the person wears the accent, as its badge does; one that waits on the world keeps the caution.
+  assert.equal(statusTone("waiting", "you"), "accent");
+  assert.equal(statusTone("waiting", "world"), "warn");
+  assert.equal(statusTone("waiting"), "warn");
+  assert.equal(statusTone("draft", "you"), "text-dim", "only a wait reads by its holder");
+});
+
+test("Act is offered where the row can be answered in place, and a press on the row's own ground opens the goal", () => {
+  const step = (id, kind, state) => ({ id, name: id, kind, state: { state } });
+  const row = (steps, current) => ({ strip: { steps, current } });
+  assert.equal(actsInline(row([step("a", "human", "waiting")], ["a"])), true, "a question is answered in the popover");
+  assert.equal(actsInline(row([step("a", "wait", "waiting")], ["a"])), true, "a hold is released there");
+  assert.equal(actsInline(row([step("a", "approval", "waiting")], ["a"])), false, "an approval is signed on the goal's page");
+  assert.equal(actsInline(row([step("a", "agent", "running")], ["a"])), false);
+  assert.equal(actsInline(row([step("a", "human", "pending")], [])), false, "a draft's move is the goal's page");
+  assert.equal(actsInline({}), false);
+  assert.equal(actsInline(null), false);
+  // The row washes under the pointer, so a plain press on its own ground opens it: never one on a control, in a dialog it opened, with a modifier, or that ended a selection.
+  const press = { within: true, onControl: false, selecting: false, button: 0, modified: false };
+  assert.equal(pressOpens(press), true);
+  assert.equal(pressOpens({ ...press, onControl: true }), false);
+  assert.equal(pressOpens({ ...press, within: false }), false);
+  assert.equal(pressOpens({ ...press, selecting: true }), false);
+  assert.equal(pressOpens({ ...press, button: 1 }), false);
+  assert.equal(pressOpens({ ...press, modified: true }), false);
 });
 
 test("every core goal status has its word in the catalog, and the card spells neither a status nor a mode itself", () => {

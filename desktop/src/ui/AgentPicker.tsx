@@ -16,7 +16,8 @@
  * The interaction is the omnibox's, because that is the one fully accessible
  * list in the app: focus stays in a `role="combobox"` input and
  * `aria-activedescendant` moves, so a screen reader hears one control with a
- * moving selection rather than forty controls to walk. The rows are real
+ * moving cursor rather than forty controls to walk — and *selected* on the
+ * rows that are picked, in a list that says it takes several. The rows are real
  * buttons carrying `role="option"` and `tabIndex={-1}` — reachable by pointer,
  * not a second set of tab stops.
  *
@@ -31,10 +32,12 @@ import { Chip } from "./Chip";
 import { cn } from "./cn";
 import { EmptyState } from "./EmptyState";
 import { TextInput } from "./Field";
+import { harnessMark } from "./harnessMarks";
 import { ICON } from "./icons";
 import { ScrollArea } from "./ScrollArea";
+import { Tooltip } from "./Tooltip";
 import { NO_TAG_FILTER, TagFilterBar, passesTagFilter, type TagFilterState } from "./Tags";
-import { clampCursor, cursorAction, groupRows, rank, toggleValue } from "./agentPickerModel.mjs";
+import { PICK_KEYS, clampCursor, cursorAction, groupRows, listTakesSeveral, rank, rowSelected, toggleValue } from "./agentPickerModel.mjs";
 import { t as tr } from "../i18n/l10n.mjs";
 
 /**
@@ -107,12 +110,25 @@ function Leading({ c, size }: { c: AgentCandidate; size: number }) {
  * *assign* is not *address* — but must not answer it in a different visual
  * language.
  */
+/** The harness as its mark and its word, with no edge: it is what runs the agent, not one more tag beside the tags. */
+function HarnessWord({ harness }: { harness: string }) {
+  const Glyph = harnessMark(harness);
+  return (
+    <span className="mr-1 inline-flex shrink-0 items-center gap-1 text-2xs text-text-dim">
+      <Glyph size={11} aria-hidden />
+      {harness}
+    </span>
+  );
+}
+
 export function AgentRow({
   candidate: c,
   selected = false,
   active = false,
+  wash = "always",
   compact = false,
   standalone = false,
+  tabStop = true,
   id,
   onSelect,
   onHover,
@@ -121,6 +137,14 @@ export function AgentRow({
   selected?: boolean;
   /** The cursor is on this row. Presentation only; focus stays in the input. */
   active?: boolean;
+  /**
+   * When the cursor's row wears its wash: `always` for a list that is only
+   * open while it is in use (the `@` dropdown), `focused` for a list that
+   * stands in a form — there the wash shows only while the picker
+   * (`group/picker`) holds focus, so a first row nobody is on never reads as
+   * picked.
+   */
+  wash?: "always" | "focused";
   /** Drop the tag chips: a dropdown floating over a textarea has no room. */
   compact?: boolean;
   /**
@@ -129,6 +153,12 @@ export function AgentRow({
    * a plain toggle button with `aria-pressed` instead.
    */
   standalone?: boolean;
+  /**
+   * Whether a standalone row is a Tab stop. A list its owner walks with the
+   * arrow keys keeps one stop — the row focus enters at — so two dozen rows
+   * are not two dozen stops between a search and the dialog's Save.
+   */
+  tabStop?: boolean;
   id?: string;
   onSelect: () => void;
   /** Pointing at a row moves the cursor to it, so the two never disagree. */
@@ -140,13 +170,16 @@ export function AgentRow({
       id={id}
       type="button"
       role={standalone ? undefined : "option"}
-      aria-selected={standalone ? undefined : active}
+      // *Selected* is the pick where the list holds picks, the cursor's row
+      // where it holds none (`rowSelected`); the cursor itself is the input's
+      // active descendant.
+      aria-selected={standalone ? undefined : rowSelected(selected, active)}
       aria-pressed={standalone ? selected : undefined}
       aria-disabled={c.blocked || undefined}
       // Focus stays in the combobox input above; these are reached with the
       // arrow keys, so they must not also be tab stops. A standalone row has
       // no input above it and is an ordinary control.
-      tabIndex={standalone ? undefined : -1}
+      tabIndex={standalone && tabStop ? undefined : -1}
       onMouseEnter={onHover}
       onMouseDown={(e) => {
         // The `@` dropdown sits over a textarea that must keep its caret, and
@@ -160,7 +193,10 @@ export function AgentRow({
       className={cn(
         "anim flex w-full items-start gap-2 rounded-control px-2 py-1.5 text-left",
         // The cursor is where you are, not a call: the neutral wash, never the accent.
-        active ? "bg-selected text-text" : "text-text hover:bg-surface-2",
+        "text-text",
+        !active && "hover:bg-surface-2",
+        active && wash === "always" && "bg-selected",
+        active && wash === "focused" && "hover:bg-surface-2 group-focus-within/picker:bg-selected group-focus-within/picker:hover:bg-selected",
         c.blocked && "opacity-55",
       )}
     >
@@ -178,11 +214,11 @@ export function AgentRow({
           )}
         </span>
         {c.description && (
-          <span className="mt-0.5 line-clamp-2 block text-2xs text-text-dim">{c.description}</span>
+          <span className={cn("mt-0.5 text-2xs text-text-dim", compact ? "line-clamp-1" : "line-clamp-2")}>{c.description}</span>
         )}
         {(c.harness || c.warning || (!compact && tags.length > 0)) && (
           <span className="mt-1 flex flex-wrap items-center gap-1">
-            {c.harness && <Chip tone="quiet">{c.harness}</Chip>}
+            {c.harness && <HarnessWord harness={c.harness} />}
             {!compact &&
               tags.slice(0, 3).map((t) => (
                 <Chip key={t} tone="quiet">
@@ -214,13 +250,15 @@ export function AgentChip({
   onRemove?: () => void;
 }) {
   const label = candidate?.name ?? name;
+  // Why this one may not answer, or that it resolves to nothing here: the chip's tip, and words for whoever hears the chip.
+  const why = candidate?.warning ?? (candidate ? "" : tr("ui-agent-picker-list"));
   return (
+    <Tooltip label={why}>
     <span
       className={cn(
-        "inline-flex max-w-full items-center gap-1 rounded-full border py-0.5 pr-1 pl-1.5 text-2xs",
+        "inline-flex h-6 max-w-full items-center gap-1 rounded-full border pr-0.5 pl-1.5 text-2xs",
         candidate ? "border-border" : "border-dashed border-border text-text-dim",
       )}
-      title={candidate?.warning ?? (candidate ? undefined : tr("ui-agent-picker-list"))}
     >
       {candidate ? (
         <Leading c={candidate} size={14} />
@@ -229,17 +267,19 @@ export function AgentChip({
       )}
       <span className="max-w-36 truncate">{label}</span>
       {candidate?.warning && <ICON.warn size={10} aria-hidden className="shrink-0 text-warn" />}
+      {why && <span className="sr-only">{why}</span>}
       {onRemove && (
         <button
           type="button"
           onClick={onRemove}
           aria-label={tr("ui-agent-picker-remove", { label })}
-          className="anim rounded-full px-1 text-text-dim hover:text-danger"
+          className="anim inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-text-dim hover:bg-surface-2 hover:text-danger"
         >
           <ICON.close size={10} aria-hidden />
         </button>
       )}
     </span>
+    </Tooltip>
   );
 }
 
@@ -335,7 +375,7 @@ export function AgentPicker({
   const narrowed = Boolean(query) || filter.selected.length > 0;
 
   return (
-    <div className="flex min-w-0 flex-col gap-1.5">
+    <div className="group/picker flex min-w-0 flex-col gap-1.5">
       {chips && (
         <div className="flex min-h-6 flex-wrap items-center gap-1">
           {value.length === 0 ? (
@@ -370,7 +410,8 @@ export function AgentPicker({
           setCursor(0);
         }}
         onKeyDown={(e) => {
-          const action = cursorAction(flat.length, cursor, e.key);
+          // A list, not a completion: Enter picks and Tab moves on to the filters and out.
+          const action = cursorAction(flat.length, cursor, e.key, PICK_KEYS.list);
           if (!action) return;
           if (action.type === "dismiss") {
             // Escape clears the query rather than closing anything: this
@@ -403,7 +444,7 @@ export function AgentPicker({
           dialog or a popover over a dark surface, where the OS scrollbar is
           drawn from the system palette and not from the theme. */}
       <ScrollArea className={listClassName} viewportClassName="pr-0.5">
-        <div ref={listEl} id={listId} role="listbox" aria-label={label}>
+        <div ref={listEl} id={listId} role="listbox" aria-label={label} aria-multiselectable={listTakesSeveral(max)}>
           {flat.length === 0 ? (
             <EmptyState
               className="border-0 px-2 py-5"
@@ -429,6 +470,7 @@ export function AgentPicker({
                       candidate={c}
                       selected={value.includes(c.id)}
                       active={i === cursor}
+                      wash="focused"
                       onHover={() => setCursor(i)}
                       onSelect={() => pick(c)}
                     />

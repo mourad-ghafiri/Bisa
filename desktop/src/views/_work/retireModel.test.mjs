@@ -210,3 +210,14 @@ test("once it happened, one sentence says the thing, its fate and what stopped w
     assert.ok(text.includes("retiredWords(") && !text.includes("terminationWords("), `${screen} says the model's sentence`);
   }
 });
+
+test("the confirm is the danger one whenever the plan cannot be taken back: a delete, or a run that is going and will be cancelled", () => {
+  const keep = { thing: "archive", projects: "keep", tree: false };
+  assert.equal(destroys(keep), false);
+  assert.equal(destroys(keep, { run: null, runs: [] }), false);
+  assert.equal(destroys(keep, { run: { live_steps: 0 } }), true, "its run is cancelled, never resumed");
+  assert.equal(destroys(keep, { runs: [{ live_steps: 2 }] }), true);
+  assert.equal(destroys({ ...keep, thing: "delete" }, null), true);
+  assert.equal(destroys({ ...keep, projects: "delete" }), true);
+  assert.ok(readFileSync(new URL("./RetireDialog.tsx", import.meta.url), "utf8").includes("destroys(choices, preview) ? SOLID_DANGER : undefined"));
+});

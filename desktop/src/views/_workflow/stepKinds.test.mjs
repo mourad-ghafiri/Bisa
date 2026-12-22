@@ -16,7 +16,7 @@ import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { AGENT_CHANGES, BOUNDARY_ACTS, BOUNDARY_EVENTS, CHECKS, COMBINATORS, CONDITIONS, DECIDE_PICKS, DEFAULT_MAX_ITERATIONS, DEFAULT_MAX_VISITS, END_FINISHES, FAMILIES, FAMILY_LABEL, FIRE_ON, FIXED_BRANCHES, GOAL_CHANGES, JOINS, MAX_CONDITION_DEPTH, MESSAGE_FROM, MESSAGE_PLACES, ON_FAILS, OVERLAPS, PROBLEM_KIND_LABEL, PROJECT_CHANGES, RUN_CHANGES, RUN_ENDS, START_EVENTS, WORKFLOW_CHANGES, START_STEP_ID, STEP_KINDS, STEP_MIME, WAITS, BRANCH_HANDLE_PREFIX, blankCondition, blankStep, blankWait, blankWorkflow, branchHandle, branchOfHandle, branchesOf, divertNamesOf, familyOf, freshOptionId, isBranching, kindBranchesOf, kindLabel, mayCarryBoundaries, DEFAULT_CRON, DEFAULT_DELAY_SECS, TEMPLATE_HINT } from "./stepKinds.mjs";
+import { AGENT_CHANGES, BOUNDARY_ACTS, BOUNDARY_EVENTS, CHECKS, COMBINATORS, CONDITIONS, DECIDE_PICKS, DEFAULT_MAX_ITERATIONS, DEFAULT_MAX_VISITS, END_FINISHES, FAMILIES, FAMILY_LABEL, FIRE_ON, FIXED_BRANCHES, GOAL_CHANGES, JOINS, MAX_CONDITION_DEPTH, MESSAGE_FROM, MESSAGE_PLACES, ON_FAILS, OVERLAPS, PROBLEM_KIND_LABEL, PROJECT_CHANGES, RUN_CHANGES, RUN_ENDS, START_EVENTS, WORKFLOW_CHANGES, START_STEP_ID, STEP_KINDS, STEP_MIME, WAITS, BRANCH_HANDLE_PREFIX, blankCondition, blankStep, blankWait, blankWorkflow, branchHandle, branchOfHandle, branchesOf, divertNamesOf, familyOf, freshOptionId, isBranching, kindBranchesOf, kindLabel, mayCarryBoundaries, DEFAULT_CRON, DEFAULT_DELAY_SECS, TEMPLATE_HINT, TEMPLATE_MARK, paletteTip, takesPlaceholders } from "./stepKinds.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const CORE = join(HERE, "../../../../crates/bisa-core/src");
@@ -398,4 +398,24 @@ test("the template hint names both grammars, and a blank wait's defaults are the
   assert.equal(blankWait("delay").secs, DEFAULT_DELAY_SECS);
   assert.equal(blankWait("schedule").cron, DEFAULT_CRON);
   assert.ok(DEFAULT_DELAY_SECS > 0 && DEFAULT_CRON.split(" ").length === 5);
+});
+
+test("a palette item's tip: what the kind is and how it is added — its name first when folded to a glyph — or, while the palette is disabled, why", () => {
+  const start = STEP_KINDS.find((k) => k.kind === "start");
+  assert.equal(paletteTip(start), `${start.explain} Drag onto the canvas, or press Enter to add.`);
+  assert.equal(paletteTip(start, { compact: true }), `Start: ${start.explain} Drag onto the canvas, or press Enter to add.`);
+  const reason = "Running in 1 goal. Read-only until that run finishes.";
+  assert.equal(paletteTip(start, { reason }), reason, "disabled, it never invites a drag");
+  assert.equal(paletteTip(start, { compact: true, reason }), `Start: ${reason}`);
+});
+
+test("placeholders are explained once a page: a template field's hint ends with two words, and the grammar stands where a step has such a field", () => {
+  assert.equal(TEMPLATE_MARK, "Takes placeholders.");
+  assert.ok(TEMPLATE_HINT.startsWith("Placeholders: "), "the grammar itself, said once");
+  // The kinds whose own form has a template field; a start maps its event, an end, a gateway on conditions and a loop's bound have none.
+  const own = STEP_KINDS.filter((k) => takesPlaceholders({ kind: k.kind })).map((k) => k.kind);
+  assert.deepEqual(own, ["wait", "emit", "switch", "judge", "for_each", "agent", "human", "approval", "check", "connector", "notify", "spawn"]);
+  // A boundary event — a message it posts, a signal it names — takes them on any step that carries one.
+  assert.equal(takesPlaceholders({ kind: "while", boundaries: [] }), false);
+  assert.equal(takesPlaceholders({ kind: "while", boundaries: [{ name: "late" }] }), true);
 });

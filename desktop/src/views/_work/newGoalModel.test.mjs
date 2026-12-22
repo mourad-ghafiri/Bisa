@@ -7,7 +7,7 @@ import { test } from "node:test";
 
 import { readFileSync } from "node:fs";
 
-import { attachRefusedWords, canSubmit, captureLabel, captureToast, documentsHint, goalBody, staffHint, staffNotOffered, projectsHandoff } from "./newGoalModel.mjs";
+import { attachRefusedWords, canSubmit, captureBlock, captureLabel, drafted, captureToast, documentsHint, goalBody, staffHint, staffNotOffered, projectsHandoff, statementHandoff } from "./newGoalModel.mjs";
 
 const brief = { sha256: "ab".repeat(32), name: "brief.pdf", mime: "application/pdf", size: 1234 };
 
@@ -108,4 +108,40 @@ test("projects handed over for the next capture are taken once, and a later capt
   assert.deepEqual(handoff.take(), ["p4"], "the latest offer stands");
   handoff.offer(null);
   assert.deepEqual(handoff.take(), []);
+});
+
+test("words handed over for the next capture are taken once, trimmed, and a later capture starts blank", () => {
+  const handoff = statementHandoff();
+  assert.equal(handoff.take(), "", "nothing offered yet");
+  handoff.offer("  ship the checkout  ");
+  assert.equal(handoff.take(), "ship the checkout");
+  assert.equal(handoff.take(), "", "taken once");
+  handoff.offer("one");
+  handoff.offer("two");
+  assert.equal(handoff.take(), "two", "the latest offer stands");
+  handoff.offer(null);
+  assert.equal(handoff.take(), "");
+});
+
+test("Capture says why it waits, and a capture begun is not dropped by a stray key", () => {
+  assert.equal(captureBlock({ statement: "  ", busy: false, uploading: false }), "Say what you want first.");
+  assert.equal(captureBlock({ statement: "x", busy: false, uploading: true }), "A document is still uploading; Capture waits for it.");
+  assert.equal(captureBlock({ statement: "", busy: false, uploading: true }), "Say what you want first.", "the first thing missing");
+  assert.equal(captureBlock({ statement: "x", busy: true, uploading: false }), null, "the label says it is capturing");
+  assert.equal(captureBlock({ statement: "x", busy: false, uploading: false }), null);
+  // What would be lost: words, tags, the staff picked, a document held or on its way. A mode alone is a click.
+  const blank = { statement: "", tags: [], staff: [], documents: 0, uploading: false };
+  assert.equal(drafted(blank), false);
+  assert.equal(drafted({ ...blank, statement: "   " }), false);
+  assert.equal(drafted({ ...blank, statement: "ship it" }), true);
+  assert.equal(drafted({ ...blank, tags: ["a"] }), true);
+  assert.equal(drafted({ ...blank, staff: ["agent:x"] }), true);
+  assert.equal(drafted({ ...blank, documents: 1 }), true);
+  assert.equal(drafted({ ...blank, uploading: true }), true);
+  const dialog = readFileSync(new URL("./NewGoalDialog.tsx", import.meta.url), "utf8");
+  assert.ok(dialog.includes("disabledReason={captureBlock({ statement, busy, uploading: uploads.uploading }) ?? undefined}"), "the reason is the button's");
+  assert.ok(dialog.includes("mayClose({ dirty: drafted({ statement, tags, staff, documents: uploads.uploaded.length, uploading: uploads.uploading }), busy })"), "every way out is one door that asks before it drops a draft");
+  assert.ok(dialog.includes('cancelLabel={t("work-draft-keep-editing")}') && dialog.includes('body={t("work-draft-discard-new-goal")}'), "asked in the app's one discard dialog");
+  assert.ok(dialog.includes('aria-label={t("work-new-goal-dialog-what-do-want-make-real")}') && dialog.includes("aria-required"), "the statement is named by the question it answers, and said to be required");
+  assert.ok(dialog.includes('description={t("work-new-goal-dialog-say-plainly")}') && dialog.includes("hint={captureHint(mode)}") && !dialog.includes("MODE_MEANING"), "the mode is explained once, under its control; the description does not change with it");
 });

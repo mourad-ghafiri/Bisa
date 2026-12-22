@@ -18,9 +18,40 @@ export const STATUS_TONE = Object.freeze({
   closed: "text-dim",
 });
 
-/** The tone of a status, `text-dim` for a word the list does not know. */
-export function statusTone(status) {
+/**
+ * The tone of a status, `text-dim` for a word the list does not know. A goal
+ * that waits on the person wears the accent, as its badge does (The
+ * Waiting-On-You Rule); one that waits on the world keeps the caution.
+ */
+export function statusTone(status, holder = undefined) {
+  if (status === "waiting" && holder === "you") return "accent";
   return STATUS_TONE[status] ?? "text-dim";
+}
+
+/** The kinds a list row answers in place: a question, and a hold a person releases. An approval is signed on the goal's page. */
+const INLINE_KINDS = new Set(["human", "wait"]);
+
+/**
+ * Whether the row's move can be made without leaving the list: one of its
+ * live steps waits and is of a kind the popover answers. A draft to start,
+ * a design to adopt, an approval to sign are the goal page's — the row
+ * offers the door, not a popover that says so.
+ * @param {{strip?: {steps?: {id: string, kind: string, state: {state: string}}[], current?: string[]}} | null | undefined} row
+ */
+export function actsInline(row) {
+  const live = new Set(row?.strip?.current ?? []);
+  return (row?.strip?.steps ?? []).some((s) => live.has(s.id) && s.state.state === "waiting" && INLINE_KINDS.has(s.kind));
+}
+
+/**
+ * Whether a press on a row opens its goal: a plain press of the main button
+ * on the row's own ground. One on a control is that control's; one inside a
+ * dialog or menu the row opened is not the row's; one with a modifier, or
+ * that ended a selection of its words, is no ask to leave.
+ * @param {{within: boolean, onControl: boolean, selecting: boolean, button: number, modified: boolean}} press
+ */
+export function pressOpens(press) {
+  return press.within && !press.onControl && !press.selecting && press.button === 0 && !press.modified;
 }
 
 /** A goal's status as a person reads it, under the glyph. */

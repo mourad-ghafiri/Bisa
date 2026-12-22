@@ -9,10 +9,9 @@
  * `stepChipTones.mjs`, checked against the theme's roles.
  */
 import { useRef } from "react";
-import { Tooltip, cn, stepKindIcon } from "../../ui";
+import { ICON, Tooltip, cn, stepKindIcon } from "../../ui";
 import type { RunStrip } from "../../types";
-import { STEP_TONE_TOKENS } from "../_workflow/runView.mjs";
-import { chipsOf } from "./goalStripModel.mjs";
+import { chipsOf, stripTabStop } from "./goalStripModel.mjs";
 import { CHIP_SIZE, chipClasses, type ChipSize } from "./stepChipTones.mjs";
 import { t } from "../../i18n/l10n.mjs";
 
@@ -34,6 +33,8 @@ export function StepChipStrip({
   const chips = chipsOf(strip);
   if (chips.length === 0) return null;
   const geometry = CHIP_SIZE[size ?? (compact ? "compact" : "md")];
+  // One Tab stop for the strip, resting where the run stands; the arrows walk the rest.
+  const stop = stripTabStop(chips);
   const move = (from: HTMLElement, dir: 1 | -1) => {
     const all = [...(ref.current?.querySelectorAll<HTMLElement>("[data-chip]") ?? [])];
     const next = all[all.indexOf(from) + dir];
@@ -47,14 +48,15 @@ export function StepChipStrip({
       className={cn("flex min-w-0 flex-wrap items-center", geometry.gap, className)}
     >
       {chips.map((c, i) => {
-        const Icon = stepKindIcon(c.kind);
-        const role = STEP_TONE_TOKENS[c.state.state as keyof typeof STEP_TONE_TOKENS] ?? "text-dim";
+        // A failure is told by a mark, never the red alone: a badge on the disc's corner, or — on a disc too small to carry one — the glyph itself.
+        const failed = c.mark === "failed";
+        const Icon = failed && geometry.badge === null ? ICON.danger : stepKindIcon(c.kind);
         return (
           <Tooltip key={c.id} label={c.label}>
             <button
               type="button"
               data-chip
-              tabIndex={i === 0 ? 0 : -1}
+              tabIndex={i === stop ? 0 : -1}
               aria-label={c.label}
               aria-current={c.current ? "step" : undefined}
               onClick={() => onOpenStep?.(c.id)}
@@ -63,14 +65,19 @@ export function StepChipStrip({
                 if (e.key === "ArrowLeft") move(e.currentTarget, -1);
               }}
               className={cn(
-                "anim inline-flex shrink-0 items-center justify-center rounded-full border",
+                "anim relative inline-flex shrink-0 items-center justify-center rounded-full border",
                 c.current ? geometry.current : geometry.chip,
-                chipClasses(role),
-                // Where the run stands, not a summons: a neutral ring. The chip's own tone says its state.
-                c.current && "ring-2 ring-text/50 ring-offset-2 ring-offset-surface",
+                chipClasses(c.role, c.mark),
+                // Where the run stands, not a summons: a neutral ring, strong enough to be seen against every family's grounds. The chip's own tone says its state.
+                c.current && "ring-2 ring-text/70 ring-offset-2 ring-offset-surface",
               )}
             >
               <Icon size={c.current ? geometry.glyph + 1 : geometry.glyph} aria-hidden />
+              {failed && geometry.badge !== null && (
+                <span className="absolute -top-1 -right-1 inline-flex rounded-full bg-surface text-danger">
+                  <ICON.danger size={geometry.badge} aria-hidden />
+                </span>
+              )}
             </button>
           </Tooltip>
         );

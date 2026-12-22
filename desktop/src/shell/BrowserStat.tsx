@@ -35,7 +35,7 @@ export function BrowserStat() {
   if (!canOpenBrowser()) return null;
   const words = statWords({ sessions, busy, shown: shownTab({ center, aux }) });
   return (
-    <Tooltip label={words.title}>
+    <Tooltip label={words.title} active={!open}>
       <span className="inline-flex shrink-0">
         <Popover
           asChild

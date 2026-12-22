@@ -103,3 +103,15 @@ test("a folder that offers no pull says so, and its commit message names it", ()
   assert.match(verbs.pull.reason, /sync/);
   assert.match(defaultMessage(NOW, "Drawings"), /^Drawings, \d{1,2} [A-Z][a-z]{2} \d{4}$/);
 });
+
+test("the composer says where a commit goes while the folder was never pushed, and no more once it was", async () => {
+  const { commitStaysWords } = await import("./repoStripModel.mjs");
+  const { readFileSync } = await import("node:fs");
+  // "3 changes · no commits yet · Commit…" was the only place a panel said where notes go, in git's words.
+  assert.equal(commitStaysWords(status()), "A commit stays on this machine. Nothing leaves until you push.");
+  assert.equal(commitStaysWords(status({ remote: "git@host:you/notes.git" })), "A commit stays on this machine. Nothing leaves until you push.", "an origin named is not a push made");
+  assert.equal(commitStaysWords(status({ remote: "git@host:you/notes.git", upstream: "origin/main" })), null, "pushed once: the arrows say the rest");
+  const strip = readFileSync(new URL("./RepoStrip.tsx", import.meta.url), "utf8");
+  // A visible line where the person commits: a tooltip is the name of a glyph-only button, never where a fact lives (`ui/Tooltip.tsx`).
+  assert.ok(strip.includes("const stays = commitStaysWords(status);") && strip.includes('{stays && <p className="text-2xs text-text-dim">{stays}</p>}'), "said in the composer, in the open");
+});

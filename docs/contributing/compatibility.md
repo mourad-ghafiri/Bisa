@@ -49,7 +49,7 @@ Two consequences that surprise people:
   ([18 — Addons](../architecture/18-addons.md)), and the two core agents, whose shipped description,
   prompt and respond policy the store restates at every open, their harness, plan, switch and key kept
   ([06 — Agents and teams](../architecture/06-agents-and-teams.md)). And, when a person asks —
-  *Update from the catalog* in Settings › Library, `bisa catalog install <kind> <slug> --update`,
+  *Update from the catalog* in Settings › Catalog, `bisa catalog install <kind> <slug> --update`,
   `POST /catalog/install` with `update: true` — one installed skill, agent or team is restated to the
   build's definition: the person's edits of that one definition's words are replaced (a skill's
   name, description, tags and markdown; an agent's name, description, prompt, tags, respond policy

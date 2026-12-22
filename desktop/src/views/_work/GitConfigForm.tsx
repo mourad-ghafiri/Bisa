@@ -12,7 +12,7 @@ import { useCallback, useMemo, useState } from "react";
 import type { GitConfigEntry, GitConfigKey } from "../../types";
 import { useSessionDraft } from "./gitPanelStore";
 import { Button, Field, Select, Switch, TextInput } from "../../ui";
-import { configRows, diffWrites, isEmptyWrite, validateEdits } from "./gitConfigModel.mjs";
+import { clearDoor, configRows, diffWrites, isEmptyWrite, validateEdits } from "./gitConfigModel.mjs";
 import type { ConfigRow, ConfigScope, ConfigWrite } from "./gitConfigModel.mjs";
 import { t } from "../../i18n/l10n.mjs";
 import { rich } from "../../i18n/rich";
@@ -80,6 +80,7 @@ export function GitConfigForm({
         const value = row.key in form.edits ? form.edits[row.key] : (row.value ?? "");
         const problem = form.problems[row.key];
         const inheriting = scope === "local" && value === "" && row.inherited !== null;
+        const door = clearDoor(scope, row, value);
         const hint = problem ? (
           <span className="text-danger">{problem}</span>
         ) : inheriting ? (
@@ -93,8 +94,11 @@ export function GitConfigForm({
           <Field key={row.key} label={row.label} hint={hint}>
             <div className="flex items-center gap-2">
               <ConfigControl row={row} value={value} autoFocus={autoFocus && i === 0} onChange={(v) => form.setEdit(row.key, v)} />
-              {scope === "local" && value !== "" && (
+              {door === "inherit" && (
                 <Button size="sm" variant="ghost" onClick={() => form.setEdit(row.key, "")} title={t("work-git-config-form-clear-repository-s-value-so-inherits")}>{t("work-git-config-form-inherit")}</Button>
+              )}
+              {door === "unset" && (
+                <Button size="sm" variant="ghost" onClick={() => form.setEdit(row.key, "")} title={t("work-git-config-form-unset-global-title")}>{t("work-git-config-form-unset-verb")}</Button>
               )}
             </div>
           </Field>

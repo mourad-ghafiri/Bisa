@@ -5,7 +5,7 @@
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { API_READ_TIMEOUT_MS, DEFAULT_BASE, answerUnreadableWords, baseOf, bearer, codeOf, deadlineSeconds, detailOf, errorDetail, failureOf, isOffline, isRefusal, isServerError, looseRefusal, normalizeBase, rawBytes, refusalOf, streamEndedWords, takesDeadline, tokenToKeep } from "./apiModel.mjs";
+import { API_READ_TIMEOUT_MS, DEFAULT_BASE, answerUnreadableWords, namesNothing, baseOf, bearer, codeOf, deadlineSeconds, detailOf, errorDetail, failureOf, isOffline, isRefusal, isServerError, looseRefusal, normalizeBase, rawBytes, refusalOf, streamEndedWords, takesDeadline, tokenToKeep } from "./apiModel.mjs";
 
 test("a loose file's refusal from the shell is the node's own status and body for the same fact: a conflict's 409 with the current text, a missing file's 404, a file over the bound's 413 with its size and limit, anything else a 400", () => {
   const MIB = 1024 * 1024;
@@ -171,4 +171,21 @@ test("what the shell hands back as raw bytes is one Uint8Array whichever way it 
   for (const not of [null, undefined, "PNG", 7, {}, { length: 2 }, [1, "2"], [256], [-1], [1.5], [Number.NaN]]) {
     assert.equal(rawBytes(not), null, JSON.stringify(not) ?? String(not));
   }
+});
+
+test("an address names nothing when the node holds no such record — and, for a read that takes nothing but an id, when the id is no id at all", () => {
+  assert.equal(namesNothing(404), true);
+  assert.equal(namesNothing(404, true), true);
+  // A read with a query or a body is refused 400 for what was asked, not for where: its place may well be there.
+  assert.equal(namesNothing(400), false);
+  // A read by id alone has one thing a 400 can be about: the id (`parse_workstream_id`). Whoever followed the link is told the same as for a record that is gone.
+  assert.equal(namesNothing(400, true), true);
+  for (const status of [0, 200, 401, 403, 409, 500, 503]) {
+    assert.equal(namesNothing(status), false, String(status));
+    assert.equal(namesNothing(status, true), false, String(status));
+  }
+  const read = readFileSync(new URL("./views/_work/useAsync.ts", import.meta.url), "utf8");
+  assert.ok(read.includes("setMissing(e instanceof ApiError && namesNothing(e.status, byId));"), "every read asks the one rule");
+  const ide = readFileSync(new URL("./views/Workbench.tsx", import.meta.url), "utf8");
+  assert.ok(ide.includes('const detail = useAsync(async (s) => (scope === "workstream" ? api.workstream(id, s) : null), [scope, id], { byId: true });'), "the IDE's root is read by its id alone");
 });

@@ -17,7 +17,7 @@
  *
  * An empty list is only *nothing in flight* when the goals were read: with
  * the node away or the read failed, the screen says so and offers the read
- * again (`listUnread`), never a door to the first goal.
+ * again (`unreadWords`), never a door to the first goal.
  */
 
 import { useMemo, useRef } from "react";
@@ -25,6 +25,7 @@ import { useSearchParams, setSearch } from "../router";
 import type { GoalRow } from "../types";
 import {
   Button,
+  CountBadge,
   EmptyState,
   ErrorNote,
   ICON,
@@ -40,7 +41,7 @@ import { useEffect, useState } from "react";
 import { NEW_GOAL, onDoor } from "../shell/shortcuts";
 import { useViewScroll } from "../shell/useViewScroll";
 import { useWorkspace } from "../shell/useWorkspaceData";
-import { listUnread } from "../shell/workspaceLoadModel.mjs";
+import { unreadWords } from "../shell/workspaceLoadModel.mjs";
 import { placeOf, useViewState } from "../shell/viewMemoryStore";
 import { NewGoalDialog } from "./_work/NewGoalDialog";
 import { GoalCard } from "./_goals/GoalCard";
@@ -50,6 +51,7 @@ import {
   parseFilters,
   serializeFilters,
   sortByActivity,
+  waitsOnYou,
   workflowFacets,
   type Filters,
 } from "./_goals/goalStripModel.mjs";
@@ -80,6 +82,8 @@ export default function Goals() {
   // The goals put away join the list only when the switch says so.
   const rows = useMemo(() => (filters.archived ? [...ws.goals, ...ws.archivedGoals] : ws.goals), [ws.goals, ws.archivedGoals, filters.archived]);
   const facets = useMemo(() => workflowFacets(rows), [rows]);
+  // What waits on the person, over every goal whatever the filters show: the list is in order of movement, so these are scattered through it.
+  const waiting = waitsOnYou(rows);
   const shown = useMemo(
     () =>
       sortByActivity(
@@ -100,11 +104,12 @@ export default function Goals() {
     );
   }
 
-  if (ws.goals.length === 0 && listUnread(ws.degraded, ws.offline, "goals")) {
+  const unread = unreadWords(ws.degraded, ws.offline, "goals", t("screens-goals-could-not-read"));
+  if (ws.goals.length === 0 && unread !== null) {
     return (
       <div className="min-h-0 flex-1 overflow-y-auto p-6">
         <div className="max-w-3xl">
-          <ErrorNote error={t("screens-goals-could-not-read")} retry={ws.refresh} />
+          <ErrorNote error={unread} retry={ws.refresh} />
         </div>
       </div>
     );
@@ -132,12 +137,18 @@ export default function Goals() {
       <ScreenBar
         end={
           <>
+            {waiting > 0 && filters.holder !== "you" && (
+              <Button size="sm" variant="ghost" onClick={() => setFilters({ ...filters, holder: "you" })}>
+                <CountBadge count={waiting} tone="accent" />
+                {t("screens-goals-wait-on-you", { n: waiting })}
+              </Button>
+            )}
             <span className="tnum text-2xs text-text-dim">{t("screens-goals-words", { shown: shown.length, rows: rows.length })}</span>
             <Button size="sm" variant="primary" onClick={() => setCreating(true)}>{t("screens-goals-new-goal")}</Button>
           </>
         }
       >
-        <GoalsFilters filters={filters} facets={facets} onChange={setFilters} />
+        <GoalsFilters filters={filters} facets={facets} archived={ws.archivedGoals.length} onChange={setFilters} />
       </ScreenBar>
 
       <div data-scroll-keep="list" className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
@@ -165,18 +176,19 @@ export default function Goals() {
               }
             />
           ) : (
-            <div className="flex flex-col">
+            <ul className="flex flex-col">
               {shown.map((r) => (
-                <GoalCard
-                  key={r.id}
-                  row={r}
-                  working={(ws.working[r.id]?.length ?? 0) > 0}
-                  projects={ws.projects}
-                  inbox={ws.inbox}
-                  onChanged={ws.refresh}
-                />
+                <li key={r.id}>
+                  <GoalCard
+                    row={r}
+                    working={(ws.working[r.id]?.length ?? 0) > 0}
+                    projects={ws.projects}
+                    inbox={ws.inbox}
+                    onChanged={ws.refresh}
+                  />
+                </li>
               ))}
-            </div>
+            </ul>
           )}
         </div>
       </div>

@@ -27,7 +27,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api";
 import { href, navigate } from "../router";
-import { listUnread } from "../shell/workspaceLoadModel.mjs";
+import { settingOf } from "../shell/settingsModel.mjs";
+import { useResolvedSettings } from "../shell/useResolvedSettings";
+import { unreadWords } from "../shell/workspaceLoadModel.mjs";
 import { useWorkspace } from "../shell/useWorkspaceData";
 import { placeOf, useViewState } from "../shell/viewMemoryStore";
 import { NEW_CHANNEL, onDoor } from "../shell/shortcuts";
@@ -63,7 +65,11 @@ import {
   type TagFilterState,
 } from "../ui";
 import { textValue } from "../shell/viewValuesModel.mjs";
-import { filterChannels, latestWords, sortChannels } from "./_studio/channelListModel.mjs";
+import { filterChannels, latestWords, noMatchWords, sortChannels } from "./_studio/channelListModel.mjs";
+import { UnaddressedChip } from "./_studio/UnaddressedChip";
+import { UnreadRoom } from "./_studio/UnreadRoom";
+import { channelAddressee } from "./_workbench/agentRailModel.mjs";
+import { GENERAL_AGENT } from "./_workbench/editorAgentModel.mjs";
 import type { AgentDef, ChannelDef } from "../types";
 import { rosterAgents, rosterHumans } from "../types";
 import { Conversation, ConversationHeader } from "./_studio/Conversation";
@@ -81,6 +87,7 @@ import {
   channelStamp,
   editsRoster,
   emptyChannelDraft,
+  createHeldWords,
   mayCreateChannel,
   mayDeleteChannel,
   mayEditChannel,
@@ -240,7 +247,8 @@ function RosterPicker({
       chips={false}
       label={t("screens-channels-roster")}
       placeholder={t("screens-channels-filter-agent-agents-name-role-tag", { candidates: candidates.length })}
-      listClassName="max-h-56 rounded-control border border-border"
+      // The list gives way to a short window, so the dialog around it need not scroll twice.
+      listClassName="max-h-[min(14rem,26vh)] rounded-control border border-border"
       emptyTitle={t("screens-channels-no-agents-put-roster")}
       emptyHint={t("screens-channels-install-one-from-catalog-settings-channel")}
       note={
@@ -359,7 +367,7 @@ function NewChannelDialog({
         footer={
           <>
             <Button variant="ghost" disabled={busy} onClick={requestClose}>{t("screens-channels-cancel")}</Button>
-            <Button variant="primary" disabled={!mayCreateChannel(d, busy)} onClick={() => void create()}>
+            <Button variant="primary" disabled={!mayCreateChannel(d, busy)} disabledReason={createHeldWords(d, busy) ?? undefined} onClick={() => void create()}>
               {busy ? t("screens-channels-creating") : t("screens-channels-create")}
             </Button>
           </>
@@ -369,7 +377,8 @@ function NewChannelDialog({
         <fieldset disabled={busy} className="m-0 min-w-0 border-0 p-0">
           <div className="flex flex-col gap-3">
           {error && <ErrorNote error={error} />}
-          <Field label={t("screens-channels-name")}>
+          {/* The name's whole rule, where it is typed: one is needed, and it is kept — the editor offers no rename. */}
+          <Field label={t("screens-channels-name")} hint={t("screens-channels-name-hint")}>
             <TextInput
               autoFocus
               value={d.name}
@@ -387,13 +396,14 @@ function NewChannelDialog({
               onChange={(e) => set({ topic: e.target.value })}
             />
           </Field>
+          {/* What the room is, then who is in it: the short fields stand above the roster's long list, so a short window never hides them under it. */}
+          <Labelled label={t("screens-channels-tags")}>
+            <TagInput value={d.tags} onChange={(tags) => set({ tags })} suggestions={[...TAG_VOCABULARY]} />
+          </Labelled>
           <Labelled label={t("screens-channels-roster")} hint={ROSTER_RULE}>
             <RosterPicker value={d.agents} onChange={(agents) => set({ agents })} />
           </Labelled>
           <PeoplePicker value={d.humans} onChange={(humans) => set({ humans })} />
-          <Labelled label={t("screens-channels-tags")}>
-            <TagInput value={d.tags} onChange={(tags) => set({ tags })} suggestions={[...TAG_VOCABULARY]} />
-          </Labelled>
           </div>
         </fieldset>
       </Dialog>
@@ -506,6 +516,9 @@ function EditChannelDialog({
               onChange={(e) => set({ topic: e.target.value })}
             />
           </Field>
+          <Labelled label={t("screens-channels-tags")}>
+            <TagInput value={d.tags} onChange={(tags) => set({ tags })} suggestions={[...TAG_VOCABULARY]} />
+          </Labelled>
           {withRoster && (
             <>
               <Labelled label={t("screens-channels-roster")} hint={ROSTER_RULE}>
@@ -515,9 +528,6 @@ function EditChannelDialog({
               <PeoplePicker value={d.humans} onChange={(humans) => set({ humans })} />
             </>
           )}
-          <Labelled label={t("screens-channels-tags")}>
-            <TagInput value={d.tags} onChange={(tags) => set({ tags })} suggestions={[...TAG_VOCABULARY]} />
-          </Labelled>
           </div>
         </fieldset>
       </Dialog>
@@ -563,6 +573,7 @@ export function DeleteChannelDialog({
     <DeleteDialog
       open={open}
       title={direct ? t("screens-channels-delete-direct", { name }) : t("screens-channels-delete", { name })}
+      name={name}
       usage={usage}
       consequence={direct ? t("screens-channels-delete-direct-consequence") : t("screens-channels-delete-consequence")}
       remove={() => api.deleteChannel(channel.id)}
@@ -591,6 +602,8 @@ const INDEX_PLACE = placeOf({ name: "channels" });
  */
 function ChannelIndex({ onNew }: { onNew: () => void }) {
   const ws = useWorkspace();
+  /** Why the list is unknown, when it could not be read: the node's absence in the frame's one sentence, else this list's own. */
+  const unread = unreadWords(ws.degraded, ws.offline, "channels", t("screens-channels-could-not-read"));
   // The tags picked and the words typed are the index's memory: it comes back narrowed as it was left.
   const [filter, setFilter] = useViewState<TagFilterState>(INDEX_PLACE, "tags", NO_TAG_FILTER, parseTagFilter);
   const [search, setSearch] = useViewState(INDEX_PLACE, "search", "", textValue);
@@ -615,8 +628,9 @@ function ChannelIndex({ onNew }: { onNew: () => void }) {
       <ScreenBar
         end={
           <>
-            <span className="tnum text-2xs text-text-dim">{t("screens-goals-words", { shown: shown.length, rows: entries.length })}</span>
-            {narrowed && (
+            {/* No count of nothing; one *Clear filters* — the empty list's own, while it shows. */}
+            {entries.length > 0 && <span className="tnum text-2xs text-text-dim">{t("screens-goals-words", { shown: shown.length, rows: entries.length })}</span>}
+            {narrowed && shown.length > 0 && (
               <Button size="sm" variant="ghost" onClick={clear}>{t("screens-agents-clear-filters")}</Button>
             )}
             <Button size="sm" variant="primary" onClick={onNew}>
@@ -636,20 +650,21 @@ function ChannelIndex({ onNew }: { onNew: () => void }) {
         {/* Unread is unknown, never empty: before the workspace answers, the shape of the list; a read that failed, the reason and a way to ask again — as on Goals. */}
         {!ws.ready ? (
           <SkeletonRows rows={4} />
-        ) : entries.length === 0 && listUnread(ws.degraded, ws.offline, "channels") ? (
-          <ErrorNote error={t("screens-channels-could-not-read")} retry={ws.refresh} />
+        ) : entries.length === 0 && unread !== null ? (
+          <ErrorNote error={unread} retry={ws.refresh} />
         ) : entries.length === 0 ? (
           <EmptyState
             icon={ICON.channel}
             title={t("screens-channels-no-channels-yet")}
             hint={t("screens-channels-channel-standing-conversation-place-topic-outlives")}
-            action={<Button variant="primary" onClick={onNew}>{t("screens-channels-new-channel")}</Button>}
+            // The One Band Rule: the band's *New channel* is the screen's one primary; the empty list's door is a default button.
+            action={<Button onClick={onNew}>{t("screens-channels-new-channel")}</Button>}
           />
         ) : shown.length === 0 ? (
           <EmptyState
             icon={ICON.filter}
             title={t("screens-agents-nothing-matches")}
-            hint={t("screens-channels-nothing-matches-words-tags")}
+            hint={noMatchWords(search, filter.selected.length)}
             action={<Button variant="ghost" onClick={clear}>{t("screens-agents-clear-filters")}</Button>}
           />
         ) : (
@@ -667,7 +682,6 @@ function ChannelIndex({ onNew }: { onNew: () => void }) {
                       {/* The name holds its width (to half the row) and the topic takes what is left: a long topic never squeezes the name to its first letters. */}
                       <span className={`max-w-[50%] shrink-0 truncate text-sm text-text ${unread > 0 ? "font-semibold" : "font-medium"}`}>{channel.name}</span>
                       {channel.topic && <span className="hidden min-w-0 truncate text-2xs text-text-dim @lg:inline">{channel.topic}</span>}
-                      {latest && <RelativeTime at={latest.at} className="tnum ml-auto shrink-0 text-2xs text-text-dim" />}
                     </span>
                     <span className="flex min-w-0 items-center gap-1 text-2xs text-text-dim">
                       {said ? (
@@ -686,6 +700,8 @@ function ChannelIndex({ onNew }: { onNew: () => void }) {
                     <TagChips tags={channel.tags ?? []} max={3} />
                     {busy && <WorkingDot title={t("screens-channels-agent-writing-here")} />}
                     <CountBadge count={unread} tone="neutral" />
+                    {/* A column of its own: the time stands at one x on every row, whatever the tags and counts before it; a room nothing was said in keeps the column empty. */}
+                    <span className="w-9 shrink-0 text-right">{latest && <RelativeTime at={latest.at} />}</span>
                     <MoreMenu
                       vertical
                       label={t("screens-channels-menu", { channel: channel.name })}
@@ -764,6 +780,14 @@ export default function Channels({ id }: { id?: string }) {
   // deleted (`channelDraftModel`).
   const editable = mayEditChannel(channel);
   const deletable = mayDeleteChannel(channel);
+  // Who a message that names nobody reaches here: the workspace's default
+  // agent in a channel the whole workspace reads, nobody in particular where
+  // the audience is named — the engine's own rule, said before the first post
+  // and beside the composer after it.
+  const { resolved } = useResolvedSettings(null);
+  const setting = settingOf(resolved ?? [], "agents.default", GENERAL_AGENT);
+  const defaultAgent = typeof setting === "string" && setting ? setting : GENERAL_AGENT;
+  const reaches = channelAddressee(channel, ws.agents, defaultAgent, GENERAL_AGENT);
 
   const dialog = (
     <NewChannelDialog
@@ -787,13 +811,7 @@ export default function Channels({ id }: { id?: string }) {
 
   // A channel that could not be read is said, never drawn as a conversation
   // with nobody in it: a post there would reach nothing.
-  if (error && !channel) {
-    return (
-      <div className="p-6">
-        <ErrorNote error={error} retry={reload} />
-      </div>
-    );
-  }
+  if (error && !channel) return <UnreadRoom scope={id} error={error} retry={reload} />;
 
   if (loading && !channel) {
     // The frame is known before the channel is — a header, then a timeline —
@@ -815,6 +833,8 @@ export default function Channels({ id }: { id?: string }) {
         kind="channel"
         channel={channel}
         placeholder={t("screens-channels-message-channel", { channel: channel?.name ?? "", flag: channel ? "yes" : "no" })}
+        addressee={reaches && <UnaddressedChip name={reaches.name} />}
+        emptyHint={reaches ? t("screens-channels-say-something-agent-answers", { agent: reaches.name }) : undefined}
         header={
           <ConversationHeader
             // The hash *is* the glyph — `ui/icons` maps a channel to it — so
@@ -828,8 +848,10 @@ export default function Channels({ id }: { id?: string }) {
                 // message addresses. This line is the glance; the `@handle`
                 // beside it opens the same list in full, for the roster too
                 // long to fit on one line.
+                // The topic and the roster are each cut on their own, with the dot between them outside both: a long topic never runs into the first name.
                 <span className="flex min-w-0 items-center gap-1">
-                  {channel?.topic && <span className="min-w-0 truncate">{t("screens-channels-topic-dot", { topic: channel.topic })}</span>}
+                  {channel?.topic && <span className="max-w-[60%] min-w-0 shrink-0 truncate">{channel.topic}</span>}
+                  {channel?.topic && <span aria-hidden className="shrink-0">·</span>}
                   <RosterLine ids={roster} agents={ws.agents} humans={rosterHumans(channel)} />
                 </span>
               ) : (

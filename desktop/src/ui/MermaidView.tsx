@@ -160,8 +160,9 @@ export function MermaidView({
           type="button"
           onClick={() => error.line && onGoToLine?.(error.line)}
           className={cn(
-            "mx-1 mb-1 rounded-control border border-danger/40 bg-danger-soft px-2 py-1 text-left font-mono text-2xs text-danger",
-            error.line && onGoToLine ? "cursor-pointer hover:bg-danger-soft/70" : "cursor-default",
+            "anim mx-1 mb-1 rounded-control border border-border bg-danger-soft px-2 py-1 text-left font-mono text-2xs text-danger",
+            // A door to the line: its edge firms up in the danger ink (the wash never thins — a status colour carries no alpha).
+            error.line && onGoToLine ? "cursor-pointer hover:border-danger" : "cursor-default",
           )}
         >
           {error.message}

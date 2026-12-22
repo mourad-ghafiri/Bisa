@@ -6,18 +6,21 @@
  * and a live dot while an agent is browsing in one, so a pane closed by
  * mistake is one click away and never a mystery. The caret lists every
  * open tab (the ones at home here first, the busy ones marked), *New tab*,
- * *Close the pane* and *Close every tab*. The words and the order are
+ * *Close the pane* and *Close every tab* — which, with more than one tab
+ * open, asks first and counts the tabs an agent is working in and the ones
+ * kept out of sight (`closeAllAsk`). The words and the order are
  * `browserDoorModel.mjs`'s; which tabs are busy is
  * `browserActivityStore.ts`'s. Nothing outside the desktop shell, or with
  * the browser off.
  */
 
-import { ICON, Menu, Tooltip, WorkingDot, cn } from "../ui";
+import { useState } from "react";
+import { ConfirmDialog, ICON, Menu, Tooltip, WorkingDot, cn } from "../ui";
 import type { MenuItem } from "../ui";
 import { useAux } from "./AuxPane";
 import { useBusyBrowserTabs } from "./browserActivityStore";
 import { openBrowserPane, toggleBrowserPane } from "./browserDoors";
-import { doorMenu, doorWords } from "./browserDoorModel.mjs";
+import { closeAllAsk, doorMenu, doorWords } from "./browserDoorModel.mjs";
 import { useBrowserPrefs } from "./browserPrefsStore";
 import { useBrowserPlaces } from "./browserPlaces";
 import { whereWords } from "./browserPlacesModel.mjs";
@@ -32,6 +35,8 @@ export function BrowserDoor({ home = null, className }: { home?: BrowserHome | n
   const busy = useBusyBrowserTabs();
   const places = useBrowserPlaces();
   useBrowserPrefs();
+  // Closing every tab is asked about once it would take more than one.
+  const [asking, setAsking] = useState(false);
   if (!canOpenBrowser()) return null;
   const showing = aux.kind === "browser";
   const words = doorWords({ count: sessions.length, busy: busy.length, showing });
@@ -47,11 +52,18 @@ export function BrowserDoor({ home = null, className }: { home?: BrowserHome | n
     separatorBefore: item.separatorBefore,
     onSelect: () => act(item.id),
   }));
+  const closeAll = () => {
+    for (const s of sessions) closeBrowserTab(s.key);
+  };
+  const ask = closeAllAsk({ count: sessions.length, busy: busy.length, headless: sessions.filter((s) => s.headless).length });
   const act = (id: string) => {
     if (id.startsWith("tab:")) openBrowserPane(id.slice(4));
     else if (id === "new") openBrowserPane(openBrowserIn({ home, by: PERSON }));
     else if (id === "hide") aux.close();
-    else if (id === "close-all") for (const s of sessions) closeBrowserTab(s.key);
+    else if (id === "close-all") {
+      if (ask) setAsking(true);
+      else closeAll();
+    }
   };
   const pressed = showing ? "border-border bg-selected text-text" : "border-border text-text-dim hover:bg-surface-2 hover:text-text";
   return (
@@ -72,6 +84,18 @@ export function BrowserDoor({ home = null, className }: { home?: BrowserHome | n
             <ICON.expanded size={12} aria-hidden />
           </span>
         }
+      />
+      <ConfirmDialog
+        open={asking && ask !== null}
+        onClose={() => setAsking(false)}
+        title={ask?.title ?? ""}
+        body={ask?.body ?? ""}
+        confirmLabel={ask?.confirm}
+        danger
+        onConfirm={() => {
+          setAsking(false);
+          closeAll();
+        }}
       />
     </span>
   );

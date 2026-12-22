@@ -1,46 +1,35 @@
 /**
- * Which Settings forms hold unsaved edits, for the rail to ask before it
- * moves (`unsavedModel.mjs`). A form says so with `useUnsavedForm(id, dirty)`
- * while it is mounted; unmounting clears it, so a panel that is gone never
- * holds the rail back.
+ * Which Settings forms hold unsaved edits, for the screen to ask before the
+ * address leaves the panel (`unsavedModel.mjs`). A form says so with
+ * `useUnsavedForm(id, dirty)` while it is mounted; unmounting clears it, so
+ * a panel that is gone never holds a move back. Nothing draws from this: it
+ * is read at the moment of a move, by the router's guard.
  */
 
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect } from "react";
 import { markForm } from "./unsavedModel.mjs";
 
 let forms: ReadonlySet<string> = new Set();
-const listeners = new Set<() => void>();
-
-function set(next: ReadonlySet<string>) {
-  if (next === forms) return;
-  forms = next;
-  for (const l of listeners) l();
-}
-
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-}
 
 /** The forms holding unsaved edits now. */
-function unsavedForms(): ReadonlySet<string> {
+export function unsavedNow(): ReadonlySet<string> {
   return forms;
 }
 
 /** Forget every form's edits — the person chose to leave them. */
 export function forgetUnsaved() {
-  set(new Set());
-}
-
-/** The forms holding unsaved edits, as React state. */
-export function useUnsavedForms(): ReadonlySet<string> {
-  return useSyncExternalStore(subscribe, unsavedForms);
+  forms = new Set();
 }
 
 /** Mark the form `id` as holding unsaved edits while `dirty`, and clean once it unmounts. */
 export function useUnsavedForm(id: string, dirty: boolean) {
   useEffect(() => {
-    set(markForm(forms, id, dirty));
+    forms = markForm(forms, id, dirty);
   }, [id, dirty]);
-  useEffect(() => () => set(markForm(forms, id, false)), [id]);
+  useEffect(
+    () => () => {
+      forms = markForm(forms, id, false);
+    },
+    [id],
+  );
 }

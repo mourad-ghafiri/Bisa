@@ -8,7 +8,7 @@
 
 import type { Step } from "../../../types";
 import { Field, Labelled, TextInput } from "../../../ui";
-import { TEMPLATE_HINT } from "../stepKinds.mjs";
+import { TEMPLATE_MARK } from "../stepKinds.mjs";
 import { ExactFieldsEditor } from "./ExactFieldsEditor";
 import { validSignalName } from "./startForm.mjs";
 import { t } from "../../../i18n/l10n.mjs";
@@ -22,10 +22,10 @@ export function EmitStepForm({ step, onChange, disabled }: { step: Emit; onChang
   const bad = literal && step.signal !== "" && !validSignalName(step.signal);
   return (
     <div className="flex flex-col gap-3">
-      <Field label={t("workflow-signal-filter-fields-name")} hint={bad ? t("workflow-signal-filter-fields-name-not-dotted-words") : t("workflow-emit-step-form-signal-hint", { TEMPLATE_HINT })}>
+      <Field label={t("workflow-signal-filter-fields-name")} hint={bad ? t("workflow-signal-filter-fields-name-not-dotted-words") : t("workflow-emit-step-form-signal-hint", { mark: TEMPLATE_MARK })}>
         <TextInput className="font-mono" value={step.signal} /* for the machine */ placeholder="report.ready" disabled={disabled} onChange={(e) => set({ signal: e.target.value })} />
       </Field>
-      <Labelled label={t("workflow-emit-step-form-payload")} hint={t("workflow-emit-step-form-payload-hint", { TEMPLATE_HINT })}>
+      <Labelled label={t("workflow-emit-step-form-payload")} hint={t("workflow-emit-step-form-payload-hint", { mark: TEMPLATE_MARK })}>
         <ExactFieldsEditor
           value={step.payload}
           disabled={disabled}

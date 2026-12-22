@@ -36,7 +36,7 @@ import { NEW_WORKSTREAM, fire } from "../../shell/shortcuts";
 import type { NewWorkstreamRequest } from "../../shell/shortcuts";
 import { useHarnessLabels } from "../../shell/useHarnesses";
 import { useResolvedSettings } from "../../shell/useResolvedSettings";
-import { useViewScroll } from "../../shell/useViewScroll";
+import { keptScrollAt, useViewScroll } from "../../shell/useViewScroll";
 import { useViewState } from "../../shell/viewMemoryStore";
 import { textValue } from "../../shell/viewValuesModel.mjs";
 import { openTerminalIn, useTerminals } from "../../shell/useTerminals";
@@ -61,7 +61,7 @@ import { workstreamSessionRows } from "../_workbench/workstreamSessionsModel.mjs
 import { BoardCard } from "./BoardCard";
 import { BoardColumnView } from "./BoardColumnView";
 import { DueDialog } from "./DueDialog";
-import { COLUMNS, COLUMN_LABEL, boardRows, canMoveTo, closeWords, countWords, lastActivity, optimisticMove, placeBody, placeIndex, statusIndex, todayKey, type BoardRow, type Column } from "./boardModel.mjs";
+import { COLUMNS, COLUMN_LABEL, boardRows, canMoveTo, closeWords, countWords, firstHeld, lastActivity, optimisticMove, placeBody, placeIndex, statusIndex, todayKey, type BoardRow, type Column } from "./boardModel.mjs";
 import { BOARD_ARCHIVED_KEY, BOARD_DEFAULTS, BOARD_DUE_SOON_KEY, BOARD_WIP_KEY } from "./boardSettings.mjs";
 import { setBoardArchived, toggleColumnFolded, useBoardView } from "./boardStore";
 import { t as tr } from "../../i18n/l10n.mjs";
@@ -273,6 +273,20 @@ export function BoardCenter({
 
   const shownColumns = COLUMNS.filter((c) => c !== "archived" || archived);
   const shownCount = laid.total - laid.hidden;
+  // The first open, with nothing kept: the board comes to the first column that holds a card. A centre one column
+  // wide otherwise opens on an empty Backlog, every card off screen. A place the person left is theirs (`useViewScroll`).
+  const opensOn = firstHeld(columns, shownColumns);
+  const opened = useRef(false);
+  useEffect(() => {
+    if (opened.current || opensOn === null) return;
+    opened.current = true;
+    if (keptScrollAt(place, "board")) return;
+    const scroller = board.current?.querySelector<HTMLElement>('[data-scroll-keep="board"]');
+    const column = scroller?.querySelector<HTMLElement>(`[data-column="${opensOn}"]`);
+    if (!scroller || !column) return;
+    // The scrollport's own distance, never `scrollIntoView`: that may move every clipped ancestor with it.
+    scroller.scrollLeft += column.getBoundingClientRect().left - scroller.getBoundingClientRect().left - parseFloat(getComputedStyle(scroller).paddingLeft);
+  }, [opensOn, place]);
 
   return (
     <section ref={board} aria-label={tr("board-board-center-board")} className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -295,11 +309,11 @@ export function BoardCenter({
             </Tooltip>
           )}
         </span>
-        <TextInput value={needle} onChange={(e) => setNeedle(e.target.value)} placeholder={tr("board-board-center-find-card-title-branch-project-note")} aria-label={tr("board-board-center-find-card")} className="h-7 w-64 text-2xs" />
-        <Switch checked={archived} onChange={setBoardArchived} label={tr("board-board-center-archived")} />
-        <span className="flex-1" />
-        <span className="text-2xs text-text-dim" title={tr("board-board-center-card-s-column-yours-branch-still")}>
-          {countWords(shownCount, laid.total)}
+        <TextInput value={needle} onChange={(e) => setNeedle(e.target.value)} placeholder={tr("board-board-center-find-card-title-branch-project-note")} aria-label={tr("board-board-center-find-card")} className="h-7 max-w-64 min-w-32 flex-1 text-2xs" />
+        {/* Named by what it shows: the rail beside the Board has an *Archived* switch of its own. */}
+        <Switch checked={archived} onChange={setBoardArchived} label={tr("board-board-center-archived-column")} />
+        <span className="ml-auto text-2xs text-text-dim" title={tr("board-board-center-card-s-column-yours-branch-still")}>
+          {countWords(shownCount, laid.total, laid.away)}
         </span>
         {ws.workstreams.length > 0 && (
           <Button size="sm" onClick={openWorkstream} disabled={projects.length === 0} disabledReason={tr("board-board-center-add-project-first")}>

@@ -16,6 +16,7 @@ import { useMemo, useState } from "react";
 import { Chip } from "./Chip";
 import { cn } from "./cn";
 import { ICON } from "./icons";
+import { ReadWords } from "./ReadWords";
 
 /** Normalization, mirroring `bisa-core`'s `Tags`. */
 export function normalizeTag(raw: string): string | null {
@@ -191,13 +192,16 @@ export function TagInput({
   onChange: (next: string[]) => void;
   suggestions?: string[];
   id?: string;
-  /** Read-only: the chips show, nothing adds or removes. */
+  /** Read-only: the tags show as text (`ReadWords`), nothing adds or removes. */
   disabled?: boolean;
 }) {
   const [draft, setDraft] = useState("");
   const [error, setError] = useState<string | null>(null);
   // The vocabulary is long; a few suggestions read as help, twenty as a wall.
   const [allSuggestions, setAllSuggestions] = useState(false);
+  if (disabled) {
+    return <ReadWords words={value} />;
+  }
 
   const add = (raw: string) => {
     const tag = normalizeTag(raw);
@@ -218,8 +222,7 @@ export function TagInput({
     <div className="flex flex-col gap-1.5">
       <div
         className={cn(
-          "control-group anim flex flex-wrap items-center gap-1 rounded-control border border-border bg-surface px-1.5 py-1",
-          !disabled && "hover:border-text-dim/40",
+          "control-group anim flex flex-wrap items-center gap-1 rounded-control border border-border bg-surface px-1.5 py-1 hover:border-text-dim/40",
           error && "border-danger",
         )}
       >
@@ -227,20 +230,20 @@ export function TagInput({
           <button
             key={tag}
             type="button"
-            title={disabled ? undefined : tr("ui-tags-remove", { tag })}
-            aria-label={disabled ? tag : tr("ui-tags-remove", { tag })}
-            disabled={disabled}
+            title={tr("ui-tags-remove", { tag })}
+            aria-label={tr("ui-tags-remove", { tag })}
             onClick={() => onChange(value.filter((t) => t !== tag))}
-            className="anim inline-flex h-5 items-center gap-1 rounded-full bg-surface-2 pr-1.5 pl-2 text-2xs text-text hover:bg-selected disabled:opacity-60"
+            className="anim inline-flex h-5 items-center gap-1 rounded-full bg-surface-2 pr-1.5 pl-2 text-2xs text-text hover:bg-selected"
           >
             {tag}
-            {!disabled && <ICON.close size={10} aria-hidden className="text-text-dim" />}
+            <ICON.close size={10} aria-hidden className="text-text-dim" />
           </button>
         ))}
         <input
           id={id}
           value={draft}
-          disabled={disabled}
+          // A name of its own: the placeholder is an example, and it changes once a tag is in.
+          aria-label={tr("ui-tags-input-label")}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? errorId : undefined}
           placeholder={value.length ? tr("ui-tags-add") : tr("ui-tags-engineering-product")}
@@ -262,7 +265,7 @@ export function TagInput({
           {error}
         </p>
       )}
-      {unused.length > 0 && !disabled && (
+      {unused.length > 0 && (
         <div className="flex flex-wrap items-center gap-1">
           {shown.map((tag) => (
             <button

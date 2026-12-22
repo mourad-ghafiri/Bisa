@@ -34,13 +34,19 @@ export declare function groupRows<T extends PickerCandidate>(
   candidates: readonly T[] | null | undefined,
 ): { label: string; rows: T[] }[];
 export declare function clampCursor(cursor: number | null | undefined, count: number): number;
+export declare const PICK_KEYS: { readonly completion: readonly string[]; readonly list: readonly string[] };
 export declare function cursorAction(
   count: number,
   cursor: number | null | undefined,
   key: string,
+  picks?: readonly string[],
 ): CursorAction | null;
 export declare function toggleValue(
   value: readonly string[] | null | undefined,
   id: string,
   max?: number,
 ): string[];
+/** What a row's `aria-selected` says: the pick in a list of picks, the cursor's row in a list that holds none. */
+export declare function rowSelected(picked: boolean | undefined, active: boolean | undefined): boolean;
+/** Whether a list of picks takes several — every cap but one. */
+export declare function listTakesSeveral(max: number | undefined): boolean;

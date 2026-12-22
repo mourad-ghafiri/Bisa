@@ -7,7 +7,7 @@ import type { ModelLine } from "../../activityModel.mjs";
 import type { DesignStatus, Goal, GuidanceInfo } from "../../types";
 import type { EnginePayload } from "../../types.hand";
 
-export type DesignKind = "scheduled" | "working" | "asking" | "proposed" | "stalled" | "failed" | "off" | "manual" | "ready";
+export type DesignKind = "scheduled" | "working" | "asking" | "proposed" | "stalled" | "failed" | "off" | "manual" | "ready" | "closed";
 export type DesignTone = "neutral" | "accent" | "warn" | "danger" | "ok" | "quiet";
 
 export interface DesignView {
@@ -22,6 +22,8 @@ export interface DesignView {
   offerRetry: boolean;
   offerAsk: boolean;
   activity: ModelLine | null;
+  /** On a closed goal: the closer's own words on why, when they gave some. */
+  rationale: string | null;
 }
 
 export declare const DESIGNING_KINDS: readonly DesignKind[];
@@ -33,8 +35,10 @@ export declare function designInProgress(guidance: GuidanceInfo | null | undefin
 export declare function designView(
   guidance: GuidanceInfo | null | undefined,
   goal: Goal,
-  opts?: { now?: number; paused?: boolean; activity?: ModelLine | null },
+  opts?: { now?: number; paused?: boolean; activity?: ModelLine | null; replacedBy?: string | null },
 ): DesignView;
+/** Whether the card's row of buttons has anything in it. */
+export declare function offersMove(view: Pick<DesignView, "offerRetry" | "offerAsk" | "primary">): boolean;
 export declare function applyGuidedFrame(
   design: DesignStatus | null,
   payload: EnginePayload,

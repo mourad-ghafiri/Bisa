@@ -21,7 +21,7 @@ import { ConfirmDialog, MoreMenu, useToast, type MenuItem } from "../../ui";
 import { attempt } from "../_work/useAsync";
 import { retiredWords } from "../_work/retireModel.mjs";
 import { RetireDialog } from "../_work/RetireDialog";
-import { Chip, ICON, TagChips } from "./cardHelpers";
+import { ICON, TagChips } from "./cardHelpers";
 import { LibraryCard } from "./LibraryCard";
 import { RunWorkflowDialog } from "./RunWorkflowDialog";
 import { TurnOnDialog } from "./TurnOnDialog";
@@ -100,7 +100,7 @@ export function useWorkflowVerbs(row: WorkflowRow | null | undefined, onChanged?
   return { verbs, items, dialogs };
 }
 
-export function WorkflowCard({ row, projects = [], onChanged }: { row: WorkflowRow; projects?: readonly ProjectRow[]; onChanged?: () => void }) {
+export function WorkflowCard({ row, names, projects = [], onChanged }: { row: WorkflowRow; /** The catalog's templates by slug: where a card came from, by name. */ names?: ReadonlyMap<string, string>; projects?: readonly ProjectRow[]; onChanged?: () => void }) {
   const toast = useToast();
   const w = row.workflow;
   const { verbs, items: verbItems, dialogs } = useWorkflowVerbs(row, onChanged);
@@ -123,18 +123,11 @@ export function WorkflowCard({ row, projects = [], onChanged }: { row: WorkflowR
         status={cardStatus(row)}
         mark={onMark(row)}
         description={w.description}
-        meta={cardMeta(row)}
+        meta={cardMeta(row, names)}
         dimmed={Boolean(w.archived)}
         menu={<MoreMenu vertical label={t("workflow-workflow-card-menu", { w: w.name })} items={items} />}
-        footer={
-          <>
-            {row.used_by.length > 0 && (
-              // Who uses it is a fact about the workflow, not a summons: neutral.
-              <Chip tone="neutral" title={t("workflow-workflow-card-goals-workflows-use-it")}>{t("workflow-workflow-card-used", { used_by: row.used_by.length })}</Chip>
-            )}
-            <TagChips tags={[...(w.tags ?? [])]} max={3} />
-          </>
-        }
+        // Who uses it is a fact, said with the facts (`cardMeta`): the footer is the tags alone.
+        footer={(w.tags ?? []).length > 0 ? <TagChips tags={[...(w.tags ?? [])]} max={3} /> : undefined}
       />
       {projects.length > 0 && (
         <ul className="flex flex-wrap items-center gap-1.5 px-1 text-2xs text-text-dim" aria-label={t("workflow-workflow-card-projects-steps-made")}>

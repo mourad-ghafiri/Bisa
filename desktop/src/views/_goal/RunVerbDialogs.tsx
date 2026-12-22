@@ -129,6 +129,8 @@ export function RunVerbDialogs({
         onClose={onClose}
         title={t("goal-run-verb-dialogs-restart-goal")}
         confirmLabel={t("goal-progress-tab-restart")}
+        // It asks only when it stops something — a run that is going, sessions at work — and what it stops is not resumed.
+        danger
         body={restartConfirm ?? ""}
         onConfirm={restart}
       />

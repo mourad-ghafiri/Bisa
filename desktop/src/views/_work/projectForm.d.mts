@@ -60,6 +60,7 @@ export declare function hostChoiceWords(suggested: string | null | undefined): s
 export type DialogMode = "create" | "import";
 export declare function provenancesFor(mode: DialogMode): Provenance[];
 /** The sentence under Publishing when *gated* is chosen and no door fixed a goal to ask — null otherwise. */
+export declare function createBlock(form: { name: string; slug: string; provenance: string; url: string; path: string; gitOpen: boolean; gitValid: boolean }): string | null;
 export declare function publishCaveat(publish: string, hasGoal: boolean): string | null;
 export declare function importSummary(stats: ImportStats | null | undefined): string | null;
 /** The body of `POST /projects` for what the dialog holds — the kind's own keys by name. */

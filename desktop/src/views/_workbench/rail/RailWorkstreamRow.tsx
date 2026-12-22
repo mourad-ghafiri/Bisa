@@ -11,6 +11,7 @@
 
 import { Chip, ContextMenu, ICON, SessionMark, TextInput, Tooltip, cn, harnessMark } from "../../../ui";
 import type { MenuItem, TreeRowState } from "../../../ui";
+import { nobodyHere } from "../workstreamActivityModel.mjs";
 import { PortChips } from "../PulseLine";
 import type { WorkstreamPort } from "../portsModel.mjs";
 import type { RailRow as RailModelRow } from "../projectRailModel.mjs";
@@ -60,7 +61,8 @@ export function RailWorkstreamRow({
       <RailRow rs={rs} treatment={treatment} onClick={onOpen} onDoubleClick={onRename}>
         <RailTwisty open={row.sessions > 0 ? !row.collapsed : null} onToggle={onToggle} />
         <RailGlyph>
-          <SessionMark state={row.activity.state} title={marks} />
+          {/* Nobody in it: the workstream's own glyph — an idle agent's mark would say somebody is here. */}
+          {nobodyHere(row.activity) ? <ICON.workstream size={12} role="img" aria-label={marks} className="text-text-dim" /> : <SessionMark state={row.activity.state} title={marks} />}
         </RailGlyph>
         {editing ? (
           <TextInput

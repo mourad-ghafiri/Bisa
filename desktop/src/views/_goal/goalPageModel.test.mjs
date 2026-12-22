@@ -6,7 +6,7 @@ import { strict as assert } from "node:assert";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { ADOPT_SUBJECT, adoptGateOf, adoptionOwed, closeBody, closeWords, headerWords, isProposed, listeningFacts, ownDesignOf, pageFacts, replacements, runStanding, PAGE_FACTS,
+import { ADOPT_SUBJECT, adoptGateOf, adoptionOwed, closeBody, closeWords, headerWords, isProposed, listeningFacts, ownDesignOf, pageFacts, replacements, runStanding, supersededBy, PAGE_FACTS,
   wantsReload,
 } from "./goalPageModel.mjs";
 
@@ -154,4 +154,22 @@ test("a proposal rebuilt after a restart is still adopt and start", () => {
   const facts = pageFacts({ goal, run: null, pendingGates: [], startable: null, openQuestions: rebuilt });
   assert.equal(facts.proposed, true);
   assert.equal(facts.adoptGate, undefined, "decided through the goal: no live gate to name");
+});
+
+test("a superseded goal names the goal that took its place by its words, whatever that goal has become since", () => {
+  const goals = [
+    { id: "G1", title: "Hand over order 1043", statement: "…" },
+    { id: "G2", title: "  ", statement: "Refund the customer", status: "closed", archived: true },
+    { id: "G3", title: null, statement: "" },
+    null,
+  ];
+  const closedBy = (by) => ({ closed: { at: 9, reason: "superseded", by } });
+  assert.equal(supersededBy(closedBy("G1"), goals), "Hand over order 1043");
+  assert.equal(supersededBy(closedBy("G2"), goals), "Refund the customer", "its sentence when it has no title — closed and put away as it is, it is still the one the record names");
+  assert.equal(supersededBy(closedBy("G3"), goals), "G3", "its id when it has no words");
+  assert.equal(supersededBy(closedBy("G9"), goals), null, "a successor this page has no row for");
+  assert.equal(supersededBy({ closed: { at: 9, reason: "abandoned", rationale: "No longer needed." } }, goals), null);
+  assert.equal(supersededBy({ closed: null }, goals), null, "an open goal");
+  assert.equal(supersededBy(closedBy("G1"), null), null);
+  assert.equal(supersededBy(null, goals), null);
 });

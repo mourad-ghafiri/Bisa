@@ -50,6 +50,10 @@ export function CachePanel() {
 
   return (
     <div className="flex flex-col gap-6">
+      <Section title={t("settings-cache-panel-tuning")}>
+        <RegistryPanel group="cache" />
+      </Section>
+
       <Section title={t("settings-cache-panel-live-caches")}>
         <Card>
           <div className="mb-2 flex items-center gap-2">
@@ -91,10 +95,6 @@ export function CachePanel() {
             </div>
           ) : null}
         </Card>
-      </Section>
-
-      <Section title={t("settings-cache-panel-tuning")}>
-        <RegistryPanel group="cache" />
       </Section>
     </div>
   );

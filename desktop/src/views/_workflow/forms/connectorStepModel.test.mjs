@@ -102,7 +102,7 @@ test("an account the call names and the picker does not offer is said in the pic
 
 test("a read that failed is said as such — never nothing installed, never no account — and the operation's hint is the one place the definition's failure stands", () => {
   assert.equal(connectorPickerHint({ count: 0, error: null }), "Nothing is installed here yet — Settings › Capabilities › Connectors.");
-  assert.equal(connectorPickerHint({ count: 2, error: null }), "A connector installed here, by slug.");
+  assert.equal(connectorPickerHint({ count: 2, error: null }), "A connector installed in this workspace.");
   assert.equal(connectorPickerHint({ count: 0, error: "the node is away" }), "The connectors could not be read: the node is away");
   assert.equal(definitionHint(null, "Posts a message."), "Posts a message.");
   assert.equal(definitionHint("refused", "Posts a message."), "The connector's definition could not be read: refused");

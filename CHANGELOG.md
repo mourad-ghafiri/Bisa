@@ -8,7 +8,7 @@ notes (`docs/contributing/release.md`).
 
 ## [Unreleased]
 
-## [1.0.0] - 2026-12-07
+## [1.0.0] - 2026-12-22
 
 The first release. Bisa is a local-first, account-free platform where people and agents carry work
 from a stated want to a running outcome, on the coding harnesses you already have. One engine, three
@@ -63,6 +63,13 @@ compatibility promise starts with this release (`docs/reference/compatibility.md
 - **Settings** — one registry at three scopes, five theme families and a keymap with presets; the
   menu bar icon and notifications by category (`docs/reference/settings-keys.md`,
   `docs/reference/keymap.md`).
+- **Keyboard and accessibility** — one visible focus ring on every theme, and a focus that keeps
+  its place: a dialog that closes gives it back to what opened it, a menu to the button it hangs
+  from, and the notes and drawings panels take it when they open and return it when they close; a
+  list or a tree is one Tab stop. Words, status colours and the accent are held to their contrast
+  bars by tests on all five families, light and dark, and a state is never said by fading its
+  words; the text size is a dial, rows have a Compact setting, and reduced motion is honoured
+  (`docs/guide/the-desktop.md`).
 - **The `bisa` command line** — what the window does, the command line does too, through the
   running node or an embedded engine of its own (`docs/reference/cli.md`).
 - **The node** — the same binary, headless: an HTTP API with one event stream behind a bearer

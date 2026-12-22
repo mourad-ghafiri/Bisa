@@ -5,7 +5,8 @@
  * its overlay. What shows is the store's one rule (`visibleAddons`), the same
  * the layer draws by. The trigger is the popover's own `<button>`
  * (`asChild`), pressed while any window shows; the tooltip hangs on a plain
- * wrapper around it.
+ * wrapper around it and stands down while the popover is open, so it never
+ * draws over a door of the panel it opened.
  */
 
 import { useState } from "react";
@@ -20,7 +21,7 @@ export function AddonsStat() {
   const showing = visibleAddons(addons, hidden, layerShown, switchedOn);
   const title = titleWords(showing.length, addons.length, { loaded, failed: failed !== null });
   return (
-    <Tooltip label={title}>
+    <Tooltip label={title} active={!open}>
       <span className="inline-flex shrink-0">
         <Popover
           asChild

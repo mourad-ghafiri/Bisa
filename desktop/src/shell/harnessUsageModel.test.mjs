@@ -2,9 +2,10 @@
  * A harness account's usage as a line's words. Run with
  * `node --test desktop/src/shell/harnessUsageModel.test.mjs`.
  */
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { USAGE_KEEP_S, USAGE_RETRY_MS, resetWords, retryDelay, settled, usageKey, usageTitle, usageTone, usageWords } from "./harnessUsageModel.mjs";
+import { resetWords, retryDelay, settled, USAGE_KEEP_S, USAGE_RETRY_MS, usageInk, usageKey, usageTitle, usageTone, usageWords } from "./harnessUsageModel.mjs";
 
 const NOW = 1_000_000;
 const window = (id, label, used, over = {}) => ({ id, label, used_percent: used, ...over });
@@ -115,4 +116,18 @@ test("the store asks the source again once a refresh pressed mid-read lands, rat
   assert.ok(store.includes("if (again.delete(id)) void read(id, true);"), "and asked once the read lands");
   assert.ok(store.includes("reloadOnReconnect(watchConnection, "), "a page that opened while the node was down reads again when it comes up");
   assert.ok(store.includes("retryDelay(entries[id] ?? EMPTY, attempts.get(id) ?? 0)"), "a failure is retried as the model says");
+});
+
+test("a kept report is said by its marks and its ink, never by fading its words", () => {
+  // The whole line at 60 % put the dim labels at about 3:1 (the audit's contrast finding).
+  assert.equal(usageInk("ok", null), "text");
+  assert.equal(usageInk("ok", "the read failed"), "dim", "a kept number steps back to the dim ink, at full strength");
+  assert.equal(usageInk("quiet", "x"), "dim");
+  assert.equal(usageInk("warn", "x"), "warn", "a number that warns keeps its colour, kept or not");
+  assert.equal(usageInk("danger", "x"), "danger");
+  assert.equal(usageInk("danger", null), "danger");
+  const line = readFileSync(new URL("./HarnessUsageLine.tsx", import.meta.url), "utf8");
+  assert.ok(!line.includes('entry.stale && "opacity-60"'), "no fade over the words");
+  assert.ok(line.includes('<Meter percent={meter.percent} tone={meter.tone} className={stale ? "opacity-60" : undefined} />'), "the bar is the mark that fades");
+  assert.ok(line.includes("INK[usageInk(meter.tone, stale)]"), "the ink is the model's");
 });

@@ -204,9 +204,10 @@ its events once you turn it on, and a run started by hand works either way
 
 **Desktop.** *Workflows* in the sidebar is the library — *Yours · Templates*, every workflow and
 every catalog template a card with a **thumbnail of its graph**, the picture the designer opens on
-(a template's before it is installed), in sections by domain tag; *New workflow*, *Use template*.
+(a template's before it is installed), in sections by domain tag once there are enough cards to
+fill them — about three a section; fewer, or a tag picked, and it is one grid; *New workflow*, *Use template*.
 One bar narrows either view: **search** by a word in the name, the description, the slug, a step's
-name or kind or a tag; a **status** — *All · Runs · Has problems · In use* on yours, *All · Installed
+name or kind or a tag; a **status** — *All · Ready to run · Turned on · Has problems · In use* on yours, *All · Installed
 · Not yet installed* on templates; the tag facets; **Archived** on yours for the ones put away. The
 filters live in the address, so a link carries a search and Back restores it. *New workflow*
 **creates the workflow at once** — *Untitled workflow*, a draft holding one step, *Start · by hand*,
@@ -214,8 +215,9 @@ which the first step you draw follows — and opens its designer: it is a workfl
 the Agent pane, the conversations and `bisa workflow …` all have it, and the
 library lists it when you come back. Every card leads with **one state line** — *ready to run*, *2
 problems*, *running 2 runs*, *running in one goal*, *runs on a goal*, *archived* — then what it is,
-how big and where from (*3 steps · 2 inputs · yours*), its holders and its tags; and every card has
-a **`⋮`** (on hover, on focus, or open): *Open*; *Run…* when it can run in the workspace — no
+how big, where from and who uses it (*3 steps · 2 inputs · from Bug fix · used by 2 goals and 1
+workflow*; *yours* when you drew it), and its tags; and every card has
+a **`⋮`**, there at rest: *Open*; *Run…* when it can run in the workspace — no
 problems, not archived, no step reading the goal; *Turn on…* when it begins on an event and nothing
 stands in the way, *Turn off* while it listens — a workflow that listens wears **On** beside its
 state, *Paused* when it stopped hearing; *Stop every run* and *Restart every run* while a
@@ -225,10 +227,14 @@ card opens the **designer**: a palette of the eighteen kinds on the left, under 
 *Events*, *Gateways*, *Loops*, *Tasks* (drag one onto the canvas —
 it lands where you drop it, beside a card it would cover), the graph in the middle, and on the right
 one panel with a rail of three icons at the screen's edge — **Properties**: the workflow's own
-fields when nothing is picked, a step's page (its identity, its kind's own form, *Flow and failure*
-folded, its own problems, *Remove step*), a flow's page (its two steps, what kind of flow it is, its
+fields when nothing is picked, a step's page (its name, then the id flows and templates call it by;
+its kind's own form; *Flow and failure* folded; the placeholders' grammar, once, where a field takes
+them; its own problems; *Remove step*), a flow's page (its two steps, what kind of flow it is, its
 branch to rename, *Remove flow*) or a word on several picked; **Agent**, the conversation about this
-workflow; and **Runs**, its runs in the workspace. Press an icon to open the panel on it, again to
+workflow; and **Runs**, its runs in the workspace. The header carries *Run…* — which says why
+when the workflow cannot start — and, while anything stops it, the count of its problems: a door to
+the list in Properties, read first there, each row led by its step's name. A canvas that is only
+its *Start* says how the next step is added and offers the Workflow Agent's draft. Press an icon to open the panel on it, again to
 close it; drag its edge wider or narrower, and it is remembered; clicking a step or a flow, or
 dragging a box around several, shows its page. The designer comes
 back as you left it: leave for the Inbox and return by any door — the card, an Inbox row, the
@@ -517,9 +523,13 @@ bisa amend <goal> --from fixed.toml              # replace the steps of a goal's
 Where a verb takes `<goal-or-run>`, a goal's id means its current run and a run's id — a goal's or
 one in the workspace — means that run; the id is looked up, never guessed.
 
-**A run in the workspace.** *Run…* on a workflow's card, in the designer's menu or on its **Runs**
-tab asks for the workflow's inputs and nothing else — no goal is picked or captured — and the run
-starts at once, beside any other run of it: several go together and none ever queues. Its truth is
+**A run in the workspace.** *Run…* on a workflow's card or on the designer's header asks for the workflow's inputs and nothing else — no goal is picked or captured — and the run
+starts at once, beside any other run of it: several go together and none ever queues. **A start
+that is refused says so where the value goes** — here, in a goal's *Start run…* and *Adopt and
+start…*, in *Turn on* and in the Inbox's card alike: each input that is wrong carries its own line
+in the danger ink (*Fill this in first.*, *Pick one first.*, *A number.*), the first of them takes
+the focus, and the line under a field still says what stands — *Required.* or *Optional.*; a
+*Turn on* ceiling that is no number is said under its own field (*Dollars*, *Tokens*, *Minutes*). Its truth is
 its own, in the workspace beside the library, and its ceiling is the workspace's default budget
 (Settings › Automation › Budgets, `budget.default.*`) or, for a run an event began, the budget the
 workflow was turned on with. *Run…* on a workflow with event starts offers the entry: *By hand*, or
@@ -587,7 +597,12 @@ still live, `finish = "failed"` fails it. `bisa status` says which `end` was rea
 
 **Amending.** Amending is a goal's: a run in the workspace is stopped and started again instead. A
 running workflow is read-only on the goal's Workflow tab, and the tab offers no
-door into it — no amendment, no word to the Workflow Agent while the run goes. A run is amended by
+door into it — no amendment, no word to the Workflow Agent while the run goes. Read-only is for
+reading: in the designer and on the goal's Properties tab alike, a workflow that cannot be edited
+keeps every name, prompt and template at full ink — you can tab into a field, select and copy
+what it holds, and scroll a long one from the keyboard; nothing in it can be changed, its lists of
+words are plain text, and the choices (a select, a switch, a checkbox) and the verbs are the parts
+drawn disabled. A run is amended by
 `bisa amend --from <file>` (a run that failed is history: the Workflow Agent's repair is a new
 proposal, adopted alone on an auto goal and gated on a guided one, that runs afresh): the steps
 that have not started may change, and the node then checks

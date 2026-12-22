@@ -12,7 +12,7 @@ import { useState } from "react";
 import { api, openExternal } from "../../api";
 import { useEngineEvents } from "../../bus";
 import { copyText } from "../../ui/clipboard";
-import { Button, Card, Chip, CopyText, EmptyState, ErrorNote, ICON, Pending, ReadLine, Section, TextInput, failureText, useToast } from "../../ui";
+import { Button, Card, Chip, CopyText, EmptyState, ErrorNote, ICON, Pending, ReadLine, Section, TextInput, ToneLine, failureText, useToast } from "../../ui";
 import { attempt, useAsync } from "../_work/useAsync";
 import { pendingRows, phase, readWords } from "./loadModel.mjs";
 import { GenerateDialog } from "./ssh/GenerateDialog";
@@ -99,7 +99,8 @@ export function SshPanel() {
       <div className="flex flex-wrap items-center gap-2">
         <ReadLine words={status} busy={view.loading || view.refreshing} onReload={view.reload} reloadLabel={t("settings-ssh-panel-read-ssh-directory-again")} />
         <span className="flex-1" />
-        <Button size="sm" variant="primary" onClick={() => setGenerating(true)}>{t("settings-ssh-panel-generate-key")}</Button>
+        {/* With no key yet the door is the empty state's: two fills said the same thing twice. */}
+        {cards.length > 0 && <Button size="sm" variant="primary" onClick={() => setGenerating(true)}>{t("settings-ssh-panel-generate-key")}</Button>}
       </div>
 
       {/* ssh-agent: what it holds, and the one remedy when it is down. */}
@@ -108,9 +109,9 @@ export function SshPanel() {
           {/* for the machine: the program's name */}
           ssh-agent
         </Chip>
-        <span className={`text-2xs ${agent.tone === "warn" ? "text-warn" : "text-text-dim"}`} role="status">
+        <ToneLine as="span" tone={agent.tone === "warn" ? "warn" : "quiet"} role="status">
           {agent.text}
-        </span>
+        </ToneLine>
         {agent.remedy && (
           <>
             <span className="flex-1" />

@@ -67,7 +67,13 @@ export declare const FIRE_ON: readonly { fire_on: FireOn; label: string }[];
 export declare const CHECKS: readonly { check: CheckKind["check"]; label: string }[];
 export declare const JOINS: readonly { join: Join; label: string }[];
 export declare const ON_FAILS: readonly { on_fail: OnFail["on_fail"]; label: string }[];
+/** A palette item's tip: what the kind is and how it is added, or why the palette is disabled. */
+export declare function paletteTip(kind: Pick<KindDef, "label" | "explain">, how?: { compact?: boolean; reason?: string | null }): string;
 export declare const TEMPLATE_HINT: string;
+/** What a template field's hint ends with; the grammar (`TEMPLATE_HINT`) is said once a page. */
+export declare const TEMPLATE_MARK: string;
+/** Whether a step's page has a field that takes placeholders. */
+export declare function takesPlaceholders(step: { kind: string; boundaries?: readonly unknown[] | null }): boolean;
 export declare const PROBLEM_KIND_LABEL: Record<ProblemKind, string>;
 export declare const STEP_MIME: string;
 export declare const BRANCH_HANDLE_PREFIX: string;

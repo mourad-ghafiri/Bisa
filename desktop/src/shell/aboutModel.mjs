@@ -14,7 +14,7 @@ import { t } from "../i18n/l10n.mjs";
 
 export const PRODUCT = "Bisa";
 
-/** *Bisa 0.1.0 · node 0.1.0*, or *· node unreachable* while the node has not answered. */
+/** *Bisa 1.0.0 · node 1.0.0*, or *· node unreachable* while the node has not answered. */
 export function versionLine(app, node) {
   return node ? t("shell-about-version-line", { product: PRODUCT, app, node }) : t("shell-about-version-line-unreachable", { product: PRODUCT, app });
 }

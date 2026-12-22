@@ -14,13 +14,13 @@ import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import {
-  LEGEND_STATES,
+import { LEGEND_STATES, legendEntries,
   STEP_TONE_TOKENS,
   branchesChosen,
   currentSteps,
   edgeTone,
   failedStep,
+  openingStep,
   firedBoundaries,
   overlayFacts,
   progress,
@@ -29,8 +29,7 @@ import {
   yours,
   stepLabel,
   stepStateWord,
-  stepTone,
-} from "./runView.mjs";
+  stepTone, labelBeside, openWords, stepsCount } from "./runView.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 
@@ -199,6 +198,12 @@ test("a failed run names the step it failed at — the newest failed record — 
   assert.deepEqual(failedStep(run), { id: "test", name: "Test it", error: "interrupted by a restart" });
   assert.equal(failedStep({ ...run, outcome: "done" }), null);
   assert.equal(failedStep({ outcome: "failed", steps: {} }), null, "no failed step is no sentence");
+  assert.equal(openingStep(run), "test", "a failed run's canvas opens on the step it failed at");
+  const standing = { workflow: run.workflow, steps: { build: { state: { state: "done" } }, test: { state: { state: "waiting" } } } };
+  assert.equal(openingStep(standing), "test", "a live run's on the step it stands on");
+  assert.equal(openingStep({ ...standing, outcome: "failed", steps: { build: { state: { state: "failed" }, seq: 1 }, test: { state: { state: "running" } } } }), "test", "where it stands comes first");
+  assert.equal(openingStep({ ...run, outcome: "done" }), null, "a run that is nowhere in particular names none");
+  assert.equal(openingStep(null), null);
   assert.equal(failedStep(null), null);
   assert.deepEqual(failedStep({ outcome: "failed", steps: { x: { state: { state: "failed" } } } }), { id: "x", name: "x", error: null }, "a step the workflow no longer names keeps its id");
 });
@@ -267,6 +272,36 @@ test("a spent step reads as a failed step with its error", () => {
   assert.equal(stepLabel(plain, "a"), stepLabel(ring, "a"));
 });
 
+test("a run node's line beside its chip says only what the chip does not", () => {
+  const wf = { steps: [{ id: "a", kind: "agent" }, { id: "b", kind: "human" }, { id: "c", kind: "decision" }, { id: "d", kind: "agent" }] };
+  const run = {
+    workflow: wf,
+    steps: {
+      a: { state: { state: "done" } },
+      b: { state: { state: "waiting" } },
+      c: { state: { state: "done", branches: ["yes"] } },
+      d: { state: { state: "running" }, work_item: "01ARZ3NDEKTSV4RRFFQ69G5FAV" },
+    },
+  };
+  assert.equal(labelBeside(run, "a"), null, "done, and the chip said so");
+  assert.equal(labelBeside(run, "b"), null, "a wait's chip says whose it is");
+  assert.equal(labelBeside(run, "c"), stepLabel(run, "c"), "the branch it chose is more than the state");
+  assert.equal(labelBeside(run, "d"), stepLabel(run, "d"), "the item it runs in is more than the state");
+  assert.equal(labelBeside({ workflow: wf, steps: { d: { state: { state: "running" } } } }, "d"), null);
+  // A failed step's chip says failed: beside it the reason alone, never "failed" a second time.
+  assert.equal(labelBeside({ workflow: wf, steps: { d: { state: { state: "failed" }, error: "boom" } } }, "d"), "boom");
+  assert.equal(labelBeside({ workflow: wf, steps: { d: { state: { state: "failed" } } } }, "d"), null);
+});
+
+test("the door to an agent step's work item says an agent is on the step only while one is", () => {
+  assert.equal(openWords({ state: { state: "running" } }), "An agent is on this step.");
+  assert.equal(openWords({ state: { state: "waiting" } }), "An agent is on this step.");
+  // A step that failed, or is done, has nobody on it: the item is where an agent worked.
+  assert.equal(openWords({ state: { state: "failed" } }), "An agent worked on this step.");
+  assert.equal(openWords({ state: { state: "done" } }), "An agent worked on this step.");
+  assert.equal(openWords(null), "An agent worked on this step.");
+});
+
 test("the strip above a run's canvas: the run's own status, its place among the runs, how far it got and when", () => {
   const wf = { revision: 4, steps: [{ id: "a", kind: "agent" }, { id: "b", kind: "human" }] };
   const waiting = { id: "r2", workflow: wf, queued_at: 5, started_at: 10, outcome: null, cancelled: null, steps: { a: { state: { state: "done" } }, b: { state: { state: "waiting" } } } };
@@ -282,6 +317,15 @@ test("the strip above a run's canvas: the run's own status, its place among the 
   );
   assert.deepEqual(facts.began, { word: "started", at: 10 });
   assert.equal(facts.ended, null);
+  // How far is said as the header says it — a count of steps, never a second number beside it.
+  assert.deepEqual([facts.reached, facts.total, facts.count], [1, 2, "1 of 2 steps"]);
+  assert.equal(stepsCount(3, 7), "3 of 7 steps");
+  assert.deepEqual([stepsCount(0, 0), stepsCount(0, 0, true)], ["No steps yet", "No steps"], "nothing to count: said, and once nothing is still to come, said so");
+  const bare = overlayFacts({ id: "r9", workflow: { revision: 1, steps: [{ id: "s", kind: "start" }] }, started_at: 1, finished_at: 2, outcome: "done", cancelled: null, steps: {} }, []);
+  assert.deepEqual([bare.reached, bare.total, bare.count, bare.percent], [0, 0, "No steps", 0], "a start is no work to count");
+  // What is live is said by name — a step's id is the definition's word, not a person's; one nothing names keeps its id.
+  const named = { ...waiting, workflow: { revision: 4, steps: [{ id: "a", name: "Draft", kind: "agent" }, { id: "b", name: "Confirm the order", kind: "human" }] } };
+  assert.deepEqual(overlayFacts(named, runs).live, ["Confirm the order"]);
   const runningNow = overlayFacts({ ...waiting, steps: { a: { state: { state: "running" } }, b: { state: { state: "waiting" } } } }, runs);
   assert.deepEqual([runningNow.status, runningNow.tone], ["running", "accent"]);
 
@@ -319,4 +363,37 @@ test("a skipped and a cancelled step read as such", () => {
   const run = { steps: { s: { state: { state: "skipped" } }, c: { state: { state: "cancelled" } } }, workflow: { steps: [] } };
   assert.equal(stepLabel(run, "s"), "skipped");
   assert.equal(stepLabel(run, "c"), "cancelled");
+});
+
+test("a step the run's end cancelled never reached its own: a run that failed at its first step is not complete", () => {
+  const steps = ["begin", "a", "b", "c", "d"].map((id) => ({ id, kind: id === "begin" ? "start" : "agent", instructions: "" }));
+  const failed = {
+    outcome: "failed",
+    workflow: { steps },
+    steps: {
+      begin: { state: { state: "done" } },
+      a: { state: { state: "failed" }, error: "no harness available" },
+      b: { state: { state: "cancelled" } },
+      c: { state: { state: "cancelled" } },
+      d: { state: { state: "cancelled" } },
+    },
+  };
+  assert.equal(progress(failed), 0.25, "one of four steps of work reached an end; three were cancelled before they began");
+  const stopped = { ...failed, outcome: null, cancelled: { cause: "stopped" }, steps: { ...failed.steps, a: { state: { state: "done" } }, b: { state: { state: "cancelled" } } } };
+  assert.equal(progress(stopped), 0.25, "a stopped run counts what it got to, and no more");
+});
+
+test("the legend names every ring a run's canvas wears: the states in the order a run meets them, and the accent's — waiting on you — beside the wait it is", () => {
+  assert.deepEqual(
+    legendEntries().map((e) => [e.key, e.state, e.token, e.word]),
+    [
+      ["running", "running", "accent", "running"],
+      ["waiting", "waiting", "warn", "waiting"],
+      ["yours", "waiting", "accent", "waiting on you"],
+      ["done", "done", "ok", "done"],
+      ["diverted", "diverted", "warn", "diverted"],
+      ["failed", "failed", "danger", "failed"],
+      ["skipped", "skipped", "text-dim", "skipped"],
+    ],
+  );
 });

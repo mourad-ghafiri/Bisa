@@ -15,8 +15,8 @@ destination — the IDE — has a tour of its own, [`the-ide.md`](the-ide.md).
 
 | Region | What it holds |
 |---|---|
-| **Top chrome** | the sidebar's collapse / expand toggle · back / forward · the screen's title · a live-status chip · **Search or jump to…** (`⌘K`) · **you**, at the far right — your identicon, whose menu opens Identity, Settings, Update and About Bisa |
-| **Sidebar** | seven destinations **in the order you put them** — drag a row to a new place, or an icon when the sidebar is collapsed (from the keyboard: Space lifts a focused row, ↑ ↓ move it, Space drops it); the order is remembered on this machine, the palette's *Go to* follows it, a machine that has not closed the app yet opens on the first row, and *Reset order* is under Settings › Appearance — then live sections for channels, direct messages and the workspaces you are a guest of; a *Node unreachable* card at the bottom only while the node is. The **Inbox** row wears a badge — everything not yet dealt with there, accented while any of it needs you. **Collapsed** (the top chrome's toggle), the sidebar is a rail of icons: the same seven doors, then Channels and Messages with their unread summed, each named on hover, the Inbox count in its icon's corner — never out of sight, *9+* past nine, the exact numbers (*12 need you · 3 unread*) on hover; the same toggle expands it again at the width you left it |
+| **Top chrome** | the sidebar's collapse / expand toggle · back / forward · the screen's title · a live-status chip · **Search or jump to…** (`⌘K`) · **you**, at the far right — your identicon, whose menu opens Identity, Settings, Update and About Bisa (while the node is away the menu still opens: Settings, Update and About need no node, and only Identity waits for it). In the palette, words that match nothing are not a dead end: one row offers a **new goal** made of them, a search that could not be run says so rather than *Nothing matches*, and quick open names its prefixes (`>` commands, `:` a line, `#` work items, `@` symbols) |
+| **Sidebar** | seven destinations **in the order you put them** — drag a row to a new place, or an icon when the sidebar is collapsed (from the keyboard: Space lifts a focused row, ↑ ↓ move it, Space drops it); the order is remembered on this machine, the palette's *Go to* follows it, a machine that has not closed the app yet opens on the first row, and *Reset order* is under Settings › Appearance — then live sections for channels, direct messages and the workspaces you are a guest of — a section's **+** shows while the pointer or the keyboard is anywhere in it, says its shortcut, and is withheld with the section's empty door while its list could not be read; a *Node unreachable* card at the bottom only while the node is, with the doors that bring it back. The **Inbox** row wears a badge — everything not yet dealt with there, accented while any of it needs you. **Collapsed** (the top chrome's toggle), the sidebar is a rail of icons: the same seven doors, then Channels and Messages with their unread summed, each named on hover, the Inbox count in its icon's corner, and — while the node is away — a red marker at the foot that opens the same doors as the card — never out of sight, *9+* past nine, the exact numbers (*12 need you · 3 unread*) on hover; the same toggle expands it again at the width you left it |
 | **Footer** | the window's read-outs — a harness account's usage on the left; the open terminals and live harnesses, the ports, the node, the machine's CPU, GPU, memory and disk, the network, and the two overlays' switches on the right — each a door to its overlay ([§The footer](#the-footer)) |
 | **Main** | a conversation, or a screen |
 | **Aux pane** | one slot on the right: a thread, an agent session's transcript, a profile, the goal inspector (whose *Properties* tab is the Workflow tab's own pane), or an artifact with the conversation's gallery under it ([Artifacts](artifacts.md)) |
@@ -27,9 +27,9 @@ destination — the IDE — has a tour of its own, [`the-ide.md`](the-ide.md).
 
 One row of read-outs, every one a fact a model decides and a test holds (`desktop/src/shell/*Model.mjs`).
 
-**Usage** (left) — what a harness's account has left, on one compact line: the harness's mark and name, then each window as its word, a small bar and a percentage, the first window's reset right after it — *5h ▰▰ 24% · resets in 2 h 10 min · Weekly ▰▱ 41% · Fable ▱▱ 9%* for Claude Code (its five-hour window, its week across every model, and the per-model week the plan carries: *Fable* on Max and premium seats, where up to half the week may go to Fable; on Pro, Fable runs on usage credits and there is no Fable meter); *5h* and *Weekly* for Codex; every provider Oh My Pi is signed into; OpenCode's Claude Pro/Max sign-in. Every other reset on hover, the credit balance in the overlay rather than on the line, and a refresh; *5h* and *Weekly* for Muse Code too, with the plan's tier, from what its host last observed; a harness that reports none — pi, GitHub Copilot CLI, Grok Build, Gemini CLI — says so in its own words. A re-read that fails keeps the last numbers for an hour, dimmed, with the reason on hover. Click it for every installed harness with its usage and pick the one that stays here — remembered on this machine; nothing when no harness is installed (`harnessUsageModel`, `footerUsageModel`). It appears on its own when the app opens and reads again by itself — when the node comes back, and shortly after a read that failed — and *Refresh* also re-checks which harnesses are installed, so one that was slow to answer at launch shows up without a restart.
+**Usage** (left) — what a harness's account has left, on one compact line: the harness's mark and name, then each window as its word, a small bar and a percentage, the first window's reset right after it — *5h ▰▰ 24% · resets in 2 h 10 min · Weekly ▰▱ 41% · Fable ▱▱ 9%* for Claude Code (its five-hour window, its week across every model, and the per-model week the plan carries: *Fable* on Max and premium seats, where up to half the week may go to Fable; on Pro, Fable runs on usage credits and there is no Fable meter); *5h* and *Weekly* for Codex; every provider Oh My Pi is signed into; OpenCode's Claude Pro/Max sign-in. Every other reset on hover, the credit balance in the overlay rather than on the line, and a refresh; *5h* and *Weekly* for Muse Code too, with the plan's tier, from what its host last observed; a harness that reports none — pi, GitHub Copilot CLI, Grok Build, Gemini CLI — says so in its own words. A re-read that fails keeps the last numbers for an hour — the bars faded and a quiet number in the secondary ink, never the words faded; a number that warns keeps its colour — with the reason on hover. Click it for every installed harness with its usage and pick the one that stays here — remembered on this machine; nothing when no harness is installed (`harnessUsageModel`, `footerUsageModel`). It appears on its own when the app opens and reads again by itself — when the node comes back, and shortly after a read that failed — and *Refresh* also re-checks which harnesses are installed, so one that was slow to answer at launch shows up without a restart.
 
-**Sessions and ports** — the caret and language of the editor you are in; the **open terminals** and **live harnesses** — every harness process the platform runs: the rows the Project IDE's rail draws (a harness you opened in a terminal is one row, the harness's, once it reports; a restored tab counts before its terminal has mounted; an exited tab is listed dim and not counted) and the ones no checkout holds — the Workflow Agent designing a goal, the classifier reading a command, the Decision-Making Agent judging, a commit message being suggested. Each row says **who** it is (the agent's name, else the harness), **what for** (*step Build of a run on Ship the cart*, *the Workflow Agent designing Ship the cart*, *a turn in #general*, *the classifier reading a command for Ship the cart*), **where** it stands (the project and the workstream, *Bisa › feat/a*, *Bisa › primary*; a folder; *this machine* for a sign-in shell) and **since when**; an idle one reads dim. Each is a door: a terminal row opens its tab in the place it is rooted at, a harness row its tab, or where it comes from — the goal, the run, the thread, the channel — else the Agents pane on its workstream. Every open port opens in the browser or stops, from whichever goal, project, workflow, terminal or harness started it; the ports list opens with a line saying how many and where they were started, each port with its pid; when the machine's ports cannot be scanned the list says so with the reason and keeps the last answer (`footerSessionsModel`, `statusBarModel`, `portsModel`).
+**Sessions and ports** — the caret and language of the editor you are in; the **open terminals** and **live harnesses** — every harness process the platform runs: the rows the Project IDE's rail draws (a harness you opened in a terminal is one row, the harness's, once it reports; a restored tab counts before its terminal has mounted; an exited tab is listed dim and not counted) and the ones no checkout holds — the Workflow Agent designing a goal, the classifier reading a command, the Decision-Making Agent judging, a commit message being suggested. Each row says **who** it is (the agent's name, else the harness), **what for** (*step Build of a run on Ship the cart*, *the Workflow Agent designing Ship the cart*, *a turn in #general*, *the classifier reading a command for Ship the cart*), **where** it stands (the project and the workstream, *Bisa › feat/a*, *Bisa › primary*; a folder; *this machine* for a sign-in shell) and **since when**; an idle one reads dim. Each is a door: a terminal row opens its tab in the place it is rooted at, a harness row its tab, or where it comes from — the goal, the run, the thread, the channel — else the Agents pane on its workstream. Every open port opens in the browser or stops, from whichever goal, project, workflow, terminal or harness started it; the ports list opens with a line saying how many and where they were started, each port with its pid, and closes behind the page or the place it opens; when the machine's ports cannot be scanned the list says so with the reason and keeps the last answer (`footerSessionsModel`, `statusBarModel`, `portsModel`).
 
 **The node** — its glyph with a dot in the connection's tone and the sentence on hover; on a click what it is: connected or not and at which address, run by this app (its pid, how long up, how many restarts) or by you, its version beside the desktop's with a caution when they differ, whether the engine is paused, the sessions live, the socket and the address it listens on, the data and logs folders, its relays — one row each with its state, *off* while the switch is off, **Check relays** trying every one once, a door to Relays & sync — the wire's counts (people hosted, hosts joined, published, ingested, direct sessions, the last catch-up) and its own CPU and memory, with a door to Settings › Node (`nodeStatModel`).
 
@@ -51,7 +51,9 @@ detail), which outranks *paused*, which outranks *N agents writing*. Every comma
 comes from one model, `keymap.preset` chooses the set, and the whole list is
 [`reference/keymap.md`](../reference/keymap.md); `Ctrl` works everywhere `⌘` does. A few keys are
 a surface's own and stay outside the keymap — the notes' `Alt+N`, the Inbox's `j` · `k`, the
-designer canvas's.
+designer canvas's. The keyboard keeps its place: a dialog that closes — answered, cancelled or
+escaped — puts the focus back on what opened it, and a menu on the button it hangs from, so the
+next Tab goes on from there and not from the top of the window.
 
 ## Where you were
 
@@ -111,7 +113,7 @@ alive: **the mark alone means calm** — connected, nothing running, nothing owe
 something to say, **one dot** appears at the mark's lower right, in the system's own colours: **amber**
 — something needs you; **green** — agents are working; **red** — the node cannot be reached; **grey**
 — connecting, or the engine is paused. Red is a node that answered once and is gone: the window says
-*waiting for the node…* and asks again on its own, and when the node is back everything is read
+*Waiting for the node…* and asks again on its own, and when the node is back everything is read
 again. Beside the mark, **the number** of things that need you: an
 ask or a gate, a harness waiting at its prompt, a person waiting to be admitted — the Inbox's rows that
 need you, never the unread and never a notice — gone at zero. The same number is the app's badge in the
@@ -167,7 +169,7 @@ collapsible and remembering it; their doors open the same lists as pages, search
 ([Channels and messages](#channels-and-messages)). There is no goal section, on purpose: **Goals** is the one live list of goals — a
 workflow's runs in the workspace are on its **Runs** tab — and a mirror of it in the nav would be a
 lifecycle by another name. Skills, MCP servers and the **Catalog** are not destinations: they are where staff
-and procedures come from, so they live in **Settings → Library** and **Capabilities**.
+and procedures come from, so they live in **Settings → Catalog** and **Capabilities**.
 
 ## Inbox
 
@@ -198,27 +200,49 @@ need you, one number, accented while any needs you and neutral when it is only u
 holds the ball.
 
 The strip says what each choice would show, one row across the top of the screen as the Pulse's: the source tabs — *Any · Messages · Projects · Workflows · Goals ·
-People* — each with its glyph and its count (a row sits under what it is **about**: a conversation
+People* — each with its glyph and, but for *Any*, its count (the buckets beside it already say the whole; a row sits under what it is **about**: a conversation
 about a goal is under *Goals*, its row saying *about goal …* with the goal's glyph, one about a
 checkout under *Projects*; *Messages* is channels, direct channels and conversations about nothing
 in particular), and the three buckets — *Needs you · Unread · All* — with
-theirs; the words are always drawn (only a window too narrow for them folds the tabs to their glyphs, the word on hover); both stay in the address, so a link to *Unread · Projects* is that
+theirs; the words are always drawn (only a window too narrow for them folds the tabs to their glyphs, one at a time — *People* first, *Any* last — the word on hover); both stay in the address, so a link to *Unread · Projects* is that
 list. *Mark all read* takes what is in view — the rows read at once, the marks sent a few at a
 time, one press at a time — and the list is read again
-whatever happened, so a row whose mark failed still reads as new. A read is **up to what the row
-showed**: a message that lands while the mark is on its way stays unread. The list is drawn in three groups — **Waiting on
+whatever happened, so a row whose mark failed still reads as new. The button keeps its place: with
+nothing unread in view it is held and says so, rather than coming and going beside the filter. A read is **up to what the row
+showed**: a message that lands while the mark is on its way stays unread. An empty list says why and
+offers the one way on — *Show everything* from a narrowed bucket, *See all goals* from the whole one;
+a list narrowed to a source names it (*Nothing from Projects waits on you*) and offers *Show all
+sources*, which keeps the bucket you chose —
+and on a workspace where no goal was ever stated it says where to start: *Nothing waits on you yet*,
+with **New goal**. That dialog asks one thing — *What do you want to make real?* — says under *How it
+moves* what the chosen mode does, tells you on **Capture** why it waits (no words yet, a document still
+uploading), and asks before it drops a capture you had begun. The list is drawn in three groups — **Waiting on
 you**, **New**, **Kept** — newest first inside each. A row wears its state's mark — the accent for
 something owed, a plain dot for something new, an opened envelope once read — the glyph of the kind
 of thing it is, its title, and one line that says what it wants: the ask in the accent, the newest
 notice you have not read in its own tone (a failure reads as a failure), or the last thing said.
+**The ask's line is the question itself** — its first line, said whole on hover — and a gate's is the
+verb its card offers, then what is put to you (*Approve: Release 1.4.2 is ready. Ship it?*), so a
+morning's rows are read without opening each. The line holds its width; the step's pill beside it
+gives way first, and inside *Waiting on you* the holder is not said a second time.
 
 The detail pane is the thing itself. Its header names the kind, the holder on a goal, how many
-things wait and how many are new, and the door — *Open goal*, *Open in the IDE*,
-*Open workflow*. A workflow's row also carries its runs in the workspace — what they finished,
+things wait — said where it adds something: several, or one that no *Your move* beside it already
+says — and how many are new, and the door — *Open goal*, *Open in the IDE*,
+*Open workflow*. A gate you approved reads as done; one you declined reads *declined* with a cross,
+in the plain ink — a decision made, not a success. A workflow's row also carries its runs in the workspace — what they finished,
 failed or spent, and the questions and approvals they wait on — and while one of them asks, the
 door opens that run's page.
 Under it, the asks first, as the very cards the goal page's *Your move* band mounts, so answering
-here or there is one act; then **What happened** — the notices newest first, each the Pulse's own
+here or there is one act — **held in a band above the thread**, which scrolls under it, so a long
+conversation never carries the question out of view. The card's head says what kind of ask it is,
+the step that asked, and how long ago (*asked 3 h ago*; one read back from the run's record after a
+restart says so on hover); the card holds the reading measure on a wide pane, the reason of a gate
+has a label of its own, a held **Send answer** says what it waits for, and **I'm not sure** stands
+beside it. While an ask is open the thread's field under it says what it is: *Reply — answer above,
+not here*. Under the card's verbs one line says what they
+do and that the decision stands: *Approve lets the run go on. Decline fails this step. A decision
+cannot be changed once sent.* — an amendment's and a held step's in their own words. Then **What happened** — the notices newest first, each the Pulse's own
 row with its door, the unread ones marked, folded past five; then the conversation when the thing
 has one — a goal's thread, a channel, a direct channel, a conversation with agents. A workflow or a project has no conversation of its own here: its asks, its notices and its door are the pane — a run's approval or question is answered on the workflow's row like any other.
 Selecting a row with no conversation of its own reads it after a beat. A row you put back unread
@@ -240,12 +264,16 @@ work. A **held step** — a `wait` step waiting for you to release it — has on
 Gates opened by another process are reconstructed from the run — a waiting `human` step, a running
 `approval` step, a held `wait` step, an un-adopted proposal — so nothing waiting on you can hide
 behind a restarted daemon. A pending push or pull request lands here as a `publish` gate. The
-screen's own chords: `j` · `k` move — focus follows, and from a row a filter has hidden the move
+list is **one Tab stop**: Tab lands on the selected row — the first when none is — and its menu,
+and the next Tab leaves the list. The
+screen's own chords: `j` · `k` move — and `↑` · `↓` while focus is in the list — focus follows, and from a row a filter has hidden the move
 starts the list — `Enter` · `o` open, `a` focuses the action control, `e` marks
 read, `u` marks unread, `Esc` clears the selection, and nothing is picked again until you pick —
 nothing while you type or inside an answer form, where `Esc` goes back to the row. `Enter`, `o`,
 `e` and `u` act on the row focus stands on, else the selected one. Walking the list never puts
-the keyboard in an answer: an ask takes focus when you came for it — a click, `a`, a link.
+the keyboard in an answer: an ask takes focus when you came for it — a click, `a`, a link. A first
+read that fails takes the whole screen and says what failed before the node's own words, with
+**Retry**.
 
 ```sh
 bisa inbox                       # the same rows, each ask's command and each unread notice under it
@@ -257,36 +285,37 @@ bisa step release <goal-or-run> <step>    # release a held step
 ## Goals
 
 One flat, full-width list of **goal cards**, newest activity first. Each card is three compact
-lines: the status glyph, the title, a one-word **holder** (*you · agents · world · finished · design*),
+lines: the status glyph, the title and, right beside it, a one-word **holder** (*you · agents · world · finished · design* —
+a draft nobody designs for says *Yours to design*; a goal that waits on you wears the accent on its glyph too), then at the far edge
 a *guided* chip while the Workflow Agent designs, its tags and when it last moved; the statement,
-dimmed; then the run — every step as a filled chip toned by its state, the current one larger,
-ringed and named, a long workflow folded to one line with a *+n* pill — *n of m steps*, the
+dimmed; then the run — every step as a filled chip toned by its state (a failed one badged, one that never ran a hollow dashed disc,
+one that waits on you in the accent — and each says its name, its kind and its state in words), the current one larger,
+ringed and named and the strip's one Tab stop, a long workflow folded to one line with a *+n* pill — *n of m steps*, the
 workflow's name, who is assigned, how many projects it carries, how many things wait on you, a
 *queued n* chip while runs wait behind the live one, and,
 when the move is yours, an **Act** button that answers, marks done or releases without leaving the
-list; a `⋮` beside it, on every card, holds *Open*, the run's verbs — *New run…*, *Restart*, *Stop* —
+list — offered where the step can be answered in place, a question or a hold; a decision or a design is the goal page's, and the card offers **Open** instead; a `⋮` beside it, on every card, holds *Open*, the run's verbs — *New run…*, *Restart*, *Stop* —
 drawn from the row alone, and *Delete…*, the same retirement dialog as the goal's page (it says what
-runs and stops it first). A chip opens the goal's Workflow tab on that step. An archived goal wears its mark and joins the list only while the **Archived** switch is on (`?archived=1`). No sections and no lifecycle buckets: filters narrow
+runs and stops it first). A chip opens the goal's Workflow tab on that step, and a press on the card's own ground opens the goal. The bar counts what waits on you over every goal — *3 wait on you*, one press from the *You* filter. An archived goal wears its mark and joins the list only while the **Show archived (n)** switch is on (`?archived=1`). No sections and no lifecycle buckets: filters narrow
 — who holds it, which workflow, tags, text — and they live in the URL, so Back restores a view and a
 link carries it. The holder is the same rule the inbox and `bisa status` use
 ([03 — Workflows](../architecture/03-workflows.md#the-goal-and-its-status)), so the three cannot
-disagree. Empty states say *Nothing in flight yet*, *Nothing matches*, or — with the *You* filter on —
+disagree. Empty states say *No goals yet* (with what a goal is), *Nothing matches*, or — with the *You* filter on —
 *Nothing waits on you*.
 
 Opening a goal is reading its run downward. The **header** names the goal by its words — the title
 with the statement under it, or the sentence alone when it has no title, never its id (a long
 sentence folds to two lines, whole in its tooltip) — with an arrow back to *Goals* at its left, as
 the workflow's header has; then the holder, *n of m steps* and the workflow's name (the step chips stay on the Goals list; the Progress
-tab is the run), the run's verbs — *Start
-run…*, *Adopt and start…* with the run's inputs, or *New run…* (queued behind a live run), and
+tab is the run). A goal nobody holds any more says **how it ended** — *Finished*, *Failed* with a glyph of its own, or *Closed* once a person closed it — never a failure worded as finished; and *n of m* counts the steps of work that reached an end of their own: a `start` and a `parallel` are no work to count, and a step the run's end cancelled never got there, so a run that failed at its first step reads *1 of 10 steps*. In a narrow window the header's words keep their room: where the buttons would leave the title less than a readable width, they drop to a row of their own under it. Then the run's verbs — *Start
+run…*, *Adopt and start…* with the run's inputs, or *New run…* (queued behind a live run — a plain button then: the start is the page's solid one only while nothing of the goal runs, and its dialog is titled *Queue a run of …*), and
 *Stop* while a run is live or queued — a Details toggle and the menu
 (*Choose workflow…*, *Promote to library* — on a goal with its own design, a copy into the library — *Assign…*, *Projects…*, *Restart* on a goal that ran, *Close goal…*, *Archive goal…* — or *Unarchive* — and *Delete goal…*; *Archive goal…* and *Delete goal…* open the retirement dialog, offered while a run is going too — it says what runs and what stops, and stops it first, [Goals](goals.md#archiving-and-deleting)). Under it, **Your move**:
 everything owed to you on this goal — every open question and gate as the very card the Inbox shows,
-including one rebuilt after a restart — so answering here or in the Inbox is one act; it folds to a
-line past two, and hides when nothing is owed. Then three tabs (`?tab=`). **Progress**, the default:
-one row per step — kind, name, state, holder, started and how long — the live ones open, each showing
-its output, its error, its work item and the verbs it admits (answer, mark done, release; *decide*
-scrolls to the band); while the Workflow Agent is designing, Progress and Workflow show where it
+including one rebuilt after a restart — so answering here or in the Inbox is one act. It stands open over **Progress** and folded to its head — how many things wait, what the first one asks, and **Answer**, which opens it in place — over the other tabs, and wherever its asks would take more than half of the page under the header; *Fold* puts it away again, a half-typed answer kept, and a step's *decide it* opens it on the way. It hides when nothing is owed. Then three tabs (`?tab=`). **Progress**, the default:
+one row per step — kind, name, state, holder, started and how long (*took 1h 44m*, *59m so far*) — the live ones open, each showing
+its output (a record as labelled lines, the raw record one press away), its error, its work item and the verbs it admits (answer, mark done, release; *decide*
+scrolls to the band). One place asks: where *Your move* holds a step's question the row points up to it and keeps only *Done by hand* — which ends the step with no answer, so it asks first. A step not reached, called off or passed over is dim words, never a chip; a wait that is yours wears the accent and says *waiting on you*, and nothing beside it says so a second time; a row with nothing under it is a line, not a thing to open; an agent's step has one door to its work item, the row's own. A finished run says when it ended and how long it took, opens the row its result is read at, and offers *Restart*, *New run…* and *Open its files*; a failed one says, under where and why, who acts next — the same sentence the Workflow tab says; a plan nothing has run yet says so — the start is the header's; while the Workflow Agent is designing, Progress and Workflow show where it
 stands, and *Choose workflow…* is not offered — you pick a workflow before it starts (a manual
 goal, or a capture with a workflow) or after it stops, never over its head; a manual goal's card
 opens the designer instead. **Conversation** is the goal's thread, where the Workflow Agent asks
@@ -295,7 +324,7 @@ adoption (guided) or left a draft on the canvas (manual). **Workflow** is its ru
 designer's canvas — each step ringed and chipped with its state, taken flows solid and skipped ones
 dimmed — its inspector the Details pane's **Properties** tab, the designer's own pane: the picked
 step's record and the verbs it admits under *This run*, or why the workflow is read-only and the
-door that answers it; a pick on the canvas shows it, opening the pane if it was closed; the
+door that answers it (read-only, its text stays at full ink and can be focused, selected and copied — only the choices and the verbs are drawn disabled; what the run itself asks, an answer to type, stays yours to give); a pick on the canvas shows it, opening the pane if it was closed; the
 *Designed for this goal* banner
 (proposed, not yet adopted, or adopted); before a run, *Edit the steps* opens the design as a draft
 — while a run goes it is not offered: a running workflow is not edited from here. The goal's
@@ -304,7 +333,7 @@ conversation, where `@Workflow Agent` asks for a draft, a step or a fix, is the 
 goal's mode), Work (one dense row per item — its state, the first line of its instructions, its step; who was asked and
 who runs it beneath, only when there is someone to name), Projects (what the run's steps made — a goal's projects are born of its run; nothing is created or attached here),
 Files — and opening a work item replaces the pane with its transcript, tailed live. **While a run is going the pane is
-read-only**: a banner says so, and the assignees, documents, files and the workflow itself wait for the run to finish.
+read-only**: a banner says what waits — the statement, the documents, the assignees and the workflow itself — and that the title and tags can still change. A **closed** goal is read, never edited: its pane lists the documents and the assignees with no *Add…* and no search. A goal that is not there — deleted, or a wrong link — is one line saying so with *Back to Goals*, and no pane beside it.
 A goal that **listens** says so under its title — *Listening · every Monday 09:00*, or *Paused: …* with
 the reason — with *Stop listening* or *Listen again*; its start verb is *Start listening…*, and
 *Run now…* is a run by hand ([Goals](goals.md#a-goal-that-listens)).
@@ -320,13 +349,15 @@ The library, then the designer — the canvas with a right panel whose rail pick
 **Agent** (the conversation about the workflow, the Workflow Agent one `@` away) or **Runs** (its runs
 in the workspace), and an arrow back to *Workflows* at the header's left. **Workflows** opens on *Yours · Templates* (remembered), every
 workflow and every template a card with a **thumbnail of its graph** — the picture the designer
-opens on, a template's before it is installed — in sections by domain tag, and one bar over both
+opens on, a template's before it is installed — in sections by domain tag once there are enough
+cards to fill them (about three a section; fewer, or a tag picked, and it is one grid), and one bar over both
 views: a **search** over the name, the description, the slug, a step's name or kind and the tags; a
-**status** (*All · Runs · Has problems · In use*; on templates *All · Installed · Not yet installed*);
+**status** (*All · Ready to run · Turned on · Has problems · In use*; on templates *All · Installed · Not yet installed*);
 the tag facets; an **Archived** switch on yours for the ones put away; the filters in the address, so
 a link carries a search. A workflow's card leads with one state line — *ready to run*, *n problems*,
 *running n runs*, *running in n goals*, *runs on a goal*, *archived* — then its facts (*steps · inputs
-· yours or the template*), its holders and its tags, and wears a `⋮` beside the door: *Open*; *Run…*
+· yours or from the template's name*, then who uses it — *used by 2 goals and 1 workflow*) and its
+tags, and wears a `⋮` beside the door, there at rest: *Open*; *Run…*
 when it can run in the workspace (the inputs, then the run starts — no goal — and its page opens);
 *Stop every run* and *Restart every run* while a run of it in the workspace goes; *Delete…* (the
 retire dialog, Archive while anything uses it). A workflow whose steps read the goal it serves says
@@ -359,12 +390,22 @@ branches has one handle per branch — a `decide`'s rules plus `otherwise`, `yes
 one per `judge` option plus `otherwise`, `each`/`done`, `loop`/`done` — and one per boundary event that diverts, drawn from its chip on the card's lower edge. A card stays where you put it — its position is saved with the
 workflow — and **Tidy** lays everything out again from the flows when you want it to.
 
-Validation runs as you type and the problems list names the step and the rule; a step whose
+A canvas that is only its *Start* says how the next step is added and offers the Workflow Agent's
+draft. A step's page leads with its name, then the id flows and templates call it by; a field that
+takes placeholders says *Takes placeholders.*, and their grammar stands once, under the step's
+fields.
+
+Validation runs as you type and the problems list names the step and the rule — each row led by
+its step's name — and the header's count of them is a door to that list, read first in Properties
+while anything stops the run; a step whose
 choice you have not made yet — a connector, an operation, a condition — is a row in it, not a
 refusal. A save is a new revision after `workflow.autosave.delay_ms` of quiet (or ten such delays
 after the first unsaved edit), and a save with problems is kept and cannot start. Leaving the
 designer sends the last edits on the way out; quitting with unsaved edits asks first. `Delete` removes the selection — a step, a flow or a box of them, what remains staying picked —, `⌘D` duplicates, `⌘Z` · `⌘⇧Z` undo and redo (a typed word is one undo, and undo lands on the step you were on), `Esc` clears
-— on the focused canvas only. Snapping, the grid and the minimap are `workflow.designer.snap`,
+— on the focused canvas only. A canvas opens where its steps can be read: whole when that leaves a
+step at three quarters of its size or more, otherwise at a readable size on *Start* — on a run, on
+the step it stands on or failed at — and the rest scrolls; *Fit* shows the whole workflow, and a
+place you left is opened as you left it. Snapping, the grid and the minimap are `workflow.designer.snap`,
 `workflow.designer.grid` and `workflow.designer.minimap` under **Settings → Automation → Workflows**.
 The inspector's width and the library's tab are remembered per viewer; the step you picked, where
 the canvas looked and the Agent pane's conversation are remembered per workflow, so leaving for the
@@ -374,13 +415,18 @@ left it.
 **Runs** (`⌘⇧R`) lists the workflow's runs in the workspace — the ones going first, then the newest —
 each with its number (*Nightly report #3*), its status, when it started or ended and who started it
 (*by you*, *by schedule*, *by hook*, *by signal report.ready*, …, *test*), and *Open*, *Restart* and,
-while it goes, *Stop*; *Run…* sits on top, offering *By hand* or *Test: as if … happened* when the
-workflow begins on events.
+while it goes, *Stop*; an empty list says *No runs in the workspace yet*, and that a goal's runs
+are on the goal's page. *Run…* is the designer's header's — offering *By hand* or *Test: as if …
+happened* when the workflow begins on events, and saying why when it cannot start (*Fix its 2
+problems first.*, *It is archived. Unarchive it to run it.*).
 Several go at once and none queues, and none freezes the canvas: each runs its own copy. *Open* is
 the run's page (`#/runs/<id>`): the header with its status, who it waits on, when it started, who
 started it, *Stop*, *Restart* and *Open workflow*; **Your move** for what it owes you; **Progress**,
 its steps read downward with the verbs each admits, as on a goal; and **Canvas**, its frozen workflow
-drawn read-only with the run on it. A goal's run opened by its id lands on the goal's Workflow tab
+drawn read-only with the run on it, under a legend of the ring colours — a step picked there opens
+its page beside the canvas: *This run* first (its state, what it said and produced, the verbs it
+admits), then the step as the run froze it. A run or a workflow the node no longer has says so on
+its own page, with the way back to *Workflows*. A goal's run opened by its id lands on the goal's Workflow tab
 instead. What the canvas promises —
 one picture for a design and a run, a step's position its own — is the designer contract in
 [03 — Workflows](../architecture/03-workflows.md#the-designer); what to put in a step is
@@ -403,11 +449,14 @@ and the agents that work inside a project are [`the-ide.md`](the-ide.md).
 ## Channels and messages
 
 **The Channels page** (`#/channels`, the sidebar's door with no channel picked) lists every standing
-channel as a row — the name, the topic, when it last moved and who said what last, the roster's
-faces when nothing was said yet, its tags, a working dot, the live unread count and a `⋮` with
-*Open* and *Edit…* — in the sidebar's order, `general` first then creation, under one toolbar: a
-search over name, topic and tags, *n of m*, *New channel* and the tag facets; the words and the
-tags are remembered with the page. **The Messages page** (`#/messages`) lists every direct channel
+channel as a row — the name, the topic, who said what last, the roster's names when nothing was
+said yet, its tags, a working dot, the live unread count, when it last moved in a column of its
+own, and a `⋮` with *Open* and *Edit…* — in the sidebar's order, `general` first then creation,
+under one toolbar: a search over name, topic and tags, *n of m*, *New channel* and the tag facets;
+the words and the tags are remembered with the page, and a search that matches nothing says what
+it was (*No channel matches “deploy”*) beside one *Clear filters*. **New channel** asks for a name
+— kept as it is made; a channel is not renamed — then a topic and tags, then who is in it; *Create*
+says why it waits while the name is empty. **The Messages page** (`#/messages`) lists every direct channel
 by who is in it — their names, the first one's face, an agent's harness beside it — with the last
 words said and when, a working dot and the live unread count, the one that moved last first, under
 a search by name and *New message*. A direct channel's stored name is never shown: it is who is in
@@ -436,11 +485,20 @@ and model plan, and whether it answers you only or any member.
 One conversation component renders a goal's thread, a channel, a direct channel and a conversation
 with agents: day
 dividers, an unread rule placed once on entry, collapsed runs by one author, one level of reply
-indent, an accent rail on your own messages, retractions that collapse to a line, reactions that say
-who. Typing `@` opens a picker over people, agents, teams and — in a channel — its own handle; the
+indent, a quiet neutral rail on your own messages, retractions that collapse to a line, reactions
+that say who. **Enter** sends and **Shift+Enter** starts a new line — *Send*'s tip says so, and
+says why it waits when it does; the box grows with what you write, up to a ceiling it scrolls
+past. A message that could not be sent stays in the box, with a note above it saying why. With
+the keyboard a message's verbs are one stop: Tab reaches the message, the arrows move between
+*React*, *Reply*, *Copy* and the menu. Scrolled up while others write, the door back down counts
+what landed (*3 new messages*). A channel or a direct message opened while the node is away says
+so in one sentence with *Retry*, and tells you when words you typed there are kept. Typing `@` opens a picker over people, agents, teams and — in a channel — its own handle; the
 **address tray** above the composer names who a message will reach and is remembered per
 conversation. The General Agent and the Workflow Agent are in neither picker: an unaddressed question reaches
-the General Agent anyway. Your message gets a 👀 from the agent that took it; *"{name} is writing…"* shows while a
+the default agent anyway — the General Agent unless you chose another — and the chip at the head of the
+tray names it, in a conversation and in a channel the whole workspace reads (an empty one says it in
+its first line: *Reviewer answers unless you address another agent*). A channel with a named
+audience shows no such chip: the agents in the room answer there, and no one of them is promised. Your message gets a 👀 from the agent that took it; *"{name} is writing…"* shows while a
 turn runs. Attach files by paperclip, drag or paste. A pasted **picture** — a screenshot, a copy
 from a picture app — asks for its name first: the suggestion is `pasted-image-<stamp>.png` with
 the stem selected, so `Enter` keeps it, and the conversation and the agents see the picture under
@@ -456,7 +514,8 @@ click it for *Open src/main.rs:42* in the Project IDE, *Reveal in Finder* (the f
 name on your platform) and *Copy the path*; when more than one checkout holds the file, one *Open
 in …* per checkout; ⌘-click opens at once. A URL shows a small card with the site's name and the
 whole address, and opening it — in Bisa's browser or the machine's — is your act: nothing opens on
-a plain click, and the app never leaves its window. A redacted secret is never a link.
+a plain click, and the app never leaves its window. A redacted secret is never a link, and neither
+is a tag written as text: `</div>` and `<br/>` are words.
 
 ## Conversations
 
@@ -476,8 +535,10 @@ conversations you already have and you see them listed, one click from any; come
 the one you left. There is no list of every conversation: a conversation is reached where it is about.
 
 A conversation picked from the list opens in place — in the drawer, under the goal's bar, in the
-workflow's pane — with the messages, the agents that took part, its origin as a link to the thing, the
-title you can rename in place, and *Archive* and *Delete* in its menu; the goal's own thread is the
+workflow's pane — with the messages, the agents that took part, its origin as a link to the thing, its
+title, and *Rename…*, *Archive* and *Delete…* in its menu — Delete asks first, naming the
+conversation and how many messages go with it, for it is gone for good; an archived conversation
+reads and takes no message: where its box stood a note says so and offers *Take it back out*; the goal's own thread is the
 first row of the goal's list, to come back to. Searching or flipping *Archived* narrows the list and
 never moves you off the conversation you are on. One about a project or a workstream opens **in the
 IDE**, on that checkout's Agent panel — that is where the agent runs and where its edits land
@@ -491,8 +552,9 @@ workflow for it to design.
 
 **The reply streams.** An agent's answer arrives as it is written, at the foot of the conversation
 under its name, with its **thinking** — the reasoning the harness wrote before the words — folded
-above it as *Thinking · 1.2k chars*. Open a block to read along, or press **Show thinking** under the
-timeline to open every one; **Hide thinking** folds them again, and the choice is kept. When the
+above it as *Thinking · 1.2k chars*. Open a block to read along, or choose how every one is shown from
+**Thinking** under the timeline — *Auto* (open while the agent is only thinking, folded once its
+words begin), *Shown* or *Hidden* — and the choice is kept. When the
 answer is complete it is a message like any other, its thinking kept above it. A harness that does
 not reason in the open shows its words alone. A conversation that has grown long is the harness's
 to remember: it keeps and compacts its own context, and every later turn carries on from what it
@@ -530,8 +592,9 @@ edge for the default; the width is remembered on this machine, and a window made
 the pane narrower until the room is back. The bar is whole on every tab — back,
 forward, reload (*Stop* while the page loads), the address field, the wand, the camera, *Open in
 the Project IDE* for a tab that belongs to a checkout or a goal, *Open in the machine's browser* —
-and what a tab lacks is greyed with its reason: a new tab holds everything but the address, back
-and forward follow the page's own history. Type an address and press Enter — `localhost:5173`,
+and what a tab lacks is greyed with its reason, which the keyboard reaches too: a new tab holds
+everything but the address, back and forward follow the page's own history. When a page cannot be
+opened, reloaded or captured, a toast says which. Type an address and press Enter — `localhost:5173`,
 `example.com`, a whole URL; `⌘L` brings the field back with the address selected, `⌘[` and `⌘]`
 go back and forward, `⌘R` reloads, `⌘T` opens a tab beside, in the page or in the bar alike. A link
 that wants a window opens a tab beside; the page's title names the tab; a page that never comes
@@ -605,12 +668,14 @@ gets a **Devices** button beside Browser ([the IDE](the-ide.md#mobile-developmen
 
 ## Agents, Teams, Catalog
 
-**Agents** has *Definitions* and *Running*. The three core agents are pinned above the filters: the General Agent and the Workflow Agent each as an agent's card, then the Decision-Making Agent — its name, what it is, whether it is on and who answers for it — which opens Settings › Decision Settings › Decision Making, since it has no page of its own and nothing messages it. A card
-shows origin, harness — by its name — model plan with live health badges, skills, MCP servers; the pane carries
-identity, respond policy, and **Recall**. **Disable** and **Enable** are in a card's menu and in the pane — never on a core agent — and change that one thing: a disabled agent says so on its card and in its pane, takes no work and is addressed by nothing, and keeps its definition, its key and its memory. The editor asks before it drops what you typed — Escape, a click outside, its ✕ and *Cancel* are one door, and *Keep editing* loses nothing — holds its fields while a save is out, and saves what you changed and nothing it only read: a skill attached meanwhile stays attached. A model in the plan that the chosen harness does not list is marked *not listed*, and stays. *Running* is the roster — every session the platform drives, a step's worker, the Workflow Agent's wake, a conversation's turn, a harness in a terminal, a one-shot ask — each saying who it is, what it is for (a link to its goal, its run, its thread or its channel), where it stands and since it began; what is live first, and what settled — done, failed, aborted, parked — under its own heading until it leaves; **Abort** on each session that is running or waiting on you, and a session waiting on a question of yours is released by it — the question withdrawn from the Inbox, never counted as your *no*. Abort names the session it is about to stop, answers once the session's process is gone, and the toast says when the harness had to be terminated or could not be ended; its button stays held until the row has ended, so a second press asks nothing twice. **Answer** on a session waiting on you opens its Inbox row when it waits at a gate, and the place it is at work in when it asked there. Skills and servers attached one after the other, quickly, are all kept. **Teams**
-lists members (the General Agent and the Workflow Agent marked *implicit*, and counted by neither the card nor the pane: both say who was put on the team). **Stand down** and **Bring back** are in a team's menu and its pane; a team stood down says so on its card. The team dialog guards its edits as the agent editor does. A team open beside the list is the list's own copy: an edit made in the dialog, at the prompt or on another machine is on screen as soon as the list is, and *Remove* takes one member off the roster as it now stands. A member whose agent is gone is named the same way everywhere — *Agent* and the tail of its id. An agent or a team removed anywhere leaves every open list at once, and a delete dialog that stood open on it closes with it; a delete the node refuses is said in the dialog, with who now holds the record. A team's, a goal's and a project's pickers do not offer the General Agent or the Workflow Agent, and offer a disabled agent marked *disabled*. An agent you had addressed in a conversation and that was disabled or removed since is let go of there, so your next message is not refused for it. Both screens carry
+**Agents** has *Definitions* and *Running*. The three core agents are pinned above the filters: the General Agent and the Workflow Agent each as an agent's card, then the Decision-Making Agent — its name, what it is, whether it is on and who answers for it — which opens Settings › Decision Settings › Decision Making, since it has no page of its own and nothing messages it. The General Agent, the Workflow Agent and the Decision-Making Agent stand in the roster's own grid and wear a *core agent* chip. A card
+says what the agent is for, its origin, its harness — by its name — and how many skills and MCP servers it carries, with **Message** at its foot; the model plan is the page's. An agent at work, or waiting on somebody, wears its session's state on its card, and *Running* wears how many sessions are going. The open card is marked — the selected ground and a firmer edge, never the accent — and opening one moves focus to its page, whose **✕** closes it and hands focus back to the card. In a narrow pane the page's name stays whole and its chips drop to a line of their own. The page
+says what the agent is for first, then who it answers; its verbs start with **Message**; then its **Instructions** — the system prompt as written, folded to its first sentence — the model plan with live health badges, skills, MCP servers, **Used by** — every team, goal, channel, project or gate policy that still names it, each a link — and **Recall**, with the key's fingerprint closing the page. A core agent's page says once what of it is fixed, and its lists offer nothing to attach. **An agent that cannot run says so**: with no harness installed on this
+machine one note at the head of the list says it, with the door to Settings › Capabilities › Harnesses; when
+some are installed and an agent's is not, its harness chip reads *… not installed* on its card and its page. **Disable** and **Enable** are in a card's menu and in the pane — never on a core agent — and change that one thing: a disabled agent says so on its card and in its pane, takes no work and is addressed by nothing, and keeps its definition, its key and its memory. The editor marks what it needs — a name, a system prompt, a harness — and its **Create** says the first thing still missing rather than standing dead; on a machine with no harness the dialog says so at its head. It asks in the order an agent is made — name and description, system prompt, harness, model plan (which says to pick a harness first while none is picked), then its picture, its tags, the Decision-Making switch, who may instruct it, its skills and servers — and a save answers *Agent created.* or *Agent updated.*, as attaching or detaching on the page does. The editor asks before it drops what you typed — Escape, a click outside, its ✕ and *Cancel* are one door, and *Keep editing* loses nothing — holds its fields while a save is out, and saves what you changed and nothing it only read: a skill attached meanwhile stays attached. A model in the plan that the chosen harness does not list is marked *not listed*, and stays. *Running* is the roster — every session the platform drives, a step's worker, the Workflow Agent's wake, a conversation's turn, a harness in a terminal, a one-shot ask — each saying who it is, what it is for (a link to its goal, its run, its thread or its channel), where it stands and since it began; what is live first, and what settled — done, failed, aborted, parked — under its own heading until it leaves; **Abort** on each session that is running or waiting on you, and a session waiting on a question of yours is released by it — the question withdrawn from the Inbox, never counted as your *no*. Abort names the session it is about to stop, answers once the session's process is gone, and the toast says when the harness had to be terminated or could not be ended; its button stays held until the row has ended, so a second press asks nothing twice. **Answer** on a session waiting on you opens its Inbox row when it waits at a gate, and the place it is at work in when it asked there. Skills and servers attached one after the other, quickly, are all kept. **Teams**
+lists members (the General Agent and the Workflow Agent marked *implicit*, and counted by neither the card nor the pane: both say who was put on the team). A member that is an agent is a link to that agent and says what it is for; only a person or a team wears its kind. **Add member** at the head of the list opens the team's dialog, where the roster is picked. Under the team's purpose one line says what assigning it does — *Work goes to this team's agents; its people can approve the gates* — and, for a team with no person on it, that its gates wait on whoever the gate policy names: the owner, unless that was changed. The open team's card is marked and its page takes focus and closes as an agent's does. The team dialog asks for the name, the purpose, the members, then tags and the picture; in its member picker the list is one Tab stop walked with `↑` and `↓` (`↓` enters it from the search), a pick puts focus back in the search, and removing a member moves focus to the next one. **Stand down** and **Bring back** are in a team's menu and its pane; a team stood down says so on its card. The team dialog guards its edits as the agent editor does. A team open beside the list is the list's own copy: an edit made in the dialog, at the prompt or on another machine is on screen as soon as the list is, and *Remove* takes one member off the roster as it now stands. A member whose agent is gone is named the same way everywhere — *Agent* and the tail of its id. An agent or a team removed anywhere leaves every open list at once, and a delete dialog that stood open on it closes with it; a delete something still holds is not asked as a question — the dialog is titled *… is in use*, opens on the first holder, and lists each holder as a link with what to do there — and a delete the node refuses is said in the dialog, with who now holds the record. A team's, a goal's and a project's pickers do not offer the General Agent or the Workflow Agent, and offer a disabled agent marked *disabled*. An agent you had addressed in a conversation and that was disabled or removed since is let go of there, so your next message is not refused for it. Both screens carry
 **Catalog** in their top bar, beside *New agent* and *New team*, which opens the catalog on that kind
-— Settings › Library › Agents or Teams. The **Catalog** (Settings → Library) shows every entry by kind with its install
+— Settings › Catalog › Agents or Teams. On Agents both stand in the bar on an empty roster too, so the way to add the first agent is in view in a small window. The **Catalog** (Settings → Catalog) shows every entry by kind with its install
 plan — what it brings, marked *already here* or *will be created* — and confirms before a
 multi-object install. A row whose installed copy differs from the catalog — its words edited here, or
 the catalog moved — offers *Update from the catalog*, which brings the catalog's definition back after
@@ -645,17 +710,30 @@ Everything that happens across the platform, newest first, as one feed the node 
 happens — every goal's journal, every message, and the engine's own facts: a project made, a
 workstream opened or committed, an event heard and the run it started, a setting changed, the node paused. A row of tabs
 narrows it to one concept — **All · Workspace · Goals · Workflows · Projects · Channels · Agents ·
-Node**, each tab with its concept's glyph, folding to the glyphs alone on a narrow window — and the choice stays in the address, so a link to *Workflows* is a link to
+Node**, each tab with its concept's glyph, giving up its word for the glyph one tab at a time as the window narrows — and the choice stays in the address, so a link to *Workflows* is a link to
 workflows. The node ships the event, not a sentence: a row carries the payload verbatim and the
 desktop renders it, so a step's failure, a decision's rationale and per-turn cost all appear, and
 a row reads the same the moment it happens and after a reload. Scroll and the feed keeps coming —
 a page at a time, as far back as the workspace goes; something that happens while you look
 arrives within a second — whoever wrote it: an agent's note or its progress, a message, what the
 engine did, and what another of your machines synced, which lands where it happened and not at
-the top. One happening is one row: a run that finished is recorded by its journal and by the
+the top. Rows about one thing run together under its name, which stands in a column of its own at
+the row's start: in bold on the run's first row and again every twelfth row of a long one —
+wherever the window stands, some row in view says what the rows are about — so every sentence
+starts on the same edge. A sentence says what happened to that thing and does not name it again
+(*run queued, revision 2*, *goal updated*); what else it mentions is said by name (*project
+“Storefront” attached*), and a run's or a work item's id is in the row's detail. A row is led by a
+person's or an agent's name only when they did it — what the platform did itself, a run starting or
+a step failing, names nobody. A row's time is the time of day under its day (a duration inside the
+last hour); the whole moment is the first line of its detail. One happening is one row: a run that finished is recorded by its journal and by the
 engine, and drawn once. A message taken back leaves the feed. A Pulse left open holds ten pages and lets the oldest rows go past that,
-never the ones you are reading; scrolling down brings them back. When a page cannot be read the
-feed says so above the list, and *Retry* reads that page again. A row opens what it is about — the goal, the channel, the workstream in
+never the ones you are reading; scrolling down brings them back. When the feed cannot be read, or
+the node is away, one note above the list says so — over the rows last read, when there are any —
+and *Retry* reads again; an older page that cannot be read says so at the end of the list, where
+it was asked for. The end of the list says a page is on its way, or that *this is where the Pulse
+begins*. **Refresh** reads the head again and says what it found. *New above this line* marks
+where your last visit to a tab ended. `↑` and `↓` walk the rows; the chevron at a row's start
+opens its detail. A row opens what it is about — the goal, the channel, the workstream in
 the Project IDE, the workflow, the agent — unless that thing is gone: a row about a goal since
 deleted still says what happened, and opens nothing — and opens rather than truncates its detail, where every
 path and URL is a door: the file in the Project IDE or the file manager, the URL after a card
@@ -674,7 +752,8 @@ navigating from a goal to a project changes neither the tab nor the open note �
 the strip or a click on a row does — because reading a note about one thing while looking at another
 is the point. The route has one say: **New** files a note where you stand (this goal's, this
 project's, this workflow's, this channel's, else the workspace's), and on a tab with more than one
-place it is a menu with that place first, marked *here*. **Ask an agent** (the agent glyph) in a
+place it is a menu with that place first, marked *here*. A new note opens ready to type: the caret
+is in its body, in Write even when the panel's view is Read. **Ask an agent** (the agent glyph) in a
 note's header opens a conversation beside it — the same thread and composer as everywhere else, started in one click and
 named later from its menu, in a drawer you drag wider or narrower by its edge; the agent reads the
 note first and writes into it only when you ask — asked to add, it appends a block under its name;
@@ -694,17 +773,20 @@ bar searches the rendering and has nothing to replace into. Write, Split and Rea
 you stop typing — and **Save** in the header (or ⌘S) saves now; two writers (you, and an agent in the
 conversation beside the note, which adds or rewrites only when asked). When a save loses to a write
 made elsewhere, saving pauses and you choose: *Take theirs*, or *Keep mine*, which saves your text
-over what is there. A note **deleted elsewhere** while you have it open stays on screen, said as
+over what is there; *Take theirs* keeps what you typed one click away (**Restore my version**) until
+you type or leave. A note **deleted elsewhere** while you have it open stays on screen, said as
 gone, so what you typed can be copied; one whose file can no longer be read — changed outside the
 app — says so, and can still be deleted. A save that failed while the node was away is tried again
-when it is back. Leaving a note with unsaved
+when it is back. The header says what the note is about and where its save stands — *Unsaved*,
+*Saving…*, *Saved*, *Not saved*, *Conflict* — and **Save** says why when it cannot be pressed. Leaving a note with unsaved
 changes — Back, the panel's ×, `Alt+N`, the dock, another note opened over it — asks first: **Save**,
 **Don't save** or **Cancel**, the same question the IDE's tabs ask, and quitting the app counts and saves
 an unsaved note like a document. **Delete** asks first too, and says that the note's conversations go
 with it; it is also on every row of the list (the trash that shows when you point at a row or tab to
 it), so a note goes without being opened. Nothing in
 the workspace depends on a note, and it stays on this machine unless you push. The notes icon floats
-over the app: drag it anywhere, and it keeps its distance from the edges it is nearest when the
+over the app, on one row with the drawings button and the pet until you move it, and its tooltip
+names it with its shortcut: drag it anywhere, and it keeps its distance from the edges it is nearest when the
 window is resized or maximized — a restore puts it back exactly; **Settings → Notes → Reset
 position** returns it to its corner. The number on it is every note there is, whatever tab the panel
 is on — live whether the panel is open or closed (a note an agent writes into, one made from a
@@ -713,13 +795,19 @@ from the footer and show it again; **Settings → Notes** turns the number off, 
 still says it. A long note needs room: **Maximize** in the panel's header
 fills the window between the header, the footer and the sidebar — the same frame the Draw panel
 takes — and Escape puts it back in its corner (the find bar and the search box get Escape first);
-**Settings → Notes → Open maximized** makes that the panel's default.
+**Settings → Notes → Open maximized** makes that the panel's default. On the keyboard the panel is
+one step away: opening it puts the focus in its search box, or in the note it shows; from the list,
+Escape closes it; and closing it gives the focus back to where you were. Inside a note Escape is
+the editor's, so a stray key never closes what you are writing — `Alt+N` and the × do. In a window narrower than
+about 1100px the panel opens narrower, so more of the screen it is about stays in view; a width you
+dragged is kept.
 
 **Your notes are a git repository.** Every note is a Markdown file under `notes/` in the data
 directory, and the first note makes that folder a repository. A strip at the foot of the notes list
 reads it in one line — *3 changes · ↑1 · committed 2h ago* — and holds the few verbs that matter:
 
-- **Commit…** unfolds a message box in place. **Suggest** asks the General Agent for a message from
+- **Commit…** unfolds a message box in place; until the first push it says that a commit stays on
+  this machine and nothing leaves until you push. **Suggest** asks the General Agent for a message from
   what changed (read-only; it cannot commit), an empty box commits as *Notes, 7 Sep 2026*, and
   `⌘Enter` is *Commit*. A commit takes every change: notes are not staged by hand.
 - The **⋮** menu: **Push**, **Fetch**, **Pull** (fast-forward only, a safety ref first — anything
@@ -752,11 +840,14 @@ nothing installs them and nothing removes them. **Moonrice is the one shown when
 on and none was chosen.**
 
 The footer's pet icon opens the **Pet** overlay, the way the memory and CPU read-outs open theirs:
-a *Show the pet* switch, a size slider (the pet on screen is the preview), the pets as small tiles —
+a *Show the pet* switch that names the pet it brings, a size slider while a pet shows (the pet on
+screen is the preview), the pets as small tiles, the one the switch brings marked *Shows next* —
 pick one and it shows — *Reset position* and a door to *Settings › You › Pet*. **Settings › You › Pet** shows
 every pet as a tile — its idle frame, its name, its tagline, its archetype and mood — with the one
-showing ringed; *Import a folder* brings in a pack of your own in Codex's format, and only your own
-has *Remove*. Drag the pet anywhere: like the notes icon it keeps its distance from the edges it
+showing ringed, and a tile's pet standing still until you point at it or it is the one showing;
+*Import a folder* brings in a pack of your own in Codex's format, and only your own
+has *Remove*. The pet starts beside the notes and drawings
+buttons, on their row. Drag it anywhere: like the notes icon it keeps its distance from the edges it
 is nearest when the window changes size, and *Reset position* returns it to its corner.
 
 **In the Project IDE the pet follows one harness** — the session the workstream in view is about.
@@ -778,20 +869,25 @@ things a note is, listed under the same seven tabs, made by **New**, and searche
 draw into with tools of their own — like a note it stays on this machine unless you push its
 repository; nothing syncs it. And a drawing
 needs room: **Maximize** in its header fills the window between the header, the footer and the
-sidebar; Escape puts it back in its corner once the canvas has nothing of its own to cancel.
+sidebar; Escape puts it back in its corner once the canvas has nothing of its own to cancel. The
+keyboard finds it as it finds the notes panel: the focus goes into the panel when it opens and back
+where it was when it closes, and Escape closes it from the list, never from a canvas.
 
-**New** opens a dialog: a gallery of *Empty* and ten templates — a system architecture, a flowchart,
+**New** opens a dialog on a name the template proposes, selected so typing replaces it, and, when
+the tab offers several places, *Where* it is filed (where you stand, first); under them a gallery of
+*Empty* and ten templates — a system architecture, a flowchart,
 swimlanes, a mind map, a board, a user journey, entities and relations, a retrospective, a wireframe,
-a timeline — each a tile with a preview of the picture and a line on when to reach for it, a name the
-template proposes and you may change, and, when the tab offers several places, *Where* it is filed
-(where you stand, first). *Create* opens it. **Save** in the header (or ⌘S) saves now, beside the
+a timeline — each a tile with a preview of the picture and a line on when to reach for it. *Create*
+opens it. The header says what the drawing is about and where its save stands, *Saved* included;
+**Save** (or ⌘S) saves now, beside the
 autosave; when somebody else drew meanwhile, saving stops and you choose — **Take theirs**, which
 replaces the canvas, or **Keep mine as a new drawing**, which files what is on your canvas as a
 drawing of its own; a drawing deleted elsewhere while open says so and offers **Save as a new
 drawing**. A save the node refuses says why, once — a drawing too large, a link it does not keep.
 Leaving a drawing with unsaved strokes asks **Save · Don't save · Cancel**, as a note does, and
 **Delete** asks first, naming the snapshot and the conversations that go with it — from the open
-drawing's header, or from the trash on its row in the list. The canvas is Excalidraw, with the platform's own shape libraries in its sidebar: software-engineering
+drawing's header, or from the trash on its row in the list. The canvas is Excalidraw — its selected tool in the app's own neutral selection, not a colour of
+the library's — with the platform's own shape libraries in its sidebar: software-engineering
 shapes (a service, a database, a queue, a cache, a client, an API gateway, a load balancer, an
 external system, a person), stickers (sticky notes, callouts, badges, a checkmark, a warning) and
 drawing elements (a title banner, a section frame, a legend, a note card). Everything is vector: the
@@ -816,16 +912,18 @@ agent you stop takes its waiting request with it.
 at the foot of the list — *Commit…*, *Suggest*, *Push*, *Fetch*, *Set origin…*, *Who commits…* —
 and one verb fewer: there is no *Pull*. A drawing's file here is an export the next change
 rewrites, so a pull could bring nothing in. The footer's pen switch shows or hides the floating
-drawings button, beside the notes button (with Draw turned off on this machine, neither is there); **Settings › You › Draw** holds the dock, its count, opening maximized, the
+drawings button, beside the notes button (with Draw turned off on this machine, neither is there) — both stand just above the footer, never on its switches, at any text size, and the two panels open above their row; **Settings › You › Draw** holds the dock, its count, opening maximized, the
 save delay, and the workspace's word on who may draw and how wide an agent's snapshot is.
 
 ## Addons
 
 Small windows that float over the app — a clock, the machine's load, the weather, a game, a sticky
 note — each a folder of HTML its developer shaped and you installed. Eighteen ship in the catalog;
-**Settings › Library › Addons** installs one, imports an addon of your own, switches each on or off
+**Settings › Catalog › Addons** installs one, imports an addon of your own, switches each on or off
 and grants each exactly what it asks for, line by line; the footer's **Addons** popover lists every
-installed addon with its switch, shows or puts away each window and every window (`⌘⇧X`). An addon runs behind three walls and reaches the platform
+installed addon with its switch, shows or puts away each window and every window (`⌘⇧X`). A window's own ✕ puts it away the same
+way, and a window nobody has placed opens beside the others from its corner, clear of the docks and
+the pet — in a second row when the first is full. An addon runs behind three walls and reaches the platform
 only through what you granted; the whole story, for the person and for the developer, is
 [Addons](addons.md).
 
@@ -838,16 +936,17 @@ search. The same menu's **Update** asks GitHub for the latest release — only w
 split B; the same file is the app's icon in the dock — and says which version
 this desktop is and which the node is running, warns when the two differ, and shows the data
 directory and your npub with a copy for each — and, above them, **your profile**: your name and your photo, the ones every message you write and every people list draws, here and on every workspace you are a member of; the photo is scaled to a small square before it is kept, and both travel the moment you save. The mark is our own; the harness marks are their
-owners'. A workspace with no project yet wears the mark on its landing, above *Add a project*.
+owners'. A workspace with no project yet wears the mark on its landing, above *No project yet* and
+**New project**.
 
 A rail of groups: **You** (Identity, Appearance, Pet, Notes, Draw), **Workspace** (People — the people on
 other nodes this workspace hosts, each at a role, the invitations as a link, a code and a QR, the
 claims waiting on you, joining another workspace and the ones you are in ([Collaboration](collaboration.md));
 Relays & sync — the switch that turns the wire on (off by default), each relay with its state, *Check* on every row and *Check all*, a check before adding, *Reset to the defaults*, reconnect, the wire's counts;
-Governance — who decides each gate, and the role matrix), **Capabilities** (Skills, MCP servers, Connectors, Harnesses, System, Desktop, Network, Browser, Mobile Development), **Library** (one panel per kind — Agents, Skills, Teams, Channels, Connectors, Workflows, Addons — the catalog a workspace installs from), **Git & code hosts** (Identity, SSH keys, GitHub, GitLab,
+Governance — who decides each gate, and the role matrix), **Capabilities** (Skills, MCP servers, Connectors, Harnesses, System, Desktop, Network, Browser, Mobile Development), **Catalog** (one panel per kind — Agents, Skills, Teams, Channels, Connectors, Workflows, Addons — what a workspace installs from; *the library* is what you already hold: your workflows, your skills), **Git & code hosts** (Identity, SSH keys, GitHub, GitLab,
 Bitbucket), **Security** (Redactor, Guard, Classifier — the classifier's own panel now picks who reads: an agent, a bare harness, or the Decision-Making Agent), **Decision Settings** (Decision Making — [the Decision-Making Agent](decisions.md)'s one panel: the agent and its readiness, who answers and only the fields that provider takes, an API key sent once and never displayed, `decisions.enabled` then every decision point with its own switch, the deadline and the two confidence thresholds, *Try it*, and the newest judgements), **Automation** (Events — whether this machine listens, its tick, a check's timeout, a file scan's bounds, whether public hooks are answered, how often pull requests are asked about, the chain depth, the rate and the backlog; what starts a workflow is a step of it, and whether it listens is its own switch — Goals — how a new goal moves, auto · guided · manual, where a step's ceiling is in an auto goal — a step that may write runs commands too, or each step's own stands — what an auto goal does above it — the classifier reads it, or you are asked — and how many failed runs an auto goal repairs alone — Workflows — Budgets, the workspace's default
 ceiling for a goal or a run in the workspace made without a budget of its own), **Project IDE** (IDE, Editor, Terminal, Workstreams, Board, Diagrams, Artifacts, Agents, Keymap, Language servers — the workspace-scope defaults a project's About › Settings can override), **Performance** (Cache — every named cache's hits, misses and entries from `GET /cache/stats`, and *Clear caches*), **Node** (pause/resume,
-restart the sidecar — which also restarts itself: a node that exits on its own is started again on the same port after a short delay, and the lists are read again with a toast saying so; the node is stopped gracefully before it is killed, and a boot is waited for as long as the node reports what it is doing — *Opening the workspace…*, *Rebuilding the index — 25 of 300 goals…*, *Starting the engine…* — said here, in the sidebar's footer and in the rail's tooltip; a node that will not start says why and when the next try comes, with *Restart now*, *Reveal the log*, *Open the data folder* and *Quit Bisa* beside the line; **Workspace** — what the last open worked around, shown only when there is something: each file a crash tore, moved under `quarantine/` or skipped, with where it went, and `bisa workspace check` for the whole list without the node; **Logging** — the diagnostic log on this machine: the newest crash first — one sentence, *Show details* for
+restart the node — which is also restarted on its own: a node that exits on its own is started again on the same port after a short delay, and the lists are read again with a toast saying so; the node is stopped gracefully before it is killed, and a boot is waited for as long as the node reports what it is doing — *Opening the workspace…*, *Rebuilding the index — 25 of 300 goals…*, *Starting the engine…* — said here, in the sidebar's footer and in the rail's tooltip; a node that will not start says why and when the next try comes, with *Restart now*, *Reveal the log*, *Open the data folder* and *Quit Bisa* beside the line; **Workspace** — what the last open worked around, shown only when there is something: each file a crash tore, moved under `quarantine/` or skipped, with where it went, and `bisa workspace check` for the whole list without the node; **Logging** — the diagnostic log on this machine: the newest crash first — one sentence, *Show details* for
 where it was, on which thread, its backtrace, what the node last said and the last lines before it, the
 file manager's reveal on the report — then where the files are, one block per process with how big each file
 is and when it was written, the crash reports, the file manager's reveal on the folder, then the four
@@ -873,6 +972,30 @@ panels, so switching between them draws the controls at once;
 a panel that reads again says *checking again…* beside the last answer and keeps it when the
 re-read fails, with the reason. The GitHub panel draws its title, chip and token form at once,
 and the connection fills in as `gh` answers.
+A panel that belongs to a feature opens with the feature's **master switch**, then what it governs, then
+the read-outs (Redactor, Guard, Classifier, Decision Making, Logging, Cache); an off switch is an outlined
+track, an on one filled. A number says its unit and its range beside the box (*ms · 100 to 10,000*), a
+help sentence draws its code and emphasis, and a caution is plain text behind a caution glyph, never a
+coloured sentence. A form that saves by a button — Identity, a profile — **asks before you leave it with
+changes**, whichever way you leave: another panel, a sidebar link, Back or Forward, a jump from the
+palette; *Cancel* keeps you, and the address, where you were. The rail's arrows move between panels (Home and End to
+the ends) and the open panel's row is brought to the middle of the rail. In the **Catalog** panels the
+search stands with its tags, *All · Not installed* narrows the list to what you do not hold yet, an
+installed entry wears a quiet *installed* and **Open** — the agent, the team or the channel itself, the
+Workflows library, or the Settings panel that keeps a skill, a connector or an addon — and its opened
+list says what is *here* and what is *not installed*. **Keymap** names its presets and scopes in words;
+*Record* waits for a chord with *Cancel* beside it (Esc too), a chord another command holds is said under
+the row while the recording goes on, pressing another row's *Record* moves it there, and the palette's
+chords and Quit say *fixed*. **Connectors** keeps what *Check all* found on the page (*12 of 14 accounts
+answered; 2 did not.*), checks an account as it is added where the connector names a check, and a connector
+that still holds an account says so on its *Delete*. **Node** shows whether the engine runs with the one
+verb that changes it, the address, the data folder and the log folder to copy, and — while the node is
+away — the same doors the sidebar's footer offers. A global git switch that is set can be **Unset** again;
+a code host that was never set up is a plain state with the install lines for this machine; *New skill*
+says which fields are still missing on a shut *Create skill*; with no addon installed the door leads to
+the catalog below. A confirmation's button names what it does to what (*Delete connector*, *Forget
+account*, *Leave workspace*).
+
 The **language** is a setting of this machine, `appearance.language`, with no dial in the panel
 (`bisa settings set machine appearance.language en`): *System* follows this machine's languages to the first the
 platform has; *English* is the one shipped today, and every word — the desktop's, the node's

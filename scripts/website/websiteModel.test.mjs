@@ -20,14 +20,19 @@ import {
   slideshowFrames,
   TODAY,
   atLeast,
+  breakableKey,
   checkExample,
+  contentsOf,
   decisionPointCount,
   displayName,
   escapeHtml,
   fillTokens,
   firstSentence,
+  headingAnchor,
   imageSize,
   macosVersion,
+  oklchHex,
+  pageColours,
   paletteOffences,
   parseFragment,
   parseFtl,
@@ -40,6 +45,7 @@ import {
   tally,
   tokensIn,
   tomlTable,
+  withWaysBack,
 } from "./websiteModel.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -313,4 +319,63 @@ test("a screenshot is made for the web at most 2000 px wide, shrunk and never en
   assert.equal(wide[wide.indexOf("-q") + 1], "88");
   assert.ok(!cwebpArgs("in.png", "out.webp", 2000).includes("-resize"), "as wide as the web needs: kept");
   assert.ok(!cwebpArgs("in.png", "out.webp", 1200).includes("-resize"), "narrower: never enlarged");
+});
+
+test("a link to a heading of a repository file is the address GitHub gives it — and nothing when the heading is not there", () => {
+  const markdown = "# Security\n\nWords.\n\n## Verifying a download\n\nMore.\n\n### What's signed, and by whom?\n";
+  assert.equal(headingAnchor(markdown, "Verifying a download"), "verifying-a-download");
+  assert.equal(headingAnchor(markdown, "What's signed, and by whom?"), "whats-signed-and-by-whom", "marks dropped, spaces as hyphens");
+  assert.equal(headingAnchor(markdown, "Verifying"), null, "a heading is matched whole");
+  assert.equal(headingAnchor(markdown, "Words."), null, "a paragraph is no heading");
+  // The one the download page names is in the security policy.
+  assert.equal(headingAnchor(read("SECURITY.md"), "Verifying a download"), "verifying-a-download");
+});
+
+test("a reading page's contents are checked against the page: every section linked, in the page's order", () => {
+  const body = '<section id="a" aria-labelledby="a-h"><h2 id="a-h">A</h2></section>\n<section id="b"><section class="inner"></section></section>\n<section class="end-cta"></section>';
+  const groups = [{ group: "First", links: [["a", "The first"]] }, { links: [["b", "The second"]] }];
+  assert.deepEqual(contentsOf(groups, body, "p.html"), [
+    { group: "First", links: [{ id: "a", label: "The first" }] },
+    { group: "", links: [{ id: "b", label: "The second" }] },
+  ]);
+  // A section the contents forgot, one they name that is not there, and one out of the page's order.
+  assert.throws(() => contentsOf([{ links: [["a", "A"]] }], body, "p.html"), /p\.html: its contents link a and its sections are a, b/);
+  assert.throws(() => contentsOf([{ links: [["a", "A"], ["b", "B"], ["c", "C"]] }], body, "p.html"), /its contents link a, b, c and its sections are a, b/);
+  assert.throws(() => contentsOf([{ links: [["b", "B"], ["a", "A"]] }], body, "p.html"), /its contents link b, a/);
+  // Contents asked for and not given, and a link with no words.
+  assert.throws(() => contentsOf(undefined, body, "p.html"), /p\.html: asks for its contents and its facts name none/);
+  assert.throws(() => contentsOf([], body, "p.html"), /names? none/);
+  assert.throws(() => contentsOf([{ links: [["a", " "], ["b", "B"]] }], body, "p.html"), /p\.html: the link to a says nothing/);
+});
+
+test("the browser's bar wears the page's own colour: the stylesheet's two page tokens, as the hex a meta tag takes", () => {
+  assert.equal(oklchHex(1, 0, 0), "#ffffff");
+  assert.equal(oklchHex(0, 0, 0), "#000000");
+  assert.equal(oklchHex(0.962, 0.01, 245), "#edf3f9");
+  assert.equal(oklchHex(0.185, 0.016, 245), "#0d1419");
+  assert.match(oklchHex(0.7, 0.4, 30), /^#ff[0-9a-f]{2}00$/, "a colour outside sRGB is held to it, channel by channel");
+  const css = ":root {\n  --page: oklch(0.962 0.01 245);\n}\n\n@media (prefers-color-scheme: dark) {\n  :root {\n    --page: oklch(0.185 0.016 245);\n  }\n}\n";
+  assert.deepEqual(pageColours(css), { light: "#edf3f9", dark: "#0d1419" });
+  assert.throws(() => pageColours(":root {\n  --page: #fff;\n}\n"), /--page/);
+  assert.throws(() => pageColours(":root {\n  --page: oklch(0.9 0.01 245);\n}\n"), /dark/);
+  assert.throws(() => pageColours(":root {\n  --page: oklch(0.9 0.01 245);\n}\n@media (prefers-color-scheme: dark) {\n  :root {\n    --page: black;\n  }\n}\n"), /dark/);
+});
+
+test("a long page read on a small screen: every section its contents name ends on a way back to them", () => {
+  const body = '<section id="a" aria-labelledby="a-h">\n  <h2 id="a-h">A</h2>\n  <p>one</p>\n</section>\n<section class="end-cta"><p>door</p></section>\n<section id="b"><p>two</p></section>';
+  const out = withWaysBack(body, "#toc-title", "Back to contents");
+  const way = '<p class="to-contents"><a href="#toc-title">Back to contents</a></p>';
+  assert.equal(out.split(way).length - 1, 2, "one for each section the contents name");
+  assert.ok(out.includes(`<p>one</p>\n${way}\n</section>`), "at the section's end");
+  assert.ok(out.includes(`<section id="b"><p>two</p>\n${way}\n</section>`));
+  assert.ok(out.includes('<section class="end-cta"><p>door</p></section>'), "a section the contents do not name is left as it is");
+  assert.equal(withWaysBack("<p>no section</p>", "#t", "Back"), "<p>no section</p>");
+  assert.throws(() => withWaysBack('<section id="a"><section id="b"></section></section>', "#t", "Back"), /inside a section/);
+});
+
+test("a setting's key may break at its joints, after a dot or an underscore, and nowhere it would read as two words", () => {
+  assert.equal(breakableKey("network.public_ip_url"), "network.<wbr>public_<wbr>ip_<wbr>url");
+  assert.equal(breakableKey("sync"), "sync");
+  assert.equal(breakableKey("a.b."), "a.<wbr>b.", "nothing to break before at the end");
+  assert.equal(breakableKey("a<b.c"), "a&lt;b.<wbr>c", "escaped first");
 });

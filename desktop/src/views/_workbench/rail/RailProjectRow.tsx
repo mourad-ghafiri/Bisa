@@ -12,6 +12,7 @@
 
 import { Avatar, Chip, ContextMenu, ICON, SessionMark, TextInput, cn, usePhotoThumb } from "../../../ui";
 import type { MenuItem, TreeRowState } from "../../../ui";
+import { nobodyHere } from "../workstreamActivityModel.mjs";
 import { PulseLine } from "../PulseLine";
 import type { RailRow as RailModelRow } from "../projectRailModel.mjs";
 import { avatarSize, rowTreatment } from "../railStyleModel.mjs";
@@ -114,9 +115,8 @@ export function RailProjectRow({
             <RailEyeAction eye={eye} onClick={onEye} />
           </RailActions>
         )}
-        <span className="flex w-4 shrink-0 items-center justify-center">
-          <SessionMark state={row.activity.state} title={marks} />
-        </span>
+        {/* The column keeps its width; the mark is drawn only when somebody stands under the project. */}
+        <span className="flex w-4 shrink-0 items-center justify-center">{!nobodyHere(row.activity) && <SessionMark state={row.activity.state} title={marks} />}</span>
       </RailRow>
     </ContextMenu>
   );

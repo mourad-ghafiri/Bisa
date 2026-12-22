@@ -21,7 +21,7 @@ import { attempt, useAsync } from "./useAsync";
 import { createLatch, once, uploadsKey } from "../_goal/verbLatch.mjs";
 import { t } from "../../i18n/l10n.mjs";
 
-export function DocumentsCard({ goal, readOnly = false, onOpenFiles }: { goal: string; /** Listed, never added to: the goal's run is going. */ readOnly?: boolean; onOpenFiles: () => void }) {
+export function DocumentsCard({ goal, readOnly = false, onOpenFiles }: { goal: string; /** Listed, never added to: the goal's run is going, or the goal is closed. */ readOnly?: boolean; onOpenFiles: () => void }) {
   const toast = useToast();
   const { data, reload } = useAsync((s) => api.goalDocuments(goal, s), [goal]);
   const rows: GoalDocumentRow[] = data?.documents ?? [];
@@ -82,7 +82,8 @@ export function DocumentsCard({ goal, readOnly = false, onOpenFiles }: { goal: s
         }}
       />
       {rows.length === 0 && pending.length === 0 ? (
-        <p className="text-2xs text-text-dim">{t("work-documents-card-none-brief-spec-screenshot-given-here")}</p>
+        // Where nothing can be given, the line does not invite it.
+        <p className="text-2xs text-text-dim">{readOnly ? t("work-documents-card-none") : t("work-documents-card-none-brief-spec-screenshot-given-here")}</p>
       ) : (
         <ul className="flex flex-col gap-0.5">
           {rows.map((d) => {

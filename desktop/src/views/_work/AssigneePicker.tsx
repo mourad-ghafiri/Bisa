@@ -14,7 +14,7 @@
  */
 
 import { matchesWords, searchNeedle } from "../../ui/tagSearchModel.mjs";
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { api } from "../../api";
 import { useWorkspace } from "../../shell/useWorkspaceData";
 import type { TeamDef } from "../../types";
@@ -34,7 +34,8 @@ import { idOf, kindOf } from "./assigneeWire.mjs";
 import type { AssigneeKind } from "./assigneeWire.mjs";
 import { useAsync } from "./useAsync";
 import { t as tr } from "../../i18n/l10n.mjs";
-import { agentOptionLine, goneMemberName, teamOptionLine, teamTakesWork } from "../rosterModel.mjs";
+import { agentOptionLine, agentPurpose, goneMemberName, teamOptionLine, teamTakesWork } from "../rosterModel.mjs";
+import { chipAfter, rowStep, searchName, searchWords } from "./pickerModel.mjs";
 import { roleLabel } from "../_settings/peopleModel.mjs";
 import { useHarnessLabels } from "../../shell/useHarnesses";
 
@@ -113,8 +114,8 @@ export function useAssigneeOptions(kinds: AssigneeKind[] = ["agent", "human", "t
           key: `agent:${a.id}`,
           kind: "agent",
           name: a.name,
-          // What it runs on — said after *disabled* for one that was stood down: offered still, never unknowing.
-          sub: agentOptionLine(a, `${harnessLabels[a.harness] ?? a.harness} · ${planSummary(a.models)}`),
+          // What it is for — what it runs on where nothing says — after *disabled* for one that was stood down: offered still, never unknowing.
+          sub: agentOptionLine(a, agentPurpose(a, `${harnessLabels[a.harness] ?? a.harness} · ${planSummary(a.models)}`)),
           avatar: a.pubkey,
           photo: a.photo,
           known: true,
@@ -248,11 +249,14 @@ function Row({
   option,
   chosen,
   disabled,
+  tabStop,
   onToggle,
 }: {
   option: AssigneeOption;
   chosen: boolean;
   disabled?: boolean;
+  /** The list's one Tab stop is the row focus enters at; the arrows walk the rest. */
+  tabStop: boolean;
   onToggle: () => void;
 }) {
   return (
@@ -264,11 +268,15 @@ function Row({
         standalone
         candidate={{ ...asCandidate(option), blocked: disabled }}
         selected={chosen}
+        tabStop={tabStop}
         onSelect={onToggle}
       />
     </li>
   );
 }
+
+/** Where focus goes after a removal when no chip is left: the search. */
+const SEARCH = "";
 
 /**
  * Pick one or many principals.
@@ -277,6 +285,13 @@ function Row({
  * remember which of the three shapes a route wants. `max={1}` makes it a
  * single-choice control that swaps rather than accumulates — what a step's
  * one assignee needs.
+ *
+ * Under the keyboard it is three stops — the chips' own, the search, the
+ * list — never one per candidate: ArrowDown enters the list from the search,
+ * the arrows walk it, ArrowUp from the first row goes back. A row that is
+ * picked and a chip that is removed leave the page while they hold focus, so
+ * focus is sent on (`pickerModel`): to the search after a pick, to the chip
+ * that took its place after a removal.
  */
 export function AssigneePicker({
   value,
@@ -285,7 +300,7 @@ export function AssigneePicker({
   exclude,
   disabled,
   max,
-  placeholder = tr("work-assignee-picker-search-agents-people-teams"),
+  placeholder,
   note,
 }: {
   value: string[];
@@ -296,6 +311,7 @@ export function AssigneePicker({
   disabled?: boolean;
   /** Cap on selections; `1` swaps the choice instead of adding to it. */
   max?: number;
+  /** The search's words; said from the kinds offered when a caller has none of its own (`pickerModel.searchWords`). */
   placeholder?: string;
   /** An extra line under the list — a rule this particular surface holds. */
   note?: ReactNode;
@@ -315,22 +331,48 @@ export function AssigneePicker({
       .filter((g) => g.rows.length > 0);
   }, [options, chosen, query, kinds]);
 
+  const search = useRef<HTMLInputElement>(null);
+  const chips = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  // Where focus is owed once the list is drawn again: a chip's key, or the search. `null`: nothing is owed.
+  const after = useRef<string | null>(null);
+  useEffect(() => {
+    const owed = after.current;
+    if (owed === null) return;
+    after.current = null;
+    const chip = owed === SEARCH ? null : chips.current?.querySelector<HTMLElement>(`[data-remove="${CSS.escape(owed)}"]`);
+    (chip ?? search.current)?.focus();
+  }, [value]);
+
   const toggle = (key: string) => {
     if (chosen.has(key)) {
       onChange(value.filter((k) => k !== key));
       return;
     }
-    if (max === 1) {
-      onChange([key]);
-      return;
-    }
-    if (full) return;
-    onChange([...value, key]);
+    if (full && max !== 1) return;
+    // The row leaves the list as it is picked: the search takes focus, ready for the next name.
+    after.current = SEARCH;
+    onChange(max === 1 ? [key] : [...value, key]);
+  };
+  const remove = (key: string) => {
+    after.current = chipAfter(value, key) ?? SEARCH;
+    onChange(value.filter((k) => k !== key));
+  };
+
+  // The list's one Tab stop: its first row.
+  const first = shown[0]?.rows[0]?.key;
+  /** The arrows walk the rows; up from the first goes back to the search. */
+  const walk = (e: KeyboardEvent<HTMLElement>) => {
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+    const rows = Array.from(list.current?.querySelectorAll<HTMLElement>("button") ?? []);
+    const to = rowStep(rows.indexOf(document.activeElement as HTMLElement), e.key === "ArrowDown" ? 1 : -1, rows.length);
+    e.preventDefault();
+    (to < 0 ? search.current : rows[to])?.focus();
   };
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex min-h-7 flex-wrap items-center gap-1">
+      <div ref={chips} className="flex min-h-7 flex-wrap items-center gap-1">
         {value.length === 0 ? (
           <span className="text-2xs text-text-dim">{tr("work-assignee-picker-nobody-yet")}</span>
         ) : (
@@ -345,12 +387,14 @@ export function AssigneePicker({
                 >
                   <Avatar id={o.avatar} name={o.name} photo={o.photo} size={14} />
                   <span className="max-w-[9rem] truncate">{o.name}</span>
+                  {/* A full target around the glyph: at 18 by 10 it was the smallest thing to hit on the surface. */}
                   <button
                     type="button"
+                    data-remove={key}
                     disabled={disabled}
-                    onClick={() => onChange(value.filter((k) => k !== key))}
+                    onClick={() => remove(key)}
                     aria-label={tr("work-assignee-picker-remove", { o: o.name })}
-                    className="anim rounded-full px-1 text-text-dim hover:bg-surface hover:text-danger disabled:opacity-45"
+                    className="anim inline-flex h-5 w-5 items-center justify-center rounded-full text-text-dim hover:bg-surface hover:text-danger disabled:opacity-45"
                   >
                     <ICON.close size={10} aria-hidden />
                   </button>
@@ -362,11 +406,16 @@ export function AssigneePicker({
       </div>
 
       <TextInput
+        ref={search}
         value={query}
         disabled={disabled}
-        placeholder={placeholder}
-        aria-label={tr("work-assignee-picker-search-label")}
+        placeholder={placeholder ?? `${searchWords(kinds)}…`}
+        aria-label={searchName(kinds, placeholder)}
         onChange={(e) => setQuery(e.target.value)}
+        onKeyDown={(e) => {
+          // Down enters the list; every other key is the field's own.
+          if (e.key === "ArrowDown") walk(e);
+        }}
       />
 
       {error && <ErrorNote error={tr("work-assignee-picker-couldn-t-read-teams", { error })} retry={reload} />}
@@ -386,7 +435,8 @@ export function AssigneePicker({
                 : tr("work-assignee-picker-no-agents-people-teams-pick-yet")}
           </p>
         ) : (
-          shown.map((g) => (
+          <div ref={list} onKeyDown={walk}>
+          {shown.map((g) => (
             <div key={g.kind} className="mb-2 last:mb-0">
               <p className="mb-1 text-2xs font-semibold text-text-dim">{GROUP_LABEL[g.kind]}</p>
               <ul className="flex flex-col gap-1">
@@ -396,12 +446,14 @@ export function AssigneePicker({
                     option={o}
                     chosen={false}
                     disabled={disabled || (full && max !== 1)}
+                    tabStop={o.key === first}
                     onToggle={() => toggle(o.key)}
                   />
                 ))}
               </ul>
             </div>
-          ))
+          ))}
+          </div>
         )}
       </ScrollArea>
 

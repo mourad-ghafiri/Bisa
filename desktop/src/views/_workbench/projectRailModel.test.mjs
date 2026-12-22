@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { foldGroups } from "../../ui/tabsFitModel.mjs";
-import { ARCHIVED_NO_WORKSTREAM, RAIL_TABS, RAIL_TAB_FOLD, RAIL_TAB_ICON, RAIL_TAB_LABEL, collapseKey, groupNames, isRailTab, newWorkstreamOffer, projectOf, railCounts, railRows, revealsLate, tabOf, importLanding, revealPlan, rowIndexOfProject, rowIndexOfWorkstream, sectionOf, treeRowsOf } from "./projectRailModel.mjs";
+import { ARCHIVED_NO_WORKSTREAM, RAIL_TABS, RAIL_TAB_FOLD, RAIL_TAB_ICON, RAIL_TAB_LABEL, collapseKey, groupNames, isRailTab, newWorkstreamOffer, projectOf, railCounts, railEmpty, railRows, railUnreadWords, revealsLate, tabOf, importLanding, revealPlan, rowIndexOfProject, rowIndexOfWorkstream, sectionOf, treeRowsOf } from "./projectRailModel.mjs";
 
 const P = (id, name, extra = {}) => ({
   project: { id, slug: name.toLowerCase(), name, tags: [], root: { type: "managed" }, vcs: { type: "git", default_branch: "main" }, publish: "gated", revision: 1, created_at: 0, origin: { origin: "workspace" }, ...extra },
@@ -628,4 +628,34 @@ test("the Hidden heading folds by its own key, is a tree row that opens, and a r
   assert.equal(revealsLate(revealPlan(p("p1"), hidden)), true);
   assert.equal(revealsLate(revealPlan(p("p3"), hidden)), false, "a listed row was revealed where it stands");
   assert.equal(rowIndexOfProject(rows, "p2") > rows.indexOf(heading), true, "and its row is found under the heading");
+});
+
+test("an empty rail says which empty it is: no project at all, a filter that matches nothing, or a tab that holds none — each with its own door", () => {
+  assert.deepEqual(railEmpty({ total: 0, filter: "", tab: "goals" }), { kind: "none", title: "No projects yet", hint: null, door: null }, "the centre beside it says what a project is and wears the door");
+  assert.deepEqual(railEmpty({ total: 0, filter: "x", tab: "workspace" }).kind, "none", "nothing to filter");
+  assert.deepEqual(railEmpty({ total: 3, filter: " shop ", tab: "workspace" }), { kind: "filter", title: "Nothing matches the filter", hint: null, door: null });
+  // An empty filter matches everything: the tab holds none, and says what it holds and where its projects are born.
+  assert.deepEqual(railEmpty({ total: 3, filter: "  ", tab: "goals" }), {
+    kind: "tab",
+    title: "No goal has made a project yet",
+    hint: "Projects made from a goal are listed here, under the goal that made them.",
+    door: { label: "Open Goals", to: "goals" },
+  });
+  assert.deepEqual(railEmpty({ total: 3, filter: "", tab: "workflows" }), {
+    kind: "tab",
+    title: "No workflow step has made a project yet",
+    hint: "Projects an agent made running a workflow's step are listed here, under that workflow.",
+    door: { label: "Open Workflows", to: "workflows" },
+  });
+  assert.deepEqual(railEmpty({ total: 3, filter: "", tab: "workspace" }), {
+    kind: "tab",
+    title: "No project of your own yet",
+    hint: "Projects you add or import with no goal in hand are listed here.",
+    door: null,
+  });
+});
+
+test("a rail beside a centre that already says the read failed names the fact once, dimly", () => {
+  assert.equal(railUnreadWords("the node is away"), "Waiting for the node…");
+  assert.equal(railUnreadWords(null), "Not read. The reason is beside this list.");
 });

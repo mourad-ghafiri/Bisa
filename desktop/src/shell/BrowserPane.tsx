@@ -27,6 +27,7 @@ import { useEffect } from "react";
 import { Button, EmptyState, ICON, StripControlButton, TabStrip, Tooltip } from "../ui";
 import { CheckoutAnnotationTray } from "../views/_workbench/AnnotationTray";
 import { PaneAnnotationTray } from "../views/_workbench/PaneAnnotationTray";
+import { waitingInIdeWords } from "../views/_workbench/trayClearModel.mjs";
 import { useBrowserAnnotation } from "../views/_workbench/useBrowserAnnotation";
 import { BrowserBar } from "./BrowserBar";
 import { screenHome } from "./browserDoors";
@@ -116,6 +117,8 @@ function PaneTab({ session }: { session: BrowserSession }) {
   const inCentre = center.layer === "browser" && center.key === session.key;
   const blank = session.url === BLANK_URL;
   const traying = a.annotatable && (a.draft.annotations.length > 0 || a.inspecting);
+  // Beside any other screen the page's annotations are neither drawn nor sent: the pane says they wait, and where.
+  const waiting = a.offered ? null : waitingInIdeWords(a.draft.annotations.length);
   return (
     <div data-browser-doc tabIndex={-1} className="flex min-h-0 flex-1 flex-col outline-none">
       <BrowserBar session={session} server={a.server} inIde={false} wand={a.offered ? { enabled: a.annotatable, whyNot: a.whyNot, inspecting: a.inspecting, count: a.draft.annotations.length, onToggle: () => a.setInspecting(!a.inspecting) } : null} />
@@ -128,6 +131,7 @@ function PaneTab({ session }: { session: BrowserSession }) {
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-4 text-center text-2xs text-text-dim">{t("shell-browser-pane-type-address-above-page-project-serves")}</div>
         )}
       </div>
+      {waiting && <p className="shrink-0 border-t border-hairline px-3 py-1.5 text-2xs text-text-dim">{waiting}</p>}
       {traying && a.home.kind === "checkout" && <CheckoutAnnotationTray wid={a.home.wid} page={a.page} draft={a.draft} lost={a.lost} onDraft={a.setDraft} onDone={a.done} />}
       {traying && a.home.kind === "screen" && <PaneAnnotationTray page={a.page} draft={a.draft} lost={a.lost} onDraft={a.setDraft} onDone={a.done} />}
     </div>

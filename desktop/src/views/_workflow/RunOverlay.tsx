@@ -11,9 +11,8 @@
 import type { RunSummary, WorkflowRun } from "../../types";
 import { Chip, ICON, Menu, RUN_STATUS_ICON, RelativeTime, STEP_STATE_ICON, type MenuItem } from "../../ui";
 import { runRows } from "../_goal/runControl.mjs";
-import { LEGEND_STATES, STEP_TONE_TOKENS, overlayFacts, stepStateWord } from "./runView.mjs";
+import { legendEntries, overlayFacts } from "./runView.mjs";
 import { t } from "../../i18n/l10n.mjs";
-import { percent } from "../../i18n/format.mjs";
 import { rich } from "../../i18n/rich";
 
 export function RunOverlay({ run, runs, onPickRun }: { run: WorkflowRun; runs: RunSummary[]; onPickRun?: (id: string) => void }) {
@@ -37,16 +36,17 @@ export function RunOverlay({ run, runs, onPickRun }: { run: WorkflowRun; runs: R
       <Chip tone={facts.tone}>{facts.word}</Chip>
       {!facts.queued && (
         <>
-          <div className="h-1.5 w-32 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-valuenow={facts.percent} aria-valuemin={0} aria-valuemax={100}>
+          <div className="h-1.5 w-32 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-label={t("workflow-run-overlay-progress")} aria-valuenow={facts.reached} aria-valuemin={0} aria-valuemax={facts.total} aria-valuetext={facts.count}>
             {/* The fill wears the run's own tone, as its chip does: the accent only while it runs. */}
             <div className="h-full" style={{ width: `${facts.percent}%`, background: `var(--color-${facts.tone === "quiet" ? "text-dim" : facts.tone})` }} />
           </div>
-          <span className="tnum text-text-dim">{percent(facts.percent / 100)}</span>
+          {/* One count, in the header's words — never a second number beside it. */}
+          <span className="tnum text-text-dim">{facts.count}</span>
         </>
       )}
       {facts.live.length > 0 && (
         <span className="text-text-dim">
-          {rich("workflow-run-overlay-live-steps", { steps: <code className="font-mono">{facts.live.join(", ")}</code> })}
+          {rich("workflow-run-overlay-live-steps", { steps: <span className="font-medium text-text">{facts.live.join(", ")}</span> })}
         </span>
       )}
       <span className="text-text-dim">
@@ -68,22 +68,29 @@ export function RunOverlay({ run, runs, onPickRun }: { run: WorkflowRun; runs: R
           label={t("workflow-run-overlay-which-run")}
           items={picker}
           trigger={
-            <span className="anim ml-auto inline-flex items-center gap-1 rounded-control border border-border bg-surface px-1.5 py-0.5 text-2xs hover:bg-surface-2">
+            <span className="anim ml-auto inline-flex min-h-6 items-center gap-1 rounded-control border border-border bg-surface px-1.5 py-0.5 text-2xs hover:bg-surface-2">
               <ICON.queued size={11} aria-hidden />{t("workflow-run-overlay-runs", { runs: runs.length })}</span>
           }
         />
       )}
-      <ul className={`flex items-center gap-2 ${runs.length > 1 ? "" : "ml-auto"}`} aria-label={t("workflow-run-overlay-legend")}>
-        {LEGEND_STATES.map((s) => {
-          const Icon = STEP_STATE_ICON[s];
-          return (
-            <li key={s} className="flex items-center gap-1 text-text-dim">
-              <Icon size={11} aria-hidden style={{ color: `var(--color-${STEP_TONE_TOKENS[s]})` }} />
-              {stepStateWord(s)}
-            </li>
-          );
-        })}
-      </ul>
+      <RunLegend className={runs.length > 1 ? "" : "ml-auto"} />
     </div>
+  );
+}
+
+/** What the ring colours on a run's canvas mean — drawn wherever a run is on a canvas: this strip, and a workspace run's own page. */
+export function RunLegend({ className = "" }: { className?: string }) {
+  return (
+    <ul className={`flex flex-wrap items-center gap-x-2 gap-y-1 ${className}`} aria-label={t("workflow-run-overlay-legend")}>
+      {legendEntries().map((entry) => {
+        const Icon = STEP_STATE_ICON[entry.state];
+        return (
+          <li key={entry.key} className="flex items-center gap-1 text-text-dim">
+            <Icon size={11} aria-hidden style={{ color: `var(--color-${entry.token})` }} />
+            {entry.word}
+          </li>
+        );
+      })}
+    </ul>
   );
 }

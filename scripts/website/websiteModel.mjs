@@ -375,6 +375,48 @@ export function relativeUrls(html, prefix) {
   return String(html).replace(/\b(href|src)="\/(?!\/)([^"]*)"/g, (_, attr, rest) => `${attr}="${prefix}${rest}"`);
 }
 
+/**
+ * A reading page's contents, checked against the page itself: every link
+ * names a section the fragment has, in the fragment's order, and every section
+ * with an id is linked — so a section added, moved or renamed stops the build
+ * until the contents say so. A group may go without a name.
+ * @param {{ group?: string, links: [string, string][] }[] | undefined} groups the page's facts
+ * @param {string} body the fragment
+ * @param {string} name the fragment's name, for the refusal
+ * @returns {{ group: string, links: { id: string, label: string }[] }[]}
+ */
+export function contentsOf(groups, body, name) {
+  if (!Array.isArray(groups) || groups.length === 0) throw new Error(`${name}: asks for its contents and its facts name none`);
+  const out = groups.map((g) => ({ group: String(g.group ?? ""), links: g.links.map(([id, label]) => ({ id, label: String(label).trim() })) }));
+  const linked = out.flatMap((g) => g.links.map((l) => l.id));
+  const there = [...String(body).matchAll(/<section\b[^>]*\bid="([^"]+)"/g)].map((m) => m[1]);
+  if (linked.join(" ") !== there.join(" ")) throw new Error(`${name}: its contents link ${linked.join(", ")} and its sections are ${there.join(", ")}`);
+  const silent = out.flatMap((g) => g.links).find((l) => !l.label);
+  if (silent) throw new Error(`${name}: the link to ${silent.id} says nothing`);
+  return out;
+}
+
+/**
+ * The address GitHub gives a heading of a markdown file — lower case, what is
+ * neither a letter, a digit, a space, a hyphen nor an underscore dropped,
+ * spaces as hyphens — or `null` when the file has no such heading: a link to
+ * a heading that was renamed stops the build instead of landing on the top
+ * of the file.
+ * @param {string} markdown
+ * @param {string} heading the heading's words, whole
+ * @returns {string | null}
+ */
+export function headingAnchor(markdown, heading) {
+  const there = String(markdown)
+    .split("\n")
+    .some((line) => /^#{1,6} /.test(line) && line.replace(/^#{1,6} /, "").trim() === heading);
+  if (!there) return null;
+  return heading
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N} _-]/gu, "")
+    .replace(/ /g, "-");
+}
+
 /** How far down the root a page's address is, as the prefix its links need: `/` → `./`, `/features/` → `../`. */
 export function prefixFor(path) {
   const depth = String(path).split("/").length - 2;
@@ -437,6 +479,64 @@ export function slideshowFrames(slides, weight) {
   return (slides ?? []).flatMap((s) => {
     const id = (s.shots ?? []).find((shot) => weight(shot) !== null);
     return id === undefined ? [] : [{ label: s.label, id, bytes: weight(id) }];
+  });
+}
+
+/** A setting's key as HTML that may break at its joints — after a dot or an underscore — and never mid-word. */
+export function breakableKey(key) {
+  return escapeHtml(key).replace(/([._])(?=.)/g, "$1<wbr>");
+}
+
+/**
+ * An `oklch()` colour as the `#rrggbb` a meta tag takes (CSS Color 4's OKLab
+ * to linear sRGB, then the sRGB curve), each channel held to what sRGB has.
+ * @param {number} l lightness, 0 to 1
+ * @param {number} c chroma
+ * @param {number} h hue, in degrees
+ */
+export function oklchHex(l, c, h) {
+  const a = c * Math.cos((h * Math.PI) / 180);
+  const b = c * Math.sin((h * Math.PI) / 180);
+  const [lc, mc, sc] = [l + 0.3963377774 * a + 0.2158037573 * b, l - 0.1055613458 * a - 0.0638541728 * b, l - 0.0894841775 * a - 1.291485548 * b].map((v) => v ** 3);
+  const linear = [4.0767416621 * lc - 3.3077115913 * mc + 0.2309699292 * sc, -1.2684380046 * lc + 2.6097574011 * mc - 0.3413193965 * sc, -0.0041960863 * lc - 0.7034186147 * mc + 1.707614701 * sc];
+  const channel = (v) => {
+    const held = Math.min(1, Math.max(0, v));
+    const curved = held <= 0.0031308 ? 12.92 * held : 1.055 * held ** (1 / 2.4) - 0.055;
+    return Math.round(curved * 255).toString(16).padStart(2, "0");
+  };
+  return `#${linear.map(channel).join("")}`;
+}
+
+/**
+ * The page's ground in each scheme, read off the stylesheet's own `--page`
+ * tokens, so the browser's bar (`theme-color`) cannot drift from the page.
+ * @param {string} css the stylesheet
+ * @returns {{ light: string, dark: string }}
+ */
+export function pageColours(css) {
+  const token = /--page:\s*oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*\)/;
+  const text = String(css);
+  const light = token.exec(text);
+  if (!light) throw new Error("the stylesheet's --page is not an oklch() colour the build can read");
+  const from = text.indexOf("@media (prefers-color-scheme: dark)");
+  const dark = from < 0 ? null : token.exec(text.slice(from));
+  if (!dark) throw new Error("the stylesheet names no --page the build can read for the dark scheme");
+  const hex = (m) => oklchHex(Number(m[1]), Number(m[2]), Number(m[3]));
+  return { light: hex(light), dark: hex(dark) };
+}
+
+/**
+ * A long page read on a small screen: each section its contents name (a
+ * `<section>` with an id) ends on a way back to them. A section inside a
+ * section is refused: the pages have none, and the way back would land twice.
+ * @param {string} body the page's fragment
+ * @param {string} href where the contents are, e.g. `#toc-title`
+ * @param {string} words the link's words
+ */
+export function withWaysBack(body, href, words) {
+  return String(body).replace(/(<section\b[^>]*\bid="[^"]+"[^>]*>)([\s\S]*?)(<\/section>)/g, (_, open, inner, close) => {
+    if (inner.includes("<section")) throw new Error("a section inside a section: where would its way back go?");
+    return `${open}${inner.trimEnd()}\n<p class="to-contents"><a href="${href}">${words}</a></p>\n${close}`;
   });
 }
 

@@ -48,7 +48,7 @@ export { PhotoField } from "./PhotoField";
 export { Flash } from "./Flash";
 export { duration, durationPrecise } from "../i18n/format.mjs";
 export { ErrorBoundary, OverlayBoundary, overlayClosedWords } from "./ErrorBoundary";
-export { KeyHint, isMac, keyLabel } from "./KeyHint";
+export { KeyHint, chordLabel, isMac, keyLabel } from "./KeyHint";
 export { SectionHeader } from "./SectionHeader";
 export { expandAll, isCollapsed, setCollapsed, toggleCollapsed, useCollapsed, useCollapsedUnder } from "./collapsedStore";
 export { CHROME_FALLBACK, DOCK_SIZE, dockBox, dockStyle, placementFrom, placementOf, samePlacement, useDockDrag, useDockViewport } from "./Dock";
@@ -62,7 +62,7 @@ export { PaneDivider } from "./PaneDivider";
 export type { DividerGeometry } from "./PaneDivider";
 export { ChoiceDialog } from "./ChoiceDialog";
 export type { Choice } from "./ChoiceDialog";
-export { ConfirmDialog, Dialog, PromptDialog } from "./Dialog";
+export { ConfirmDialog, Dialog, PromptDialog, useFirstField } from "./Dialog";
 // The one solid danger fill a destructive dialog's confirm wears (The Irreversible Asks Rule), for a dialog the kit's `ConfirmDialog` cannot draw.
 export { SOLID_DANGER } from "./dialogLayout.mjs";
 export { useWatchLease } from "./useWatchLease";
@@ -126,6 +126,7 @@ export { STANDING_KINDS, foldStandings, standingHint, standingMark, standingTone
 export type { FileStanding, Standing, StandingKind, StandingTone } from "./fileStandingModel.mjs";
 export { AnimatedList } from "./AnimatedList";
 export { Markdown } from "./Markdown";
+export { Marked } from "./Marked";
 export { LinkedText } from "./LinkedText";
 export { ExternalLink } from "./ExternalLink";
 export { LinkCard } from "./LinkCard";
@@ -136,7 +137,9 @@ export { addressWords, confirmListing, findLinks, linkifyHtml, parseAddress, rel
 export type { DocResolution, LinkResolution, LinkRoot, LinkSpan, PathSpan, UnlistedResolution, UrlSpan } from "./linkModel.mjs";
 export { Checkbox, CopyText, DateInput, Field, NumberInput, Select, TextArea, TextInput } from "./Field";
 export { Labelled } from "./Labelled";
-export { Note } from "./Note";
+export { ReadOnlyScope, useReadOnlyScope } from "./ReadOnlyScope";
+export { ReadWords } from "./ReadWords";
+export { Note, ToneLine } from "./Note";
 export { useCommitOnUnmount } from "./useCommitOnUnmount";
 export { RelativeTime, LiveDuration, absolute, relative } from "./RelativeTime";
 export {
@@ -150,7 +153,7 @@ export {
   passesTagFilter,
 } from "./Tags";
 export type { TagFilterState, TagMatch } from "./Tags";
-export { Composer, focusComposer, forgetEveryDraft } from "./Composer";
+export { Composer, focusComposer, forgetEveryDraft, hasComposerDraft } from "./Composer";
 export { PendingFiles } from "./PendingFiles";
 export { useUploads } from "./useUploads";
 export { usePastedImages } from "./usePastedImages";
@@ -172,6 +175,8 @@ export type { FindBarProps } from "./find/FindBar";
 export { useDomFind } from "./find/useDomFind";
 export { endsSelection } from "./selectionModel.mjs";
 export { useKeptScroll, yieldKeptScroll } from "./useKeptScroll";
+export { useToolbarKeys } from "./useToolbarKeys";
+export { useAutoGrow } from "./useAutoGrow";
 export { scrollToFragment } from "./docAnchors";
 export type { KeptScroll } from "./useKeptScroll";
 export { compileFind, countWords, emptyFind, hasQuery, matchesOf, replaceAll, replaceOne, stepIndex } from "./find/findModel.mjs";

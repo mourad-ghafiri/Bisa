@@ -23,7 +23,6 @@ export function Tile({
   previewClass = "flex h-28 items-center justify-center bg-surface-2",
   className,
   disabled,
-  title,
   ariaLabel,
   role,
   children,
@@ -40,7 +39,6 @@ export function Tile({
   /** Extra classes for the tile itself (a row's `flex-1`, say). */
   className?: string;
   disabled?: boolean;
-  title?: string;
   ariaLabel?: string;
   /** `radio` inside a `radiogroup`; a plain button otherwise. */
   role?: "radio";
@@ -54,7 +52,6 @@ export function Tile({
       aria-pressed={role ? undefined : active}
       aria-checked={role ? active : undefined}
       aria-label={ariaLabel}
-      title={title}
       disabled={disabled}
       onClick={onSelect}
       className={cn("anim group flex min-w-0 flex-col items-stretch gap-1.5 text-left outline-none disabled:opacity-60", className)}

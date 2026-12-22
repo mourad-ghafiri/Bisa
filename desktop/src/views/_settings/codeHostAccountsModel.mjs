@@ -20,7 +20,7 @@ export function envVar(kind) {
 /**
  * The CLI row: what the machine has, and what to do about it.
  * @param {import("../../types").CodeHostHealth | null | undefined} health
- * @returns {{tone: "ok" | "warn" | "quiet", text: string, action: "signin" | "install" | null}}
+ * @returns {{tone: "ok" | "quiet", text: string, action: "signin" | "install" | null}}
  */
 export function cliLine(health) {
   if (!health) return { tone: "quiet", text: "", action: null };
@@ -28,31 +28,42 @@ export function cliLine(health) {
   const cli = health.cli;
   if (!cli) return { tone: "quiet", text: t("settings-code-host-accounts-has-cli-own-platform-speaks-api", { label }), action: null };
   const name = cliName(health.kind)?.label ?? t("settings-code-host-accounts-cli");
+  // Never installed, or installed and never signed in: a fact with a door, not a fault. The one caution of
+  // a host nobody set up is `resolvesLine`'s — nothing answers; three amber sentences said it three times.
   if (!cli.installed) {
-    return { tone: "warn", text: t("settings-code-host-accounts-installed-install-sign-once-git-cli", { name }), action: "install" };
+    return { tone: "quiet", text: t("settings-code-host-accounts-installed-install-sign-once-git-cli", { name }), action: "install" };
   }
   const version = cli.version ? ` ${cli.version}` : "";
   const active = cli.accounts.find((a) => a.active) ?? cli.accounts[0] ?? null;
   if (!active) {
     const detail = cli.detail ? ` (${cli.detail})` : "";
-    return { tone: "warn", text: t("settings-code-host-accounts-installed-but-signed", { name, version, host: health.host, detail }), action: "signin" };
+    return { tone: "quiet", text: t("settings-code-host-accounts-installed-but-signed", { name, version, host: health.host, detail }), action: "signin" };
   }
   const more = cli.accounts.length > 1 ? ` ${t("settings-code-host-accounts-more", { accounts: cli.accounts.length - 1 })}` : "";
   const protocol = active.protocol ? ` ${t("settings-code-host-accounts-git-over", { protocol: active.protocol })}` : "";
   return { tone: "ok", text: t("settings-code-host-accounts-signed", { name, version, host: active.host, login: active.login, more, protocol }), action: null };
 }
 
+/** Which package managers a platform's person has, first choice first (`setupModel.platformOf`'s words). */
+const MANAGERS = { mac_os: ["brew"], windows: ["winget"], linux: ["apt", "brew"] };
+
 /**
- * Where to get the CLI, one line per package manager.
+ * Where to get the CLI, one line per package manager — this machine's when a
+ * platform is named, as the harness panel filters its own. A platform the
+ * hints hold no line for is shown the lines there are rather than none.
  * @param {import("../../types").InstallHints | null | undefined} hints
+ * @param {"mac_os" | "linux" | "windows"} [platform]
  */
-export function installLines(hints) {
+export function installLines(hints, platform) {
   if (!hints) return [];
-  return [
-    { label: t("settings-code-host-accounts-homebrew"), command: hints.brew },
-    { label: "apt", command: hints.apt },
-    { label: "winget", command: hints.winget },
+  const lines = [
+    { manager: "brew", label: t("settings-code-host-accounts-homebrew"), command: hints.brew },
+    { manager: "apt", label: "apt", command: hints.apt },
+    { manager: "winget", label: "winget", command: hints.winget },
   ].filter((l) => l.command);
+  const wanted = platform ? (MANAGERS[platform] ?? []) : [];
+  const ours = wanted.flatMap((manager) => lines.filter((l) => l.manager === manager));
+  return (ours.length > 0 ? ours : lines).map(({ label, command }) => ({ label, command }));
 }
 
 /**

@@ -7,15 +7,14 @@ draw-dock-drawings = Drawings
 draw-dock-drawings-count = Drawings ({ $count })
 draw-editor-ask-agent = Ask an agent
 draw-editor-back-to-list = Back to the list
-draw-editor-could-not-delete = could not delete
-draw-editor-could-not-load-canvas = the canvas could not be loaded
-draw-editor-could-not-re-read = could not re-read the drawing
-draw-editor-could-not-rename = could not rename
-draw-editor-could-not-save = could not save
+draw-editor-could-not-delete = The drawing could not be deleted.
+draw-editor-could-not-load-canvas = The canvas could not be loaded.
+draw-editor-could-not-re-read = The drawing could not be read again.
+draw-editor-could-not-rename = The drawing could not be renamed.
+draw-editor-could-not-save = The drawing could not be saved.
 draw-editor-delete = Delete this drawing
 draw-editor-hide-ask = Hide the conversation
 draw-editor-loading-canvas = Opening the canvas…
-draw-editor-somebody-drew-meanwhile = Somebody drew here meanwhile
 draw-editor-strokes-since-are-lost = Somebody else drew here while you were drawing. Taking theirs replaces the canvas and your strokes since your last save are lost; keeping yours makes a new drawing of what is on this canvas.
 draw-editor-keep-as-new = Keep mine as a new drawing
 draw-editor-gone = This drawing was deleted elsewhere. What is on the canvas stays until you leave it; nothing more is saved to it.
@@ -61,7 +60,7 @@ draw-overlay-elements = { $count ->
     [one] 1 element
    *[other] { $count } elements
 }
-draw-overlay-here = { $t } (here)
+draw-overlay-here = { $t } · here
 draw-overlay-new = New
 draw-overlay-new-drawing = New drawing
 draw-overlay-no-channel-drawing-yet = No drawing about a channel yet.
@@ -72,7 +71,7 @@ draw-overlay-no-node-drawing-yet = No drawing about this node yet.
 draw-overlay-no-project-drawing-yet = No drawing about a project yet.
 draw-overlay-no-workflow-drawing-yet = No drawing about a workflow yet.
 draw-overlay-no-workspace-drawings-yet = No workspace drawings yet — the ones about nothing in particular.
-draw-overlay-nothing-here-yet = Nothing here yet. A drawing travels to everyone in the workspace, and an agent can draw into it.
+draw-overlay-nothing-here-yet = Nothing here yet. A drawing stays on this machine unless you push its repository, and an agent can draw into it.
 draw-overlay-nothing-to-file-under-yet = Nothing to file a drawing under yet
 draw-overlay-panel-height = Drawings panel height
 draw-overlay-panel-width = Drawings panel width
@@ -84,6 +83,15 @@ draw-settings-drawing-tools-refuse-every-agent = The drawing tools refuse every 
 draw-settings-only-agents-carrying-drawing-skill = Only agents that carry the Drawing skill — the platform's own agents always may.
 draw-status-saving = Saving…
 draw-status-unsaved = Unsaved
+draw-status-saved = Saved
+draw-status-conflict = Conflict
+draw-status-not-saved = Not saved
+draw-editor-save-held = { $why ->
+    [gone] Nothing more is saved to this drawing.
+    [conflict] Choose a version first: saving is paused.
+    [saving] A save is under way.
+   *[saved] Nothing to save: the drawing is as it was saved.
+}
 draw-template-empty = Empty
 draw-template-entity-relationship = Entities and relations
 draw-template-flowchart = Flowchart
@@ -157,22 +165,22 @@ draw-tpl-recommend = Recommend
 draw-editor-ask-width = Conversation drawer width
 draw-editor-ask-hint = Ask an agent to draw here — the picture lands on the canvas beside you as it draws.
 
-## *New drawing* — the dialog (`draw/NewDrawingDialog.tsx`): the gallery, a title, where it is filed.
-draw-new-description = Pick a picture to start from, name it, and say where it is filed.
+## *New drawing* — the dialog (`draw/NewDrawingDialog.tsx`): a title, where it is filed, the gallery.
+draw-new-description = Name it, say where it is filed, and pick a picture to start from.
 draw-new-template = Start from
 draw-new-name = Name
 draw-new-where = Where
 draw-new-create = Create
 draw-new-cancel = Cancel
 draw-template-empty-blurb = A blank canvas — draw anything.
-draw-template-system-architecture-blurb = The parts of a system and how they talk: clients, a gateway, services, stores.
+draw-template-system-architecture-blurb = The parts of a system and how they talk.
 draw-template-flowchart-blurb = Steps and a decision, start to done.
 draw-template-swimlanes-blurb = One lane per actor, with each one's steps in it.
 draw-template-mind-map-blurb = An idea in the middle and its branches around it.
 draw-template-kanban-blurb = Three columns of cards: to do, doing, done.
-draw-template-user-journey-blurb = What a person does, step by step, and what they feel at each.
+draw-template-user-journey-blurb = What a person does, step by step, and how it feels.
 draw-template-entity-relationship-blurb = The things a system stores and how they relate.
-draw-template-retrospective-blurb = Went well, could be better, try next — sticky notes in three columns.
+draw-template-retrospective-blurb = Went well, could be better, try next: three columns.
 draw-template-wireframe-blurb = A screen's frame: header, body, a button, a footer.
 draw-template-timeline-blurb = Milestones on a line, kick-off to review.
 

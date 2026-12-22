@@ -8,7 +8,8 @@
  * `AgentPicker`, kept per kind of request), the request going to the
  * checkout's conversation with one chip per row, and the Agent pane
  * opening; and **Attach**, which puts the same chips in the pane's tray and
- * sends nothing. Either empties the draft; *Clear* does too. A send
+ * sends nothing. Either empties the draft; *Clear* does too, at once, with
+ * the way back on its toast (`onClear`, the caller's `useTrayClear`). A send
  * remembers its agent for the document hand-offs that lead with the last
  * one used. A caller that knows how its rows read as plain words
  * (`harness`) gets a third door, **To a harness** (`HarnessHandoffMenu`):
@@ -61,6 +62,7 @@ export function ContextTray({
   harness,
   onSent,
   onDone,
+  onClear,
 }: {
   wid: string;
   /** The project, for its default agent. */
@@ -88,8 +90,10 @@ export function ContextTray({
   harness?: { words: () => string } | null;
   /** The request landed in a conversation, as this agent. */
   onSent?: (landing: { id: string }, agentId: string) => void;
-  /** The rows left the tray — sent, attached or cleared. */
+  /** The rows left the tray — sent or attached. */
   onDone: () => void;
+  /** *Clear*: the rows go at once, and the caller offers the way back. */
+  onClear: () => void;
 }) {
   const toast = useToast();
   const [sending, setSending] = useState(false);
@@ -150,8 +154,10 @@ export function ContextTray({
       {/* Who, then the act: one unit, so a narrow pane never wraps Send away from the agent it sends to. */}
       <span className="inline-flex items-center gap-2">
         <AgentPicker agentId={wanted} preferred={ask.prefers} pid={pid} onChoose={(agent) => setPicked((was) => ({ ...was, [ask.kind]: agent }))} disabled={sending} />
-        <Tooltip label={chosen ? ask.hint(chosen.name) : t("workbench-context-tray-no-agent-can-reached-from-workstream")}>
-          <Button size="sm" variant="primary" disabled={count === 0 || over || sending || !chosen} onClick={send}>
+        {/* The hint while somebody can be sent to; with nobody, the button says why itself (`disabledReason`: a tip around a dead button is never seen). */}
+        <Tooltip label={chosen ? ask.hint(chosen.name) : ""} active={Boolean(chosen)}>
+          {/* Primary once there is something to send: an empty tray asks for nothing yet, and the note box's Add is the one act on screen. */}
+          <Button size="sm" variant={count > 0 ? "primary" : "default"} disabled={count === 0 || over || sending || !chosen} disabledReason={chosen ? undefined : t("workbench-context-tray-no-agent-can-reached-from-workstream")} onClick={send}>
             <ICON.agent size={12} aria-hidden />{t("workbench-context-tray-send")}</Button>
         </Tooltip>
       </span>
@@ -161,7 +167,7 @@ export function ContextTray({
           <ICON.attach size={12} aria-hidden /><span className={word}>{t("workbench-context-tray-attach")}</span></Button>
       </Tooltip>
       {count > 0 && (
-        <Button size="sm" variant="ghost" disabled={sending} onClick={onDone}>{t("workbench-context-tray-clear")}</Button>
+        <Button size="sm" variant="ghost" disabled={sending} onClick={onClear}>{t("workbench-context-tray-clear")}</Button>
       )}
       {over && <span className="text-danger">{t("workbench-context-tray-over-64-kib-drop-one", { noun })}</span>}
     </>

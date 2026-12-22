@@ -5,7 +5,7 @@
  * every folder holding one. The facts arrive from the Git panel's read
  * (`gitFiles.treeStandings`, the letters git prints made into kinds); this
  * model owns what the tree does with them: which ancestors carry the fold,
- * which tone a kind wears, which mark, which words the tooltip reads.
+ * which tone a kind wears, which mark, which words the mark is read by.
  *
  * The tones are the theme's three status roles, the same the Changes view's
  * chips wear: `ok` for what is new (added, untracked), `warn` for what moved
@@ -39,12 +39,12 @@ const MARK = Object.freeze({
 });
 
 const WORD = Object.freeze({
-  conflict: "conflict",
-  deleted: "deleted",
-  renamed: "renamed",
-  modified: "modified",
-  added: "added",
-  untracked: "untracked",
+  conflict: t("ui-file-standing-word-conflict"),
+  deleted: t("ui-file-standing-word-deleted"),
+  renamed: t("ui-file-standing-word-renamed"),
+  modified: t("ui-file-standing-word-modified"),
+  added: t("ui-file-standing-word-added"),
+  untracked: t("ui-file-standing-word-untracked"),
 });
 
 /** How strong a kind is: lower is stronger; a word off the list is weakest. */
@@ -88,16 +88,26 @@ export function standingTone(standing) {
   return TONE[kind] ?? "warn";
 }
 
-/** The glyph at the row's right; a folder wears none — its colour says enough. @param {{kind: string} | null | undefined} standing */
+/** What a folder wears for what it holds: one quiet dot, never a file's own letter. */
+const HOLDS_MARK = "•";
+
+/**
+ * The glyph at the row's right. A folder is never marked by its colour
+ * alone: it wears one dot for what it holds, and a conflict's own mark when
+ * one is beneath — the one thing under a folded folder that has to be found
+ * without the colour.
+ * @param {{kind: string, strongest?: string} | null | undefined} standing
+ */
 export function standingMark(standing) {
-  if (!standing || standing.kind === "holds") return null;
+  if (!standing) return null;
+  if (standing.kind === "holds") return standing.strongest === "conflict" ? MARK.conflict : HOLDS_MARK;
   return MARK[standing.kind] ?? "~";
 }
 
-/** The tooltip's words: *modified · staged*, *untracked*, *holds changes*. @param {{kind: string, staged: boolean, strongest: string} | null | undefined} standing */
+/** The words of the mark, for the tooltip and for whoever cannot see it: *modified · staged*, *untracked*, *holds changes*, *holds a conflict*. @param {{kind: string, staged: boolean, strongest: string} | null | undefined} standing */
 export function standingHint(standing) {
   if (!standing) return null;
-  if (standing.kind === "holds") return t("ui-file-standing-holds-changes");
+  if (standing.kind === "holds") return standing.strongest === "conflict" ? t("ui-file-standing-holds-conflict") : t("ui-file-standing-holds-changes");
   const word = WORD[standing.kind] ?? "changed";
   return standing.staged ? t("ui-file-standing-staged", { word }) : word;
 }

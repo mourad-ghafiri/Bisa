@@ -17,7 +17,7 @@
  * exists to make the edits it will judge.
  */
 
-import { FIXED_BRANCHES, blankStep, branchesOf, divertNamesOf, isBranching, kindBranchesOf } from "./stepKinds.mjs";
+import { FIXED_BRANCHES, blankStep, branchesOf, divertNamesOf, isBranching, kindBranchesOf, kindLabel } from "./stepKinds.mjs";
 import { t as tr } from "../../i18n/l10n.mjs";
 
 /**
@@ -738,6 +738,37 @@ export function replaceStepIfPresent(wf, id, step) {
 /** `renameStep` on the body as it stands: the body itself when `from` is gone. */
 export function renameStepIfPresent(wf, from, to) {
   return (wf.steps ?? []).some((s) => s.id === from) ? renameStep(wf, from, to) : wf;
+}
+
+/**
+ * A step's name on the canvas, as assistive technology says it: its name —
+ * its id when it has none — and its kind, and in a run its state's word.
+ * @param {{id: string, name?: string, kind: string}} step
+ * @param {string | null} [state]
+ */
+export function stepAria(step, state = null) {
+  const args = { name: step.name || step.id, kind: kindLabel(step.kind) };
+  return state ? tr("workflow-designer-step-aria-run", { ...args, state }) : tr("workflow-designer-step-aria", args);
+}
+
+/**
+ * A flow's name on the canvas: the steps it joins, by name — an end the
+ * design lost by its id — and the branch it leaves by when it has one.
+ * @param {ReadonlyMap<string, string>} names the steps' names by id
+ * @param {{from: string, to: string}} edge
+ * @param {string | null} [branch]
+ */
+export function flowAria(names, edge, branch = null) {
+  const args = { from: names.get(edge.from) ?? edge.from, to: names.get(edge.to) ?? edge.to };
+  return branch ? tr("workflow-designer-flow-aria-branch", { ...args, branch }) : tr("workflow-designer-flow-aria", args);
+}
+
+/**
+ * Whether the workflow is only its Start — a new one, with no next step yet.
+ * @param {{steps?: readonly {kind: string}[]} | null | undefined} wf
+ */
+export function onlyItsStart(wf) {
+  return (wf?.steps ?? []).every((s) => s.kind === "start");
 }
 
 /**

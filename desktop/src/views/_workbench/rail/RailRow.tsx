@@ -19,7 +19,7 @@
  */
 
 import type { MouseEvent, ReactNode } from "react";
-import { cn } from "../../../ui";
+import { CURSOR_RING, cn } from "../../../ui";
 import type { TreeRowState } from "../../../ui";
 import type { RailTreatment } from "../railStyleModel.mjs";
 
@@ -35,7 +35,7 @@ const LANDED = "bg-accent-soft/60";
  * ring after a click, the accent focus ring when the keyboard brought the
  * focus in (`ui/rings` `CURSOR_RING`, scoped to the tree's focus).
  */
-const CURSOR = "in-focus:ring-1 in-focus:ring-inset in-focus:ring-text/25 in-focus-visible:ring-accent/50";
+const CURSOR = CURSOR_RING;
 
 /** A muted row: every part of it fades but its verbs (`RailActions`' `data-rail-verbs`) — and its ground, which is the shell's own. */
 const MUTED = "[&>*:not([data-rail-verbs])]:opacity-60";

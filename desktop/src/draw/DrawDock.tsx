@@ -2,15 +2,16 @@
  * The collapsed Draw overlay: a button you can drag anywhere (19 — Drawings),
  * the notes dock's twin over `ui/Dock` — the raised fill, the full-strength
  * glyph, two edges instead of a shadow, for the reasons `NoteDock.tsx`
- * gives. It starts above the notes' corner so the two never overlap, and
- * wears a working dot while an agent draws.
+ * gives. It starts beside the notes dock, on its row
+ * (`ui/firstPlacesModel.mjs`), so the two never overlap, and wears a working
+ * dot while an agent draws. Its name and its chord are a tooltip.
  */
 
 import { ariaChord } from "./drawSettingsModel.mjs";
-import { isMac } from "../ui/KeyHint";
+import { chordLabel, isMac } from "../ui/KeyHint";
 import { cn } from "../ui/cn";
 import { ICON } from "../ui/icons";
-import { WorkingDot } from "../ui";
+import { Tooltip, WorkingDot } from "../ui";
 import { useRef } from "react";
 import { DOCK_SIZE, dockBox, dockStyle, useDockDrag, useDockViewport } from "../ui/Dock";
 import { useBrowserClear } from "../shell/browserClear";
@@ -23,14 +24,19 @@ import { drawingWords } from "./drawRequestModel.mjs";
 import { moveDrawDock, toggleDraw, useDrawOverlay } from "./drawStore";
 import { t } from "../i18n/l10n.mjs";
 
+/** The panel the dock opens, named so the dock can say which it controls. */
+export const DRAW_PANEL_ID = "draw-panel";
+/** The dock, for the panel's focus to come back to (`shell/floatingPanelFocus.ts`). */
+export const DRAW_DOCK = '[data-dock="draw"]';
+
 export function DrawDock() {
   // The count is the dock's own (`drawingCount.ts`), as the notes dock's is: every drawing there
   // is, kept whether or not the panel is open; `countBadge` says whether to paint it.
-  const { dock, countBadge } = useDrawOverlay();
+  const { dock, countBadge, open } = useDrawOverlay();
   const count = useDrawingCount();
   const showCount = countBadge;
   const busy = useBusyDrawings();
-  const viewport = useDockViewport(DOCK_SIZE);
+  const viewport = useDockViewport(DOCK_SIZE, { aboveFooter: true });
   const box = dockBox(dock, viewport);
   const drag = useDockDrag(box, viewport, moveDrawDock);
   useDockFootprint("draw", box, DOCK_SIZE);
@@ -43,12 +49,15 @@ export function DrawDock() {
   const chord = chordFor(currentKeymap(), "toggle_draw");
 
   return (
+    <Tooltip label={chordLabel(t("draw-dock-drawings"), chord)} active={!drag.dragging}>
     <button
       ref={button}
       type="button"
       aria-label={count ? t("draw-dock-drawings-count", { count }) : t("draw-dock-drawings")}
       aria-keyshortcuts={ariaChord(chord, isMac)}
-      title={t("draw-dock-drawings")}
+      aria-expanded={open}
+      aria-controls={open ? DRAW_PANEL_ID : undefined}
+      data-dock="draw"
       style={dockStyle(box)}
       onPointerDown={drag.onPointerDown}
       onClick={() => {
@@ -74,5 +83,6 @@ export function DrawDock() {
         </span>
       )}
     </button>
+    </Tooltip>
   );
 }

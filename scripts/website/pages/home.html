@@ -35,22 +35,23 @@
       <h1 id="hero-title">A Decentralized Agentic IDE</h1>
     </div>
     <div class="hero-copy">
-      <p class="lede hero-lede">Your coding agents, your goals, your machine. No server, no account — open source.</p>
+      <p class="lede hero-lede">Bisa puts your coding agents to work on goals you set, in workflows you approve, on your machine. No server, no account — open source.</p>
       <div class="platforms">
         <a class="button primary platform" href="/download/">
           <svg class="platform-glyph" viewBox="0 0 24 24" aria-hidden="true"><path class="platform-arrow" d="M12 3.5v11M7.5 10 12 14.5 16.5 10"/><path d="M4.5 15.5V18a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-2.5"/></svg>
-          <span class="platform-words"><span class="platform-note">Download for</span><span class="platform-name">macOS</span></span>
+          <span class="platform-words"><span class="platform-note">Download for</span> <span class="platform-name">macOS</span></span>
         </a>
         <button class="button platform soon" type="button" disabled>
           <svg class="platform-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5a8.5 8.5 0 1 1 0 17a8.5 8.5 0 1 1 0-17"/><path d="M12 7.5V12l3 2"/></svg>
-          <span class="platform-words"><span class="platform-badge">Coming soon</span><span class="sr-only"> to</span><span class="platform-name">Linux</span></span>
+          <span class="platform-words"><span class="platform-badge">Coming soon</span><span class="sr-only"> to </span><span class="platform-name">Linux</span></span>
         </button>
         <button class="button platform soon" type="button" disabled>
           <svg class="platform-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5a8.5 8.5 0 1 1 0 17a8.5 8.5 0 1 1 0-17"/><path d="M12 7.5V12l3 2"/></svg>
-          <span class="platform-words"><span class="platform-badge">Coming soon</span><span class="sr-only"> to</span><span class="platform-name">Windows</span></span>
+          <span class="platform-words"><span class="platform-badge">Coming soon</span><span class="sr-only"> to </span><span class="platform-name">Windows</span></span>
         </button>
       </div>
-      <p class="fine">macOS {{macos}} or later, on Apple Silicon and Intel: signed, notarized, free and open source. On Linux or Windows, you can <a href="/download/#build">build it from source</a> today.</p>
+      <p class="fine">macOS {{macos}} or later, on Apple Silicon and Intel: signed, notarized, free and open source.</p>
+      <p class="hero-build">On Linux or Windows? <a href="/download/#build">Build it from source</a> today.</p>
     </div>
     <div class="hero-visual">
       {{hero-slides}}
@@ -63,20 +64,27 @@
       <p class="names"><span>{{harness:claude_code}}</span><span>{{harness:codex}}</span><span>{{harness:copilot}}</span><span>{{harness:grok}}</span><span>{{harness:gemini}}</span><span>{{harness:muse_code}}</span><span>{{harness:opencode}}</span><span>{{harness:pi_rpc}}</span><span>{{harness:omp}}</span><span>{{preset:goose}}</span><span>{{preset:cursor-agent}}</span></p>
       <p class="fine"><a href="/harnesses/">Every harness, and what Bisa does with each</a></p>
     </div>
+    <div class="loop">
+      <p>You state a goal in a sentence. A workflow, a small graph of steps, is proposed for it; agents run the steps on your harnesses; and where a step needs a person, it waits in your Inbox. A gate is such a step: it waits for your yes.</p>
+      <p class="fine">Free under the MIT licence · No account · No Bisa server, no analytics · Not a sandbox</p>
+      <p class="fine"><a href="#faq">The questions, answered</a></p>
+    </div>
   </div>
 </section>
 
 <section class="tour" id="inbox" data-step="0" aria-labelledby="inbox-title">
-  <div class="wrap feature">
-    <div>
-      <h2 id="inbox-title">Everything that needs you, in one place</h2>
-      <p class="lede">Agents do the work; anything that waits on a person waits here, and nowhere else.</p>
+  <div class="wrap">
+    <header class="tour-head split">
+      <div>
+        <h2 id="inbox-title">Everything that needs you, in one place</h2>
+        <p class="lede">Agents do the work; anything that waits on a person waits here, and nowhere else.</p>
+      </div>
       <ul class="ticks">
-        <li>Approve or decline a gate, answer a question from the options the agent offers, or release a held step.</li>
+        <li>Approve or decline a gate, answer a question from the options the agent offers, or release a step held for you.</li>
         <li>Say <em>I'm not sure</em>, and the agent comes back with a narrower question.</li>
         <li>A harness waiting at its prompt in a terminal shows up here too.</li>
       </ul>
-    </div>
+    </header>
     {{figure:inbox}}
   </div>
 </section>
@@ -128,12 +136,12 @@
     <header class="tour-head split">
       <div>
         <h2 id="projects-title">A full IDE where agents work beside you, never on top of you</h2>
-        <p class="lede">Every piece of work gets a workstream, a branch and a checkout of its own, so switching never touches your tree.</p>
+        <p class="lede">Every piece of work gets a workstream: a branch and a checkout of its own, so switching never touches your tree.</p>
       </div>
       <ul class="ticks">
         <li>An editor, terminals with your harnesses in tabs, git and pull requests, and a browser beside the code.</li>
         <li>In <em>manual</em> mode, every edit an agent makes waits for your <em>Keep</em> or <em>Undo</em>.</li>
-        <li>A recovery ref is written before anything moves your tree, and <em>Restore</em> is the undo.</li>
+        <li>Before anything moves your tree, git notes where it stood (a recovery ref), and <em>Restore</em> is the undo.</li>
       </ul>
     </header>
     {{figure:ide}}
@@ -160,40 +168,34 @@
 </section>
 
 <section class="tour" id="goals" data-step="5" aria-labelledby="goals-title">
-  <div class="wrap">
-    <header class="tour-head split">
-      <div>
-        <h2 id="goals-title">Say what you want. Come back to it.</h2>
-        <p class="lede">State a goal in one sentence: agents design and run the work, and you decide what only a person can.</p>
-      </div>
+  <div class="wrap feature reverse">
+    <div>
+      <h2 id="goals-title">Say what you want. Come back to it.</h2>
+      <p class="lede">State a goal in one sentence: agents design and run the work, and you decide what only a person can.</p>
       <ul class="ticks">
         <li>Three modes: <em>auto</em> designs, adopts and runs it; <em>guided</em> brings you the proposal to adopt; <em>manual</em> opens a blank canvas.</li>
         <li>A goal always says who holds it now: you, agents, the world or the design.</li>
-        <li>Every step is kept in the goal's signed journal, and a goal can listen, to run again on a schedule.</li>
+        <li>Every step is kept in the goal's journal, each entry signed by who did it, and a goal can listen, to run again on a schedule.</li>
       </ul>
-    </header>
+      <p class="more-link"><a class="arrow" href="/features/#goals">One goal, from a sentence to a published app</a></p>
+    </div>
     {{figure:goals}}
-    <p class="more-link"><a class="arrow" href="/features/#goals">One goal, from a sentence to a published app</a></p>
   </div>
 </section>
 
-<section class="tour" id="pulse" data-step="6" aria-labelledby="pulse-title">
-  <div class="wrap feature reverse">
-    <div>
+<div class="tour-pair">
+  <div class="wrap">
+    <section class="tour two-up" id="pulse" data-step="6" aria-labelledby="pulse-title">
+      {{figure:pulse}}
       <h2 id="pulse-title">Everything that happens, as it happens</h2>
       <p class="lede">The workspace's live feed of every step that moves, every message and every agent at work, so you can look in without asking anyone.</p>
       <ul class="ticks">
         <li>Narrow it to goals, workflows, projects, channels or agents.</li>
         <li>A new fact arrives within a second, and the feed pages back as far as the workspace goes.</li>
       </ul>
-    </div>
-    {{figure:pulse}}
-  </div>
-</section>
-
-<section class="tour" id="channels" data-step="7" aria-labelledby="channels-title">
-  <div class="wrap feature">
-    <div>
+    </section>
+    <section class="tour two-up" id="channels" data-step="7" aria-labelledby="channels-title">
+      {{figure:channels}}
       <h2 id="channels-title">People and agents, in the same rooms</h2>
       <p class="lede">Standing rooms where nobody answers unless addressed, and a message that names nobody goes to the General Agent.</p>
       <ul class="ticks">
@@ -201,28 +203,23 @@
         <li>What an agent makes, from a page or a chart to a deck or a PDF, renders live in the conversation.</li>
         <li>{{count:channels}} more channels in the catalog, beside the permanent <code>general</code>.</li>
       </ul>
-    </div>
-    {{figure:channels}}
+    </section>
   </div>
-</section>
+</div>
 
-<section class="tour" id="direct-messages" data-step="8" aria-labelledby="dm-title">
-  <div class="wrap feature reverse">
-    <div>
+<div class="tour-pair">
+  <div class="wrap">
+    <section class="tour two-up" id="direct-messages" data-step="8" aria-labelledby="dm-title">
+      {{figure:direct-messages}}
       <h2 id="dm-title">One to one, with a person or an agent</h2>
       <p class="lede">Talk to any agent directly, on its own harness, or to a person on another machine.</p>
       <ul class="ticks">
         <li>With a person, a direct message is encrypted for the two of you and nobody else.</li>
         <li>A message from another machine is checked before anyone hears it.</li>
       </ul>
-    </div>
-    {{figure:direct-messages}}
-  </div>
-</section>
-
-<section class="tour" id="settings" data-step="9" aria-labelledby="settings-title">
-  <div class="wrap feature">
-    <div>
+    </section>
+    <section class="tour two-up" id="settings" data-step="9" aria-labelledby="settings-title">
+      {{figure:settings}}
       <h2 id="settings-title">Set it once: for this machine, the workspace or one project</h2>
       <p class="lede">The nearest setting wins, and every control shows where its value comes from.</p>
       <ul class="ticks">
@@ -230,10 +227,9 @@
         <li>A keymap with default, VS Code and vim presets.</li>
         <li>Secrets are written once and never read back.</li>
       </ul>
-    </div>
-    {{figure:settings}}
+    </section>
   </div>
-</section>
+</div>
 
 <section class="tour" id="more" data-step="10" aria-labelledby="more-title">
   <div class="wrap">
@@ -242,31 +238,31 @@
     </header>
     <div class="box-grid">
       <article class="tile" id="collaboration">
-        <h3>Work with people on other machines</h3>
-        <p>Invite people by link, code or QR at a role you choose; what you share is encrypted end to end. Optional, and off by default.</p>
+        <h3><a class="arrow" href="/features/#collaboration">Collaboration</a></h3>
+        <p>Work with people on other machines: invite them by link, code or QR at a role you choose, and what you share is encrypted end to end. Optional, and off by default.</p>
       </article>
       <article class="tile" id="security">
-        <h3>Security that stays out of the way</h3>
-        <p>Known secrets reach agents only as placeholders, and a guarded harness's commands are checked before they run. Best effort, never a sandbox.</p>
+        <h3><a class="arrow" href="/features/#security">Security</a></h3>
+        <p>It stays out of the way: known secrets reach agents only as placeholders, and where a harness asks before a command runs, the guard judges it first. Best effort, never a sandbox.</p>
       </article>
       <article class="tile" id="decision-making">
-        <h3>Judgements that know how sure they are</h3>
-        <p>{{count:decision-points}} decision points ask the Decision-Making Agent first, and keep their own rule for when it is not sure.</p>
+        <h3><a class="arrow" href="/features/#decision-making">Decision-making</a></h3>
+        <p>Judgements that know how sure they are: {{count:decision-points}} decision points ask the Decision-Making Agent first, and keep their own rule for when it is not sure.</p>
       </article>
       <article class="tile" id="connectors">
-        <h3>{{count:connectors}} connectors</h3>
+        <h3><a class="arrow" href="/features/#connectors">{{count:connectors}} connectors</a></h3>
         <p>Outside platforms as workflow steps, with accounts you add and an approval before every write.</p>
       </article>
       <article class="tile" id="notes">
-        <h3>Notes</h3>
+        <h3><a class="arrow" href="/features/#notes">Notes</a></h3>
         <p>A markdown note on anything in the workspace, kept on this machine in a git repository of its own.</p>
       </article>
       <article class="tile" id="drawing">
-        <h3>Drawing</h3>
+        <h3><a class="arrow" href="/features/#drawings">Drawing</a></h3>
         <p>An Excalidraw canvas over the app: ask an agent to draw, and watch its shapes land.</p>
       </article>
       <article class="tile" id="addons">
-        <h3>{{count:addons}} addons</h3>
+        <h3><a class="arrow" href="/features/#addons">{{count:addons}} addons</a></h3>
         <p>Small windows of HTML, CSS and JavaScript over the app, each reaching only what you grant it.</p>
       </article>
       <article class="tile pets-tile" id="pets">
@@ -276,7 +272,7 @@
       </article>
       <article class="tile tile-link">
         <h3><a class="arrow" href="/features/">Every feature, in depth</a></h3>
-        <p>The whole platform area by area, a hundred things people ask of it, and what is not there yet.</p>
+        <p>The whole platform area by area, a hundred scenarios people bring to it, and what is not there yet.</p>
       </article>
     </div>
   </div>
@@ -286,23 +282,27 @@
   <div class="wrap narrow">
     <h2 id="faq-title">Questions</h2>
     <div class="faq">
-      <details>
+      <details open>
+        <summary>What does decentralized mean here?</summary>
+        <p>There is no Bisa server. Your workspace is a folder on your machine and your identity is a key made on first run. When you invite people, your nodes talk to each other as peers, through relays that carry sealed envelopes and can read none of them. Sharing is optional, and off by default.</p>
+      </details>
+      <details open>
         <summary>Is Bisa free?</summary>
         <p>Yes. It is open source under the MIT licence. The harnesses you run, and their plans and keys, are yours and cost what they cost.</p>
       </details>
-      <details>
+      <details open>
         <summary>Do I need an account?</summary>
         <p>No. A key made on first run is your identity, and everything lives on your machine, in <code>~/.bisa</code>.</p>
       </details>
-      <details>
+      <details open>
         <summary>Does my code leave my machine?</summary>
         <p>Your harness sends what it reads to its own model provider, exactly as it would in a terminal, with every secret the redactor recognises replaced by a placeholder first. Bisa itself runs no server and no analytics: it contacts only services you use or switch on, and the <a href="/security/#outbound">security page</a> lists each one with the setting that turns it off.</p>
       </details>
-      <details>
+      <details open>
         <summary>Is it a sandbox?</summary>
-        <p>No, and it does not pretend to be. Its protections are best effort: secrets are redacted, a guarded harness's commands are judged before they run, and a harness Bisa only observes runs under its own sandbox. Workstreams are separate checkouts, not containers.</p>
+        <p>No, and it does not pretend to be. Its protections are best effort: secrets are redacted; where a harness asks before a command runs, the guard judges it first; and a harness that does not ask is observed, under its own sandbox. Workstreams are separate checkouts, not containers.</p>
       </details>
-      <details>
+      <details open>
         <summary>Which platforms?</summary>
         <p>macOS {{macos}} or later, on Apple Silicon and Intel, as a signed, notarized disk image. Linux and Windows are coming soon; today the desktop builds there from source, unsigned, without the menu bar icon or system notifications.</p>
       </details>
@@ -314,12 +314,13 @@
   <div class="wrap narrow">
     <div class="gate">
       <h2 id="gate-title">Start with Bisa?</h2>
-      <p>The first launch checks five things (git, a harness and the three core agents) and installs nothing: where something is missing, it shows the official line to copy.</p>
+      <p>The first launch checks five things: git, one harness, and the three agents the platform itself runs on (the General Agent, the Workflow Agent and the Decision-Making Agent). It installs nothing: where something is missing, it shows the official line to copy.</p>
       <div class="gate-head"><span class="waiting-dot" aria-hidden="true"></span>Waiting on you</div>
       <div class="actions">
         <a class="button primary" href="/download/">Download for macOS</a>
-        <a class="button ghost" href="{{link:guide-start}}">Read the docs first</a>
+        <a class="button secondary" href="{{link:guide-start}}">Read the docs first</a>
       </div>
+      <p class="fine">On Linux or Windows, <a href="/download/#build">build it from source</a> today.</p>
       <div class="pet pet-wait" aria-hidden="true"></div>
     </div>
   </div>

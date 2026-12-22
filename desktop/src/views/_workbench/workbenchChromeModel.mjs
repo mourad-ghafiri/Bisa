@@ -11,8 +11,8 @@ import { availableModes, nextMode } from "./ideModeModel.mjs";
 import { t } from "../../i18n/l10n.mjs";
 
 const WORDS = Object.freeze({
-  rail: Object.freeze({ noun: t("workbench-workbench-chrome-project-rail"), command: "toggle_rail" }),
-  right: Object.freeze({ noun: t("workbench-workbench-chrome-right-panel"), command: "toggle_right_panel" }),
+  rail: Object.freeze({ name: t("workbench-workbench-chrome-project-rail-name"), noun: t("workbench-workbench-chrome-project-rail"), command: "toggle_rail" }),
+  right: Object.freeze({ name: t("workbench-workbench-chrome-right-panel-name"), noun: t("workbench-workbench-chrome-right-panel"), command: "toggle_right_panel" }),
 });
 
 /**
@@ -20,11 +20,11 @@ const WORDS = Object.freeze({
  * chord it shows.
  * @param {"rail" | "right"} side
  * @param {boolean} open whether that side is showing
- * @returns {{label: string, command: string}}
+ * @returns {{name: string, label: string, command: string}} `name`: what the toggle is, the same open or shut — its accessible name, beside `aria-pressed`
  */
 export function toggleWords(side, open) {
   const w = WORDS[side] ?? WORDS.right;
-  return { label: `${open ? t("workbench-workbench-chrome-hide") : t("workbench-rail-badges-show")} ${w.noun}`, command: w.command };
+  return { name: w.name, label: `${open ? t("workbench-workbench-chrome-hide") : t("workbench-rail-badges-show")} ${w.noun}`, command: w.command };
 }
 
 /** The keymap command that cycles the centre's mode. */

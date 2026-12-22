@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { findLeaf, leafOfTab, leaves } from "../../shell/paneTreeModel.mjs";
 
-import { closedTabs, restoreRoot, MAX_RECENTLY_CLOSED, MAX_ROOTS, capRoots, heldRoots, activateDoc, closeAllTabs, closeDocPane, closeOtherTabs, closeSavedTabs, closeTab, closeTabsRight, emptyWorkbench, focusDocPane, forgetRoot, isPinned, isPreview, keepTab, leafStrip, looseTabs, mergedTabs, moveDocToPane, moveTab, nextActiveAfterClose, nextUntitledSeq, openTab, openTabBeside, panesFor, parseTabId, previewIds, reconcileStrip, reopenLastClosed, replaceTab, retargetTabs, rootKey, savedTabs, setDocPaneRatio, splitDocPane, stripOrder, tabId, tabLabel, tabTitle, tabsFor, tabsRightOf, tabsUnder, togglePin, untitledName, tabIn } from "./workbenchModel.mjs";
+import { canSplitDocs, closedTabs, restoreRoot, MAX_RECENTLY_CLOSED, MAX_ROOTS, capRoots, heldRoots, activateDoc, closeAllTabs, closeDocPane, closeOtherTabs, closeSavedTabs, closeTab, closeTabsRight, emptyWorkbench, focusDocPane, forgetRoot, isPinned, isPreview, keepTab, leafStrip, looseTabs, mergedTabs, moveDocToPane, moveTab, nextActiveAfterClose, nextUntitledSeq, openTab, openTabBeside, panesFor, parseTabId, previewIds, reconcileStrip, reopenLastClosed, replaceTab, retargetTabs, rootKey, savedTabs, setDocPaneRatio, splitDocPane, stripOrder, tabId, tabLabel, tabTitle, tabsFor, tabsRightOf, tabsUnder, togglePin, untitledName, tabIn } from "./workbenchModel.mjs";
 
 /** The leaf a document sits in, through the model's own door. */
 const paneOf = (state, key, id) => leafOfTab(panesFor(state, key), id);
@@ -318,6 +318,9 @@ test("documents open into the focused pane; a split takes the active one across;
   s = openTab(s, KEY, file("b.rs"));
   assert.equal(panesFor(s, KEY).kind, "leaf", "one pane until somebody splits");
   assert.equal(splitDocPane(s, KEY, "row"), s, "no split when only one document would be left showing");
+  // The rule is one answer, and every door that offers a split reads it: the strip's buttons and the tab's menu
+  // once offered a split at two documents, which the store then refused without a word.
+  assert.deepEqual([0, 1, 2, 3, 4].map(canSplitDocs), [false, false, false, true, true]);
   s = openTab(s, KEY, file("c.rs"));
   s = activateDoc(s, KEY, "file:c.rs");
   const split = splitDocPane(s, KEY, "row");

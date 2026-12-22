@@ -19,6 +19,15 @@ import { viewState } from "./viewMemoryStore";
 const scrollName = (name: string): string => `scroll:${name}`;
 
 /**
+ * Whether a place has a position kept for one of its scrollports. A screen
+ * that opens somewhere of its own asks first: where the person left a
+ * scrollport is theirs, and nothing moves it.
+ */
+export function keptScrollAt(place: string, name: string): boolean {
+  return parsePlace(viewState.read(place, scrollName(name))) !== null;
+}
+
+/**
  * @param root the screen's root element
  * @param identity what is on screen — a change of it restores again; the place itself, unless `place` says otherwise
  * @param place where the scroll is kept, when what is on screen is more than the place: a pane that comes and goes beside one

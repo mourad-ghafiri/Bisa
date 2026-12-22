@@ -37,8 +37,9 @@ test("the person's words lead either prompt, a paragraph apart, and blank words 
 });
 
 test("the button and the sentence say where the review lands; the drafts are the checkout's", () => {
-  assert.equal(askLabel({ kind: "pr", pr: { number: 1, title: "t" } }, "general-agent"), "Review with general-agent");
-  assert.equal(askLabel({ kind: "branch", base: "main" }, "reviewer"), "Review against main with reviewer");
+  // The select above the button names the agent: the button says the act, and fits its column.
+  assert.equal(askLabel({ kind: "pr", pr: { number: 1, title: "t" } }), "Ask for a review");
+  assert.equal(askLabel({ kind: "branch", base: "main" }), "Review against main");
   assert.match(landsWords({ kind: "pr", pr: { number: 1, title: "t" } }), /posts its review on the pull request under its name\. You follow it here\.$/);
   assert.match(landsWords({ kind: "branch", base: "main" }), /against main .* replies in this checkout's conversation\. It changes nothing\. You follow it here\.$/);
   assert.doesNotMatch(landsWords({ kind: "pr", pr: { number: 1, title: "t" } }), /Agent tab/, "the step follows the run itself; no other panel is named");

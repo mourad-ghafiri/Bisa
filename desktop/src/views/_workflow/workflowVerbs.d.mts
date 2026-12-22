@@ -24,5 +24,7 @@ export interface WorkflowVerbs {
 }
 export declare function liveGoals(usedBy: readonly Reference[] | null | undefined): Reference[];
 export declare function workflowVerbs(row: WorkflowRow | null | undefined): WorkflowVerbs;
+/** Why *Run…* is not offered, in words; `null` while it is. */
+export declare function runBlocked(row: WorkflowRow | null | undefined): string | null;
 export declare function stopEveryWords(live: number): string;
 export declare function restartEveryWords(live: number): string;

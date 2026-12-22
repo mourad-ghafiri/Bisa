@@ -202,9 +202,8 @@ impl Workspace {
             Some(q) if !q.is_empty() => {
                 let mut ids = idx.conversations_titled_like(q)?;
                 // The full-text table files a message under its scope id;
-                // a query the tokenizer refuses is simply no message hit.
-                let hits = idx.search(&fts_query(q)).unwrap_or_default();
-                for hit in hits {
+                // what was typed is read as words there (`Index::search`).
+                for hit in idx.search(q)? {
                     if hit.parse::<ConversationId>().is_ok() && !ids.contains(&hit) {
                         ids.push(hit);
                     }
@@ -341,27 +340,9 @@ impl Workspace {
     }
 }
 
-/// A person's words as an FTS5 query: each word quoted, so punctuation and
-/// operators in what they typed are matched, never parsed.
-fn fts_query(words: &str) -> String {
-    words
-        .split_whitespace()
-        .map(|w| format!("\"{}\"", w.replace('"', "\"\"")))
-        .collect::<Vec<_>>()
-        .join(" ")
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn a_query_is_every_word_quoted_so_nothing_a_person_typed_is_an_operator() {
-        assert_eq!(fts_query("dark mode"), "\"dark\" \"mode\"");
-        assert_eq!(fts_query("  a  OR b "), "\"a\" \"OR\" \"b\"");
-        assert_eq!(fts_query("say \"hi\""), "\"say\" \"\"\"hi\"\"\"");
-        assert_eq!(fts_query(""), "");
-    }
 
     // added by the coverage pass: conversations.rs
 

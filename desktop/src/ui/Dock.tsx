@@ -71,11 +71,23 @@ export const DOCK_SIZE = 48;
 export const CHROME_FALLBACK = 40;
 
 /**
+ * Where a floating panel ends, and how tall it may be: above the docks' row,
+ * which itself stands above the footer — the footer, 8px, a dock, 8px — and
+ * under the chrome with its 8px. One literal, so the Notes and Draw panels
+ * and the row they clear cannot drift apart: a dock on that row covers
+ * neither panel's corner, and no toggle of the footer.
+ */
+export const PANEL_ABOVE_DOCKS = "bottom-[calc(var(--spacing-chrome)+64px)] max-h-[calc(100vh-var(--spacing-chrome)*2-72px)]";
+
+/**
  * The window a dock is placed in: its size, live across a resize; the chrome
  * it must stay under; and the dock's own extent. The one place a viewport is
  * built, so the paint, the drag and the clamp all measure the same window.
+ * `aboveFooter` also keeps the paint off the footer, which is as tall as the
+ * chrome (`h-chrome`): the Notes and Draw docks ask for it; the pet and an
+ * addon's window do not.
  */
-export function useDockViewport(size: number | { width: number; height: number }): Viewport {
+export function useDockViewport(size: number | { width: number; height: number }, { aboveFooter = false }: { aboveFooter?: boolean } = {}): Viewport {
   // A resize re-renders the consumer so its paint is re-clamped against the
   // new window — without touching what it has stored.
   const [, onResizeTick] = useState(0);
@@ -84,11 +96,11 @@ export function useDockViewport(size: number | { width: number; height: number }
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
   }, []);
-  const top = useTokenPx("--spacing-chrome", CHROME_FALLBACK);
+  const chrome = useTokenPx("--spacing-chrome", CHROME_FALLBACK);
   const width = typeof window === "undefined" ? 0 : window.innerWidth;
   const height = typeof window === "undefined" ? 0 : window.innerHeight;
   const { width: sizeX, height: sizeY } = typeof size === "number" ? { width: size, height: size } : size;
-  return useMemo(() => ({ width, height, sizeX, sizeY, top }), [width, height, sizeX, sizeY, top]);
+  return useMemo(() => ({ width, height, sizeX, sizeY, top: chrome, bottom: aboveFooter ? chrome : 0 }), [width, height, sizeX, sizeY, chrome, aboveFooter]);
 }
 
 /**

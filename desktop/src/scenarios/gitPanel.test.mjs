@@ -207,3 +207,64 @@ test("the git views hold their verbs while the checkout is busy, ask before what
   assert.ok(remotes.includes("if (!name || !isRemoteUrl(url)) return;"), "a remote is saved only with a name and a URL git can reach");
   assert.ok(remotes.includes("<ConfirmDialog"), "removing a remote asks");
 });
+
+test("the Git column decides: one primary, facts in neutral, a conflict in danger, and the row in hand shows its verbs", () => {
+  const view = (name) => readFileSync(new URL(`../views/_work/${name}`, import.meta.url), "utf8");
+  // One primary, by one rule read in two places: the bar's Push and banners, the panel's Commit.
+  const bar = view("SyncBar.tsx");
+  assert.ok(bar.includes("const primary = columnPrimary(status, pullBanner);"));
+  assert.ok(bar.includes('variant={primary === "push" ? "primary" : "default"}') && bar.includes('variant={primary === "pull" ? "primary" : "default"}') && bar.includes('variant={primary === "resolve" ? "primary" : "default"}'));
+  assert.ok(!bar.includes('variant="primary"'), "no button of the bar is primary on its own word");
+  const panel = view("GitPanel.tsx");
+  assert.ok(panel.includes('variant={columnPrimary(status, session.pullBanner) === "commit" ? "primary" : "default"}'));
+  const notes = view("ReviewNotes.tsx");
+  assert.ok(!notes.includes('"primary"'), "a note's Save and Send to agents never compete with the commit");
+  // The branch on its line, where it stands whole under it — never cut, never a title of undefined.
+  assert.ok(bar.includes('<span className="block">{syncLine(state)}</span>') && !bar.includes("title={status.upstream ?? undefined}"));
+  // Who commits and the door that changes it wrap as one.
+  assert.ok(panel.includes('<span className="flex min-w-0 max-w-full items-center gap-1">'));
+  // A hunk: its label keeps a floor and says its header; Discard wears the danger outline, Annotate stays quiet.
+  const hunk = view("HunkDiff.tsx");
+  assert.ok(hunk.includes("min-w-[9rem] flex-[1_1_9rem] truncate") && hunk.includes(": hunk.header}>"));
+  assert.equal(hunk.split('variant="danger" disabled={busy || working !== null} onClick={() => setDiscarding(').length, 3, "both discards");
+  // The changes tree: the row under the cursor or picked shows its verbs — the mark on the element that is the group — as 24 px targets whose tips say their keys.
+  const tree = view("ChangesTree.tsx");
+  assert.ok(tree.includes('data-selected={rs.cursor || rs.selected ? "" : undefined}') && tree.includes('data-selected={rs.cursor ? "" : undefined}'));
+  assert.ok(tree.includes("group-data-[selected]:pointer-events-auto") && tree.includes("flex h-6 w-6 shrink-0 items-center justify-center rounded"));
+  // The verbs take room of their own while they show and none at rest, so the name ends in an ellipsis before them:
+  // laid over the name's tail on a ground that is see-through on a glass family, they were drawn across the name itself.
+  assert.ok(tree.includes("w-0 shrink-0 items-center overflow-hidden") && tree.includes("group-hover:w-auto group-focus-within:w-auto group-data-[selected]:w-auto"));
+  assert.ok(!tree.includes("absolute inset-y-0 right-0"), "never an overlay over the name");
+  assert.ok(tree.includes("label={chordLabel(a.label(subject), keys?.[a.id])}") && tree.includes('if (space) keys[space] = "Space";') && tree.includes('if (del) keys[del] = "Delete";'));
+  assert.ok(tree.includes('group && "text-danger"') && !tree.includes("text-warn"), "a conflict is danger here as in the Files tree");
+  assert.ok(!tree.includes("text-text-dim/70"), "a count keeps the dim ink whole");
+  // No word is made by cutting a verb's last letter, and the bar's dot never says the wire's word.
+  assert.ok(!hunk.includes(".replace(/e$/") && hunk.includes('staged ? t("work-hunk-diff-unstaging") : t("work-hunk-diff-staging")'));
+  assert.ok(bar.includes("<WorkingDot title={BUSY_WORD[busy]} />"));
+  // The pull request's chip is a door out and wears the link's glyph, in neutral.
+  assert.ok(view("WorkstreamStatusChips.tsx").includes("<Chip tone={c.tone} icon={ICON.link}>"));
+});
+
+test("the lifecycle says only what it knows, in words a screen reader has too, and the review request fits its column", () => {
+  const view = (name) => readFileSync(new URL(`../views/_work/${name}`, import.meta.url), "utf8");
+  // A mark is a picture: each step says its status in words; the marks' edges are whole colours, the to-do ring one that can be seen.
+  const stepper = view("LifecycleStepper.tsx");
+  assert.ok(stepper.includes('t("work-lifecycle-stepper-status", { status: statusWord(s.status) })'));
+  assert.ok(!/border-(ok|accent|danger|warn)\/\d/.test(stepper) && !stepper.includes("bg-ok/"), "no status colour with alpha");
+  assert.ok(stepper.includes('cn(base, "border-text-dim")'));
+  // No code host read, no word about one: the read line stands on a pull request's reads alone, and is no live region.
+  assert.ok(view("usePullRequest.ts").includes("const readAt = hasPr ? latestRead([pr.at, checks.at, reviews.at]) : null;"));
+  const life = view("PullRequestLifecycle.tsx");
+  assert.ok(life.includes('<div className="flex items-center gap-1 text-2xs text-text-dim">') && !life.includes('text-text-dim" role="status"'));
+  // The request: the select names the agent — the project's default by its name — and the button says the act, inside its column.
+  const request = view("AgentReviewRequest.tsx");
+  assert.ok(request.includes('<AgentSelect value={agent} onChange={setAgent} disabled={off} pid={pid} />'));
+  assert.ok(request.includes('<Button size="sm" className="max-w-full" disabled={off}') && request.includes("askLabel(target)}</span>"));
+  assert.ok(view("AgentSelect.tsx").includes("const { choices } = useAgentChoice(pid, value || null);"));
+  assert.equal(view("ReviewStep.tsx").split("pid={pid}\n            target={target}").length + view("ReviewStep.tsx").split("<AgentReviewRequest scope={scope} pid={pid} target={target}").length, 4, "both requests know the project");
+  // The chips: what is a chip is the model's word, a tone has its glyph, and each says its meaning to whoever hears the row.
+  const chips = view("WorkstreamStatusChips.tsx");
+  assert.ok(chips.includes(") : c.plain ? (") && chips.includes("icon={c.icon ? ICON[c.icon] : undefined}") && chips.includes('t("work-workstream-status-chips-meaning", { title: c.title })'));
+  // A pull stopped on a conflict wears danger, on the plain edge.
+  assert.ok(view("SyncBar.tsx").includes('"border-border bg-danger-soft text-text",') && !view("SyncBar.tsx").includes("border-warn/40"));
+});

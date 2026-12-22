@@ -25,6 +25,7 @@ test("a moved, reselected or retyped node is a change, and every survivor keeps 
   assert.notEqual(reconcileNodes(prev, [node("a", 0, { selected: true }), node("b", 300)]), prev);
   assert.notEqual(reconcileNodes(prev, [node("a", 0, { type: "human" }), node("b", 300)]), prev);
   assert.notEqual(reconcileNodes(prev, [node("a", 0, { draggable: false }), node("b", 300)]), prev, "read-only flips draggable");
+  assert.notEqual(reconcileNodes(prev, [node("a", 0, { ariaLabel: "Draft the note, Agent" }), node("b", 300)]), prev, "a step renamed is named anew to assistive technology");
 });
 
 test("data is compared by reference: the caller memoises it, a new object is a change", () => {
@@ -53,6 +54,7 @@ test("edges: the same content is the same array, anything else is next", () => {
   assert.equal(reconcileEdges(prev, next), next);
   assert.notEqual(reconcileEdges(prev, [edge("e1")]), prev);
   assert.notEqual(reconcileEdges(prev, [edge("e1", { selected: true }), prev[1]]), prev, "a selection xyflow reported and the caller echoed is a change");
+  assert.notEqual(reconcileEdges(prev, [edge("e1", { ariaLabel: "Flow from Start to Draft the note" }), prev[1]]), prev, "and so is the name a flow is given once its ends are renamed");
 });
 
 

@@ -240,7 +240,7 @@ export function AfterMergeDialog({
           ))}
       </ul>
       {conflictPaths && (
-        <div className="mt-3 rounded-control border border-warn/40 bg-warn-soft px-3 py-2 text-2xs text-text">
+        <div className="mt-3 rounded-control border border-border bg-warn-soft px-3 py-2 text-2xs text-text">
           <p className="font-semibold">
             {t("work-after-merge-dialog-pull-stopped-on-files", { n: conflictPaths.length, main })}
           </p>

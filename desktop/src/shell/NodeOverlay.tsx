@@ -3,7 +3,8 @@
  * who runs the node, how long up, restarts), the node (its version beside
  * the desktop's, paused or running, the sessions live, the socket, where it
  * listens, the data and logs folders), its sync and its own load — with one
- * door to Settings › Node. Read on open, never at rest: the node's own
+ * door to Settings › Node, and, while the node is away, the doors that bring
+ * it back under the connection's sentence (`NodeDoors`). Read on open, never at rest: the node's own
  * description, the paused flag and the shell's status are fetched here; the
  * workspace and the load come from the stores already running. Every fact is
  * `nodeStatModel.mjs`'s; this file paints.
@@ -22,7 +23,8 @@ import { settingsPath, settingsSearch } from "../views/_settings/settingsLink.mj
 import { useAsync } from "../views/_work/useAsync";
 import { useClock } from "./clock";
 import { nodeStatus } from "./nodeApi";
-import { footnote, nodeShare, overlaySections } from "./nodeStatModel.mjs";
+import { NodeDoors } from "./NodeDoorButtons";
+import { nodeShare, overlayFootnote, overlaySections } from "./nodeStatModel.mjs";
 import { useProcessShares } from "./statsStore";
 import { useWorkspace } from "./useWorkspaceData";
 import { t } from "../i18n/l10n.mjs";
@@ -86,6 +88,7 @@ export function NodeOverlay({ conn, close }: { conn: ConnState; close: () => voi
     navigate({ name: "settings" }, settingsSearch("sync"));
     close();
   };
+  const readLine = overlayFootnote(conn, Boolean(read.data?.info), read.at ?? null, now);
   return (
     <div className="flex min-w-0 flex-col gap-2" role="group" aria-label={t("shell-node-overlay-node")}>
       <div className="flex items-center gap-2 px-1">
@@ -107,6 +110,7 @@ export function NodeOverlay({ conn, close }: { conn: ConnState; close: () => voi
               {s.label && s.tone && <Chip tone={s.tone}>{s.label}</Chip>}
             </div>
             {s.sentence && <p className={cn("text-2xs", s.tone === "warn" ? "text-warn" : s.tone === "danger" ? "text-danger" : "text-text-dim")}>{s.sentence}</p>}
+            {s.key === "connection" && conn === "closed" && <NodeDoors />}
             {s.rows.length > 0 && (
               <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 rounded-control bg-surface-2/50 p-2 text-2xs">
                 {s.rows.map((row, i) => (
@@ -120,7 +124,7 @@ export function NodeOverlay({ conn, close }: { conn: ConnState; close: () => voi
           </section>
         ))}
       </div>
-      <p className="px-1 text-2xs text-text-dim">{footnote(read.at ?? null, now)}</p>
+      {readLine && <p className="px-1 text-2xs text-text-dim">{readLine}</p>}
     </div>
   );
 }

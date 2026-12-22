@@ -29,6 +29,7 @@ import { errorFields, log } from "../log";
 import { forgetPref, jsonPref, readPref, webStorage, writePref } from "../shell/storedPrefModel.mjs";
 import type { PetDef } from "../types";
 import { placementFrom, samePlacement, type Placement } from "../ui/Dock";
+import { FIRST_PLACES } from "../ui/firstPlacesModel.mjs";
 import { PET_SIZE_DEFAULT, clampPetSize, defaultPet } from "./petModel.mjs";
 
 const ACTIVE_KEY = "bisa.pet.active";
@@ -36,13 +37,13 @@ const DOCK_KEY = "bisa.pet.dock";
 const SIZE_KEY = "bisa.pet.size";
 
 /**
- * Where the pet starts, before anyone has dragged it.
- *
- * Clear of the notes dock, which defaults to 24 from the bottom right and is
- * `DOCK_SIZE` wide — two draggable things landing on the same pixel on first
- * run would read as one broken thing rather than two features.
+ * Where the pet starts, before anyone has dragged it: on the bottom row,
+ * past the notes and drawings docks (`ui/firstPlacesModel.mjs`) — two
+ * draggable things landing on the same pixels on first run read as one
+ * broken thing rather than two features, and the dock drawn above the pet
+ * took its clicks.
  */
-const DEFAULT_DOCK: Placement = { h: "right", x: 96, v: "bottom", y: 24 };
+const DEFAULT_DOCK: Placement = FIRST_PLACES.pet;
 
 export interface PetState {
   /** The pet's id, or null when none is chosen or installed. */

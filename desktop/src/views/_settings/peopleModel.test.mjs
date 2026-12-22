@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import {
+import { guestChannelsHint, inviteVariant,
   expiryWords,
   inviteOffer,
   inviteState,
@@ -61,7 +61,9 @@ test("a role change and a removal say what they mean", () => {
 });
 
 test("invitations have a state in words, an order, an offer and a life", () => {
-  assert.deepEqual(inviteState({ state: { state: "requested" } }), { word: "waiting on you", tone: "warn", open: true });
+  // The accent means waits on you: a request to join does, an invitation nobody has claimed waits on them.
+  assert.deepEqual(inviteState({ state: { state: "requested" } }), { word: "waiting on you", tone: "accent", open: true });
+  assert.deepEqual(inviteState({ state: { state: "pending" } }), { word: "pending", tone: "neutral", open: true });
   assert.equal(inviteState({ state: { state: "revoked" } }).word, "withdrawn");
   assert.equal(inviteState(null).word, "pending");
   assert.deepEqual(["pending", "accepted", "refused", "revoked", "expired"].map((state) => inviteState({ state: { state } }).word), ["pending", "accepted", "refused", "withdrawn", "expired"]);
@@ -162,4 +164,22 @@ test("a join request reads as a sentence: who, as what, and a guest's channels a
   assert.equal(joinAskWords({ role: "guest", channels: [] }, "Bob"), "Bob asks to join as a guest");
   assert.equal(joinAskWords({ role: "guest", channels: ["Design-Review", "ops"] }, "Bob"), "Bob asks to join as a guest on #Design-Review, #ops", "a channel's name is not lowercased with the sentence");
   assert.equal(joinAskWords(null, "a1b2c3d4…"), "a1b2c3d4… asks to join as a guest");
+});
+
+test("a guest invitation says what the guest will reach as the channels are picked — and that none picked is direct messages only", () => {
+  // The pills are choices, none made: the hint counts them, so four outlined names never read as a grant.
+  assert.equal(guestChannelsHint(0, 4), "None picked: this guest reaches direct messages only. Pick the channels they reach — more can be added later from a channel's roster.");
+  assert.equal(guestChannelsHint(1, 4), "1 of 4 picked: the guest reaches it and direct messages, nothing else. More can be added later from a channel's roster.");
+  assert.equal(guestChannelsHint(3, 4), "3 of 4 picked: the guest reaches these and direct messages, nothing else. More can be added later from a channel's roster.");
+  // No channel to pick: the way out is said instead.
+  assert.equal(guestChannelsHint(0, 0), "No channel besides #general yet — make one first, or invite as a member.");
+
+  const panel = readFileSync(new URL("./PeoplePanel.tsx", import.meta.url), "utf8");
+  assert.ok(panel.includes("hint={guestChannelsHint(channels.length, standing.length)}"), "the dialog asks the one rule");
+  assert.ok(panel.includes("{on ? <ICON.check size={10} aria-hidden /> : <ICON.channel size={10} aria-hidden />}"), "a picked pill wears the check: not by a faint fill alone");
+});
+
+test("Invite wears the accent only while an invitation can be claimed", () => {
+  assert.equal(inviteVariant(false), "primary");
+  assert.equal(inviteVariant(true), "default", "relays off: the door still stands — an invitation can be made ahead — but it is not the screen's ask");
 });

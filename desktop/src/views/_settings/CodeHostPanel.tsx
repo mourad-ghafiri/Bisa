@@ -21,7 +21,8 @@ import { api, openExternal } from "../../api";
 import { useEngineEvents } from "../../bus";
 import { canOpenTerminal, openTerminalIn, useTerminals } from "../../shell/useTerminals";
 import type { CodeHostConnection, CodeHostKind } from "../../types";
-import { Button, Card, Chip, ConfirmDialog, CopyText, ErrorNote, Field, ICON, Pending, ReadLine, SecretInput, Section, Select, TextInput, Tooltip, failureText, useToast } from "../../ui";
+import { Button, Card, Chip, ConfirmDialog, CopyText, ErrorNote, Field, ICON, Note, Pending, ReadLine, SecretInput, Section, Select, TextInput, ToneLine, Tooltip, failureText, useToast } from "../../ui";
+import { platformOf } from "../../shell/setupModel.mjs";
 import { cliName, hostLabel, prNouns } from "../_work/codeHostWords.mjs";
 import { attempt, useAsync } from "../_work/useAsync";
 import { pendingRows, phase, readWords } from "./loadModel.mjs";
@@ -162,7 +163,8 @@ export function CodeHostPanel({ kind }: { kind: CodeHostKind }) {
   const resolves = resolvesLine(data);
   const way = loginWords(plan.data);
   const cliWords = cliName(kind);
-  const toneClass = (tone: string) => (tone === "ok" ? "text-text-dim" : tone === "danger" ? "text-danger" : tone === "warn" ? "text-warn" : "text-text-dim");
+  // A good answer here is routine — the CLI is installed, the account answers — and stays a quiet line.
+  const calm = (tone: string) => (tone === "ok" ? "quiet" : tone);
   const probe = t("settings-code-host-panel-cli-3", { cliWords: cliWords?.label ?? t("settings-code-host-panel-code-host") });
   const status = connection === "ready" ? readWords({ what: probe, refreshing: health.refreshing, error: health.error, at: health.at, data }, Date.now() / 1000) : null;
   const blockedAdd = busy !== null ? null : addBlockedWords({ ready: Boolean(data), token, sent, needsLogin: words.needsLogin, login });
@@ -174,7 +176,7 @@ export function CodeHostPanel({ kind }: { kind: CodeHostKind }) {
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <h2 className="text-sm font-semibold text-text">{label}</h2>
             {data ? (
-              <Chip tone={data.resolves ? "ok" : "warn"} icon={data.resolves ? ICON.ok : ICON.warn}>
+              <Chip tone={data.resolves ? "ok" : "quiet"} icon={data.resolves ? ICON.ok : undefined}>
                 {data.resolves ? t("settings-code-host-panel-connected") : t("settings-code-host-panel-signed")}
               </Chip>
             ) : (
@@ -195,19 +197,15 @@ export function CodeHostPanel({ kind }: { kind: CodeHostKind }) {
 
           {data && (
             <>
-              <p className={`text-2xs ${resolves.tone === "ok" ? "text-text" : "text-warn"}`}>{resolves.text}</p>
+              <ToneLine tone={resolves.tone}>{resolves.text}</ToneLine>
 
-              {env && (
-                <p className="rounded-control border border-warn/40 bg-warn/10 px-2 py-1 text-2xs text-warn" role="status">
-                  {env}
-                </p>
-              )}
+              {env && <Note tone="warn">{env}</Note>}
 
               {/* The CLI: what the machine has, and the way in. */}
               <div className="flex flex-col gap-1.5 rounded-control bg-surface-2/50 p-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <ICON.shell size={13} aria-hidden className="shrink-0 text-text-dim" />
-                  <span className={`min-w-0 flex-1 text-2xs ${toneClass(cli.tone)}`}>{cli.text}</span>
+                  <ToneLine as="span" tone={calm(cli.tone)} className="min-w-0 flex-1">{cli.text}</ToneLine>
                   {data.cli?.path && <span className="font-mono text-2xs text-text-dim" title={data.cli.path}>{data.cli.path}</span>}
                 </div>
                 {data.cli?.accounts && data.cli.accounts.length > 0 && (
@@ -221,7 +219,7 @@ export function CodeHostPanel({ kind }: { kind: CodeHostKind }) {
                             {busy === `check:${a.login}` ? t("settings-code-host-panel-checking") : t("settings-code-host-panel-check")}
                           </Button>
                         )}
-                        {checks[a.login] && <span className={`text-2xs ${toneClass(connectionLine(checks[a.login], label).tone)}`}>{connectionLine(checks[a.login], label).text}</span>}
+                        {checks[a.login] && <ToneLine as="span" tone={calm(connectionLine(checks[a.login], label).tone)}>{connectionLine(checks[a.login], label).text}</ToneLine>}
                       </li>
                     ))}
                   </ul>
@@ -242,7 +240,7 @@ export function CodeHostPanel({ kind }: { kind: CodeHostKind }) {
                   <div className="flex flex-col gap-1 pl-5">
                     <p className="max-w-measure text-2xs leading-relaxed text-text-dim">{way.blurb}</p>
                     <ul className="flex flex-wrap gap-2">
-                      {installLines(plan.data.hints).map((l) => (
+                      {installLines(plan.data.hints, platformOf(typeof navigator === "undefined" ? null : navigator)).map((l) => (
                         <li key={l.label} className="flex items-center gap-1">
                           <span className="text-2xs text-text-dim">{l.label}</span>
                           <code className="font-mono text-2xs">{l.command}</code>
@@ -283,7 +281,7 @@ export function CodeHostPanel({ kind }: { kind: CodeHostKind }) {
                           )}
                           <Button size="sm" variant="ghost" disabled={busy !== null} onClick={() => setForgetting(row.login)}>{t("settings-code-host-panel-forget")}</Button>
                         </div>
-                        {checks[row.login] && <p className={`mt-1 text-2xs ${toneClass(line.tone)}`}>{line.text}</p>}
+                        {checks[row.login] && <ToneLine tone={calm(line.tone)} className="mt-1">{line.text}</ToneLine>}
                       </li>
                     );
                   })}
@@ -302,7 +300,7 @@ export function CodeHostPanel({ kind }: { kind: CodeHostKind }) {
                   </Select>
                 </Field>
               </div>
-              {helpers && <p className={`text-2xs ${helpers.tone === "ok" ? "text-text-dim" : "text-warn"}`}>{helpers.text}</p>}
+              {helpers && <ToneLine tone={calm(helpers.tone)}>{helpers.text}</ToneLine>}
             </>
           )}
         </Card>
@@ -326,7 +324,7 @@ export function CodeHostPanel({ kind }: { kind: CodeHostKind }) {
             <Field label={t("settings-code-host-panel-token-2")} hint={data ? storeHint(data) : t("settings-code-host-panel-waiting-connection-check")}>
               <SecretInput what={t("ui-secret-input-what-token")} value={token} placeholder={words.placeholder} className="w-80" onChange={setToken} />
             </Field>
-            <Button size="sm" type="submit" variant="primary" disabled={!data || busy !== null || !token.trim() || token === sent || (words.needsLogin && !login.trim())} disabledReason={blockedAdd ?? undefined}>
+            <Button size="sm" type="submit" variant={cli.action === "signin" ? "default" : "primary"} disabled={!data || busy !== null || !token.trim() || token === sent || (words.needsLogin && !login.trim())} disabledReason={blockedAdd ?? undefined}>
               {busy === "add" ? t("settings-code-host-panel-checking", { label }) : t("settings-code-host-panel-add-account")}
             </Button>
           </form>

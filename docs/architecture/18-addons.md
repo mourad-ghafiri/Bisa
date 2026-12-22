@@ -213,7 +213,7 @@ cut at 1 MiB and handed over as text.
 
 ## What a person decides, and where
 
-- **Install** — a built-in from Settings › Library › Addons, or a folder of their own through the
+- **Install** — a built-in from Settings › Catalog › Addons, or a folder of their own through the
   picker. Either way the **review** names every permission the manifest declares in plain words
   before anything lands. A built-in lands `enabled` with its declared permissions granted: the
   platform wrote it and the person just read the list. A folder lands with the grants and the switch
@@ -223,7 +223,7 @@ cut at 1 MiB and handed over as text.
   dotfile, no name that is not UTF-8, at most eight folders deep), then the listing (the entry is
   there, nothing wears the library's name, every extension is one a bundle may carry, 256 files,
   2 MiB a file, 8 MiB in all).
-- **Enable / disable** — the record's switch, from Settings › Library › Addons or the footer's
+- **Enable / disable** — the record's switch, from Settings › Catalog › Addons or the footer's
   popover. Off,
   the window is gone, its files are not served, the broker refuses; what it stored stays. The
   desktop answers at once in what is safe: off reads off and the window leaves; on reads on and the

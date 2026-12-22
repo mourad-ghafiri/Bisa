@@ -11,7 +11,7 @@
 
 import { useMemo } from "react";
 import type { ResolvedSetting, SettingDef } from "../../types";
-import { Button, Chip, Field, SkeletonRows, Tooltip } from "../../ui";
+import { Button, Chip, Field, Marked, SkeletonRows, Tooltip } from "../../ui";
 import { SettingControl } from "../_settings/SettingControl";
 import { INHERIT } from "./projectSettingsDraftModel.mjs";
 import { projectRow } from "./projectSettingsModel.mjs";
@@ -51,8 +51,8 @@ export function ProjectSettingsCard({
           return (
             <div key={def.key} className="flex flex-wrap items-start gap-3 py-2.5 first:pt-0 last:pb-0">
               <div className="min-w-0 flex-1">
-                {isBool ? control : <Field label={def.label} hint={def.help || undefined}>{control}</Field>}
-                {isBool && def.help && <p className="mt-1 text-2xs text-text-dim">{def.help}</p>}
+                {isBool ? control : <Field label={def.label} hint={def.help ? <Marked text={def.help} /> : undefined}>{control}</Field>}
+                {isBool && def.help && <p className="mt-1 text-2xs text-text-dim"><Marked text={def.help} /></p>}
                 <p className="mt-1 flex flex-wrap items-center gap-1.5 text-2xs text-text-dim">
                   <span className="font-mono">{def.key}</span>
                   <span>· {inheriting ? t("work-project-settings-card-inherits-workspace-s-save") : row.origin}</span>

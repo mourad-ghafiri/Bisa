@@ -25,7 +25,7 @@ import { domainLabel, groupByDomain } from "../views/_workflow/libraryModel.mjs"
 import { neededInputs, readBudget, turnOnBody } from "../views/_workflow/listeningModel.mjs";
 import { BY_HAND, askedInputs, runEntries, runRefusal, runRequest } from "../views/_workflow/runDialogModel.mjs";
 import { PROBLEM_KIND_LABEL, STEP_KINDS, blankStep, blankWorkflow } from "../views/_workflow/stepKinds.mjs";
-import { accountChoices, initialValues, inputHint, toRequest, validateInputs } from "../views/_workflow/workflowForm.mjs";
+import { accountChoices, firstRefused, initialValues, inputHint, toRequest, validateInputs } from "../views/_workflow/workflowForm.mjs";
 import { replaceStep, upstreamOf } from "../views/_workflow/workflowGraph.mjs";
 import { installedRow, installedWords, optionLabel, templateSlugOf, templateValue, unlistedLabel } from "../views/_workflow/workflowPickerModel.mjs";
 import { misfits } from "./schemaFit.mjs";
@@ -199,10 +199,12 @@ test("the run form: asked by hand or as a test, typed by kind, with what picking
   let values = initialValues(wf.inputs);
   assert.deepEqual(values, { audience: "", count: 5, draft: false, tone: "plain", project: "", slack: "", ticket: "" });
   const refused = runRequest(wf, BY_HAND, { ...values, count: "many" }, "");
-  assert.deepEqual(refused, { kind: "refused", errors: { audience: "Required.", count: "A number.", slack: "Required.", ticket: "Required." }, payloadError: null });
-  assert.equal(inputHint(wf.inputs[0], refused.errors.audience, "workspace"), "Required. Required.");
-  assert.equal(inputHint(wf.inputs[4], undefined, "workspace"), "Optional. The steps that read it work there. A run in the workspace attaches nothing.");
-  assert.equal(inputHint(wf.inputs[4], undefined, "goal"), "Optional. Picking one attaches it to the goal when the run starts: you say where the work is done.");
+  assert.deepEqual(refused, { kind: "refused", errors: { audience: "Fill this in first.", count: "A number.", slack: "Pick one first.", ticket: "Fill this in first." }, payloadError: null });
+  // The hint says the standing fact once; what was refused is the field's error, and the first one takes the focus.
+  assert.equal(inputHint(wf.inputs[0], "workspace"), "Required.");
+  assert.equal(firstRefused(wf.inputs, refused.errors), "audience");
+  assert.equal(inputHint(wf.inputs[4], "workspace"), "Optional. The steps that read it work there. A run in the workspace attaches nothing.");
+  assert.equal(inputHint(wf.inputs[4], "goal"), "Optional. Picking one attaches it to the goal when the run starts: you say where the work is done.");
   // An account is picked among this machine's accounts of the input's connector, the default first.
   assert.deepEqual(accountChoices([{ id: "01ARZ3NDEKTSV4RRFFQ69G5FB1", label: "Support" }, { id: ACCOUNT, label: "Work", default: true }]).map((a) => [a.id, a.isDefault]), [[ACCOUNT, true], ["01ARZ3NDEKTSV4RRFFQ69G5FB1", false]]);
   assert.deepEqual(validateInputs([wf.inputs[5]], { slack: "work" }), { slack: "One of the connector's accounts." });
@@ -249,7 +251,7 @@ test("Turn on asks what its events do not supply and no default fills — each o
   assert.deepEqual(listeningInputs(wf).map((d) => d.name), needs.map((d) => d.name), "a goal that starts by listening is asked the same");
   assert.equal(startInputs(wf, false), inputs, "and a start by hand every input");
 
-  assert.deepEqual(validateInputs(needs, initialValues(needs)), { when: "Required.", audience: "Required." });
+  assert.deepEqual(validateInputs(needs, initialValues(needs)), { when: "Fill this in first.", audience: "Fill this in first." });
   const ceiling = readBudget({ dollars: "2,50", tokens: "", minutes: "10" });
   assert.deepEqual(ceiling, { budget: { max_usd_cents: 250, max_tokens: null, max_wall_clock_secs: 600 }, errors: {} });
   const body = turnOnBody(toRequest(needs, { when: "0 9 * * 1", audience: "the team" }), ceiling.budget);

@@ -181,6 +181,8 @@ export function PullRequestLifecycle({
     aheadOfBase: s?.ahead_of_base ?? d.ahead_of_base,
     upstream: s?.upstream ?? d.status.upstream,
     ahead: s?.ahead ?? d.status.ahead,
+    // The record's own git status — the one the Sync bar reads — says whether an origin is named.
+    remote: d.status.remote,
     base: s?.base ?? d.base,
     pr: data.pr,
     checks: data.checks,
@@ -236,6 +238,7 @@ export function PullRequestLifecycle({
       if (cta.id === "open_pr") setPrOpen(true);
       else if (cta.id === "cleanup") void cleanUp();
       else if (cta.id === "close") onCloseWorkstream?.();
+      else if (cta.id === "set_origin") onOpenAbout?.("checkout");
       else onOpenChanges?.();
     };
     return (
@@ -314,8 +317,9 @@ export function PullRequestLifecycle({
     if (!data.pr && data.readAt === null) return null;
     const words = readWords(data.readAt, run.busy, run.run?.agent ?? null, readTick / 1000);
     if (!words) return null;
+    // Not a live region: the words tick with the clock, and a clock is not news.
     return (
-      <div className="flex items-center gap-1 text-2xs text-text-dim" role="status">
+      <div className="flex items-center gap-1 text-2xs text-text-dim">
         <span className="min-w-0 truncate">{words}</span>
         <Tooltip label={t("work-pull-request-lifecycle-read-code-host-checkout-now")}>
           <button type="button" aria-label={t("work-commit-graph-refresh")} className="anim flex h-5 w-5 items-center justify-center rounded text-text-dim hover:bg-surface-2 hover:text-text" onClick={data.reload}>

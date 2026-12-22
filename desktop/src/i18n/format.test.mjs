@@ -7,7 +7,7 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
 
-import { ago, bytes, dateTime, dayKey, dayLabel, duration, durationPrecise, elapsedSince, isoOf, number, percent, relative, shortDate } from "./format.mjs";
+import { ago, bytes, dateTime, dayKey, dayLabel, duration, durationPrecise, elapsedSince, feedTime, isoOf, number, percent, relative, shortDate, timeOfDay } from "./format.mjs";
 import { installEnglish } from "./testing.mjs";
 
 installEnglish();
@@ -87,4 +87,19 @@ test("the seconds↔milliseconds boundary lives here: an ISO stamp only for a re
   assert.equal(elapsedSince(100, 160_999), 60, "whole seconds");
   assert.equal(elapsedSince(200, 100_000), 0, "a start in the future is not a negative age");
   assert.equal(typeof dateTime(1_700_000_000), "string");
+});
+
+test("a row under a day's divider says its age inside the hour and its time of day after: the divider says the day", () => {
+  const now = Math.floor(new Date(2026, 8, 23, 15, 30).getTime() / 1000);
+  assert.equal(feedTime(now - 10, now), "just now");
+  assert.equal(feedTime(now - 12 * 60, now), relative(now - 12 * 60, now));
+  assert.equal(feedTime(now - 59 * 60, now), relative(now - 59 * 60, now));
+  const morning = Math.floor(new Date(2026, 8, 23, 9, 41).getTime() / 1000);
+  assert.equal(feedTime(morning, now), timeOfDay(morning), "past the hour: the minute it happened, where '6h' said a quarter of a day");
+  assert.match(timeOfDay(morning), /9:41/);
+  assert.ok(!/2026|Sep/.test(timeOfDay(morning)), "never the date: the divider above the row says it");
+  const lastWeek = now - 9 * 86_400;
+  assert.equal(feedTime(lastWeek, now), timeOfDay(lastWeek));
+  // A stamp a little ahead of this clock is skew, said as a moment ago.
+  assert.equal(feedTime(now + 20, now), "just now");
 });

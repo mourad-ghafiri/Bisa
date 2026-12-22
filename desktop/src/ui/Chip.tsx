@@ -86,12 +86,26 @@ function stepStateWords(state: StepState): string {
   return state.state;
 }
 
-export function StepStateChip({ state }: { state: StepState }) {
+/**
+ * The states that are the absence of work — not reached, called off, passed
+ * over: said in dim words, never a chip, so a column of them is quiet and
+ * the states that happened — running, waiting, failed, done — are what the
+ * eye finds. Nine outlined *cancelled* chips outweighed the one failed row.
+ */
+const PLAIN_STATES: ReadonlySet<StepState["state"]> = new Set(["pending", "cancelled", "skipped"]);
+
+export function StepStateChip({
+  state,
+  yours = false,
+}: {
+  state: StepState;
+  /** The step waits on the person: its wait wears the accent and says whose it is (The Waiting-On-You Rule). */
+  yours?: boolean;
+}) {
   const name = state.state;
-  // Pending is the absence of a state, not one: said in dim words, never a
-  // chip, so a column of steps not yet reached is quiet and the states that
-  // happened — running, waiting, failed, done — are what the eye finds.
-  if (name === "pending") return <span className="text-2xs whitespace-nowrap text-text-dim">{stepStateWords(state)}</span>;
+  if (PLAIN_STATES.has(name)) return <span className="text-2xs whitespace-nowrap text-text-dim">{stepStateWords(state)}</span>;
+  // Warn stays for a wait on the world; a wait on the person is the accent's.
+  if (yours && name === "waiting") return <Chip tone="accent" icon={STEP_STATE_ICON.waiting}>{tr("ui-chip-waiting")}</Chip>;
   return (
     <Chip tone={STEP_TONE[name] ?? "quiet"} icon={STEP_STATE_ICON[name]}>
       {stepStateWords(state)}

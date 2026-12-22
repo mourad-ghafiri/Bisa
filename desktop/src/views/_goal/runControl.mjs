@@ -26,6 +26,7 @@
 
 import { isStoppable } from "../../ui/sessionState.mjs";
 import { designInProgress } from "./designStatus.mjs";
+import { designs } from "./goalMode.mjs";
 import { t } from "../../i18n/l10n.mjs";
 
 /** A run is live once started and until it has an outcome or was cancelled. */
@@ -57,6 +58,37 @@ export function summaryIsQueued(summary) {
  */
 export function anyRunLive(run, runs) {
   return runIsLive(run) || (Array.isArray(runs) && runs.some(summaryIsLive));
+}
+
+/**
+ * Who acts next on a goal whose run failed: the Workflow Agent (`agent` —
+ * an automatic goal: it repairs and the platform starts again), the person
+ * (`you` — a goal nobody designs for, or a node where designing is off), or
+ * either of them (`either` — a guided goal: the person may restart, or wait
+ * for the repair the agent proposes).
+ * @param {string} mode
+ * @param {{design_enabled?: boolean} | null | undefined} guidance
+ * @returns {"agent" | "either" | "you"}
+ */
+export function afterFailure(mode, guidance) {
+  if (!guidance?.design_enabled || !designs(mode)) return "you";
+  return mode === "auto" ? "agent" : "either";
+}
+
+/** The one sentence for it — the Progress tab's note, the Workflow tab's bar and whatever else reads a failure say this. */
+export function afterFailureWords(mode, guidance) {
+  return t("goal-after-failure", { who: afterFailure(mode, guidance) });
+}
+
+/**
+ * How the page's start button is drawn: the one solid button while nothing
+ * of the goal runs; a plain one when the start would queue behind a run
+ * that is going — then the page's ask is whatever that run waits on.
+ * @param {{queues?: boolean} | null | undefined} start
+ * @returns {"primary" | "default"}
+ */
+export function startVariant(start) {
+  return start?.queues ? "default" : "primary";
 }
 
 /** The right panel is read-only while any run of the goal is live. */

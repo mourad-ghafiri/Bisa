@@ -94,7 +94,7 @@ export function RebaseEditorDialog({
             {rows.map((r, i) => (
               <li key={r.id} className="flex flex-col gap-1 px-2 py-1.5 text-2xs">
                 <div className="flex items-center gap-2">
-                  <span className="tnum w-5 shrink-0 text-text-dim/70">{i + 1}</span>
+                  <span className="tnum w-5 shrink-0 text-text-dim">{i + 1}</span>
                   <Select value={r.action} onChange={(e) => setRows(setAction(rows, i, e.target.value as GitRebaseAction))} className="h-6 w-24 text-2xs" aria-label={tr("work-rebase-editor-dialog-action", { short: r.short })}>
                     {REBASE_ACTIONS.map((a) => (
                       <option key={a} value={a} title={REBASE_ACTION_WORDS[a].meaning}>

@@ -12,10 +12,12 @@ test("the bar takes a bare host as http, keeps a scheme it was given, and refuse
   assert.deepEqual(normalizeUrl("localhost:5173"), { url: "http://localhost:5173/" });
   assert.deepEqual(normalizeUrl(" 127.0.0.1:3000/app?x=1 "), { url: "http://127.0.0.1:3000/app?x=1" });
   assert.deepEqual(normalizeUrl("https://example.com/docs"), { url: "https://example.com/docs" });
-  assert.match(normalizeUrl("").error, /Type a URL/);
+  assert.match(normalizeUrl("").error, /Type an address/);
   assert.match(normalizeUrl("file:///etc/passwd").error, /not file/);
   assert.match(normalizeUrl("javascript:alert(1)").error, /not javascript/);
-  assert.match(normalizeUrl("http://").error, /not a URL|names no host/);
+  assert.match(normalizeUrl("http://").error, /not an address|names no host/);
+  // One word for the thing, and a refusal says what to try: words with a space are not an address.
+  assert.match(normalizeUrl("two words").error, /^two words is not an address\. Try a host/);
   assert.equal(urlWords("http://localhost:5173/"), "localhost:5173");
   assert.equal(urlWords("https://example.com/docs/a?b=1"), "example.com/docs/a?b=1");
 });
@@ -81,7 +83,7 @@ test("a tab opens at home in a place — or the workspace — with a minted key,
 test("a tab is named by its title, else its host and path, else Browser; its tooltip is the URL", () => {
   const blank = openBrowser(EMPTY_BROWSERS, { by: PERSON, home: { scope: "workstream", id: "w1" } }).sessions[0];
   assert.equal(browserLabel(blank), "Browser");
-  assert.equal(browserTitle(blank), "Browser — type a URL");
+  assert.equal(browserTitle(blank), "Browser: type an address");
   const loaded = { ...blank, url: "http://localhost:5173/pricing" };
   assert.equal(browserLabel(loaded), "localhost:5173/pricing");
   assert.equal(browserTitle(loaded), "http://localhost:5173/pricing");

@@ -64,3 +64,20 @@ test("the panel draws tiles, the default is Moonrice, and the sprite plays the m
   assert.ok(!sprite.includes("setInterval("), "one timer per frame, each its own length");
   assert.ok(src("../App.tsx").includes("<PetCompanion />"), "the companion floats over the app");
 });
+
+test("a pet's tile stands still until pointed at, says what it is in words, and nothing is told by a native title", () => {
+  const tile = src("../pet/PetTile.tsx");
+  assert.ok(tile.includes("paused={!tileMoves(active, hovered || focused)}"), "the sprite is held until the tile is the chosen one, hovered or focused");
+  assert.ok(tile.includes("onPointerEnter={() => setHovered(true)}") && tile.includes("onFocus={() => setFocused(true)}"), "the pointer and the keyboard both wake it");
+  assert.ok(tile.includes('{returning && <Chip tone="neutral">{t("pet-pet-tile-shows-next")}</Chip>}'), "the tile the switch brings is marked in words");
+  assert.ok(tile.includes("flag: tileStanding(active, returning)"), "and its name says so to a screen reader");
+  assert.ok(!/\btitle=/.test(tile), "no native title on a tile");
+  assert.ok(!/\btitle[?:,]/.test(src("../ui/Tile.tsx")), "the kit's Tile takes no native title: nobody passes one");
+  const sprite = src("../pet/PetSprite.tsx");
+  assert.ok(sprite.includes("const still = paused || prefersReducedMotion();"), "a held sprite arms no timer");
+  assert.ok(sprite.includes("useEffect(() => setFrame(0), [state, paused]);"), "and stands on its first frame");
+  // A sheet that failed to load said so only in a native title.
+  assert.ok(sprite.includes('role="img"') && sprite.includes('aria-label={t("pet-pet-sprite-pet-s-sprite-sheet-could-not")}') && !/\btitle=/.test(sprite), "the placeholder is a named image");
+  const companion = src("../pet/PetCompanion.tsx");
+  assert.ok(companion.includes("<Tooltip label={name} active={!drag.dragging}>") && companion.includes("aria-label={name}") && !/\btitle=/.test(companion), "the pet's name and what it is doing: a tooltip, standing by during a drag");
+});

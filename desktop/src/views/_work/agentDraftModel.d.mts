@@ -46,6 +46,7 @@ export declare function emptyDraft(harness?: string | null): AgentDraft;
 export declare function startingHarness(harnesses: readonly { id: string; installed?: boolean }[] | null | undefined): string | null;
 /** What the harness picker offers: the installed ones, and the draft's own when it is not among them. */
 export declare function harnessChoices(harnesses: readonly { id: string; label: string; installed?: boolean }[] | null | undefined, current: string | null | undefined): { id: string; label: string; installed: boolean }[];
+export declare function saveBlock(d: Pick<AgentDraft, "name" | "system_prompt" | "harness">, anyInstalled: boolean): string | null;
 export declare function maySaveAgent(d: Pick<AgentDraft, "name" | "system_prompt" | "harness">, busy: boolean): boolean;
 export declare function draftOf(agent: AgentDef): AgentDraft;
 export declare function saveOf(d: AgentDraft, agent: Pick<AgentDef, "id"> | null, core: boolean, seeded?: AgentDraft | null): AgentSave;

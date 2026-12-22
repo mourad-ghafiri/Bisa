@@ -38,6 +38,7 @@ import {
   type DetailField,
   type ActivityLine as ModelActivityLine,
   type ModelLine,
+  type ThingNames,
   type Tone,
 } from "./activityModel.mjs";
 import type {
@@ -114,8 +115,8 @@ export function journalLine(e: JournalEntry, index: number): ActivityLine {
   return resolve(journalLineModel(e, index));
 }
 
-export function pulseLine(row: PulseRow): ActivityLine {
-  return resolve(pulseLineModel(row));
+export function pulseLine(row: PulseRow, names?: ThingNames): ActivityLine {
+  return resolve(pulseLineModel(row, names));
 }
 
 export function engineLine(e: EngineEvent): ActivityLine | null {

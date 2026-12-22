@@ -31,3 +31,25 @@ export declare function doorTarget(door: { door: string; tab?: string } | null |
 export declare function doorLabel(door: { door: string; tab?: string } | null | undefined): string;
 export declare function fixBody(fix: { kind?: string; set?: Record<string, unknown>; agent?: string; harness?: string; models?: ModelPlan } | null | undefined): FixCall | null;
 export declare function offeredFixes(check: Pick<ReadinessCheck, "fixes"> | null | undefined): ReadinessFix[];
+export declare function setupHome<R extends { name: string }>(home: R | null | undefined): R | { name: "inbox" };
+export declare function rereadWords(): string;
+export declare function codeSpans(text: string | null | undefined): { text: string; code: boolean }[];
+
+/** A check's glyph, tone and state word as the gate draws them. */
+export interface CheckWords {
+  icon: "branch" | "harness" | "decisions" | "coreAgent" | "warn";
+  tone: "ok" | "danger" | "warn" | "neutral";
+  word: string;
+}
+/** One check as the gate draws it: a card to act on, or one line. */
+export interface GateRow {
+  check: ReadinessCheck;
+  draw: "card" | "line";
+  /** An agent's check waiting on a harness nobody has installed yet. */
+  held: boolean;
+  words: CheckWords;
+}
+export declare function linesCaption(count: number): string | null;
+export declare function otherHarnessWords(check: { id?: string; state?: string; hint?: unknown } | null | undefined): string | null;
+export declare function gateRows(readiness: Pick<Readiness, "checks"> | null | undefined): GateRow[];
+export declare function gatePrimary(readiness: Pick<Readiness, "checks"> | null | undefined): { kind: "fix"; check: string } | { kind: "check" };

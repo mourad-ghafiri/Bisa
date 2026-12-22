@@ -46,7 +46,10 @@ const pct = (n) => percent((Number(n) || 0) / 100);
 /**
  * The overlay's sections, in order: the connection, the node, its sync, its
  * load. Nothing read yet is said as such; an unreachable node keeps the
- * last read under its sentence.
+ * last read under its sentence — and where nothing was read before it went
+ * away, that one sentence says so and a section with nothing to show is
+ * left out: "what follows is the last read" was followed by "The node has
+ * not been read yet."
  * @param {"connecting" | "open" | "closed" | "lagged"} conn
  * @param {{
  *   info: import("../types").NodeInfo | null,
@@ -64,6 +67,7 @@ const pct = (n) => percent((Number(n) || 0) / 100);
 export function overlaySections(conn, { info, status, workspace, sync, checks, paused, share, appVersion, apiBase, now }) {
   const sections = [];
   const state = statWords(conn);
+  const away = conn === "closed";
 
   // The connection.
   const runBy = !status ? "—" : status.external ? t("shell-node-stat-node-started-outside-app") : status.pid != null ? t("shell-node-stat-app-pid", { pid: status.pid }) : t("shell-node-stat-app");
@@ -76,14 +80,14 @@ export function overlaySections(conn, { info, status, workspace, sync, checks, p
     title: t("shell-node-stat-connection"),
     tone: state.tone,
     label: state.word,
-    sentence: conn === "closed" ? t("shell-node-stat-node-unreachable-what-follows-last-read") : null,
+    sentence: !away ? null : info ? t("shell-node-stat-node-unreachable-what-follows-last-read") : t("shell-node-stat-node-unreachable-nothing-read"),
     rows: connection,
   });
 
   // The node.
   const engine = paused == null ? { tone: "quiet", label: t("shell-node-stat-read") } : paused ? { tone: "warn", label: t("shell-node-stat-engine-paused") } : { tone: "ok", label: t("shell-node-stat-engine-running") };
   if (!info) {
-    sections.push({ key: "node", title: t("shell-node-overlay-node"), tone: engine.tone, label: engine.label, sentence: t("shell-node-stat-node-has-been-read-yet"), rows: [] });
+    if (!away) sections.push({ key: "node", title: t("shell-node-overlay-node"), tone: engine.tone, label: engine.label, sentence: t("shell-node-stat-node-has-been-read-yet"), rows: [] });
   } else {
     const caution = versionCaution(appVersion, info.version);
     sections.push({
@@ -118,7 +122,7 @@ export function overlaySections(conn, { info, status, workspace, sync, checks, p
   // was read at all — every configured relay with its state, then the counts.
   if (workspace) {
     if (!sync) {
-      sections.push({ key: "sync", title: t("shell-node-stat-relays"), tone: "quiet", label: t("shell-node-stat-read"), sentence: t("shell-node-stat-wire-has-been-read-yet"), rows: [] });
+      if (!away) sections.push({ key: "sync", title: t("shell-node-stat-relays"), tone: "quiet", label: t("shell-node-stat-read"), sentence: t("shell-node-stat-wire-has-been-read-yet"), rows: [] });
     } else {
       const rows = relayRows(sync.relays ?? [], checks);
       if (!sync.enabled) {
@@ -142,18 +146,20 @@ export function overlaySections(conn, { info, status, workspace, sync, checks, p
   }
 
   // Its load — the node's own process, as the resource overlays count it.
-  sections.push({
-    key: "load",
-    title: t("shell-node-stat-load"),
-    sentence: share ? null : t("shell-node-stat-read-yet"),
-    rows: share
-      ? [
-          { label: "CPU", value: pct(share.cpu_percent) },
-          { label: t("shell-node-stat-memory"), value: formatSize(share.mem_bytes) || "0 B" },
-          { label: t("shell-node-stat-running"), value: sinceWords(share.run_secs) },
-        ]
-      : [],
-  });
+  if (share || !away) {
+    sections.push({
+      key: "load",
+      title: t("shell-node-stat-load"),
+      sentence: share ? null : t("shell-node-stat-read-yet"),
+      rows: share
+        ? [
+            { label: "CPU", value: pct(share.cpu_percent) },
+            { label: t("shell-node-stat-memory"), value: formatSize(share.mem_bytes) || "0 B" },
+            { label: t("shell-node-stat-running"), value: sinceWords(share.run_secs) },
+          ]
+        : [],
+    });
+  }
   return sections;
 }
 
@@ -185,4 +191,19 @@ export function nodeShare(processes) {
 export function footnote(readAt, now = Date.now() / 1000) {
   if (readAt == null) return t("shell-node-stat-read-yet-2");
   return t("shell-node-stat-read-ago", { since: sinceWords(sinceOf(readAt, now)) });
+}
+
+/**
+ * The overlay's last line: when what it shows was read. `null` while the
+ * node is away and nothing was read from it — the connection's sentence
+ * already says so, and "read 2 s ago" under it dated a read that brought
+ * nothing.
+ * @param {"connecting" | "open" | "closed" | "lagged"} conn
+ * @param {boolean} read whether the node's own description was read
+ * @param {number | null} readAt @param {number} [now]
+ * @returns {string | null}
+ */
+export function overlayFootnote(conn, read, readAt, now = Date.now() / 1000) {
+  if (!read) return conn === "closed" ? null : footnote(null, now);
+  return footnote(readAt, now);
 }

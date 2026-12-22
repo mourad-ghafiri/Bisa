@@ -6,7 +6,10 @@
  * strip is deliberately still just a strip: `Tabs.Root` here has no
  * `Tabs.Content`, because every caller already renders its own panel from
  * `active` and switching them to Radix's content model would mean touching
- * every one of them for no behaviour they lack.
+ * every one of them for no behaviour they lack. So a tab points at a panel
+ * only when its caller says which element that is (`panel`, the element's
+ * id; the caller spreads `tabPanelProps` on it): Radix would otherwise point
+ * every tab at a content element nobody rendered.
  *
  * A tab may wear a glyph before its label. A strip whose labels would not
  * fit its container folds to the glyphs, in stages, in the order the tabs
@@ -29,7 +32,12 @@
  * came from, which a hard cut throws away — and it is skipped entirely under
  * reduced motion, where the underline simply appears under the new tab. It
  * is drawn in `text`, not the accent: the tab you are on is where you are,
- * not something waiting on you (`theme/tokens.css`, the colour rules).
+ * not something waiting on you (`theme/tokens.css`, the colour rules). It
+ * stands on the strip's last two pixels, inside the clip the folding needs.
+ *
+ * A tab stands its strip's whole height, and the strip clips: the app's one
+ * focus ring is drawn inside the tab (`styles.css`, `[data-strip-tab]`),
+ * where two pixels outside would be cut on three sides.
  */
 
 import * as T from "@radix-ui/react-tabs";
@@ -39,6 +47,7 @@ import { cn } from "./cn";
 import type { LucideIcon } from "./icons";
 import { useMotionTiming } from "./motion";
 import { fitStage, foldGroups, foldedIds, glyphTitle, stripKey } from "./tabsFitModel.mjs";
+import { tabId } from "./tabsPanelModel.mjs";
 import { Tooltip } from "./Tooltip";
 
 export interface TabDef {
@@ -70,6 +79,7 @@ export function Tabs({
   className,
   bare = false,
   label,
+  panel,
 }: {
   tabs: TabDef[];
   active: string;
@@ -79,6 +89,8 @@ export function Tabs({
   bare?: boolean;
   /** The strip's name for a screen reader, when the tabs alone do not say what they choose between. */
   label?: string;
+  /** The id of the element the caller draws as the tabs' panel (`tabPanelProps`). Without it a tab points at none. */
+  panel?: string;
 }) {
   // Scoped so two tab strips on one screen do not animate into each other.
   const group = useId();
@@ -128,21 +140,24 @@ export function Tabs({
             <T.Trigger
               key={t.id}
               value={t.id}
+              data-strip-tab=""
+              {...(panel ? { id: tabId(panel, t.id), "aria-controls": panel } : { "aria-controls": undefined })}
               aria-label={isFolded ? glyphTitle(t.label, t.count) : undefined}
               className={cn(
-                "anim relative flex shrink-0 items-center gap-1.5 py-2 text-xs font-medium outline-none focus-visible:text-text",
+                "anim relative flex shrink-0 items-center gap-1.5 py-2 text-xs font-medium focus-visible:text-text",
                 isFolded ? "px-2" : "px-3",
                 on ? "text-text" : "text-text-dim hover:text-text",
               )}
             >
-              {t.icon && <t.icon size={13} aria-hidden className="shrink-0" />}
+              {/* In `em`, so the glyph grows with the tab's words under the text-size dial — folded, it is the whole tab. */}
+              {t.icon && <t.icon size="1.083em" aria-hidden className="shrink-0" />}
               {!isFolded && t.label}
               {t.badge}
               {on && (
                 <motion.span
                   layoutId={`tab-underline-${group}`}
                   transition={timing}
-                  className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-text"
+                  className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-text"
                 />
               )}
             </T.Trigger>

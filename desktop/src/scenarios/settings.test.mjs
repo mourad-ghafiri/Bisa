@@ -235,3 +235,180 @@ test("every secret is typed into one kit field, hidden by default, with an eye �
   assert.ok(src("../views/_settings/SettingControl.tsx").includes("isSecretSetting(def.key)"), "a proxy URL is typed hidden");
   assert.ok(src("../views/_settings/mcpFormModel.mjs").includes('from "../../ui/secretInputModel.mjs"'), "one mask, the kit's");
 });
+
+test("the rail is one Tab stop on the panel that is open, and the arrows walk its rows", () => {
+  const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+  const hook = read("../ui/useToolbarKeys.ts");
+  assert.match(hook, /nextStripIndex\(e\.key, all\.indexOf\(document\.activeElement as HTMLElement\), all\.length, axis\)/, "the strip's key rule, on the bar's own axis");
+  assert.match(hook, /home \? all\.findIndex\(\(el\) => el\.matches\(home\)\)/, "the stop starts on the control the bar calls home");
+  assert.match(hook, /stop\.current = null;/, "and goes back there when the focus leaves the bar");
+  const screen = read("../views/Settings.tsx");
+  assert.match(screen, /useToolbarKeys<HTMLElement>\(\{ axis: "y", home: '\[aria-current="page"\]' \}\)/);
+  assert.match(screen, /onKeyDown=\{rail\.onKeyDown\}\s+onBlur=\{rail\.onBlur\}/);
+});
+
+test("People: withdrawing an invitation asks first, in a danger dialog that says the sent code stops working", () => {
+  const panel = readFileSync(new URL("../views/_settings/PeoplePanel.tsx", import.meta.url), "utf8");
+  assert.match(panel, /onClick=\{\(\) => setWithdrawing\(i\)\}>\{tr\("settings-people-panel-withdraw"\)\}/, "the row's verb opens the question; it does not act");
+  assert.doesNotMatch(panel, /onClick=\{\(\) => void once\(i\.id, \(\) => attempt\(\(\) => api\.revokeInvite/, "no withdrawal at one click");
+  assert.match(panel, /open=\{withdrawing !== null\}[\s\S]{0,400}danger[\s\S]{0,200}confirmLabel=\{tr\("settings-people-panel-withdraw-invitation"\)\}/);
+});
+
+test("four Settings verbs that discard ask first, each in a danger dialog that names what goes", () => {
+  const panel = (name) => readFileSync(new URL(`../views/_settings/${name}.tsx`, import.meta.url), "utf8");
+  // Every override, in one press.
+  const keymap = panel("KeymapPanel");
+  assert.match(keymap, /onClick=\{\(\) => setClearing\(true\)\}>\{t\("settings-keymap-panel-clear-all-overrides"\)\}/);
+  assert.match(keymap, /open=\{clearing\}[\s\S]{0,500}danger[\s\S]{0,300}confirmLabel=\{t\("settings-keymap-panel-clear-overrides"\)\}/);
+  // A pet package a person imported.
+  const pet = panel("PetPanel");
+  assert.match(pet, /onClick=\{\(\) => setAsking\(pet\)\}/);
+  assert.doesNotMatch(pet, /onClick=\{\(\) => void remove\(pet\.id\)\}/, "no removal at one click");
+  assert.match(pet, /open=\{asking !== null\}[\s\S]{0,500}danger[\s\S]{0,300}confirmLabel=\{t\("settings-pet-panel-remove-pet"\)\}/);
+  // The key the decisions are answered with.
+  const decisions = panel("DecisionsPanel");
+  assert.match(decisions, /onClick=\{\(\) => setClearing\(true\)\}>\{t\("settings-decisions-panel-clear"\)\}/);
+  assert.match(decisions, /open=\{clearing\}[\s\S]{0,500}danger[\s\S]{0,300}confirmLabel=\{t\("settings-decisions-panel-clear-key"\)\}/);
+  // The relays a person added.
+  const relays = panel("RelaysPanel");
+  assert.match(relays, /onClick=\{\(\) => setResetting\(true\)\}>\{t\("settings-relays-panel-reset-defaults"\)\}/);
+  assert.match(relays, /open=\{resetting\}[\s\S]{0,500}danger[\s\S]{0,300}confirmLabel=\{t\("settings-relays-panel-reset-relays"\)\}/);
+});
+
+test("Addons: each addon's switch is named for what it runs, so three switches on a page are three names", () => {
+  const panel = readFileSync(new URL("../views/_settings/AddonsPanel.tsx", import.meta.url), "utf8");
+  assert.match(panel, /label=\{t\("settings-addons-panel-on", \{ name: addon\.manifest\.name \}\)\}/);
+  const catalog = readFileSync(new URL("../../../locales/en/desktop/settings.ftl", import.meta.url), "utf8");
+  assert.match(catalog, /^settings-addons-panel-on = Run \{ \$name \}$/m);
+});
+
+test("Appearance: a grid of cards is one bounded column until it has room for more, so a wide preview never pushes past the panel", () => {
+  const panel = readFileSync(new URL("../views/_settings/AppearancePanel.tsx", import.meta.url), "utf8");
+  const grids = [...panel.matchAll(/className="([^"]*\bgrid\b[^"]*@(?:xl|2xl):grid-cols-\d[^"]*)"/g)].map((m) => m[1]);
+  assert.equal(grids.length, 4, "the four card grids");
+  // `grid-cols-1` is one track of minmax(0, 1fr); without it the lone track is as wide as its widest card.
+  for (const g of grids) assert.match(g, /\bgrid-cols-1\b/, g);
+});
+
+test("Connectors: a card's name is a heading that holds its disclosure button, named by the name alone", () => {
+  const panel = readFileSync(new URL("../views/_settings/ConnectorsPanel.tsx", import.meta.url), "utf8");
+  // A heading inside a button is lost to a screen reader: the button's children are presentational.
+  assert.doesNotMatch(panel, /<button[^>]*aria-expanded[\s\S]{0,700}<h3/, "no heading inside the disclosure");
+  assert.match(panel, /<h3 className="-m-1 flex min-w-0 flex-1">\s*<button\s+type="button"\s+aria-expanded=\{open\}\s+aria-controls=\{bodyId\}\s+aria-labelledby=\{`\$\{bodyId\}-name`\}\s+aria-describedby=\{`\$\{bodyId\}-facts`\}/);
+  assert.match(panel, /<span id=\{`\$\{bodyId\}-name`\} className="text-sm font-semibold text-text">\{row\.name\}<\/span>/);
+});
+
+test("Addons: a running addon's chip is neutral, as the footer's popover draws it, and an off addon's grants say they wait for it to run", async () => {
+  const panel = readFileSync(new URL("../views/_settings/AddonsPanel.tsx", import.meta.url), "utf8");
+  // The accent is a summons; an addon that runs asks for nothing.
+  assert.match(panel, /<Chip tone=\{addon\.active \? "neutral" : "quiet"\}>\{stateWords\(addon\)\}<\/Chip>/);
+  assert.doesNotMatch(panel, /tone=\{addon\.active \? "accent"/);
+  assert.match(panel, /t\("settings-addons-panel-may", \{ running: addon\.active \? "yes" : "no" \}\)/);
+  const { t } = await import("../i18n/l10n.mjs");
+  assert.equal(t("settings-addons-panel-may", { running: "yes" }), "It may");
+  assert.equal(t("settings-addons-panel-may", { running: "no" }), "Once it runs, it may");
+});
+
+test("the rail brings a hidden open row to its middle by its own scroll, so the groups either side stay in view and no ancestor moves", () => {
+  const screen = readFileSync(new URL("../views/Settings.tsx", import.meta.url), "utf8");
+  assert.ok(screen.includes("list.scrollTop += own.top - box.top - (box.height - own.height) / 2;"));
+  assert.ok(!screen.includes('row.scrollIntoView({ block: "nearest" })'), "flush at an edge, the row's own group was cut off above it");
+  assert.ok(screen.indexOf("yieldKeptScroll(list);") < screen.indexOf("list.scrollTop +="), "the kept place yields first, as before every programmatic scroll");
+});
+
+test("one fill a region: an empty list's door is its empty state's alone, the same act weighs the same in every list, and a second way in is not a second fill", () => {
+  const read = (name) => readFileSync(new URL(`../views/_settings/${name}`, import.meta.url), "utf8");
+  const ssh = read("SshPanel.tsx");
+  assert.ok(ssh.includes('{cards.length > 0 && <Button size="sm" variant="primary" onClick={() => setGenerating(true)}>{t("settings-ssh-panel-generate-key")}</Button>}'), "a fresh SSH panel shows one Generate key, the empty state's");
+  const connectors = read("ConnectorsPanel.tsx");
+  assert.ok(connectors.includes('<Button size="sm" onClick={() => setAdding(true)}>') && connectors.includes('<Button variant="primary" onClick={() => navigate({ name: "settings" }, settingsSearch("catalog-connector"))}>'), "a connector comes from the Library first: that door is the fill, a hand-written definition is not");
+  const host = read("CodeHostPanel.tsx");
+  assert.ok(host.includes('variant={cli.action === "signin" ? "default" : "primary"}'), "while the CLI's sign-in is the way in, a pasted token is the other way, not a second fill");
+});
+
+test("Add a connector: what the node found stands above the definition box, and the box leaves the dialog room for it", () => {
+  const panel = readFileSync(new URL("../views/_settings/ConnectorsPanel.tsx", import.meta.url), "utf8");
+  const answer = panel.indexOf('<div role="status" aria-live="polite" className="flex flex-col gap-2">');
+  const box = panel.indexOf('<Field label={t("settings-connectors-panel-definition-json")}>');
+  assert.ok(answer > 0 && box > answer, "the answer first: under a 22-row box it was out of view at 1024 by 768");
+  assert.ok(panel.includes("rows={14}") && !panel.includes("rows={22}"));
+});
+
+test("Settings copy says one thing once, in the reader's words: no fact contradicted across a panel, no chord spelled for another keyboard, no pointer at something that is not there", async () => {
+  const { t } = await import("../i18n/l10n.mjs");
+  // The Pet panel's lead said nothing ships with the app; its card, rightly, that nine do.
+  assert.doesNotMatch(t("screens-settings-companion-floats-over-app-shows-what"), /nothing ships/);
+  assert.match(t("settings-pet-panel-blurb"), /Nine ship with the platform/);
+  // The calibration note stands under a header, with no probabilities over it.
+  assert.doesNotMatch(t("settings-decisions-calibrated-probabilities-above-model-s-own"), /\babove\b/);
+  // The addons' lead named "three walls" and never said what they were; the review dialog says it plainly.
+  assert.doesNotMatch(t("settings-addons-panel-blurb"), /three walls/);
+  // The chord is spelled by the kit for the keyboard in hand, never typed into the sentence.
+  assert.equal(t("settings-notes-panel-button-corner-alt-n-still-opens", { chord: "⌥N" }), "The button in the corner. ⌥N still opens the panel when this is off.");
+  // A recording row's words are as short as a chord, so the chord column keeps its place.
+  assert.equal(t("settings-keymap-panel-press-new-chord-esc-cancels"), "Press keys…");
+  const notes = readFileSync(new URL("../views/_settings/NotesPanel.tsx", import.meta.url), "utf8");
+  assert.ok(notes.includes('t("settings-notes-panel-button-corner-alt-n-still-opens", { chord: keyLabel("Alt+N") })'));
+});
+
+test("no addon installed: the empty list's door is the catalog its sentence names first, not the import that needs the desktop app", () => {
+  const panel = readFileSync(new URL("../views/_settings/AddonsPanel.tsx", import.meta.url), "utf8");
+  const empty = panel.slice(panel.indexOf('title={t("settings-addons-panel-none-installed-title")}'), panel.indexOf("{installed.map((a) => ("));
+  assert.ok(empty.includes("onClick={toCatalog}") && empty.includes('t("settings-addons-panel-to-catalog")'), "the door goes to the catalog below");
+  assert.ok(!empty.includes("startImport"), "the import keeps its own section, which says when it needs the desktop app");
+  assert.ok(panel.includes("<div ref={catalog} tabIndex={-1}"), "and focus lands on the catalog, so a keyboard continues from there");
+});
+
+test("a feature's master switch stands first: the switch, then what it governs, then the read-outs", async () => {
+  const { KEYS, MASTER, SCALARS } = await import("../views/_settings/securityRules.mjs");
+  assert.deepEqual(MASTER, { redactor: [KEYS.redactor.enabled], guard: [KEYS.guard.enabled], classifier: [KEYS.classifier.enabled] });
+  for (const feature of ["redactor", "guard", "classifier"]) assert.ok(SCALARS[feature].includes(MASTER[feature][0]), "the master is one of the feature's scalars: drawn once, first");
+  const settings = readFileSync(new URL("../views/Settings.tsx", import.meta.url), "utf8");
+  const order = (text, marks, why) => {
+    let at = -1;
+    for (const mark of marks) {
+      const next = text.indexOf(mark, at + 1);
+      assert.ok(next > at, `${why}: ${mark}`);
+      at = next;
+    }
+  };
+  order(settings, ['<RegistryPanel group="security" only={MASTER.redactor} />', "<RedactorPanel />", '<RegistryPanel group="security" only={SCALARS.redactor} omit={MASTER.redactor} />'], "the Redactor");
+  order(settings, ['<RegistryPanel group="security" only={MASTER.guard} />', "<GuardPanel />", '<RegistryPanel group="security" only={SCALARS.guard} omit={MASTER.guard} />'], "the Guard");
+  order(settings, ['<RegistryPanel group="security" only={MASTER.classifier} />', "<ClassifierPanel />", '<RegistryPanel group="security" only={SCALARS.classifier} omit={MASTER.classifier} />'], "the Classifier");
+  const read = (name) => readFileSync(new URL(`../views/_settings/${name}`, import.meta.url), "utf8");
+  order(read("DecisionsPanel.tsx"), ["<Header status={status} />", "<PointsCard status={status} />", "<ProviderCard status={status} />"], "Decision Making: its switch and where it applies, before who answers");
+  order(read("LoggingPanel.tsx"), ['<Section title={t("settings-logging-panel-what-written")}>', '<Section title={t("settings-logging-panel-machine")}>'], "Logging: what is written, before what is on disk");
+  order(read("CachePanel.tsx"), ['<Section title={t("settings-cache-panel-tuning")}>', '<Section title={t("settings-cache-panel-live-caches")}>'], "Cache: its switch and knobs, before the live read-out");
+});
+
+test("a danger confirmation's button names what it does to what: never a bare Delete, Forget, Remove, Leave, Refuse, Discard, Close or Update", async () => {
+  const { t } = await import("../i18n/l10n.mjs");
+  const said = {
+    "settings-connectors-panel-delete-3": "Delete connector",
+    "settings-connectors-panel-forget-confirm": "Forget account",
+    "settings-connectors-panel-discard": "Discard changes",
+    "settings-code-host-panel-forget-2": "Forget account",
+    "settings-catalog-panel-update": "Update from the catalog",
+    "settings-people-panel-forget-confirm": "Forget workspace",
+    "settings-people-panel-close-invitation-confirm": "Close invitation",
+    "settings-where-i-was-card-forget-confirm": "Forget places",
+    "settings-addons-panel-remove-confirm": "Remove addon",
+    "settings-git-profiles-panel-remove-confirm": "Remove profile",
+    "settings-relays-panel-remove-confirm": "Remove relay",
+    "settings-people-panel-remove-confirm": "Remove from workspace",
+    "settings-people-panel-refuse-confirm": "Refuse message",
+    "settings-people-panel-leave-confirm": "Leave workspace",
+  };
+  for (const [id, words] of Object.entries(said)) assert.equal(t(id), words, id);
+  const read = (name) => readFileSync(new URL(`../views/_settings/${name}`, import.meta.url), "utf8");
+  const labels = ["AddonsPanel.tsx", "CatalogPanel.tsx", "CodeHostPanel.tsx", "ConnectorsPanel.tsx", "GitProfilesPanel.tsx", "PeoplePanel.tsx", "RelaysPanel.tsx", "WhereIWasCard.tsx"]
+    .flatMap((name) => [...read(name).matchAll(/confirmLabel=\{tr?\("([a-z0-9-]+)"\)\}/g)].map((m) => m[1]));
+  for (const bare of ["settings-git-profiles-panel-remove-2", "settings-addons-panel-remove", "settings-people-panel-refuse", "settings-people-panel-leave"]) {
+    assert.ok(!labels.includes(bare), `${bare} is a row's verb, not a confirmation's`);
+  }
+});
+
+test("a Field's hint is set to the measure: under a wide control it ran a hundred characters a line, beside a switch's help at seventy-six", () => {
+  const field = readFileSync(new URL("../ui/Field.tsx", import.meta.url), "utf8");
+  assert.ok(field.includes('<span id={hintId} className="mt-1 block max-w-measure text-2xs text-text-dim">'));
+});

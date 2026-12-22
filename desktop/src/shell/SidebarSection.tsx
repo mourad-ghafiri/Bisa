@@ -28,7 +28,8 @@
 
 import { motion } from "motion/react";
 import { type KeyboardEvent, type ReactNode } from "react";
-import { ICON, SectionHeader, cn, useCollapsed, useMotionTiming, type LucideIcon, type SortableHandle } from "../ui";
+import { ICON, SectionHeader, Tooltip, chordLabel, cn, useCollapsed, useMotionTiming, type LucideIcon, type SortableHandle } from "../ui";
+import { useChord } from "./useKeymap";
 
 // `useCollapsed` used to live here. It moved into the kit beside
 // `SectionHeader` when the Goals screen needed it: a view may not import
@@ -179,13 +180,16 @@ export function SidebarSection({
   const [collapsed, toggle] = useCollapsed(id);
   const isEmpty = Array.isArray(children) ? children.length === 0 : !children;
   return (
-    <section className="mt-4" onKeyDown={onArrowKeys}>
+    // The section is the hover group, not its 24 px header line: the pointer anywhere in the list —
+    // or the keyboard anywhere in it — shows the section's one verb.
+    <section className="group/section mt-4" onKeyDown={onArrowKeys}>
       <SectionHeader
         title={title}
         count={count}
         open={!collapsed}
         onToggle={toggle}
-        action={action}
+        alwaysAction
+        action={action && <span className="anim flex opacity-0 group-hover/section:opacity-100 group-focus-within/section:opacity-100">{action}</span>}
       />
       {!collapsed && (
         <div className="mt-0.5 flex flex-col">
@@ -223,28 +227,35 @@ export function EmptyDoor({ onClick, label, icon: Icon = ICON.add, note }: { onC
 /**
  * A "+" that belongs to a section header.
  *
- * It is a real button with a real accessible name; `row-actions` fades it in
- * on hover *and* on focus-within, so reaching it with the keyboard is not
- * reaching for something invisible.
+ * It is a real button with a real accessible name and a 24 px target; the
+ * section fades it in on hover *and* on focus-within (`SidebarSection`), so
+ * reaching it with the keyboard is not reaching for something invisible.
+ * Its tip is the kit's — shown on keyboard focus too, which a native title
+ * never is — and carries the chord when the act has one (`command`).
  */
 export function AddButton({
   onClick,
   label,
   icon: Icon,
+  command,
 }: {
   onClick: () => void;
   label: string;
   icon: LucideIcon;
+  /** The keymap command this door fires, when it has one: its chord is said in the tip. */
+  command?: string;
 }) {
+  const chord = useChord(command ?? "");
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      title={label}
-      aria-label={label}
-      className="anim flex h-5 w-5 items-center justify-center rounded-control text-text-dim hover:bg-surface-2 hover:text-text"
-    >
-      <Icon size={12} aria-hidden />
-    </button>
+    <Tooltip label={chordLabel(label, chord)}>
+      <button
+        type="button"
+        onClick={onClick}
+        aria-label={label}
+        className="anim flex h-6 w-6 items-center justify-center rounded-control text-text-dim hover:bg-surface-2 hover:text-text"
+      >
+        <Icon size={12} aria-hidden />
+      </button>
+    </Tooltip>
   );
 }

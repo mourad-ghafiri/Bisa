@@ -6,7 +6,7 @@
  */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { STATES, chipStates, counterWords, currentStep, nextSlide, previousSlide, progress, slideAt } from "./railModel.mjs";
+import { STATES, chipStates, counterWords, currentStep, nextSlide, previousSlide, progress, rowStart, shownWords, slideAt } from "./railModel.mjs";
 
 test("the slide in view is the nearest whole slide, and the next one comes round after the last", () => {
   assert.equal(slideAt(0, 600, 7), 0);
@@ -45,6 +45,27 @@ test("each chip wears its state: done behind, running where you read, pending ah
   assert.deepEqual(chipStates(0, 0), []);
 });
 
+test("two stops that share a row are read together: both run, and the counter names the pair", () => {
+  assert.equal(rowStart([-900, 200, 200, 1100], 2), 1, "the row begins at the first stop with the same top");
+  assert.equal(rowStart([-900, 200, 200.4, 1100], 2), 1, "within a pixel is the same row");
+  assert.equal(rowStart([100, 100, 100], 2), 0, "a row of three begins at its first");
+  assert.equal(rowStart([-900, 200, 900], 1), 1, "a stop alone in its row begins it");
+  assert.equal(rowStart([100, 900], -1), -1, "above the tour there is no row");
+  assert.equal(rowStart([Number.NaN, 100], 1), 1, "a position that is not a number shares no row");
+  assert.equal(rowStart([100, 100], 5), 5, "a stop that is not there shares none either");
+  assert.deepEqual(chipStates(6, 3, 2), ["done", "done", "running", "running", "pending", "waiting"]);
+  assert.deepEqual(chipStates(4, 3, 2), ["done", "done", "running", "running"], "a row that ends on the gate");
+  assert.deepEqual(chipStates(6, 3, 3), chipStates(6, 3), "a stop alone is the stop");
+  assert.deepEqual(chipStates(6, 3, 9), chipStates(6, 3), "a row cannot begin after its stop");
+  assert.deepEqual(chipStates(6, 3, -1), chipStates(6, 3), "nor above the tour");
+  assert.deepEqual(chipStates(3, -1, -1), ["pending", "pending", "waiting"]);
+  assert.equal(counterWords(7, 12, 6), "7–8 of 12");
+  assert.equal(counterWords(7, 12, 7), "8 of 12");
+  assert.equal(counterWords(7, 12, 9), "8 of 12");
+  assert.equal(counterWords(30, 12, 10), "11–12 of 12", "held to the stops there are");
+  assert.equal(counterWords(-1, 12, -1), "");
+});
+
 test("the counter names the stop, says nothing above the tour, and never a stop that is not there", () => {
   assert.equal(counterWords(0, 12), "1 of 12");
   assert.equal(counterWords(11, 12), "12 of 12");
@@ -60,4 +81,14 @@ test("the reading line runs from 0 to 1 over the room the page has to scroll", (
   assert.equal(progress(9000, 5000, 1000), 1);
   assert.equal(progress(-50, 5000, 1000), 0);
   assert.equal(progress(0, 800, 1000), 1, "a page shorter than the window is read whole");
+});
+
+test("a filtered list says how many of its rows show — the whole count alone when all of them do", () => {
+  assert.equal(shownWords(100, 100), "100");
+  assert.equal(shownWords(12, 100), "12 of 100");
+  assert.equal(shownWords(0, 8), "0 of 8");
+  // Never more than there are, never less than none, whole numbers only.
+  assert.equal(shownWords(9, 8), "8");
+  assert.equal(shownWords(-1, 8), "0 of 8");
+  assert.equal(shownWords(2.7, 8.2), "2 of 8");
 });

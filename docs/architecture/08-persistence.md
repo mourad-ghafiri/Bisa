@@ -761,7 +761,13 @@ indexed in two halves: what can be derived again from the journal (`index_journa
 attachment, the documents' folder, the search text) and what is written once (`index_journal_once`:
 the feed's row and a decision's), so a goal synced again from a peer repairs the first and never
 repeats the second; `events_fts` indexes a goal's facts,
-since search finds goals.
+since search finds goals. What a person types is words, never the table's query language
+(`Index::search`, `fts_words`): each word reaches it as a quoted string and all of them must be
+found, so `bug-fix`, `1.4.2` or `NOT` find what they say instead of failing the query, and a
+search that names no word finds nothing. The table files a conversation's messages too, each under
+its scope (a channel's name, a conversation's id), and the conversations' search reads it through
+the same door; a goal search keeps the hits whose scope is a goal (`Workspace::search`), so a word
+said in a channel is no goal and never fails the search.
 
 ### Rebuild order
 

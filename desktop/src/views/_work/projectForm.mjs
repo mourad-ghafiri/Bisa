@@ -111,6 +111,22 @@ export function publishCaveat(publish, hasGoal) {
 }
 
 /**
+ * Why the dialog's primary cannot be pressed, for the button to say — the
+ * first thing missing, in the order the dialog asks: where the project
+ * comes from, its name, its folder, then a git config that would not save.
+ *
+ * @param {{ name: string, slug: string, provenance: string, url: string, path: string, gitOpen: boolean, gitValid: boolean }} form
+ * @returns {string | null}
+ */
+export function createBlock(form) {
+  if (form.provenance === "clone" && form.url.trim() === "") return t("work-new-project-dialog-needs-url");
+  if (form.provenance === "import" && form.path.trim() === "") return t("work-new-project-dialog-needs-path");
+  if (form.name.trim() === "") return t("work-new-project-dialog-needs-name");
+  if (form.slug.trim() === "") return t("work-new-project-dialog-needs-slug");
+  return form.gitOpen && !form.gitValid ? t("work-new-project-dialog-needs-git") : null;
+}
+
+/**
  * The input each of the node's refusals of a creation is about, by the
  * refusal's **id** — the message it travels as (`ErrorBody.text.id`,
  * `ApiError.refusal`), the same whatever language its sentence is said in.

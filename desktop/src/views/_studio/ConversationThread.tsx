@@ -27,13 +27,14 @@ import { settingOf } from "../../shell/settingsModel.mjs";
 import { useResolvedSettings } from "../../shell/useResolvedSettings";
 import { useWorkspace } from "../../shell/useWorkspaceData";
 import type { ConversationOrigin, ConversationView } from "../../types";
-import { Button, Chip, ICON, Menu, failureText, useToast } from "../../ui";
+import { Button, Chip, ICON, MoreMenu, Tooltip, WorkingDot, failureText, useToast } from "../../ui";
 import { addressee } from "../_workbench/agentRailModel.mjs";
 import { sessionsOf, turnSummary } from "../_workbench/conversationPaneModel.mjs";
 import { GENERAL_AGENT } from "../_workbench/editorAgentModel.mjs";
 import { Conversation, ConversationHeader } from "./Conversation";
-import { useConversationVerbs, useOriginNames } from "./ConversationRows";
-import { originIcon, originWords, routeOf, titleOf } from "./conversationsModel.mjs";
+import { useArchivedDoor, useConversationVerbs, useOriginNames } from "./ConversationRows";
+import { originIcon, originWords, routeOf, threadSubtitle, titleOf } from "./conversationsModel.mjs";
+import { UnaddressedChip } from "./UnaddressedChip";
 import { t } from "../../i18n/l10n.mjs";
 
 /**
@@ -57,20 +58,26 @@ function OriginDoor({ origin }: { origin: ConversationOrigin }) {
   const Icon = ICON[originIcon(origin.kind) as keyof typeof ICON] as typeof ICON.dm;
   const chip = (
     <Chip tone="quiet" icon={Icon}>
-      {words}
+      {/* The model keeps the words as they read mid-sentence; a chip that stands alone capitalises its first letter (the Sentence Case Rule). */}
+      <span className="inline-block first-letter:uppercase">{words}</span>
     </Chip>
   );
+  // That the chip is a door is a tip the keyboard shows too, never a native title.
   if (open) {
     return (
-      <button type="button" onClick={open} className="anim inline-flex hover:opacity-80" title={t("studio-conversation-thread-open", { words })}>
-        {chip}
-      </button>
+      <Tooltip label={t("studio-conversation-thread-open", { words })}>
+        <button type="button" onClick={open} className="anim inline-flex rounded-full hover:opacity-80">
+          {chip}
+        </button>
+      </Tooltip>
     );
   }
   return route ? (
-    <a href={route} className="anim inline-flex hover:opacity-80" title={t("studio-conversation-thread-open", { words })}>
-      {chip}
-    </a>
+    <Tooltip label={t("studio-conversation-thread-open", { words })}>
+      <a href={route} className="anim inline-flex rounded-full hover:opacity-80">
+        {chip}
+      </a>
+    </Tooltip>
   ) : (
     chip
   );
@@ -95,6 +102,9 @@ export function ConversationThread({
     else onChanged();
   });
   const working = ws.working[row.id] ?? [];
+  const workingNames = working.map((id) => ws.agents.find((a) => a.id === id)?.name ?? id);
+  // Archived: read, not continued — the box closes, and the thread says so with the way back.
+  const closed = useArchivedDoor(row, onChanged);
   // Who an unaddressed message reaches: the conversation's own agent when
   // it has one, else the workspace layer's `agents.default` (a conversation
   // nothing owns stands in no project), else the General Agent.
@@ -116,15 +126,7 @@ export function ConversationThread({
           ),
       }
     : null;
-  const addresseeChip = reaches && (
-    <span
-      className="inline-flex h-6 shrink-0 items-center gap-1 rounded-full border border-border px-2 text-2xs text-text-dim"
-      title={t("studio-conversation-thread-unaddressed-message-reaches", { reaches: reaches.name })}
-    >
-      <ICON.agent size={11} aria-hidden />
-      <span className="max-w-32 truncate">{reaches.name}</span>
-    </span>
-  );
+  const addresseeChip = reaches && <UnaddressedChip name={reaches.name} />;
   return (
     <>
       <Conversation
@@ -134,18 +136,20 @@ export function ConversationThread({
         addressee={addresseeChip}
         stop={stop}
         activity={{ words: summary.activity }}
-        placeholder={row.archived ? t("studio-conversation-thread-conversation-archived-take-back-out-continue") : reaches ? t("studio-conversation-thread-ask-another-agent", { reaches: reaches.name }) : t("studio-conversation-thread-write-message")}
+        closed={closed}
+        placeholder={reaches ? t("studio-conversation-thread-ask-another-agent", { reaches: reaches.name }) : t("studio-conversation-thread-write-message")}
         emptyTitle={t("studio-conversation-thread-nobody-has-spoken-here-yet")}
         emptyHint={t("studio-conversation-thread-conversation-about-agent-answers-here-remembers", { names: originWords(row.origin, names) })}
         header={
           <ConversationHeader
             icon={<ICON.dm size={18} aria-hidden className="text-text-dim" />}
             title={titleOf(row)}
-            subtitle={[`${row.message_count} ${row.message_count === 1 ? "message" : "messages"}`, row.archived ? "archived" : null].filter(Boolean).join(" · ")}
+            subtitle={threadSubtitle(row)}
             chips={
               <>
                 <OriginDoor origin={row.origin} />
-                {working.length > 0 && <Chip tone="ok">{t("studio-conversation-thread-agent-writing")}</Chip>}
+                {/* The one mark for an agent at work, with who it is — as the sidebar and a channel's header draw it. */}
+                {working.length > 0 && <WorkingDot title={t("studio-chat-writing-3", { names: workingNames.join(", "), n: workingNames.length })} />}
                 {row.agents.map((a) => (
                   <Chip key={a} tone="neutral" icon={ICON.agent}>
                     {ws.agents.find((x) => x.id === a)?.name ?? a}
@@ -161,15 +165,8 @@ export function ConversationThread({
                       <ICON.open size={13} aria-hidden />{t("studio-conversation-thread-open-ide")}</a>
                   </Button>
                 )}
-                <Menu
-                  label={t("studio-conversation-rows-conversation-actions")}
-                  items={verbs.items(row)}
-                  trigger={
-                    <span className="anim inline-flex h-7 w-7 items-center justify-center rounded-control border border-border text-text-dim hover:bg-surface-2 hover:text-text">
-                      <ICON.more size={14} aria-hidden />
-                    </span>
-                  }
-                />
+                {/* The header's menu wears the one dress a channel's does (`MoreMenu`). */}
+                <MoreMenu label={t("studio-conversation-rows-conversation-actions")} items={verbs.items(row)} />
               </>
             }
           />

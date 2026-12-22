@@ -78,7 +78,7 @@ test("the two menus are one surface and one close: both own their open state and
   }
   const hook = read("useChosenOnClose.ts");
   assert.ok(hook.includes("if (item.immediate) item.onSelect();"), "an immediate item runs in the gesture");
-  assert.ok(hook.includes("e.preventDefault();"), "the action takes the focus the trigger would have");
+  assert.ok(hook.includes("queueMicrotask(run);"), "the action runs after the menu's last word, the trigger's focus given back first");
   for (const name of ["LinkCard.tsx", join("artifact", "ArtifactStage.tsx")]) {
     assert.ok(read(name).includes("useSurface(true)"), `${name} is a surface for as long as it is mounted`);
   }

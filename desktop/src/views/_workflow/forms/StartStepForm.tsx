@@ -315,7 +315,7 @@ export function StartStepForm({
       </Field>
       <EventFields step={step} inputs={inputs} host={host} listener={listener} disabled={disabled} onChange={(on) => onChange({ ...step, on: on as StartOn })} />
       {listener?.failed && (
-        <p className="flex items-start gap-1.5 rounded-control border border-danger/40 bg-danger-soft px-2 py-1.5 text-2xs text-danger">
+        <p className="flex items-start gap-1.5 rounded-control border border-border bg-danger-soft px-2 py-1.5 text-2xs text-danger">
           <ICON.warn size={12} aria-hidden className="mt-0.5 shrink-0" />
           {t("workflow-start-step-form-could-not-arm", { why: listener.failed })}
         </p>
@@ -329,7 +329,7 @@ export function StartStepForm({
                 <div key={r.input} className="grid grid-cols-[minmax(6rem,auto)_1fr] items-center gap-2">
                   <span className="flex items-center gap-1 text-2xs">
                     <code className="font-mono">{r.input}</code>
-                    {r.required && <Chip tone="warn">{t("workflow-connector-step-form-required")}</Chip>}
+                    {r.required && <Chip tone="quiet">{t("workflow-connector-step-form-required")}</Chip>}
                   </span>
                   <TextInput
                     className="font-mono"

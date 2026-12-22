@@ -25,6 +25,7 @@ import { t } from "../../i18n/l10n.mjs";
 
 export function AgentReviewRequest({
   scope,
+  pid = null,
   target,
   facts = null,
   disabled = false,
@@ -34,6 +35,8 @@ export function AgentReviewRequest({
 }: {
   /** The checkout's session scope (`rootKey("workstream", wid)`): where the drafts are kept. */
   scope: string;
+  /** The project, for its `agents.default` — who the select offers by name when nobody was chosen. */
+  pid?: string | null;
   target: ReviewTarget;
   /** Who has reviewed the pull request, when there is one — the agent's review, once given, is drawn here. */
   facts?: ReviewFacts | null;
@@ -86,12 +89,12 @@ export function AgentReviewRequest({
 
   return (
     <div className="flex flex-col gap-1.5">
-      <AgentSelect value={agent} onChange={setAgent} disabled={off} />
+      <AgentSelect value={agent} onChange={setAgent} disabled={off} pid={pid} />
       <TextArea value={message} rows={2} disabled={off} placeholder={t("work-agent-review-request-anything-agent-should-look-optional")} aria-label={t("work-agent-review-request-message-field")} onChange={(e) => setMessage(e.target.value)} />
       <div className="flex flex-wrap items-center gap-2">
-        <Button size="sm" disabled={off} onClick={() => void ask()}>
-          {asking ? t("work-agent-review-request-asking") : askLabel(target, agent)}
-          <ICON.forward size={11} aria-hidden />
+        <Button size="sm" className="max-w-full" disabled={off} onClick={() => void ask()}>
+          <span className="min-w-0 truncate">{asking ? t("work-agent-review-request-asking") : askLabel(target)}</span>
+          <ICON.forward size={11} aria-hidden className="shrink-0" />
         </Button>
         {again && (
           <Button size="sm" variant="ghost" onClick={() => setAgain(false)}>{t("work-agent-review-request-keep-review")}</Button>

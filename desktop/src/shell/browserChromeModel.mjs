@@ -61,11 +61,38 @@ export function loadWords(verb) {
 }
 
 /**
- * The wand's tooltip: what pressing it does, or why it is held.
- * @param {{enabled: boolean, why: string | null}} wand
+ * The free wand's tooltip: what pressing it does. A held wand says its
+ * reason alone, on the button itself (`chromeOf(...).wand.why`, the kit's
+ * `disabledReason`), so a name and a reason are never glued into one line.
  * @param {boolean} inspecting the wand is on
  */
-export function wandWords(wand, inspecting) {
-  if (!wand.enabled) return t("shell-browser-chrome-annotate-page-agent", { why: wand.why });
+export function wandWords(inspecting) {
   return inspecting ? t("shell-browser-chrome-stop-picking-elements-annotations-stay") : t("shell-browser-chrome-annotate-page-agent-hover-element-click");
+}
+
+/**
+ * The wand's name, as a screen reader hears it: the act, and how many
+ * annotations wait when any do — the number drawn on the button is for the
+ * eye alone.
+ * @param {number | null | undefined} count the annotations waiting on this page
+ */
+export function wandName(count) {
+  const waiting = Math.max(0, Number(count) || 0);
+  return waiting > 0 ? t("shell-browser-chrome-wand-name-waiting", { count: waiting }) : t("shell-browser-bar-annotate-page-agent");
+}
+
+/** What each act of the bar says when it fails: its own sentence, the lead of its toast. */
+const FAILED = Object.freeze({
+  open: t("shell-browser-chrome-could-not-open"),
+  outside: t("shell-browser-chrome-could-not-open-outside"),
+  back: t("shell-browser-chrome-could-not-go-back"),
+  forward: t("shell-browser-chrome-could-not-go-forward"),
+  reload: t("shell-browser-chrome-could-not-reload"),
+  stop: t("shell-browser-chrome-could-not-stop"),
+  shot: t("shell-browser-bar-could-not-shoot"),
+});
+
+/** The sentence a failed act of the bar leads with. @param {"open" | "outside" | "back" | "forward" | "reload" | "stop" | "shot"} act */
+export function failedWords(act) {
+  return FAILED[act];
 }

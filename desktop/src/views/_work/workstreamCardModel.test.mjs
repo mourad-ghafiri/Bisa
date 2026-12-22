@@ -88,7 +88,7 @@ test("a state is said in the catalog's word, a state this build does not know as
   assert.equal(stateLabel({ state: "committed" }), "committed");
   assert.equal(stateLabel(null), "");
   const chip = cardChips(ws({ state: { state: "committed" } }), null)[0];
-  assert.deepEqual([chip.id, chip.text, chip.tone, chip.title], ["state", "committed", "warn", "the workstream is committed"]);
+  assert.deepEqual([chip.id, chip.text, chip.tone, chip.title], ["state", "committed", "neutral", "the workstream is committed"]);
   const upstream = cardChips(ws(), st({ ahead: 2, behind: 1 })).find((c) => c.id === "upstream");
   assert.deepEqual([upstream.text, upstream.title], ["↑2 ↓1", "against origin/work/x"]);
 });
@@ -124,6 +124,14 @@ test("a clean, quiet, pushed checkout says almost nothing; every fact is one chi
     assert.ok(c.title.length > 3, `${c.id} explains itself on hover`);
   }
   assert.equal(new Set(chips.map((c) => c.id)).size, chips.length, "each fact once");
+  // A count is a fact and a pull request a place: neither wears the accent, which is for what waits on the person; a conflict is danger wherever it is said.
+  const tone = (id) => chips.find((c) => c.id === id).tone;
+  assert.deepEqual(["state", "pr", "staged", "modified", "untracked", "conflicts", "in_progress"].map(tone), ["neutral", "neutral", "neutral", "neutral", "quiet", "danger", "warn"]);
+  // A count is dim words; the state, the pull request and what carries a tone are chips — and a tone never stands without its glyph.
+  assert.deepEqual(chips.filter((c) => !c.plain).map((c) => [c.id, c.icon ?? null]), [["state", null], ["pr", "link"], ["in_progress", "warn"], ["conflicts", "warn"]]);
+  assert.deepEqual(cardChips(ws({ state: { state: "merged", number: 3, url: "u" } }), null).map((c) => [c.id, c.plain, c.icon ?? null]), [["state", false, "check"], ["pr", false, "link"]]);
+  assert.deepEqual(cardChips(ws({ state: { state: "closed" } }), null).map((c) => [c.id, c.plain]), [["state", true]], "a quiet state stays dim words");
+  assert.deepEqual(cardChips(ws(), st({ exists: false })).map((c) => [c.id, c.plain, c.icon]), [["missing", false, "warn"]]);
 });
 
 test("the pull request comes from the status, else from the record; a branch never pushed says so", () => {
@@ -132,7 +140,8 @@ test("the pull request comes from the status, else from the record; a branch nev
   assert.equal(fromRecord[1].text, "#7");
   const unpushed = cardChips(ws({ state: { state: "committed" } }), st({ upstream: null, ahead_of_base: 2, state: { state: "committed" } }));
   assert.deepEqual(unpushed.map((c) => c.id), ["state", "ahead_base", "no_upstream"]);
-  assert.equal(unpushed[0].tone, "warn", "committed but not out: worth a look");
+  assert.equal(unpushed[0].tone, "neutral", "committed, not out yet: an everyday state, not a caution — warn is kept for a missing checkout and an operation left half done");
+  assert.equal(cardChips(ws({ state: { state: "dirty" } }), null)[0].tone, "neutral", "so is a working tree with changes");
 });
 
 test("a missing checkout or a plain folder stops the git facts", () => {

@@ -8,7 +8,7 @@ the same word in the code, on the wire, in the CLI, in the UI and in the docs.
 |---|---|
 | goal | the old domain noun |
 | channel | room-like synonyms; the old noun for a channel |
-| direct channel | a "DM" as a kind — `dm` survives only as a route name in the desktop and the CLI verb |
+| direct channel — and *Direct messages* as the name of the interface's section and screen, which says what is in them | a "DM" as a kind — `dm` survives only as a route name in the desktop and the CLI verb |
 | General Agent, `general-agent` · Workflow Agent, `workflow-agent` | any older id |
 | **panel** · **pane** · **inspector** — a **panel** is a screen's right column with its rail (the designer's, the Project IDE's); a **pane** is one occupant of it (*Properties*, *Agent*, *Runs*; the goal's *Details* pane); the **inspector** is the Properties pane's content on the designer and the goal's Details pane's *Properties* tab — one component over a workflow, a step, a flow or several picked (`views/_workflow/Inspector.tsx`) | *sidebar* for a panel; *properties panel*; *property sheet* |
 | **design** — a goal's own workflow, drawn for it (origin `goal`): proposed by the Workflow Agent, saved for the goal, or being drawn as a **draft** on its Workflow tab; a **library workflow** is the one the library holds (origin `workspace` or a catalog's) | *plan* for a design; *template* for a goal's own |

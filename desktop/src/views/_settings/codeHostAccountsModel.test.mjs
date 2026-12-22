@@ -166,3 +166,27 @@ test("a host that did not answer is a warning with its reason, and a state nobod
   assert.match(away.text, /timed out/);
   assert.deepEqual(connectionLine({ state: "something-new" }, "GitHub"), connectionLine(null, "GitHub"));
 });
+
+test("a code host nobody set up is a plain state, not a warning: one caution says nothing answers, and the CLI and helper lines stay quiet", () => {
+  const absent = cliLine({ kind: "github", host: "github.com", cli: { program: "gh", installed: false, path: null, version: null, accounts: [], detail: null } });
+  assert.equal(absent.tone, "quiet", "a CLI that was never installed is a fact with a door, not a fault");
+  const unsigned = cliLine({ kind: "github", host: "github.com", cli: { program: "gh", installed: true, path: "/usr/bin/gh", version: "2.63.2", accounts: [], detail: null } });
+  assert.equal(unsigned.tone, "quiet");
+  assert.equal(resolvesLine({ kind: "github", host: "github.com", resolves: null }).tone, "warn", "the one caution: nothing answers, so pull requests cannot be opened");
+  const panel = readFileSync(new URL("./CodeHostPanel.tsx", import.meta.url), "utf8");
+  assert.ok(panel.includes('<Chip tone={data.resolves ? "ok" : "quiet"} icon={data.resolves ? ICON.ok : undefined}>'), "the head chip is quiet until something answers");
+  assert.ok(panel.includes("{helpers && <ToneLine tone={calm(helpers.tone)}>{helpers.text}</ToneLine>}"), "the helper line wears the model's tone, which is never a caution");
+  assert.ok(panel.includes("<ToneLine tone={resolves.tone}>{resolves.text}</ToneLine>"), "and so does the summary");
+});
+
+test("the CLI's install lines are the ones for this machine: Homebrew on a Mac, winget on Windows, apt then Homebrew on Linux", () => {
+  const hints = { brew: "brew install gh", apt: "sudo apt install gh", winget: "winget install --id GitHub.cli", url: "https://cli.github.com" };
+  assert.deepEqual(installLines(hints, "mac_os").map((l) => l.label), ["Homebrew"]);
+  assert.deepEqual(installLines(hints, "windows").map((l) => l.label), ["winget"]);
+  assert.deepEqual(installLines(hints, "linux").map((l) => l.label), ["apt", "Homebrew"]);
+  assert.deepEqual(installLines({ apt: "sudo apt install glab", url: "x" }, "mac_os").map((l) => l.label), ["apt"], "no line for this machine: the lines there are, rather than none");
+  assert.deepEqual(installLines(hints).map((l) => l.label), ["Homebrew", "apt", "winget"], "no platform named: every line");
+  assert.deepEqual(installLines(null, "mac_os"), []);
+  const panel = readFileSync(new URL("./CodeHostPanel.tsx", import.meta.url), "utf8");
+  assert.ok(panel.includes("installLines(plan.data.hints, platformOf(typeof navigator === \"undefined\" ? null : navigator))"), "the panel asks for this machine's, as the harness panel does");
+});

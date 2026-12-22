@@ -22,8 +22,8 @@ import type { CardStatus, CardTone, OnMark } from "./workflowCardModel.mjs";
 import { WorkflowThumbnail } from "./WorkflowThumbnail";
 
 const MARK: Record<OnMark["tone"], string> = {
-  ok: "border-ok/40 text-ok",
-  warn: "border-warn/40 text-warn",
+  ok: "border-ok text-ok",
+  warn: "border-warn text-warn",
 };
 
 const DOT: Record<CardTone, string> = {
@@ -104,7 +104,8 @@ export function LibraryCard({
           </span>
         )}
         <span className="line-clamp-2 min-h-[2.6em] text-2xs text-text-dim">{description}</span>
-        {meta && meta.length > 0 && <span className="tnum truncate text-2xs text-text-dim">{meta.join(" · ")}</span>}
+        {/* The facts wrap rather than cut: what a template brings is read whole. */}
+        {meta && meta.length > 0 && <span className="tnum text-2xs [overflow-wrap:anywhere] text-text-dim">{meta.join(" · ")}</span>}
         {footer && <span className="mt-auto flex flex-wrap items-center gap-1.5 pt-1">{footer}</span>}
       </span>
     </>
@@ -127,7 +128,8 @@ export function LibraryCard({
         </div>
       )}
       {menu && (
-        <span className="anim absolute top-2 right-2 z-10 rounded-control bg-surface/85 shadow-sm backdrop-blur opacity-0 group-hover:opacity-100 focus-within:opacity-100 has-[[data-state=open]]:opacity-100">
+        // There at rest, on a solid ground: a menu found only by hovering is not found, and frost is the panes' alone.
+        <span className="absolute top-2 right-2 z-10 rounded-control bg-surface shadow-sm">
           {menu}
         </span>
       )}

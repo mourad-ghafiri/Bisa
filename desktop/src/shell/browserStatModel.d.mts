@@ -27,7 +27,7 @@ export interface Segment {
   key: string;
   label: string;
   percent: number;
-  tone: "accent" | "quiet";
+  tone: "quiet" | "neutral";
 }
 export declare function visibilityBar(sessions: readonly Pick<BrowserSession, "headless">[]): Segment[];
 

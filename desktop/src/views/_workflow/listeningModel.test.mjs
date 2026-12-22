@@ -15,6 +15,7 @@ import {
   NEXT_DUE_FORMAT,
   againBody,
   eventStartsOf,
+  firstBudgetRefused,
   goalListening,
   hasEventStarts,
   listeningFor,
@@ -156,6 +157,22 @@ test("a per-run ceiling as a person types it: dollars, tokens, minutes — blank
   assert.deepEqual(turnOnBody({ audience: "the team" }, readBudget({ dollars: "5", tokens: "", minutes: "" }).budget), { inputs: { audience: "the team" }, budget: { max_usd_cents: 500 } });
 });
 
+test("a refused ceiling is said under its own field, and the first one refused takes the focus when the inputs above it stand", () => {
+  assert.equal(firstBudgetRefused({ minutes: "x", dollars: "y" }), "dollars", "in the order the fields are drawn");
+  assert.equal(firstBudgetRefused({ tokens: "x" }), "tokens");
+  assert.equal(firstBudgetRefused({ minutes: "x" }), "minutes");
+  for (const none of [{}, null, undefined]) assert.equal(firstBudgetRefused(none), null);
+  assert.equal(firstBudgetRefused(readBudget({ dollars: "5", tokens: "1.5", minutes: "-1" }).errors), "tokens");
+  const dialog = readFileSync(new URL("./TurnOnDialog.tsx", import.meta.url), "utf8");
+  // Each ceiling is a field with a name of its own — never a placeholder standing in for one — and its own error.
+  for (const field of ["dollars", "tokens", "minutes"]) {
+    assert.ok(dialog.includes(`<Field label={t("workflow-turn-on-dialog-${field}")} error={budgetErrors.${field}}>`), field);
+  }
+  assert.ok(!dialog.includes("placeholder=") && !dialog.includes("aria-label="), "the visible label is the name");
+  assert.ok(dialog.includes("<Labelled label={t(\"workflow-turn-on-dialog-budget\")}"), "three fields are a group, not one label around three inputs");
+  assert.ok(dialog.includes("if (Object.keys(errors).length > 0) return;") && dialog.includes("firstBudgetRefused(budgetErrors)"), "the inputs' own form takes the focus first");
+});
+
 test("the Turn on dialog asks what the node names and no default fills — each as required, so nothing is sent that the node would refuse", () => {
   const inputs = [
     { name: "audience", label: "Audience", kind: "text", required: true },
@@ -170,8 +187,8 @@ test("the Turn on dialog asks what the node names and no default fills — each 
   assert.deepEqual(needs.map((d) => [d.name, d.required]), [["when", true]]);
   // Optional for a run by hand, and the schedule cannot be armed without it: left blank it is said here, not by a refusal.
   const values = initialValues(needs);
-  assert.deepEqual(validateInputs(needs, values), { when: "Required." });
-  assert.equal(inputHint(needs[0], undefined, "workspace"), "Required.");
+  assert.deepEqual(validateInputs(needs, values), { when: "Fill this in first." });
+  assert.equal(inputHint(needs[0], "workspace"), "Required.");
   assert.deepEqual(turnOnBody(toRequest(needs, { when: " 0 9 * * 1 " }), readBudget(null).budget), { inputs: { when: "0 9 * * 1" } });
   assert.equal(inputs[1].required, false, "the row is left as it was read");
   assert.deepEqual(neededInputs(null), []);

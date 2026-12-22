@@ -84,6 +84,7 @@ import {
   creationBody,
   COMMITTER_POLICIES,
   committerNote,
+  createBlock,
   creationGitConfig,
   gitConfigSection,
   hostChoiceWords,
@@ -313,12 +314,8 @@ export function NewProjectDialog({
 
   /** A goal to ask about a gated push: only the one a door fixed — the dialog itself never asks. */
   const hasGoal = !!goal;
-  const ready =
-    effectiveName.trim() !== "" &&
-    effectiveSlug.trim() !== "" &&
-    (provenance !== "clone" || url.trim() !== "") &&
-    (provenance !== "import" || path.trim() !== "") &&
-    (!gitFormOpen || gitForm.valid);
+  // Why the primary cannot be pressed — the first thing missing — or null when it can (`projectForm.createBlock`).
+  const block = createBlock({ name: effectiveName, slug: effectiveSlug, provenance, url, path, gitOpen: gitFormOpen, gitValid: gitForm.valid });
 
   /**
    * The native picker, when there is one. A cancelled dialog returns `null`
@@ -347,7 +344,7 @@ export function NewProjectDialog({
   };
 
   const submit = async () => {
-    if (!ready || busy) return;
+    if (block !== null || busy) return;
     setBusy(true);
     setErrors({});
     try {
@@ -398,7 +395,7 @@ export function NewProjectDialog({
             )}
           </span>
           <Button variant="ghost" disabled={busy} onClick={onClose}>{t("work-agent-editor-cancel")}</Button>
-          <Button variant="primary" disabled={!ready || busy} onClick={() => void submit()}>
+          <Button variant="primary" disabled={block !== null || busy} disabledReason={block ?? undefined} onClick={() => void submit()}>
             {busy ? busyLabel(provenance, placement) : primaryLabel(provenance, placement)}
           </Button>
         </>
@@ -439,8 +436,10 @@ export function NewProjectDialog({
             <Field label={t("work-new-project-dialog-repository-url")} hint={err("url") ?? t("work-new-project-dialog-anything-git-can-clone")}>
               <TextInput
                 autoFocus
+                aria-required
                 value={url}
-                placeholder="https://github.com/owner/repo.git" // for the machine
+                // The example is for the machine: an address, never translated.
+                placeholder={t("work-new-project-dialog-for-example", { example: "https://github.com/owner/repo.git" })}
                 onChange={(e) => setUrl(e.target.value)}
               />
             </Field>
@@ -460,8 +459,10 @@ export function NewProjectDialog({
               <div className="flex gap-2">
                 <TextInput
                   autoFocus
+                  aria-required
                   value={path}
-                  placeholder="/Users/you/code/storefront" // for the machine
+                  // The example is for the machine: a path, never translated.
+                  placeholder={t("work-new-project-dialog-for-example", { example: "/Users/you/code/storefront" })}
                   onChange={(e) => setPath(e.target.value)}
                   className="min-w-0 flex-1 font-mono"
                 />
@@ -497,11 +498,13 @@ export function NewProjectDialog({
           </>
         )}
 
-        <Field label={t("work-agent-editor-name")} hint={err("name") ?? t("work-new-project-dialog-what-project-called-everywhere-app")}>
+        {/* *Project name*, not a second *Name* beside git's own a few rows down. */}
+        <Field label={t("work-new-project-dialog-project-name")} hint={err("name") ?? t("work-new-project-dialog-what-project-called-everywhere-app")}>
           <TextInput
             autoFocus={provenance === "new"}
+            aria-required
             value={effectiveName}
-            placeholder={t("work-new-project-dialog-storefront")}
+            placeholder={t("work-new-project-dialog-for-example", { example: t("work-new-project-dialog-storefront") })}
             onChange={(e) => {
               setNameTouched(true);
               setName(e.target.value);
@@ -517,8 +520,10 @@ export function NewProjectDialog({
           }
         >
           <TextInput
+            aria-required
             value={effectiveSlug}
-            placeholder="storefront" // content, never translated: an example of a project's name
+            // The example is content, never translated: a project's folder name.
+            placeholder={t("work-new-project-dialog-for-example", { example: "storefront" })}
             onChange={(e) => {
               setSlugTouched(true);
               setSlug(e.target.value);
@@ -563,15 +568,13 @@ export function NewProjectDialog({
           </p>
         )}
         {gitInfo.data && gitFormOpen && (
-          <Labelled
-            label={t("work-checkout-view-git-config")}
-            hint={
-              globalIdent
-                ? t("work-new-project-dialog-repository-s-own-git-config-over")
-                : t("work-new-project-dialog-no-identity-global-git-config-set")
-            }
-          >
+          // Named for what it asks while only the identity is shown, and for what it is once every
+          // key is; the reason stands before the fields it explains, not after them.
+          <Labelled label={showingAll ? t("work-checkout-view-git-config") : t("work-new-project-dialog-who-commits")}>
             <div className="flex flex-col gap-2">
+              <p className="max-w-measure text-2xs leading-relaxed text-text-dim">
+                {globalIdent ? t("work-new-project-dialog-repository-s-own-git-config-over") : t("work-new-project-dialog-no-identity-global-git-config-set")}
+              </p>
               <GitConfigForm form={gitForm} scope="local" only={showingAll ? undefined : IDENTITY_KEYS} />
               <div className="flex flex-wrap items-center gap-3">
                 {!showingAll && (
@@ -623,11 +626,13 @@ function CodeHostLine({
   if (!line) return reading ? <p className="text-2xs text-text-dim">{t("work-new-project-dialog-reading-remote")}</p> : null;
   const options = accountOptions(inspection);
   const caution = signInCaution(inspection);
-  const tone = line.tone === "ok" ? "text-text" : line.tone === "warn" ? "text-warn" : "text-text-dim";
+  // A caution keeps its words in text ink; the warn colour is its glyph's (under 4.5:1 as the ink of a sentence here).
+  const tone = line.tone === "quiet" ? "text-text-dim" : "text-text";
   return (
     <div className="flex flex-col gap-1 rounded-control border border-border bg-surface-2 px-2 py-1.5 text-2xs">
       <div className="flex flex-wrap items-center gap-2">
         <GitMark size={13} aria-hidden className="shrink-0 text-text-dim" />
+        {line.tone === "warn" && <ICON.warn size={12} aria-hidden className="shrink-0 text-warn" />}
         <span className={`min-w-0 flex-1 truncate ${tone}`} title={line.text}>
           {line.text}
         </span>
@@ -644,8 +649,8 @@ function CodeHostLine({
         )}
       </div>
       {caution && (
-        <div className="flex flex-wrap items-center gap-2 text-warn">
-          <ICON.warn size={12} aria-hidden className="shrink-0" />
+        <div className="flex flex-wrap items-center gap-2 text-text">
+          <ICON.warn size={12} aria-hidden className="shrink-0 text-warn" />
           <span className="min-w-0 flex-1">{caution.text}</span>
           {caution.tab && (
             <button

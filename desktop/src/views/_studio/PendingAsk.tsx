@@ -60,7 +60,7 @@ import {
   toggleChoice,
 } from "../../askModel.mjs";
 import type { InputDef, NeedsAction } from "../../types";
-import { Button, Chip, ICON, KeyHint, TextArea, TextInput, cn, failureText, useToast } from "../../ui";
+import { Button, Chip, Field, ICON, KeyHint, TextArea, TextInput, cn, failureText, useToast } from "../../ui";
 import { showHookSecrets } from "../_workflow/hookSecretsStore";
 import { InputsForm } from "../_workflow/InputsForm";
 import { initialValues, toRequest, validateInputs, type InputValues } from "../_workflow/workflowForm.mjs";
@@ -98,7 +98,10 @@ export function AskControls({
   askAnchor = false,
   labels,
   extra,
+  labelledBy,
 }: {
+  /** The id of the question as drawn: the answer's field is named by it, not by its placeholder alone. */
+  labelledBy?: string;
   /**
    * The ask. A durable one has no gate id — it was reconstructed from the
    * run's waiting step or the proposal — so its home is what decides it.
@@ -123,6 +126,7 @@ export function AskControls({
 }) {
   const toast = useToast();
   const group = useId();
+  const reason = useId();
   const [selected, setSelected] = useState<string[]>([]);
   const [text, setText] = useState("");
   const [values, setValues] = useState<InputValues>(() => initialValues(inputs ?? []));
@@ -175,14 +179,17 @@ export function AskControls({
         {inputs && inputs.length > 0 && (
           <InputsForm inputs={inputs} values={values} errors={inputErrors} home="goal" onChange={setValues} disabled={busy || sent} />
         )}
-        <TextInput
-          {...{ [FOCUS_ATTR]: autoFocus || askAnchor ? "true" : undefined }}
-          autoFocus={autoFocus}
-          value={text}
-          placeholder={t("studio-pending-ask-reason-optional")}
-          disabled={busy || sent}
-          onChange={(e) => setText(e.target.value)}
-        />
+        {/* A label a person can see: a placeholder is gone at the first letter, and names nothing to a reader. */}
+        <Field label={t("studio-pending-ask-reason-optional")} htmlFor={reason}>
+          <TextInput
+            id={reason}
+            {...{ [FOCUS_ATTR]: autoFocus || askAnchor ? "true" : undefined }}
+            autoFocus={autoFocus}
+            value={text}
+            disabled={busy || sent}
+            onChange={(e) => setText(e.target.value)}
+          />
+        </Field>
         <div className="flex gap-2">
           <Button variant="primary" disabled={busy || sent} onClick={() => void send({ approve: true })}>
             {busy ? t("studio-pending-ask-sending") : (labels?.approve ?? t("studio-pending-ask-approve"))}
@@ -279,6 +286,7 @@ export function AskControls({
         {...((autoFocus || askAnchor) && anchor === "text" ? { [FOCUS_ATTR]: "true", autoFocus } : {})}
         rows={options.length > 0 ? 2 : 3}
         value={text}
+        aria-labelledby={labelledBy}
         placeholder={options.length > 0 ? t("studio-pending-ask-anything-options-miss") : t("studio-pending-ask-answer")}
         disabled={busy || sent}
         onChange={(e) => setText(e.target.value)}
@@ -291,19 +299,17 @@ export function AskControls({
       />
 
       <div className="flex flex-wrap items-center gap-2">
-        <Button variant="primary" disabled={busy || sent || !ready} onClick={() => void send({})}>
+        <Button variant="primary" disabled={busy || sent || !ready} disabledReason={ready ? undefined : t("studio-ask-card-words-first")} onClick={() => void send({})}>
           {busy ? t("studio-pending-ask-sending") : t("studio-pending-ask-send-answer")}
         </Button>
         {/* KeyHint, not a literal ⌘: the shortcut is Ctrl+Enter off macOS, and
             a Mac glyph there names a key the keyboard does not have. */}
         <span className="flex items-center gap-1 text-2xs text-text-dim">
           <KeyHint combo="Mod+Enter" />{t("studio-pending-ask-send")}</span>
-        <Button
-          variant="ghost"
-          className="ml-auto"
-          disabled={busy || sent}
-          onClick={() => void send({ unsure: true })}
-        >{t("studio-pending-ask-i-m-not-sure")}</Button>
+        {/* Beside the send, not at the card's far edge: on a wide pane that was a screen away. */}
+        <Button variant="ghost" disabled={busy || sent} onClick={() => void send({ unsure: true })}>
+          {t("studio-pending-ask-i-m-not-sure")}
+        </Button>
         {/* In the row, not in a tooltip. What this button does is the one
             thing a reader needs in order to press it, and a tooltip is
             invisible on a touch screen and gone the moment the pointer moves

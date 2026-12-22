@@ -54,7 +54,7 @@ test("a host's places are given up only on memberships the node answered: a read
   assert.equal(membershipsKnown({ ready: true, offline: null, hostsRead: true }), true);
   assert.equal(membershipsKnown({ ready: true, offline: null, hostsRead: false }), false, "the hosts read did not answer: the list is the last one, or none — every hosted place would be forgotten for a 500");
   assert.equal(membershipsKnown({ ready: false, offline: null, hostsRead: false }), false, "nothing read yet");
-  assert.equal(membershipsKnown({ ready: true, offline: "waiting for the node…", hostsRead: true }), false, "the node is away");
+  assert.equal(membershipsKnown({ ready: true, offline: "Waiting for the node…", hostsRead: true }), false, "the node is away");
   // The app asks the model, and matches no line of the chrome's for a word.
   const { readFileSync } = await import("node:fs");
   const app = readFileSync(new URL("../App.tsx", import.meta.url), "utf8");

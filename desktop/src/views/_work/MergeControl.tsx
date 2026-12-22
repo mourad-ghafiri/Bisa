@@ -99,8 +99,12 @@ export function MergeControl({
         body={
           <>
             {cautioned && (
-              <div className="mb-2 rounded-control border border-warn/40 bg-warn/5 px-2 py-1.5 text-2xs">
-                <p className="font-medium text-warn">{t("work-merge-control-worth-second-look")}</p>
+              <div className="mb-2 rounded-control border border-border bg-warn-soft px-2 py-1.5 text-2xs">
+                {/* The words in text ink, the warn colour on the glyph: warn ink on its own wash is under 4.5:1. */}
+                <p className="flex items-center gap-1.5 font-medium text-text">
+                  <ICON.warn size={12} aria-hidden className="shrink-0 text-warn" />
+                  {t("work-merge-control-worth-second-look")}
+                </p>
                 <ul className="mt-0.5 list-disc pl-4">
                   {cautions.map((c) => (
                     <li key={c}>{c}</li>

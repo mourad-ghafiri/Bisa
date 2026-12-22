@@ -408,6 +408,13 @@ export default function App() {
               onOmnibox={() => setOmnibox("all")}
             />
           </ErrorBoundary>
+          {/* What the platform needs before it can work (16 — The setup gate): a modal over every
+              screen but Settings and Agents, a banner there, nothing once every check is ready.
+              Mounted here, a row of the frame, because of the banner: the frame fills the window
+              and the body clips, so a box after the frame is laid out below the window's edge. */}
+          <OverlayBoundary name="setup gate" resetKey={routeKey} onError={crashed(tr("app-app-setup-gate"))}>
+            <SetupGate screen={route.name} />
+          </OverlayBoundary>
           <div className="flex min-h-0 flex-1">
             <div
               className="min-h-0 shrink-0 border-r border-border"
@@ -545,11 +552,6 @@ export default function App() {
         {/* The one confirmation before something ends: a shell, a harness, the window, the app. */}
         <OverlayBoundary name="close confirmation" resetKey={routeKey} onError={crashed(tr("app-app-close-confirmation"))}>
           <CloseConfirmDialog />
-        </OverlayBoundary>
-        {/* What the platform needs before it can work (16 — The setup gate): a modal over every
-            screen but Settings and Agents, a banner there, nothing once every check is ready. */}
-        <OverlayBoundary name="setup gate" resetKey={routeKey} onError={crashed(tr("app-app-setup-gate"))}>
-          <SetupGate screen={route.name} />
         </OverlayBoundary>
         </LinkProvider>
         </DragProvider>

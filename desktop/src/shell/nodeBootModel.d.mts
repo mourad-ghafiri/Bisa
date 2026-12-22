@@ -42,5 +42,6 @@ export declare function phaseWords(phase: string | null, done: number | null, of
 export declare function failureWords(failure: NodeFailure | null | undefined): { line: string; details: string | null } | null;
 export declare function bootLine(state: NodeBootState | null | undefined): string | null;
 export declare function nodeDoors(state: NodeBootState | null | undefined): NodeDoor[];
+export declare function doorRank(door: string): "lead" | "tool" | "exit";
 export declare function doorWords(door: string): string;
 export declare function doorFailedWords(door: string, reason: unknown): string;

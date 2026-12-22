@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
-import { KIND_LABEL, MARKS_AT_ONCE, RELOAD_DEBOUNCE_MS, RELOAD_ON, SOURCES, aboutWords, applyDelta, askHint, askVerbs, browserHomeOf, compareRows, conversationOf, counts, doorLabel, doorOf, emptyWords, filterOf, filterSegments, groupRows, isHandled, isNewestRead, joinOf, joinWords, keyAction, kindLabel, markBatches, matchesFilter, matchesSource, needsOf, needsReload, nextSelection, noticeLine, noticesOf, readOnSelect, rowGlyph, moveTarget, actionTarget, askFocus, readsItself, allRead, markAt, rowState, sourceIdOf, sourceTabs, summarize, unreadKeys, unreadNoticesOf, visibleRows, waitingAbout, waitingOf, waitingWords, wantsList, withReadMark, askTitle, rank } from "./inboxModel.mjs";
+import { needLine, askFrom, waitingChip, replyWords, tabStop, KIND_LABEL, MARKS_AT_ONCE, RELOAD_DEBOUNCE_MS, RELOAD_ON, SOURCES, aboutWords, applyDelta, askHint, askLine, askVerbs, browserHomeOf, compareRows, conversationOf, counts, doorLabel, doorOf, emptyWords, filterOf, filterSegments, groupRows, isHandled, isNewestRead, joinOf, joinWords, keyAction, kindLabel, markBatches, matchesFilter, matchesSource, needsOf, needsReload, nextSelection, noticeLine, noticesOf, readOnSelect, rowGlyph, moveTarget, actionTarget, askFocus, readsItself, allRead, markAt, rowState, sourceIdOf, sourceTabs, summarize, unreadKeys, unreadNoticesOf, visibleRows, waitingAbout, waitingOf, waitingWords, wantsList, withReadMark, askTitle, rank } from "./inboxModel.mjs";
 
 /** A row with everything the node sends, so a test only states what it means. */
 function row(over = {}) {
@@ -89,7 +89,7 @@ test("needs_you_is_about_what_is_owed_not_what_is_new", () => {
 test("the tabs stand in one order — Any · Messages · Projects · Workflows · Goals · People — each with its glyph", () => {
   assert.deepEqual(SOURCES.map((s) => s.id), ["any", "messages", "projects", "workflows", "goals", "people"]);
   assert.deepEqual(SOURCES.map((s) => s.label), ["Any", "Messages", "Projects", "Workflows", "Goals", "People"]);
-  assert.deepEqual(sourceTabs({ any: 3, messages: 1, projects: 0, workflows: 0, goals: 2, people: 0 }).map((t) => [t.id, t.count]), [["any", 3], ["messages", 1], ["projects", 0], ["workflows", 0], ["goals", 2], ["people", 0]], "the strip draws them in that order, each with its count");
+  assert.deepEqual(sourceTabs({ any: 3, messages: 1, projects: 0, workflows: 0, goals: 2, people: 0 }).map((t) => [t.id, t.count]), [["any", 0], ["messages", 1], ["projects", 0], ["workflows", 0], ["goals", 2], ["people", 0]], "the strip draws them in that order, each source with its count — Any with none: its count is the bucket's, which the filter beside it says");
   assert.ok(SOURCES.every((s) => typeof s.icon === "string" && s.icon.length > 0), "every tab has its glyph, for a window too narrow for the words");
 });
 
@@ -262,13 +262,41 @@ test("a_delta_never_invents_a_question_it_does_not_carry", () => {
 });
 
 test("a_gate_row_says_what_is_being_decided", () => {
-  const s = summarize(row({ needs_action: [gate({ subject: "plan-7" })] }));
+  const s = summarize(row({ needs_action: [gate({ subject: "plan-7", question: null })] }));
   assert.match(s.text, /plan-7/);
   assert.equal(s.urgent, true);
 });
 
 test("a_gate_with_no_subject_still_names_its_kind", () => {
-  assert.equal(summarize(row({ needs_action: [gate()] })).text, "approval gate");
+  assert.equal(summarize(row({ needs_action: [gate({ question: "" })] })).text, "approval gate");
+});
+
+test("a row says what is asked: the question's own first line, behind the verb for a gate — never three fragments to open", () => {
+  // A question: its words are the line; the fixed words stand only when it says nothing.
+  const asked = summarize(row({ needs_action: [gate({ expects: { kind: "answer" }, gate_kind: "escalation", question: "Is order 1042 paid?\n\nThe customer wrote to say the transfer left their account." })] }));
+  assert.deepEqual([asked.text, asked.icon, asked.urgent, asked.tone], ["Is order 1042 paid?", "question", true, "accent"]);
+  // A gate: the verb the card offers, then what it is put to you about.
+  assert.equal(summarize(row({ needs_action: [gate({ subject: "approval:01J0RUN/sign-off", step: "sign-off", question: "Release 1.4.2 is ready. Ship it?" })] })).text, "Approve: Release 1.4.2 is ready. Ship it?");
+  assert.equal(summarize(row({ needs_action: [gate({ gate_kind: "publish", subject: "push fix/total", question: "Push fix/total to origin?" })] })).text, "Approve: Push fix/total to origin?");
+  // An adoption, an amendment and a release are said whole by their fixed words, whatever the question carries.
+  assert.equal(summarize(row({ needs_action: [gate({ subject: "adopt:01J0WF@2" })] })).text, "Adopt the proposed workflow?");
+  assert.equal(summarize(row({ needs_action: [gate({ subject: "amend:01J0RUN@01J0WF" })] })).text, "Approve the amendment?");
+  assert.equal(summarize(row({ needs_action: [gate({ subject: "release:01J0RUN/hold" })] })).text, "Release the held step?");
+  // The line is one line: the first that says something, a block's marks and emphasis dropped, white space folded.
+  assert.equal(askLine("\n\n## **Ship** the   `1.4.2`\ttag?\nmore below"), "Ship the 1.4.2 tag?");
+  assert.equal(askLine("- first of a list\n- second"), "first of a list");
+  assert.equal(askLine("3. third\n"), "third");
+  assert.equal(askLine("> quoted"), "quoted");
+  for (const nothing of [null, undefined, "", "  \n\t\n"]) assert.equal(askLine(nothing), null);
+  const long = askLine("x".repeat(400));
+  assert.equal(long.length, 160, "carried to a bound, the row cuts it to its width");
+  assert.ok(long.endsWith("…"));
+  assert.equal(askLine("y".repeat(160)), "y".repeat(160), "what fits is whole");
+  // The row draws it: the line holds its width and says itself whole on hover; the step's pill gives way first; a waiting row repeats no holder.
+  const view = readFileSync(new URL("../Inbox.tsx", import.meta.url), "utf8");
+  assert.ok(view.includes('<span title={line.text} className={`min-w-0 truncate text-2xs ${LINE_TONE[line.tone] ?? "text-text-dim"}`}>{line.text}</span>'), "the line carries its whole words as a title");
+  assert.ok(view.includes('<span className="grid min-w-0 flex-1 grid-cols-[fit-content(calc(100%-0.375rem))_minmax(0,1fr)] items-center gap-1.5">') && view.includes('<span className="@container min-w-0 overflow-hidden">') && view.includes('<span className="hidden min-w-0 items-center @[5rem]:flex">'), "two tracks: the line has its own width first, the step's pill what is left — and none of it where a sliver is all there is");
+  assert.ok(view.includes('<CurrentStepPill row={g} withHolder={state !== "waiting"} />'), "inside Waiting on you the holder is not said again");
 });
 
 test("a_gates_subject_is_read_as_words", () => {
@@ -278,13 +306,14 @@ test("a_gates_subject_is_read_as_words", () => {
   assert.equal(adopt.text, "Adopt the proposed workflow?");
   assert.equal(adopt.icon, "gate:approval");
   assert.equal(summarize(row({ needs_action: [gate({ subject: "amend:01J0RUN@01J0WF" })] })).text, "Approve the amendment?");
-  assert.equal(summarize(row({ needs_action: [gate({ subject: "approval:01J0RUN/ship" })] })).text, "approval: step ship");
+  // With no question of its own, a gate is named from its subject.
+  assert.equal(summarize(row({ needs_action: [gate({ subject: "approval:01J0RUN/ship", question: null })] })).text, "approval: step ship");
   assert.equal(
-    summarize(row({ needs_action: [gate({ gate_kind: "escalation", subject: "step:01J0RUN/ask", step: "ask" })] })).text,
+    summarize(row({ needs_action: [gate({ gate_kind: "escalation", subject: "step:01J0RUN/ask", step: "ask", question: null })] })).text,
     "escalation: step ask",
   );
   assert.equal(
-    summarize(row({ needs_action: [gate({ gate_kind: "publish", subject: "push fix/total" })] })).text,
+    summarize(row({ needs_action: [gate({ gate_kind: "publish", subject: "push fix/total", question: null })] })).text,
     "publish: push fix/total",
   );
 });
@@ -348,10 +377,44 @@ test("a_declined_gate_does_not_read_as_approved", () => {
     row({ handled: true, decided: { gate_kind: "publish", approve: false } }),
   );
   assert.equal(s.text, "publish declined");
+  // Nor does it look approved: no green, no check.
+  assert.deepEqual([s.tone, s.icon], ["dim", "handled:no"]);
+  const yes = summarize(row({ handled: true, decided: { gate_kind: "publish", approve: true } }));
+  assert.deepEqual([yes.tone, yes.icon], ["ok", "handled"]);
+});
+
+test("an ask's head names the step that asked, where its chip does not", () => {
+  assert.equal(askFrom({ step: "confirm-order" }, true), "step confirm-order");
+  assert.equal(askFrom({ step: null }, true), null, "a question no step asked says none");
+  assert.equal(askFrom({}, true), null);
+  assert.equal(askFrom({ step: "sign-off", subject: "approval:r1/sign-off" }, false), null, "a gate's chip already names its step");
+});
+
+test("the thread's field says it is not the answer while something is asked above it", () => {
+  assert.equal(replyWords(row()), "Reply…");
+  assert.equal(replyWords(row({ needs_action: [gate()] })), "Reply — answer above, not here");
+  // One line in the narrowest pane (1024 with both docks beside the field holds about 31 characters): a longer
+  // sentence wrapped, and its second half — the half that mattered — was cut under the field's edge.
+  assert.ok(replyWords(row({ needs_action: [gate()] })).length <= 30);
+});
+
+test("the pane's waiting chip is drawn where it adds something: a count, or the fact when no holder chip says it", () => {
+  assert.equal(waitingChip(row(), false), null, "nothing waits, no chip");
+  assert.equal(waitingChip(row({ needs_action: [gate()] }), true), null, "*Your move* beside it says the one thing owed");
+  assert.equal(waitingChip(row({ needs_action: [gate()] }), false), "waiting on you", "a row with no holder chip still says it");
+  assert.equal(waitingChip(row({ needs_action: [gate(), gate()] }), true), "2 waiting on you", "a count is news either way");
+});
+
+test("Tab lands on one row: the selected one while it is in view, else the first", () => {
+  const rows = [{ key: "a" }, { key: "b" }, { key: "c" }];
+  assert.equal(tabStop(rows, "b"), "b");
+  assert.equal(tabStop(rows, null), "a");
+  assert.equal(tabStop(rows, "gone"), "a", "a selection the filter hid leaves the list reachable");
+  assert.equal(tabStop([], "b"), null);
 });
 
 test("a_question_reads_as_a_question_not_a_clock", () => {
-  const s = summarize(row({ needs_action: [gate({ expects: { kind: "answer" } })] }));
+  const s = summarize(row({ needs_action: [gate({ expects: { kind: "answer" }, question: null })] }));
   assert.equal(s.text, "A question for you");
 });
 
@@ -359,11 +422,11 @@ test("a_question_with_options_is_still_a_question", () => {
   const s = summarize(
     row({
       needs_action: [
-        gate({ expects: { kind: "answer", options: [{ id: "eur", label: "EUR" }] } }),
+        gate({ expects: { kind: "answer", options: [{ id: "eur", label: "EUR" }] }, question: "Which currency?" }),
       ],
     }),
   );
-  assert.equal(s.text, "A question for you");
+  assert.equal(s.text, "Which currency?");
   assert.equal(s.icon, "question");
 });
 
@@ -434,6 +497,11 @@ test("the chords: j k move, Enter and o open, a focuses the ask, e and u mark, E
   assert.equal(keyAction("u", ctx), "mark_unread");
   assert.equal(keyAction("Escape", ctx), "clear");
   assert.equal(keyAction("x", ctx), null);
+  // The arrows move too, where the list holds focus: it is one Tab stop, and its rows are walked by key.
+  assert.equal(keyAction("ArrowDown", { ...ctx, inList: true }), "next");
+  assert.equal(keyAction("ArrowUp", { ...ctx, inList: true }), "prev");
+  assert.equal(keyAction("ArrowDown", ctx), null, "with focus on nothing an arrow scrolls the page, as it always did");
+  assert.equal(keyAction("ArrowDown", { ...ctx, inList: true, modifier: true }), null);
   assert.equal(keyAction("j", { ...ctx, inInput: true }), null);
   assert.equal(keyAction("j", { ...ctx, inAsk: true }), null);
   // Escape inside an ask leaves it — back to the row — and clears nothing.
@@ -462,8 +530,17 @@ test("a held step's release has one verb, a decision two", () => {
   assert.deepEqual(askVerbs({ subject: "release:01J0RUN/hold" }), { approve: "Release", decline: null });
   assert.deepEqual(askVerbs({ subject: "approval:01J0RUN/ship" }), { approve: "Approve", decline: "Decline" });
   assert.match(askHint({ subject: "guard:Bash" }), /kept for this goal/);
-  assert.equal(askHint({ subject: "approval:01J0RUN/ship" }), null);
-  assert.equal(askHint({ subject: null }), null);
+  // Under the verbs, what each one lets happen and that it stands — from the engine's own facts:
+  // a declined approval fails its step, an amendment changes only what has not run, a release is the step's one decision.
+  assert.equal(askHint({ subject: "approval:01J0RUN/ship" }), "Approve lets the run go on. Decline fails this step. A decision cannot be changed once sent.");
+  assert.equal(askHint({ subject: "amend:01J0RUN@01J0WF" }), "Approve changes the steps that have not run yet. Decline drops the amendment. A decision cannot be changed once sent.");
+  assert.equal(askHint({ subject: "release:01J0RUN/hold" }), "The step runs on once released. A release cannot be taken back.");
+  assert.equal(askHint({ subject: null }), "A decision cannot be changed once sent.");
+  assert.equal(askHint({ subject: "publish:web" }), "A decision cannot be changed once sent.");
+  assert.equal(askHint({ subject: "step:01J0RUN/ask" }, true), null, "a question's answer is typed: the question says what it is for");
+  assert.match(askHint({ subject: "guard:Bash" }, false), /kept for this goal/);
+  const card = readFileSync(new URL("./NeedsAction.tsx", import.meta.url), "utf8");
+  assert.ok(card.includes("const hint = askHint(action, isQuestion);") && card.includes("{hint && <p"), "the card draws it once, under the verbs");
   assert.deepEqual(askVerbs({}), { approve: "Approve", decline: "Decline" });
   assert.equal(summarize(row({ needs_action: [gate({ subject: "release:01J0RUN/hold" })] })).text, "Release the held step?");
 });
@@ -491,7 +568,9 @@ test("the strip's words carry their counts", () => {
   );
   assert.deepEqual(tabs.map((t) => t.label), ["Any", "Messages", "Projects", "Workflows", "Goals", "People"], "five sources and Any, in the order the tabs stand");
   assert.deepEqual(tabs.map((t) => t.icon), ["inbox", "dm", "project", "workflow", "goal", "members"]);
-  assert.deepEqual(tabs.map((t) => [t.id, t.count]), [["any", 2], ["messages", 1], ["projects", 0], ["workflows", 0], ["goals", 1], ["people", 0]]);
+  assert.deepEqual(tabs.map((t) => [t.id, t.count]), [["any", 0], ["messages", 1], ["projects", 0], ["workflows", 0], ["goals", 1], ["people", 0]], "the bucket's count is said once, by the filter: Any does not say it again");
+  // A strip too tight for six words folds in turns, from the far edge in — never all six at once.
+  assert.deepEqual(tabs.map((t) => [t.id, t.fold]), [["any", 6], ["messages", 5], ["projects", 4], ["workflows", 3], ["goals", 2], ["people", 1]]);
   assert.equal(sourceTabs({ any: 4 }).find((t) => t.id === "goals")?.count, 0, "a source the tally does not name counts nothing");
 });
 
@@ -630,13 +709,31 @@ test("every kind's door has its words, and a kind this list has no word for open
 
 test("an empty list says why: nothing waits, nothing is new, or nothing from the source it was narrowed to", () => {
   assert.deepEqual(emptyWords("needs_you", "any").title, "Nothing waits on you");
-  assert.equal(emptyWords("needs_you", "projects").title, "Nothing waits on you", "the bucket speaks first, whatever the source");
-  assert.equal(emptyWords("unread", "goals").title, "Nothing new");
+  assert.equal(emptyWords("needs_you", "projects").title, "Nothing from projects waits on you", "a narrowed list names what it was narrowed to: the filter beside it may count rows another source holds");
+  assert.equal(emptyWords("unread", "goals").title, "Nothing new from goals");
   assert.equal(emptyWords("all", "any").title, "Nothing here yet");
   assert.equal(emptyWords("all", "workflows").title, "Nothing from workflows yet");
   assert.equal(emptyWords("all", "people").title, "Nothing from people yet");
   assert.equal(emptyWords("all", "invented").title, "Nothing here yet", "a source nobody knows narrows nothing");
   for (const f of ["needs_you", "unread", "all"]) assert.ok(emptyWords(f, "any").hint.length > 20, `${f} says what would land here`);
+});
+
+test("an empty list names the one thing to do about it — and on a workspace with no goal yet, that is the first act", () => {
+  // What the list is narrowed to decides the way out: the wider list, or the goals behind the whole one.
+  assert.equal(emptyWords("needs_you", "any").act, "everything");
+  // Narrowed to a source, the way out is every source — the bucket stays as the person set it.
+  assert.equal(emptyWords("unread", "projects").act, "any_source");
+  assert.equal(emptyWords("needs_you", "goals").act, "any_source");
+  assert.equal(emptyWords("all", "people").act, "any_source");
+  assert.equal(emptyWords("all", "any").act, "goals");
+  assert.equal(emptyWords("all", "any", { noGoals: false }).act, "goals");
+
+  // No goal was ever stated: every door out of the empty Inbox led to another empty screen. It says where to start instead.
+  const first = { title: "Nothing waits on you yet", hint: "State a goal. When its agents need a decision from you, it lands here.", act: "new_goal" };
+  for (const f of ["needs_you", "unread", "all"]) assert.deepEqual(emptyWords(f, "any", { noGoals: true }), first, `${f} is the same first screen`);
+  // A list narrowed to one source still says so: the person asked a narrower question.
+  assert.deepEqual(emptyWords("all", "people", { noGoals: true }), emptyWords("all", "people"));
+  assert.equal(emptyWords("needs_you", "messages", { noGoals: true }).act, "any_source");
 });
 
 test("mark all read goes a few at a time, each row once, and nothing for nothing", () => {
@@ -677,8 +774,8 @@ test("an ask's chip says what it is about — a question, or its gate by its sub
   assert.equal(askTitle(gate("approval:01RUN/review"), true), "question", "a question is a question, whatever gate carries it");
   assert.equal(askTitle(gate("adopt:01WF@3"), false), "Adopt this workflow?");
   assert.equal(askTitle(gate("amend:01RUN@2"), false), "Approve this amendment?");
-  assert.equal(askTitle(gate("release:01RUN/hold"), false), "release step hold");
-  assert.equal(askTitle(gate("approval:01RUN/review"), false), "approval step review");
+  assert.equal(askTitle(gate("release:01RUN/hold"), false), "release: step hold");
+  assert.equal(askTitle(gate("approval:01RUN/review"), false), "approval: step review", "worded as the row's line words it — one gate, one wording");
   assert.equal(askTitle(gate("guard:Bash", "escalation"), false), "Allow Bash?");
   assert.equal(askTitle(gate("permission:Write", "escalation"), false), "Allow Write?");
   assert.equal(askTitle(gate("publish:web", "publish"), false), "publish gate");
@@ -825,4 +922,15 @@ test("two rows of one second keep one order: by key, as the node sorts them", ()
   const rows = [row({ key: "b", latest_at: 5 }), row({ key: "a", latest_at: 5 }), row({ key: "c", latest_at: 5 })];
   assert.deepEqual(visibleRows(rows, "all", "any").map((r) => r.key), ["a", "b", "c"]);
   assert.deepEqual(visibleRows([...rows].reverse(), "all", "any").map((r) => r.key), ["a", "b", "c"]);
+});
+
+test("one ask reads as one line wherever it is said: the row's and the goal page's folded band's", () => {
+  const question = { expects: { kind: "answer" }, question: "**Which database?**\n\nPick one." };
+  assert.equal(needLine(question), "Which database?");
+  assert.equal(needLine({ expects: { kind: "answer" }, question: "" }), "A question for you", "a question with no words still says it is one");
+  const gate = { expects: { kind: "decision" }, gate_kind: "escalation", subject: "approval:ship", question: "Ship 1.4.2?" };
+  assert.equal(needLine(gate), "Approve: Ship 1.4.2?");
+  const row = { key: "g", kind: "goal", needs_action: [gate], notices: [] };
+  assert.equal(summarize(row).text, needLine(gate), "the row says the same line");
+  assert.deepEqual([summarize({ ...row, needs_action: [question] }).icon, summarize(row).icon], ["question", "gate:escalation"]);
 });

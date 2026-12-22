@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { isRunning, projectsFirst, PANELS, PANEL_FOLD, PANEL_ICON, PROJECTS_NAMED, PROPERTIES, designLine, originChips, panelOf, panelTabs, panelsFor, projectsWords, propertiesReveal, propertiesScrollName, runCardWords, spendWords, workstreamWord } from "./goalInspectorModel.mjs";
+import { isRunning, listedOnly, projectsFirst, PANELS, PANEL_FOLD, PANEL_ICON, PROJECTS_NAMED, PROPERTIES, designLine, originChips, panelOf, panelTabs, panelsFor, projectsWords, propertiesReveal, propertiesScrollName, runCardWords, spendWords, workstreamWord } from "./goalInspectorModel.mjs";
 import { foldGroups } from "../../ui/tabsFitModel.mjs";
 
 const run = (over = {}) => ({ id: "01J0000000000000000000RUN2", workflow: { name: "Bug fix", revision: 4 }, outcome: null, cancelled: null, ...over });
@@ -176,4 +176,13 @@ test("the ceiling says only the limits the goal has, and nothing when it has non
   assert.equal(stepped.find((c) => c.id === "parent").label, "refines a goal, from its step fan-out");
   const plain = originChips({ origin: { origin: "spawned", parent: "P1" } }, null, "manual");
   assert.equal(plain.find((c) => c.id === "parent").label, "refines a goal");
+});
+
+test("a goal's documents and assignees are listed without their doors while a run goes and once it is closed", () => {
+  // The store reads a closed goal and never edits it: a door the node refuses is not offered.
+  assert.equal(listedOnly({ closed: null }, false), false);
+  assert.equal(listedOnly({ closed: null }, true), true);
+  assert.equal(listedOnly({ closed: { reason: "abandoned" } }, false), true);
+  assert.equal(listedOnly({}, false), false);
+  assert.equal(listedOnly(null, false), false);
 });

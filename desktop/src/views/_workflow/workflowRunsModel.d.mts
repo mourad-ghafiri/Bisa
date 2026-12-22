@@ -50,7 +50,8 @@ export interface RunPageFacts {
   title: string;
   words: RunWordsLike;
   /** Who the run waits on, in words. */
-  holder: string;
+  /** The holder's word, while somebody holds the run; `null` once nobody does. */
+  holder: string | null;
   startedBy: string;
   /** *rev 3* — the revision the run froze. */
   revision: string;
@@ -58,7 +59,9 @@ export interface RunPageFacts {
   finished: boolean;
   /** The steps live right now — the rows that stand open on arrival. */
   live: string[];
-  /** The line under the rows once the run ended; `null` while it goes. */
+  /** A failed run's note over the rows: where it failed, and why; `null` where nothing failed. */
+  failure: { head: string; reason: string | null } | null;
+  /** The quiet line under the rows of a run that ended without failing; `null` while it goes, and on a failure. */
   ended: string | null;
   /** A goal's run: the goal's Workflow tab on this run; `null` for a run of the workspace. */
   handsTo: RunHandOff | null;

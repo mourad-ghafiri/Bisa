@@ -125,12 +125,13 @@ export function matches(row, needle) {
  *   projects?: ReadonlySet<string> | null,  the rail's selection — a group's projects, one project, or null for all
  *   archived?: boolean,
  * }} input
- * @returns {{columns: Record<string, any[]>, total: number, hidden: number}}
+ * @returns {{columns: Record<string, any[]>, total: number, hidden: number, away: number}} `away`: of the hidden, the ones the scope and the search leave and only the Archived column's switch hides
  */
 export function boardRows({ refs, statuses, needle = "", projects = null, archived = false }) {
   const columns = Object.fromEntries(COLUMNS.map((c) => [c, []]));
   let total = 0;
   let hidden = 0;
+  let away = 0;
   for (const ref of refs) {
     const w = ref.workstream;
     const status = statuses[w.id] ?? null;
@@ -150,14 +151,28 @@ export function boardRows({ refs, statuses, needle = "", projects = null, archiv
       primary: w.kind?.kind === "primary",
     };
     total += 1;
-    if ((projects && !projects.has(w.project)) || !matches(row, needle) || (!archived && column === "archived")) {
+    const filtered = (projects && !projects.has(w.project)) || !matches(row, needle);
+    if (filtered || (!archived && column === "archived")) {
       hidden += 1;
+      if (!filtered) away += 1;
       continue;
     }
     columns[column].push(row);
   }
   for (const c of COLUMNS) columns[c].sort(byPlace);
-  return { columns, total, hidden };
+  return { columns, total, hidden, away };
+}
+
+/**
+ * The column a board opens on: the first, in the order shown, that holds a
+ * card — a board whose first column is empty and whose centre fits one
+ * column otherwise opens on nothing.
+ * @param {Readonly<Record<string, readonly unknown[]>>} columns
+ * @param {readonly string[]} shown the columns drawn, in order
+ * @returns {string | null}
+ */
+export function firstHeld(columns, shown) {
+  return shown.find((c) => (columns[c]?.length ?? 0) > 0) ?? null;
 }
 
 /**
@@ -204,11 +219,14 @@ export function wipState(count, limit) {
 }
 
 /**
- * What the bar says the scope and the filters leave: *3 of 12 workstreams*.
- * @param {number} shown @param {number} total
+ * What the bar says the scope and the filters leave: *3 of 12 workstreams* —
+ * and where the rest are, when the Archived column holds some of them:
+ * *2 of 4 workstreams · 2 archived*.
+ * @param {number} shown @param {number} total @param {number} [away] hidden by the Archived column's switch alone
  */
-export function countWords(shown, total) {
-  return t("board-board-count", { shown, total });
+export function countWords(shown, total, away = 0) {
+  const count = t("board-board-count", { shown, total });
+  return away > 0 ? t("board-board-count-away", { count, away }) : count;
 }
 
 /**

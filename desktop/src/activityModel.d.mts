@@ -70,7 +70,13 @@ export declare function cents(v: number): string;
 export declare function guidedWords(phase: string | null | undefined, status: string, detail?: string | null): ModelLine;
 export declare function payloadLine(payload: JournalEntry["payload"]): ModelLine;
 export declare function journalLine(e: JournalEntry, index: number): ActivityLine;
-export declare function pulseLine(row: PulseRow): ActivityLine;
+/** The name of a goal or a project a row mentions, when the reader can resolve one (`pulseModel.thingNames`). */
+export type ThingNames = (kind: "goal" | "project", id: string) => string | undefined;
+/**
+ * A stored row as one line. With `names` — the Pulse, an Inbox row's notices — a goal and a project are said by
+ * name and a run's and a work item's ids are left to the detail; without, every id is said.
+ */
+export declare function pulseLine(row: PulseRow, names?: ThingNames): ActivityLine;
 export declare function sessionLine(e: SessionEvent): ModelLine | null;
 export declare function engineLine(e: EngineEvent, at?: number): ActivityLine | null;
 export declare function conversationLine(f: ConversationFrame, at?: number): ActivityLine | null;

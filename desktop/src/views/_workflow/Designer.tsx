@@ -29,17 +29,19 @@
  * change nothing — a goal page refetches on every frame.
  *
  * The canvas opens where the caller says (`startViewport` — the library's
- * designer remembers it per workflow, `designerMemoryStore.ts`) and fitted
- * when it says nothing; every settled pan and zoom is reported
- * (`onViewport`).
+ * designer remembers it per workflow, `designerMemoryStore.ts`); when it
+ * says nothing, where the steps can be read — whole if that is readable,
+ * else on Start, or in run mode on the step the run stands on or failed at
+ * (`runView.openingStep`). *Fit* shows the whole picture. Every settled pan
+ * and zoom is reported (`onViewport`).
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { NewWorkflowBody, Problem, Workflow, WorkflowRun } from "../../types";
-import { Button, ICON, Tooltip } from "../../ui";
+import { Button, ICON, Tooltip, chordLabel } from "../../ui";
 import { FlowCanvas, type FlowEdge, type FlowNode, type FlowSize, type FlowViewport } from "../../ui/flow";
 import { reuse, sameShallow } from "../../ui/flowMirrorModel.mjs";
-import { edgeTone, firedBoundaries, stepLabel, stepTone, yours as yourMove } from "./runView.mjs";
+import { edgeTone, firedBoundaries, labelBeside, openingStep, stepStateWord, stepTone, yours as yourMove } from "./runView.mjs";
 import { flowRefOf, selectedIds, selectionAfterDelete, selectionOf, stepSelection, type Selection } from "./selectionModel.mjs";
 import { STEP_MIME, branchHandle, branchOfHandle, type StepKindName } from "./stepKinds.mjs";
 import { HANDLE, NODE_TYPES, type StepNodeData } from "./StepNode";
@@ -47,9 +49,11 @@ import {
   addStep,
   connect,
   duplicateFrom,
+  flowAria,
   mayEdit,
   removeMany,
   setPositions,
+  stepAria,
   toGraph,
   uniqueId,
   type Definition,
@@ -184,7 +188,7 @@ export function Designer<D extends NewWorkflowBody | Workflow>({
         state: run ? (run.steps[n.id]?.state ?? { state: "pending" }) : null,
         tone: run ? (yours ? "accent" : stepTone(run, n.id)) : null,
         yours,
-        label: run ? stepLabel(run, n.id) : null,
+        label: run ? labelBeside(run, n.id) : null,
         fired: run ? [...firedBoundaries(run, n.id)].join(",") || null : null,
         editable: mayEdit(gate, n.id) || !!readOnly,
       };
@@ -196,23 +200,28 @@ export function Designer<D extends NewWorkflowBody | Workflow>({
         position: positions.get(n.id) ?? { x: 0, y: 0 },
         selected: marked.nodes.includes(n.id),
         draggable: mayEdit(gate, n.id),
+        // Its name, kind and — in a run — state, said as one name rather than the card's text run together.
+        ariaLabel: stepAria(n.step, run ? stepStateWord(run.steps[n.id]?.state?.state ?? "pending") : null),
         data,
       };
     });
     dataRef.current = kept;
     return out;
   }, [graph, positions, marked, countBy, run, gate, readOnly]);
-  const edges = useMemo<FlowEdge[]>(
-    () =>
-      graph.edges.map((e) => {
+  const edges = useMemo<FlowEdge[]>(() => {
+    // A flow is named by the steps it joins, as the cards name them.
+    const names = new Map(graph.nodes.map((n) => [n.id, n.step.name || n.id]));
+    return graph.edges.map((e) => {
         const h = handlesFor(e);
+        const label = e.branch ?? (e.kind === "on_fail" ? t("workflow-designer-fail") : undefined);
         return {
           id: e.id,
           source: e.from,
           target: e.to,
           sourceHandle: h.source,
           targetHandle: h.target,
-          label: e.branch ?? (e.kind === "on_fail" ? t("workflow-designer-fail") : undefined),
+          label,
+          ariaLabel: flowAria(names, e, label),
           kind: e.kind,
           loop: e.loop,
           tone: run ? edgeTone(run, e) : "default",
@@ -220,9 +229,8 @@ export function Designer<D extends NewWorkflowBody | Workflow>({
           live: run ? edgeTone(run, e) === "taken" && LIVE_STATES.has(run.steps[e.to]?.state?.state ?? "") : false,
           selected: marked.edges.includes(e.id),
         };
-      }),
-    [graph, run, marked],
-  );
+      });
+  }, [graph, run, marked]);
 
   return (
     <div className="relative h-full w-full">
@@ -237,6 +245,7 @@ export function Designer<D extends NewWorkflowBody | Workflow>({
         minimap={settings.minimap}
         fitKey={fitKey}
         startViewport={startViewport ?? null}
+        openOn={openingStep(run)}
         onViewport={onViewport}
         acceptMimes={[STEP_MIME]}
         onMeasured={onMeasured}
@@ -307,12 +316,12 @@ export function Designer<D extends NewWorkflowBody | Workflow>({
       <div className="absolute top-2 right-2 flex items-center gap-1 rounded-control border border-border bg-surface/90 p-1">
         {!readOnly && (
           <>
-            <Tooltip label={t("workflow-designer-undo-mod-z")}>
+            <Tooltip label={chordLabel(t("workflow-designer-undo"), "Mod+Z")}>
               <Button size="sm" variant="ghost" disabled={!canUndo} onClick={onUndo} aria-label={t("workflow-designer-undo")}>
                 <ICON.undo size={13} aria-hidden />
               </Button>
             </Tooltip>
-            <Tooltip label={t("workflow-designer-redo-mod-shift-z")}>
+            <Tooltip label={chordLabel(t("workflow-designer-redo"), "Mod+Shift+Z")}>
               <Button size="sm" variant="ghost" disabled={!canRedo} onClick={onRedo} aria-label={t("workflow-designer-redo")}>
                 <ICON.redo size={13} aria-hidden />
               </Button>
